@@ -1,4 +1,3 @@
-import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -22,24 +21,10 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystoreBase64 =
-                System.getenv("BRAT_KEYSTORE_BASE64")
-
-            val keystoreFile =
-                rootProject.file("brat-release.jks")
-
-            if (!keystoreBase64.isNullOrBlank()) {
-                keystoreFile.writeBytes(
-                    java.util.Base64.getMimeDecoder().decode(keystoreBase64)
-                )
-            }
-
-            storeFile = keystoreFile
-            storePassword =
-                System.getenv("BRAT_KEYSTORE_PASSWORD")
+            storeFile = rootProject.file("brat-release.jks")
+            storePassword = System.getenv("BRAT_KEYSTORE_PASSWORD")
             keyAlias = "brat-ai"
-            keyPassword =
-                System.getenv("BRAT_KEYSTORE_PASSWORD")
+            keyPassword = System.getenv("BRAT_KEYSTORE_PASSWORD")
         }
     }
 
