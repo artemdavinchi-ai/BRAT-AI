@@ -23,6 +23,9 @@ sealed class AssistantCommand {
     ) : AssistantCommand()
 
     object ListenToMusic : AssistantCommand()
+    data class Clarify(
+    val question: String
+) : AssistantCommand()
 
     object TellTime : AssistantCommand()
 
