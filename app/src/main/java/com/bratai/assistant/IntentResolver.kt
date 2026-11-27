@@ -5,12 +5,7 @@ import java.util.Locale
 
 object IntentResolver {
 
-    private data class Candidate(
-        val intent: AssistantIntent,
-        val score: Int
-    )
-
-    fun resolve(phrase: String): AssistantIntent {
+    fun resolve(phrase: String): IntentAnalysis {
 
         val text = phrase
             .lowercase(Locale.ROOT)
@@ -20,11 +15,17 @@ object IntentResolver {
             .removePrefix("брат ")
             .trim()
 
+        val candidates = mutableListOf<IntentCandidate>()
+
         if (text.isBlank()) {
-            return AssistantIntent.Unknown(phrase)
+            return IntentAnalysis(
+                candidates = emptyList(),
+                confidence = ConfidenceLevel.LOW,
+                needsClarification = true
+            )
         }
 
-        // Признаки музыкальной темы
+        // Общие признаки музыкального намерения
         val musicWords = listOf(
             "музык",
             "песн",
@@ -32,7 +33,6 @@ object IntentResolver {
             "композици"
         )
 
-        // Признаки желания послушать
         val desireWords = listOf(
             "хочу",
             "хочется",
@@ -43,66 +43,127 @@ object IntentResolver {
             "послушаем",
             "послушаю",
             "настроение",
-            "скучно",
+            "скучно"
+        )
+
+        // Признаки конкретных действий
+        val playWords = listOf(
             "включи",
             "запусти",
-            "поставь",
-            "сыграй"
+            "сыграй",
+            "воспроизведи",
+            "продолжи",
+            "возобнови"
         )
 
-        // Признаки конкретного управления
-        val controlWords = listOf(
+        val pauseWords = listOf(
             "пауз",
             "останов",
-            "следующ",
-            "предыдущ",
-            "переключ",
-            "пропусти",
-            "скипни",
-            "назад",
-            "дальше"
+            "приостанов"
         )
 
-        val hasMusicTopic = musicWords.any {
-            text.contains(it)
-        }
+        val nextWords = listOf(
+            "следующ",
+            "вперед",
+            "дальше",
+            "пропусти",
+            "скипни"
+        )
 
-        val hasDesire = desireWords.any {
-            text.contains(it)
-        }
+        val previousWords = listOf(
+            "предыдущ",
+            "прошл",
+            "назад"
+        )
 
-        val hasSpecificControl = controlWords.any {
-            text.contains(it)
-        }
+        val hasMusic = musicWords.any { text.contains(it) }
+        val hasDesire = desireWords.any { text.contains(it) }
 
-        // Формируем кандидатов
-        val candidates = mutableListOf<Candidate>()
+        val hasPlay = playWords.any { text.contains(it) }
+        val hasPause = pauseWords.any { text.contains(it) }
+        val hasNext = nextWords.any { text.contains(it) }
+        val hasPrevious = previousWords.any { text.contains(it) }
 
-        if (hasMusicTopic && !hasSpecificControl) {
+        // Кандидат: послушать музыку
+        if (hasMusic || hasDesire) {
 
             var score = 0
 
-            if (hasMusicTopic) score += 2
+            if (hasMusic) score += 2
             if (hasDesire) score += 2
+            if (hasPlay) score += 2
 
             candidates.add(
-                Candidate(
+                IntentCandidate(
                     AssistantIntent.ListenToMusic,
                     score
                 )
             )
         }
 
-        // Выбираем наиболее подходящее намерение
-        val bestCandidate = candidates.maxByOrNull {
+        // Кандидат: пауза
+        if (hasPause && (hasMusic || text.contains("паузу"))) {
+            candidates.add(
+                IntentCandidate(
+                    AssistantIntent.ControlMusic(MusicAction.PAUSE),
+                    5
+                )
+            )
+        }
+
+        // Кандидат: следующий трек
+        if (hasNext && (hasMusic || text.contains("трек"))) {
+            candidates.add(
+                IntentCandidate(
+                    AssistantIntent.ControlMusic(MusicAction.NEXT),
+                    5
+                )
+            )
+        }
+
+        // Кандидат: предыдущий трек
+        if (hasPrevious && (hasMusic || text.contains("трек"))) {
+            candidates.add(
+                IntentCandidate(
+                    AssistantIntent.ControlMusic(MusicAction.PREVIOUS),
+                    5
+                )
+            )
+        }
+
+        // Если вариантов нет — не угадываем
+        if (candidates.isEmpty()) {
+            return IntentAnalysis(
+                candidates = emptyList(),
+                confidence = ConfidenceLevel.LOW,
+                needsClarification = false
+            )
+        }
+
+        // Сортируем кандидатов по баллам
+        val sorted = candidates.sortedByDescending {
             it.score
         }
 
-        // Недостаточно признаков — не угадываем
-        if (bestCandidate == null || bestCandidate.score < 4) {
-            return AssistantIntent.Unknown(phrase)
+        val best = sorted.first()
+        val second = sorted.getOrNull(1)
+
+        // Проверяем разницу между лучшими вариантами
+        val ambiguous = second != null &&
+            best.score - second.score < 2
+
+        val confidence = when {
+            ambiguous -> ConfidenceLevel.LOW
+            best.score >= 5 -> ConfidenceLevel.HIGH
+            best.score >= 3 -> ConfidenceLevel.MEDIUM
+            else -> ConfidenceLevel.LOW
         }
 
-        return bestCandidate.intent
+        return IntentAnalysis(
+            candidates = sorted,
+            confidence = confidence,
+            needsClarification = ambiguous ||
+                confidence == ConfidenceLevel.LOW
+        )
     }
 }
