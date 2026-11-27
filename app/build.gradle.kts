@@ -16,7 +16,7 @@ android {
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = "0.2.$buildNumber"
     }
 
     signingConfigs {
