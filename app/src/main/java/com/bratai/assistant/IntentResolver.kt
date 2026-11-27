@@ -85,7 +85,8 @@ object IntentResolver {
         val hasPrevious = previousWords.any { text.contains(it) }
 
         // Кандидат: послушать музыку
-        if (hasMusic || hasDesire) {
+        if (hasMusic && (hasDesire || hasPlay)) 
+        {
 
             var score = 0
 
