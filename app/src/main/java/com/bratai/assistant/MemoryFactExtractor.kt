@@ -9,17 +9,18 @@ data class ExtractedFact(
 
 object MemoryFactExtractor {
 
-    fun extract(phrase: String): ExtractedFact? {
+    fun extract(
+        phrase: String,
+        context: ConversationContext? = null
+    ): ExtractedFact? {
 
         var text = phrase.trim()
 
-        // Убираем обращение к помощнику
         text = text.replace(
             Regex("^брат[,.\\s]+", RegexOption.IGNORE_CASE),
             ""
         )
 
-        // Убираем явную просьбу запомнить
         text = text.replaceFirst(
             Regex(
                 "^запомни(?:\\s+что)?\\s+",
@@ -67,17 +68,37 @@ object MemoryFactExtractor {
 
             val match = pattern.matchEntire(text) ?: continue
 
-            val value = match.groupValues[1]
-                .trim()
-                .trimEnd('.', '!', '?', ',')
+            val value = match.groupValues[1].trim()
 
             if (value.isBlank()) return null
 
-            return ExtractedFact(
-                key = key,
-                label = label,
-                value = value
+            if (key == "vehicle") {
+                context?.setTopic("vehicle")
+            }
+
+            return ExtractedFact(key, label, value)
+        }
+
+        // Уточнение автомобиля по контексту
+        if (context?.getTopic() == "vehicle") {
+
+            val colorPattern = Regex(
+                "^(?:она\\s+|он\\s+|цвет\\s+)?(бежевая|бежевый|чёрная|черная|чёрный|черный|белая|белый|серая|серый|синяя|синий|красная|красный|зелёная|зеленая|зелёный|зеленый)$",
+                RegexOption.IGNORE_CASE
             )
+
+            val match = colorPattern.matchEntire(text)
+
+            if (match != null) {
+
+                context.setTopic("vehicle")
+
+                return ExtractedFact(
+                    key = "vehicle_color",
+                    label = "Цвет автомобиля",
+                    value = match.groupValues[1].lowercase()
+                )
+            }
         }
 
         return null
