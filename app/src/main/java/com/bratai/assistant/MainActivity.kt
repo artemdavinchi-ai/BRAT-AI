@@ -172,8 +172,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         } else {
 
                             // Сначала проверяем, есть ли новый факт.
-                            val extractedFact =
-                                MemoryFactExtractor.extract(phrase)
+                            val extractedFact =  MemoryFactExtractor.extract(
+                                phrase, 
+                                conversationContext  
+                            )
 
                             if (extractedFact != null) {
 
