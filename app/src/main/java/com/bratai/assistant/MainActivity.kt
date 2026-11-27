@@ -26,6 +26,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var musicController: MusicController
 
+    private val conversationManager = ConversationManager()
+
     private lateinit var status: TextView
     private lateinit var result: TextView
 
@@ -134,11 +136,50 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         val previousPhrase = lastPhrase
                         lastPhrase = phrase
 
-                        executeCommand(
-    CommandDispatcher.dispatch(phrase),
-    previousPhrase
-)
-                        
+                        // Сначала проверяем, не является ли фраза
+                        // ответом на предыдущий вопрос БРАТ AI.
+                        val conversationResponse =
+                            conversationManager.handleReply(phrase)
+
+                        if (conversationResponse != null) {
+
+                            when (conversationResponse) {
+
+                                is ConversationResponse.Resolved -> {
+                                    executeCommand(
+                                        conversationResponse.command,
+                                        previousPhrase
+                                    )
+                                }
+
+                                is ConversationResponse.AskAgain -> {
+                                    status.text = "Жду уточнения"
+                                    speak(conversationResponse.question)
+                                }
+
+                                ConversationResponse.Cancelled -> {
+                                    status.text = "Диалог отменён"
+                                    speak("Хорошо, отменяю")
+                                }
+                            }
+
+                        } else {
+
+                            // Если диалог не ожидает ответа,
+                            // обрабатываем фразу как новую команду.
+                            val command =
+                                CommandDispatcher.dispatch(phrase)
+
+                            // Запоминаем, что теперь ожидаем уточнение.
+                            if (command is AssistantCommand.Clarify) {
+                                conversationManager.startMusicClarification()
+                            }
+
+                            executeCommand(
+                                command,
+                                previousPhrase
+                            )
+                        }
 
                     } else {
                         status.text = "Не удалось распознать речь"
@@ -235,17 +276,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
             AssistantCommand.ListenToMusic -> {
 
-             musicController.play()
+                musicController.play()
 
-             status.text = "Запускаю воспроизведение"
+                status.text = "Запускаю воспроизведение"
 
-             speak("Давай послушаем музыку")
+                speak("Давай послушаем музыку")
             }
+
             is AssistantCommand.Clarify -> {
 
-    status.text = "Нужно уточнение"
+                status.text = "Нужно уточнение"
 
-    speak(command.question)
+                speak(command.question)
             }
 
             AssistantCommand.TellTime -> {
@@ -356,6 +398,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        recognizer?.destroy()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+}
+ц
         recognizer?.destroy()
         tts?.shutdown()
         super.onDestroy()
