@@ -42,4 +42,3 @@ class MusicController(context: Context) {
         audioManager.dispatchMediaKeyEvent(up)
     }
 }
-ц
