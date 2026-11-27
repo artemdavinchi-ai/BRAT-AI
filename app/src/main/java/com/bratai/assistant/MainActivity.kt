@@ -241,6 +241,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
              speak("Давай послушаем музыку")
             }
+            is AssistantCommand.Clarify -> {
+
+    status.text = "Нужно уточнение"
+
+    speak(command.question)
+            }
 
             AssistantCommand.TellTime -> {
 
