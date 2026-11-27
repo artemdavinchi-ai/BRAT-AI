@@ -403,7 +403,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 }
-ц
+
         recognizer?.destroy()
         tts?.shutdown()
         super.onDestroy()
