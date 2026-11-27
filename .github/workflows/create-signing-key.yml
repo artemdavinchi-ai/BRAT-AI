@@ -1,0 +1,41 @@
+
+name: Create BRAT AI Signing Key
+
+on:
+  workflow_dispatch:
+
+jobs:
+  create-key:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate signing key
+        env:
+          STORE_PASSWORD: ${{ secrets.BRAT_KEYSTORE_PASSWORD }}
+        run: |
+          keytool -genkeypair \
+            -v \
+            -keystore brat-release.jks \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$STORE_PASSWORD" \
+            -alias brat-ai \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=BRAT AI, O=BRAT AI, C=NL"
+
+          base64 -w 0 brat-release.jks > brat-keystore-base64.txt
+
+      - name: Upload signing key data
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRAT-AI-SIGNING-KEY
+          path: brat-keystore-base64.txt
+          retention-days: 1
+          
