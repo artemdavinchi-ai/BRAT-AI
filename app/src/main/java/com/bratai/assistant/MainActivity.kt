@@ -1,4 +1,3 @@
-
 package com.bratai.assistant
 
 import android.app.Activity
@@ -409,5 +408,3 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 }
-
-        
