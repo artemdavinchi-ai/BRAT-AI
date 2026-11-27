@@ -135,8 +135,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         lastPhrase = phrase
 
                         executeCommand(
-                            CommandParser.parse(phrase),
-                            previousPhrase
+    CommandDispatcher.dispatch(phrase),
+    previousPhrase
+)
                         )
 
                     } else {
@@ -230,6 +231,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         speak("Переключаю на предыдущий трек")
                     }
                 }
+            }
+
+            AssistantCommand.ListenToMusic -> {
+
+    musicController.play()
+
+    status.text = "Запускаю воспроизведение"
+
+    speak("Давай послушаем музыку")
             }
 
             AssistantCommand.TellTime -> {
