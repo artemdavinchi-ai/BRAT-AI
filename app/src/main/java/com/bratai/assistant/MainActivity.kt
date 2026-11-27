@@ -12,10 +12,12 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.graphics.Color
 import android.view.Gravity
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Button
 import java.util.Locale
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
@@ -25,6 +27,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var status: TextView
     private lateinit var result: TextView
     private lateinit var micButton: Button
+
+    private var lastPhrase = ""
 
     private val requestCode = 100
 
@@ -59,7 +63,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         result = TextView(this).apply {
-            text = "Нажми кнопку и скажи что-нибудь"
+            text = "Слушаю твои команды"
             textSize = 17f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -85,7 +89,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
             setupRecognizer()
         } else {
-            status.text = "Распознавание речи недоступно"
+            status.text = "Распознавание недоступно"
         }
     }
 
@@ -103,7 +107,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onBufferReceived(buffer: ByteArray?) {}
 
             override fun onEndOfSpeech() {
-                status.text = "Обрабатываю речь..."
+                status.text = "Обрабатываю команду..."
             }
 
             override fun onError(error: Int) {
@@ -120,7 +124,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (!phrase.isNullOrBlank()) {
                     result.text = "Ты сказал: $phrase"
                     status.text = "Команда распознана"
-                    speak("Я тебя услышал. Ты сказал: $phrase")
+
+                    val previousPhrase = lastPhrase
+                    lastPhrase = phrase
+
+                    handleCommand(phrase, previousPhrase)
                 } else {
                     status.text = "Не удалось распознать речь"
                 }
@@ -165,6 +173,111 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun handleCommand(phrase: String, previousPhrase: String) {
+
+        val command = phrase
+            .lowercase(Locale("ru", "RU"))
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .removePrefix("брат ")
+            .removePrefix("брат")
+            .trim()
+
+        when {
+
+            command.contains("телег") -> {
+                openApp(
+                    listOf(
+                        "org.telegram.messenger",
+                        "org.thunderdog.challegram"
+                    ),
+                    "Telegram"
+                )
+            }
+
+            command.contains("spotify") ||
+            command.contains("спотиф") ||
+            command.contains("споти фай") -> {
+                openApp(
+                    listOf("com.spotify.music"),
+                    "Spotify"
+                )
+            }
+
+            command.contains("который час") ||
+            command.contains("сколько времени") -> {
+
+                val time = LocalTime.now().format(
+                    DateTimeFormatter.ofPattern("HH:mm")
+                )
+
+                speak("Сейчас $time")
+                status.text = "Время: $time"
+            }
+
+            command == "повтори" ||
+            command == "повтори последнюю фразу" -> {
+
+                if (previousPhrase.isNotBlank()) {
+                    speak("Ты сказал: $previousPhrase")
+                } else {
+                    speak("Пока нечего повторять")
+                }
+            }
+
+            else -> {
+                speak(
+                    "Пока я не умею выполнять эту команду. " +
+                    "Я услышал: $phrase"
+                )
+            }
+        }
+    }
+
+    private fun openApp(packages: List<String>, appName: String) {
+
+        for (packageName in packages) {
+            val launchIntent =
+                packageManager.getLaunchIntentForPackage(packageName)
+
+            if (launchIntent != null) {
+                try {
+                    startActivity(launchIntent)
+                    status.text = "Открываю $appName"
+                    speak("Открываю $appName")
+                    return
+                } catch (e: Exception) {
+                    // Проверяем следующий вариант
+                }
+            }
+        }
+
+        status.text = "$appName не найден"
+        speak("$appName не установлен или недоступен")
+    }
+
+    private fun speak(text: String) {
+        tts?.speak(
+            text,
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "BRAT_REPLY"
+        )
+    }
+
+    override fun onInit(statusCode: Int) {
+        if (statusCode == TextToSpeech.SUCCESS) {
+            val languageResult = tts?.setLanguage(Locale("ru", "RU"))
+
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+            ) {
+                status.text = "Русский голос недоступен"
+            }
+        }
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -184,16 +297,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else {
             status.text = "Нужен доступ к микрофону"
         }
-    }
-
-    override fun onInit(statusCode: Int) {
-        if (statusCode == TextToSpeech.SUCCESS) {
-            tts?.language = Locale("ru", "RU")
-        }
-    }
-
-    private fun speak(text: String) {
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "BRAT_REPLY")
     }
 
     override fun onDestroy() {
