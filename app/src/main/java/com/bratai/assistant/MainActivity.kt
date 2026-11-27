@@ -192,9 +192,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             } else {
 
                                 // Проверяем запрос к истории разговоров.
-                                val memoryResponse =
-                                    getMemoryResponse(phrase)
-
+                               val memoryResponse =     
+                                MemoryQueryResolver.resolve( 
+                                    phrase,
+                                    longTermMemory
+                                ) ?: getMemoryResponse(phrase) 
+                                
                                 if (memoryResponse != null) {
 
                                     status.text = "Вспоминаю наш разговор"
