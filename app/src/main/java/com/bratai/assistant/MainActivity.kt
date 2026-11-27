@@ -1,4 +1,4 @@
-ц
+
 package com.bratai.assistant
 
 import android.app.Activity
