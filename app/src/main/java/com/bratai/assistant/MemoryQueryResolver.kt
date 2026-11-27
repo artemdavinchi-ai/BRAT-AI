@@ -18,7 +18,6 @@ object MemoryQueryResolver {
             .removePrefix("брат ")
             .trim()
 
-        // Общий вопрос: что помощник помнит о пользователе
         val asksAboutEverything =
             text.contains("что ты обо мне помнишь") ||
             text.contains("что ты знаешь обо мне") ||
@@ -42,7 +41,6 @@ object MemoryQueryResolver {
 
         val key = when {
 
-            // Имя
             text.contains("как меня зовут") ||
             text.contains("моё имя") ||
             text.contains("мое имя") ||
@@ -51,7 +49,14 @@ object MemoryQueryResolver {
             text.contains("кто я") ->
                 "name"
 
-            // Автомобиль
+            text.contains("какого она цвета") ||
+            text.contains("какого цвета моя машина") ||
+            text.contains("какого цвета мой автомобиль") ||
+            text.contains("цвет моей машины") ||
+            text.contains("цвет моего автомобиля") ||
+            text.contains("какой цвет у машины") ->
+                "vehicle_color"
+
             text.contains("какая у меня машина") ||
             text.contains("какой у меня автомобиль") ||
             text.contains("на какой машине я езжу") ||
@@ -60,14 +65,12 @@ object MemoryQueryResolver {
             text.contains("мой автомобиль") ->
                 "vehicle"
 
-            // Предпочтения
             text.contains("что я предпочитаю") ||
             text.contains("какие у меня предпочтения") ||
             text.contains("мои предпочтения") ||
             text.contains("напомни мои предпочтения") ->
                 "preference"
 
-            // Интересы
             text.contains("что мне нравится") ||
             text.contains("что я люблю") ||
             text.contains("какие у меня интересы") ||
@@ -87,6 +90,9 @@ object MemoryQueryResolver {
                 "vehicle" ->
                     "Я пока не знаю, какая у тебя машина."
 
+                "vehicle_color" ->
+                    "Ты пока не говорил мне цвет своей машины."
+
                 "preference" ->
                     "Ты пока не рассказывал мне о своих предпочтениях."
 
@@ -105,6 +111,9 @@ object MemoryQueryResolver {
 
             "vehicle" ->
                 "Ты ездишь на ${fact.value}."
+
+            "vehicle_color" ->
+                "Твоя машина ${fact.value}."
 
             "preference" ->
                 "Ты предпочитаешь ${fact.value}."
