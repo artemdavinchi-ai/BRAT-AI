@@ -3,11 +3,23 @@ package com.bratai.assistant
 
 import java.util.Locale
 
+enum class MusicAction {
+    PLAY,
+    PAUSE,
+    RESUME,
+    NEXT,
+    PREVIOUS
+}
+
 sealed class AssistantCommand {
 
     data class OpenApp(
         val packages: List<String>,
         val appName: String
+    ) : AssistantCommand()
+
+    data class MusicControl(
+        val action: MusicAction
     ) : AssistantCommand()
 
     object TellTime : AssistantCommand()
@@ -28,8 +40,75 @@ object CommandParser {
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
-            .removePrefix("брат")
+            .removePrefix("брат ")
             .trim()
+
+        val hasMediaObject = containsAny(
+            command,
+            listOf(
+                "трек",
+                "песн",
+                "музык",
+                "воспроизвед",
+                "композици"
+            )
+        )
+
+        val hasSwitchAction = containsAny(
+            command,
+            listOf(
+                "переключи",
+                "переключить",
+                "пропусти",
+                "скипни"
+            )
+        )
+
+        val hasNextDirection = containsAny(
+            command,
+            listOf(
+                "следующ",
+                "вперед",
+                "дальше"
+            )
+        )
+
+        val hasPreviousDirection = containsAny(
+            command,
+            listOf(
+                "предыдущ",
+                "прошл",
+                "назад"
+            )
+        )
+
+        val hasPauseAction = containsAny(
+            command,
+            listOf(
+                "поставь",
+                "останови",
+                "остановить",
+                "приостанови"
+            )
+        )
+
+        val hasPlayAction = containsAny(
+            command,
+            listOf(
+                "включи",
+                "запусти",
+                "играй",
+                "воспроизведи"
+            )
+        )
+
+        val hasResumeAction = containsAny(
+            command,
+            listOf(
+                "продолжи",
+                "возобнови"
+            )
+        )
 
         return when {
 
@@ -64,6 +143,41 @@ object CommandParser {
                 listOf("com.spotify.music"),
                 "Spotify"
             )
+
+            hasPreviousDirection &&
+            (hasMediaObject || hasSwitchAction) ->
+                AssistantCommand.MusicControl(
+                    MusicAction.PREVIOUS
+                )
+
+            hasNextDirection &&
+            (hasMediaObject || hasSwitchAction) ->
+                AssistantCommand.MusicControl(
+                    MusicAction.NEXT
+                )
+
+            hasSwitchAction && hasMediaObject ->
+                AssistantCommand.MusicControl(
+                    MusicAction.NEXT
+                )
+
+            command == "пауза" ||
+            command == "поставь на паузу" ||
+            (hasPauseAction &&
+                (hasMediaObject || command.contains("на паузу"))) ->
+                AssistantCommand.MusicControl(
+                    MusicAction.PAUSE
+                )
+
+            hasResumeAction && hasMediaObject ->
+                AssistantCommand.MusicControl(
+                    MusicAction.RESUME
+                )
+
+            hasPlayAction && hasMediaObject ->
+                AssistantCommand.MusicControl(
+                    MusicAction.PLAY
+                )
 
             containsAny(
                 command,
