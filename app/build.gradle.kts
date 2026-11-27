@@ -1,7 +1,6 @@
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -14,10 +13,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
-    }
-
-    buildFeatures {
-        compose = true
     }
 
     compileOptions {
