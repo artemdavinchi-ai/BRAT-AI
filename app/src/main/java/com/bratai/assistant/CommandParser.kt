@@ -22,6 +22,8 @@ sealed class AssistantCommand {
         val action: MusicAction
     ) : AssistantCommand()
 
+    object ListenToMusic : AssistantCommand()
+
     object TellTime : AssistantCommand()
 
     object RepeatPrevious : AssistantCommand()
