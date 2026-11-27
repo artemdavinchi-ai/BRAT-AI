@@ -32,12 +32,15 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Build APK
-        run: gradle assembleDebug --stacktrace
+      - name: Build signed Release APK
+        env:
+          BRAT_KEYSTORE_BASE64: ${{ secrets.BRAT_KEYSTORE_BASE64 }}
+          BRAT_KEYSTORE_PASSWORD: ${{ secrets.BRAT_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
 
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
           name: BRAT-AI-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
           
