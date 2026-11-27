@@ -348,6 +348,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         speak("Отправляю команду паузы")
                     }
 
+                    MusicAction.STOP -> {
+                        musicController.stop()
+                        status.text = "Музыка остановлена"
+                        speak("Хорошо, выключаю музыку")
+                    }
+
                     MusicAction.NEXT -> {
                         musicController.next()
                         status.text = "Команда отправлена: следующий трек"
