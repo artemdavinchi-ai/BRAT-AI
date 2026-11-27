@@ -18,6 +18,10 @@ class MusicController(context: Context) {
         sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
     }
 
+    fun stop() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_STOP)
+    }
+
     fun next() {
         sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
     }
