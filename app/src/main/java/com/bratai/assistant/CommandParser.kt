@@ -8,7 +8,8 @@ enum class MusicAction {
     PAUSE,
     RESUME,
     NEXT,
-    PREVIOUS
+    PREVIOUS,
+    STOP
 }
 
 sealed class AssistantCommand {
