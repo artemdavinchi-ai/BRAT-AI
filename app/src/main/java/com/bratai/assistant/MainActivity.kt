@@ -26,7 +26,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var status: TextView
     private lateinit var result: TextView
-    private lateinit var micButton: Button
 
     private var lastPhrase = ""
 
@@ -70,7 +69,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 20, 0, 30)
         }
 
-        micButton = Button(this).apply {
+        val micButton = Button(this).apply {
             text = "🎙 ГОВОРИТЬ"
             textSize = 18f
             setOnClickListener {
@@ -94,53 +93,63 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun setupRecognizer() {
-        recognizer?.setRecognitionListener(object : RecognitionListener {
 
-            override fun onReadyForSpeech(params: Bundle?) {
-                status.text = "Слушаю тебя..."
-            }
+        recognizer?.setRecognitionListener(
+            object : RecognitionListener {
 
-            override fun onBeginningOfSpeech() {}
-
-            override fun onRmsChanged(rmsdB: Float) {}
-
-            override fun onBufferReceived(buffer: ByteArray?) {}
-
-            override fun onEndOfSpeech() {
-                status.text = "Обрабатываю команду..."
-            }
-
-            override fun onError(error: Int) {
-                status.text = "Не расслышал. Попробуй ещё раз."
-            }
-
-            override fun onResults(results: Bundle?) {
-                val matches = results?.getStringArrayList(
-                    SpeechRecognizer.RESULTS_RECOGNITION
-                )
-
-                val phrase = matches?.firstOrNull()
-
-                if (!phrase.isNullOrBlank()) {
-                    result.text = "Ты сказал: $phrase"
-                    status.text = "Команда распознана"
-
-                    val previousPhrase = lastPhrase
-                    lastPhrase = phrase
-
-                    handleCommand(phrase, previousPhrase)
-                } else {
-                    status.text = "Не удалось распознать речь"
+                override fun onReadyForSpeech(params: Bundle?) {
+                    status.text = "Слушаю тебя..."
                 }
+
+                override fun onBeginningOfSpeech() {}
+
+                override fun onRmsChanged(rmsdB: Float) {}
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    status.text = "Обрабатываю команду..."
+                }
+
+                override fun onError(error: Int) {
+                    status.text = "Не расслышал. Попробуй ещё раз."
+                }
+
+                override fun onResults(results: Bundle?) {
+
+                    val matches = results?.getStringArrayList(
+                        SpeechRecognizer.RESULTS_RECOGNITION
+                    )
+
+                    val phrase = matches?.firstOrNull()
+
+                    if (!phrase.isNullOrBlank()) {
+
+                        result.text = "Ты сказал: $phrase"
+                        status.text = "Команда распознана"
+
+                        val previousPhrase = lastPhrase
+                        lastPhrase = phrase
+
+                        executeCommand(
+                            CommandParser.parse(phrase),
+                            previousPhrase
+                        )
+
+                    } else {
+                        status.text = "Не удалось распознать речь"
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {}
+
+                override fun onEvent(eventType: Int, params: Bundle?) {}
             }
-
-            override fun onPartialResults(partialResults: Bundle?) {}
-
-            override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
+        )
     }
 
     private fun startListening() {
+
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -156,7 +165,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
 
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        val intent = Intent(
+            RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+        ).apply {
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
@@ -173,51 +184,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun handleCommand(phrase: String, previousPhrase: String) {
+    private fun executeCommand(
+        command: AssistantCommand,
+        previousPhrase: String
+    ) {
 
-        val command = phrase
-            .lowercase(Locale("ru", "RU"))
-            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-            .removePrefix("брат ")
-            .removePrefix("брат")
-            .trim()
+        when (command) {
 
-        when {
-
-            command.contains("телег") -> {
+            is AssistantCommand.OpenApp -> {
                 openApp(
-                    listOf(
-                        "org.telegram.messenger",
-                        "org.thunderdog.challegram"
-                    ),
-                    "Telegram"
+                    command.packages,
+                    command.appName
                 )
             }
 
-            command.contains("spotify") ||
-            command.contains("спотиф") ||
-            command.contains("споти фай") -> {
-                openApp(
-                    listOf("com.spotify.music"),
-                    "Spotify"
-                )
-            }
-
-            command.contains("который час") ||
-            command.contains("сколько времени") -> {
+            is AssistantCommand.TellTime -> {
 
                 val time = LocalTime.now().format(
                     DateTimeFormatter.ofPattern("HH:mm")
                 )
 
-                speak("Сейчас $time")
                 status.text = "Время: $time"
+                speak("Сейчас $time")
             }
 
-            command == "повтори" ||
-            command == "повтори последнюю фразу" -> {
+            is AssistantCommand.RepeatPrevious -> {
 
                 if (previousPhrase.isNotBlank()) {
                     speak("Ты сказал: $previousPhrase")
@@ -226,27 +217,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
             }
 
-            else -> {
+            is AssistantCommand.Unknown -> {
+
                 speak(
                     "Пока я не умею выполнять эту команду. " +
-                    "Я услышал: $phrase"
+                    "Я услышал: ${command.original}"
                 )
             }
         }
     }
 
-    private fun openApp(packages: List<String>, appName: String) {
+    private fun openApp(
+        packages: List<String>,
+        appName: String
+    ) {
 
         for (packageName in packages) {
+
             val launchIntent =
                 packageManager.getLaunchIntentForPackage(packageName)
 
             if (launchIntent != null) {
+
                 try {
                     startActivity(launchIntent)
+
                     status.text = "Открываю $appName"
                     speak("Открываю $appName")
+
                     return
+
                 } catch (e: Exception) {
                     // Проверяем следующий вариант
                 }
@@ -258,6 +258,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
+
         tts?.speak(
             text,
             TextToSpeech.QUEUE_FLUSH,
@@ -267,10 +268,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onInit(statusCode: Int) {
-        if (statusCode == TextToSpeech.SUCCESS) {
-            val languageResult = tts?.setLanguage(Locale("ru", "RU"))
 
-            if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+        if (statusCode == TextToSpeech.SUCCESS) {
+
+            val languageResult =
+                tts?.setLanguage(Locale("ru", "RU"))
+
+            if (
+                languageResult == TextToSpeech.LANG_MISSING_DATA ||
                 languageResult == TextToSpeech.LANG_NOT_SUPPORTED
             ) {
                 status.text = "Русский голос недоступен"
@@ -289,7 +294,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             grantResults
         )
 
-        if (requestCode == this.requestCode &&
+        if (
+            requestCode == this.requestCode &&
             grantResults.isNotEmpty() &&
             grantResults[0] == PackageManager.PERMISSION_GRANTED
         ) {
