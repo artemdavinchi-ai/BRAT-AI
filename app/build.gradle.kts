@@ -11,8 +11,41 @@ android {
         applicationId = "com.bratai.assistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+
+        val buildNumber =
+            System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+    }
+
+    signingConfigs {
+        create("release") {
+            val keystoreBase64 =
+                System.getenv("BRAT_KEYSTORE_BASE64")
+
+            val keystoreFile =
+                rootProject.file("brat-release.jks")
+
+            if (!keystoreBase64.isNullOrBlank()) {
+                keystoreFile.writeBytes(
+                    java.util.Base64.getDecoder().decode(keystoreBase64)
+                )
+            }
+
+            storeFile = keystoreFile
+            storePassword =
+                System.getenv("BRAT_KEYSTORE_PASSWORD")
+            keyAlias = "brat-ai"
+            keyPassword =
+                System.getenv("BRAT_KEYSTORE_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     compileOptions {
