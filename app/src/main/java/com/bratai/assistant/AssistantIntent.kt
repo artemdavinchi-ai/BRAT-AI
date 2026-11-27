@@ -1,3 +1,4 @@
+
 package com.bratai.assistant
 
 sealed class AssistantIntent {
@@ -5,6 +6,8 @@ sealed class AssistantIntent {
     data class OpenApplication(
         val app: AppTarget
     ) : AssistantIntent()
+
+    object ListenToMusic : AssistantIntent()
 
     data class ControlMusic(
         val action: MusicAction
