@@ -39,6 +39,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         conversationMemory = ConversationMemory(this)
         longTermMemory = LongTermMemory(this)
 
@@ -169,34 +170,55 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                         } else {
 
-                            // Сначала проверяем запрос к памяти.
-                            val memoryResponse =
-                                getMemoryResponse(phrase)
+                            // Сначала проверяем, есть ли новый факт.
+                            val extractedFact =
+                                MemoryFactExtractor.extract(phrase)
 
-                            if (memoryResponse != null) {
+                            if (extractedFact != null) {
 
-                                status.text = "Вспоминаю наш разговор"
+                                longTermMemory.remember(
+                                    key = extractedFact.key,
+                                    label = extractedFact.label,
+                                    value = extractedFact.value
+                                )
+
+                                status.text = "Сохранил в долгосрочную память"
 
                                 speak(
-                                    memoryResponse,
-                                    remember = false
+                                    "Запомнил. ${extractedFact.label}: " +
+                                    extractedFact.value
                                 )
 
                             } else {
 
-                                // Если это не запрос к памяти,
-                                // обрабатываем обычную команду.
-                                val command =
-                                    CommandDispatcher.dispatch(phrase)
+                                // Проверяем запрос к истории разговоров.
+                                val memoryResponse =
+                                    getMemoryResponse(phrase)
 
-                                if (command is AssistantCommand.Clarify) {
-                                    conversationManager.startMusicClarification()
+                                if (memoryResponse != null) {
+
+                                    status.text = "Вспоминаю наш разговор"
+
+                                    speak(
+                                        memoryResponse,
+                                        remember = false
+                                    )
+
+                                } else {
+
+                                    // Обрабатываем обычную команду.
+                                    val command =
+                                        CommandDispatcher.dispatch(phrase)
+
+                                    if (command is AssistantCommand.Clarify) {
+                                        conversationManager.startMusicClarification()
+                                    }
+
+                                    executeCommand(
+                                        command,
+                                        previousPhrase
+                                    )
                                 }
-
-                                executeCommand(
-                                    command,
-                                    previousPhrase
-                                )
                             }
                         }
 
@@ -246,8 +268,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val history = conversationMemory.getRecentHistory()
 
-        // Убираем текущий вопрос из истории,
-        // чтобы БРАТ не пересказывал сам вопрос.
+        // Убираем текущий вопрос из истории.
         val previousHistory =
             if (
                 history.lastOrNull()?.role == ConversationRole.USER &&
@@ -437,7 +458,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     return
 
                 } catch (e: Exception) {
-                    // Проверяем следующий вариант
+                    // Проверяем следующий вариант.
                 }
             }
         }
