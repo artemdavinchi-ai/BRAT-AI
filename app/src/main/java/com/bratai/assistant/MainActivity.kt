@@ -1,4 +1,4 @@
-
+ц
 package com.bratai.assistant
 
 import android.app.Activity
@@ -235,11 +235,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
             AssistantCommand.ListenToMusic -> {
 
-    musicController.play()
+             musicController.play()
 
-    status.text = "Запускаю воспроизведение"
+             status.text = "Запускаю воспроизведение"
 
-    speak("Давай послушаем музыку")
+             speak("Давай послушаем музыку")
             }
 
             AssistantCommand.TellTime -> {
