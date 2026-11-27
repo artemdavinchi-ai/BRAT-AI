@@ -404,8 +404,4 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 }
 
-        recognizer?.destroy()
-        tts?.shutdown()
-        super.onDestroy()
-    }
-}
+        
