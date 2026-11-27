@@ -24,6 +24,8 @@ object IntentResolver {
 
         val desireWords = listOf(
             "хочу",
+            "хочется",
+            "захотелось",
             "хотелось",
             "давай",
             "послушать",
