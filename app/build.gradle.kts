@@ -1,3 +1,4 @@
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -29,7 +30,7 @@ android {
 
             if (!keystoreBase64.isNullOrBlank()) {
                 keystoreFile.writeBytes(
-                    java.util.Base64.getDecoder().decode(keystoreBase64)
+                    java.util.Base64.getMimeDecoder().decode(keystoreBase64)
                 )
             }
 
