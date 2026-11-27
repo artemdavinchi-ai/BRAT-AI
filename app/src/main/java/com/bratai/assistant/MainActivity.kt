@@ -138,7 +138,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     CommandDispatcher.dispatch(phrase),
     previousPhrase
 )
-                        )
+                        
 
                     } else {
                         status.text = "Не удалось распознать речь"
