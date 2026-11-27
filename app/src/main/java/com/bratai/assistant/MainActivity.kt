@@ -24,6 +24,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
 
+    private lateinit var musicController: MusicController
+
     private lateinit var status: TextView
     private lateinit var result: TextView
 
@@ -35,6 +37,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
 
         tts = TextToSpeech(this, this)
+        musicController = MusicController(this)
 
         window.statusBarColor = Color.rgb(15, 15, 15)
         window.navigationBarColor = Color.rgb(15, 15, 15)
@@ -198,7 +201,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 )
             }
 
-            is AssistantCommand.TellTime -> {
+            is AssistantCommand.MusicControl -> {
+
+                when (command.action) {
+
+                    MusicAction.PLAY,
+                    MusicAction.RESUME -> {
+                        musicController.play()
+                        status.text = "Команда отправлена: воспроизведение"
+                        speak("Отправляю команду воспроизведения")
+                    }
+
+                    MusicAction.PAUSE -> {
+                        musicController.pause()
+                        status.text = "Команда отправлена: пауза"
+                        speak("Отправляю команду паузы")
+                    }
+
+                    MusicAction.NEXT -> {
+                        musicController.next()
+                        status.text = "Команда отправлена: следующий трек"
+                        speak("Переключаю на следующий трек")
+                    }
+
+                    MusicAction.PREVIOUS -> {
+                        musicController.previous()
+                        status.text = "Команда отправлена: предыдущий трек"
+                        speak("Переключаю на предыдущий трек")
+                    }
+                }
+            }
+
+            AssistantCommand.TellTime -> {
 
                 val time = LocalTime.now().format(
                     DateTimeFormatter.ofPattern("HH:mm")
@@ -208,7 +242,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 speak("Сейчас $time")
             }
 
-            is AssistantCommand.RepeatPrevious -> {
+            AssistantCommand.RepeatPrevious -> {
 
                 if (previousPhrase.isNotBlank()) {
                     speak("Ты сказал: $previousPhrase")
