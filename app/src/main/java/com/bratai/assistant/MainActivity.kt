@@ -1,3 +1,4 @@
+
 package com.bratai.assistant
 
 import android.app.Activity
@@ -26,7 +27,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var musicController: MusicController
 
     private val conversationManager = ConversationManager()
-
     private val conversationMemory = ConversationMemory()
 
     private lateinit var status: TextView
@@ -139,8 +139,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         val previousPhrase = lastPhrase
                         lastPhrase = phrase
 
-                        // Сначала проверяем, не является ли фраза
-                        // ответом на предыдущий вопрос БРАТ AI.
                         val conversationResponse =
                             conversationManager.handleReply(phrase)
 
@@ -168,20 +166,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                         } else {
 
-                            // Если диалог не ожидает ответа,
-                            // обрабатываем фразу как новую команду.
-                            val command =
-                                CommandDispatcher.dispatch(phrase)
+                            // Сначала проверяем запрос к памяти.
+                            val memoryResponse =
+                                getMemoryResponse(phrase)
 
-                            // Запоминаем, что теперь ожидаем уточнение.
-                            if (command is AssistantCommand.Clarify) {
-                                conversationManager.startMusicClarification()
+                            if (memoryResponse != null) {
+
+                                status.text = "Вспоминаю наш разговор"
+
+                                speak(
+                                    memoryResponse,
+                                    remember = false
+                                )
+
+                            } else {
+
+                                // Если это не запрос к памяти,
+                                // обрабатываем обычную команду.
+                                val command =
+                                    CommandDispatcher.dispatch(phrase)
+
+                                if (command is AssistantCommand.Clarify) {
+                                    conversationManager.startMusicClarification()
+                                }
+
+                                executeCommand(
+                                    command,
+                                    previousPhrase
+                                )
                             }
-
-                            executeCommand(
-                                command,
-                                previousPhrase
-                            )
                         }
 
                     } else {
@@ -194,6 +207,78 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             }
         )
+    }
+
+    // Проверяем, спрашивает ли пользователь о прошлых разговорах.
+    private fun getMemoryResponse(phrase: String): String? {
+
+        val text = phrase
+            .lowercase(Locale.ROOT)
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .removePrefix("брат ")
+            .trim()
+
+        val memoryQuestions = listOf(
+            "что мы обсуждали",
+            "что обсуждали",
+            "о чем мы говорили",
+            "о чем мы общались",
+            "о чем был разговор",
+            "о чем был последний разговор",
+            "что было в разговоре",
+            "напомни наш разговор",
+            "напомни последний разговор",
+            "последний разговор"
+        )
+
+        val isMemoryQuestion = memoryQuestions.any {
+            text.contains(it)
+        }
+
+        if (!isMemoryQuestion) {
+            return null
+        }
+
+        val history = conversationMemory.getRecentHistory()
+
+        // Убираем текущий вопрос из истории,
+        // чтобы БРАТ не пересказывал сам вопрос.
+        val previousHistory =
+            if (
+                history.lastOrNull()?.role == ConversationRole.USER &&
+                history.lastOrNull()?.text == phrase
+            ) {
+                history.dropLast(1)
+            } else {
+                history
+            }
+
+        if (previousHistory.isEmpty()) {
+            return "Мы ещё ничего не обсуждали. Наша история пока пуста."
+        }
+
+        val recentEntries = previousHistory.takeLast(6)
+
+        val rememberedMessages = recentEntries.mapNotNull { entry ->
+
+            when (entry.role) {
+
+                ConversationRole.USER ->
+                    "Ты сказал: ${entry.text}"
+
+                ConversationRole.ASSISTANT ->
+                    "Я ответил: ${entry.text}"
+            }
+        }
+
+        if (rememberedMessages.isEmpty()) {
+            return "Пока мне нечего вспомнить."
+        }
+
+        return "Вот о чём мы говорили. " +
+            rememberedMessages.joinToString(". ")
     }
 
     private fun startListening() {
@@ -317,6 +402,103 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 speak(
                     "Пока я не умею выполнять эту команду. " +
                     "Я услышал: ${command.original}"
+                )
+            }
+        }
+    }
+
+    private fun openApp(
+        packages: List<String>,
+        appName: String
+    ) {
+
+        for (packageName in packages) {
+
+            val launchIntent =
+                packageManager.getLaunchIntentForPackage(packageName)
+
+            if (launchIntent != null) {
+
+                try {
+                    startActivity(launchIntent)
+
+                    status.text = "Открываю $appName"
+                    speak("Открываю $appName")
+
+                    return
+
+                } catch (e: Exception) {
+                    // Проверяем следующий вариант
+                }
+            }
+        }
+
+        status.text = "$appName не найден"
+        speak("$appName не установлен или недоступен")
+    }
+
+    private fun speak(
+        text: String,
+        remember: Boolean = true
+    ) {
+
+        if (remember) {
+            conversationMemory.addAssistantMessage(text)
+        }
+
+        tts?.speak(
+            text,
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "BRAT_REPLY"
+        )
+    }
+
+    override fun onInit(statusCode: Int) {
+
+        if (statusCode == TextToSpeech.SUCCESS) {
+
+            val languageResult =
+                tts?.setLanguage(Locale("ru", "RU"))
+
+            if (
+                languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+            ) {
+                status.text = "Русский голос недоступен"
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(
+            requestCode,
+            permissions,
+            grantResults
+        )
+
+        if (
+            requestCode == this.requestCode &&
+            grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
+            startListening()
+        } else {
+            status.text = "Нужен доступ к микрофону"
+        }
+    }
+
+    override fun onDestroy() {
+        recognizer?.destroy()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+}
+слышал: ${command.original}"
                 )
             }
         }
