@@ -42,7 +42,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
 
         conversationMemory = ConversationMemory(this)
-        longTermMemory = LongTerцmMemory(this)
+        longTermMemory = LongTermMemory(this)
 
         tts = TextToSpeech(this, this)
         musicController = MusicController(this)
