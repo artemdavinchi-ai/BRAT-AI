@@ -28,6 +28,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private val conversationManager = ConversationManager()
     private lateinit var conversationMemory: ConversationMemory
+    private lateinit var longTermMemory: LongTermMemory
 
     private lateinit var status: TextView
     private lateinit var result: TextView
@@ -39,6 +40,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         conversationMemory = ConversationMemory(this)
+        longTermMemory = LongTermMemory(this)
 
         tts = TextToSpeech(this, this)
         musicController = MusicController(this)
