@@ -5,6 +5,11 @@ import java.util.Locale
 
 object IntentResolver {
 
+    private data class Candidate(
+        val intent: AssistantIntent,
+        val score: Int
+    )
+
     fun resolve(phrase: String): AssistantIntent {
 
         val text = phrase
@@ -15,6 +20,11 @@ object IntentResolver {
             .removePrefix("брат ")
             .trim()
 
+        if (text.isBlank()) {
+            return AssistantIntent.Unknown(phrase)
+        }
+
+        // Признаки музыкальной темы
         val musicWords = listOf(
             "музык",
             "песн",
@@ -22,6 +32,7 @@ object IntentResolver {
             "композици"
         )
 
+        // Признаки желания послушать
         val desireWords = listOf(
             "хочу",
             "хочется",
@@ -39,6 +50,7 @@ object IntentResolver {
             "сыграй"
         )
 
+        // Признаки конкретного управления
         val controlWords = listOf(
             "пауз",
             "останов",
@@ -51,26 +63,46 @@ object IntentResolver {
             "дальше"
         )
 
-        val mentionsMusic = musicWords.any {
+        val hasMusicTopic = musicWords.any {
             text.contains(it)
         }
 
-        val expressesDesire = desireWords.any {
+        val hasDesire = desireWords.any {
             text.contains(it)
         }
 
-        val isSpecificControl = controlWords.any {
+        val hasSpecificControl = controlWords.any {
             text.contains(it)
         }
 
-        if (
-            mentionsMusic &&
-            expressesDesire &&
-            !isSpecificControl
-        ) {
-            return AssistantIntent.ListenToMusic
+        // Формируем кандидатов
+        val candidates = mutableListOf<Candidate>()
+
+        if (hasMusicTopic && !hasSpecificControl) {
+
+            var score = 0
+
+            if (hasMusicTopic) score += 2
+            if (hasDesire) score += 2
+
+            candidates.add(
+                Candidate(
+                    AssistantIntent.ListenToMusic,
+                    score
+                )
+            )
         }
 
-        return AssistantIntent.Unknown(phrase)
+        // Выбираем наиболее подходящее намерение
+        val bestCandidate = candidates.maxByOrNull {
+            it.score
+        }
+
+        // Недостаточно признаков — не угадываем
+        if (bestCandidate == null || bestCandidate.score < 4) {
+            return AssistantIntent.Unknown(phrase)
+        }
+
+        return bestCandidate.intent
     }
 }
