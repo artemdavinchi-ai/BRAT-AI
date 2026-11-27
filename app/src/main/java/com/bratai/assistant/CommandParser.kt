@@ -184,10 +184,7 @@ object CommandParser {
                     MusicAction.RESUME
                 )
 
-            hasResumeAction && hasMediaObject ->
-                AssistantCommand.MusicControl(
-                    MusicAction.RESUME
-                )
+        
 
             hasPlayAction && hasMediaObject ->
                 AssistantCommand.MusicControl(
