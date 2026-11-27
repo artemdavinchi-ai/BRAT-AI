@@ -24,9 +24,10 @@ sealed class AssistantCommand {
     ) : AssistantCommand()
 
     object ListenToMusic : AssistantCommand()
+
     data class Clarify(
-    val question: String
-) : AssistantCommand()
+        val question: String
+    ) : AssistantCommand()
 
     object TellTime : AssistantCommand()
 
@@ -88,12 +89,31 @@ object CommandParser {
             )
         )
 
+        val hasStopAction = containsAny(
+            command,
+            listOf(
+                "выключи",
+                "выключить",
+                "останови",
+                "остановить",
+                "хватит"
+            )
+        )
+
+        val hasNegativeDesire = containsAny(
+            command,
+            listOf(
+                "не хочу",
+                "не хочется",
+                "не желаю",
+                "надоело"
+            )
+        )
+
         val hasPauseAction = containsAny(
             command,
             listOf(
                 "поставь",
-                "останови",
-                "остановить",
                 "приостанови"
             )
         )
@@ -150,6 +170,14 @@ object CommandParser {
                 "Spotify"
             )
 
+            (
+                (hasStopAction || hasNegativeDesire) &&
+                hasMediaObject
+            ) || command == "хватит музыки" ->
+                AssistantCommand.MusicControl(
+                    MusicAction.STOP
+                )
+
             hasPreviousDirection &&
             (hasMediaObject || hasSwitchAction) ->
                 AssistantCommand.MusicControl(
@@ -184,8 +212,6 @@ object CommandParser {
                 AssistantCommand.MusicControl(
                     MusicAction.RESUME
                 )
-
-        
 
             hasPlayAction && hasMediaObject ->
                 AssistantCommand.MusicControl(
