@@ -166,8 +166,18 @@ object CommandParser {
                     MusicAction.NEXT
                 )
 
+                        hasPlayAction && command.contains("на паузу") ->
+                AssistantCommand.Clarify(
+                    "Ты хочешь включить музыку или поставить её на паузу?"
+                )
+
             command == "пауза" ||
             command == "поставь на паузу" ||
+            ((hasPauseAction || command.contains("на паузу")) &&
+                (hasMediaObject || command.contains("на паузу"))) ->
+                AssistantCommand.MusicControl(
+                    MusicAction.PAUSE
+                )
             (hasPauseAction &&
                 (hasMediaObject || command.contains("на паузу"))) ->
                 AssistantCommand.MusicControl(
