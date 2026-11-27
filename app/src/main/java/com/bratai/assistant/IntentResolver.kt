@@ -19,33 +19,53 @@ object IntentResolver {
             "музык",
             "песн",
             "трек",
-            "композици",
-            "послушать"
+            "композици"
         )
 
-        val listeningIntent = listOf(
+        val desireWords = listOf(
             "хочу",
+            "хотелось",
             "давай",
+            "послушать",
+            "послушаем",
+            "послушаю",
+            "настроение",
+            "скучно",
             "включи",
             "запусти",
             "поставь",
-            "послушать",
-            "послушаем",
-            "что нибудь",
-            "что-нибудь",
-            "скучно",
-            "настроение"
+            "сыграй"
+        )
+
+        val controlWords = listOf(
+            "пауз",
+            "останов",
+            "следующ",
+            "предыдущ",
+            "переключ",
+            "пропусти",
+            "скипни",
+            "назад",
+            "дальше"
         )
 
         val mentionsMusic = musicWords.any {
             text.contains(it)
         }
 
-        val expressesDesire = listeningIntent.any {
+        val expressesDesire = desireWords.any {
             text.contains(it)
         }
 
-        if (mentionsMusic && expressesDesire) {
+        val isSpecificControl = controlWords.any {
+            text.contains(it)
+        }
+
+        if (
+            mentionsMusic &&
+            expressesDesire &&
+            !isSpecificControl
+        ) {
             return AssistantIntent.ListenToMusic
         }
 
