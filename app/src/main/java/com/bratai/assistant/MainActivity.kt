@@ -28,6 +28,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private val conversationManager = ConversationManager()
 
+    private val conversationMemory = ConversationMemory()
+
     private lateinit var status: TextView
     private lateinit var result: TextView
 
@@ -129,6 +131,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val phrase = matches?.firstOrNull()
 
                     if (!phrase.isNullOrBlank()) {
+
+                        conversationMemory.addUserMessage(phrase)
 
                         result.text = "Ты сказал: $phrase"
                         status.text = "Команда распознана"
@@ -351,12 +355,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun speak(text: String) {
 
-        tts?.speak(
-            text,
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            "BRAT_REPLY"
-        )
+    conversationMemory.addAssistantMessage(text)
+
+    tts?.speak(
+        text,
+        TextToSpeech.QUEUE_FLUSH,
+        null,
+        "BRAT_REPLY"
+    )
     }
 
     override fun onInit(statusCode: Int) {
