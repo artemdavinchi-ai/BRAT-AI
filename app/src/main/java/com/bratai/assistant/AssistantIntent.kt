@@ -26,3 +26,23 @@ enum class AppTarget {
     TELEGRAM,
     SPOTIFY
 }
+
+// Возможные уровни уверенности системы
+enum class ConfidenceLevel {
+    LOW,
+    MEDIUM,
+    HIGH
+}
+
+// Один возможный вариант понимания фразы
+data class IntentCandidate(
+    val intent: AssistantIntent,
+    val score: Int
+)
+
+// Итог анализа фразы
+data class IntentAnalysis(
+    val candidates: List<IntentCandidate>,
+    val confidence: ConfidenceLevel,
+    val needsClarification: Boolean
+)
