@@ -34,6 +34,55 @@ object MemoryFactExtractor {
 
         if (text.isBlank()) return null
 
+        // Отдельные естественные формулировки о руководящей должности.
+        val leadershipMatch = Regex(
+            "^(?:я\\s+)?руковожу\\s+(.+)$",
+            RegexOption.IGNORE_CASE
+        ).matchEntire(text)
+
+        if (leadershipMatch != null) {
+            val responsibility = leadershipMatch.groupValues[1].trim()
+            if (responsibility.isNotBlank()) {
+                context?.setTopic("work")
+                return ExtractedFact(
+                    key = "work_role",
+                    label = "Род занятий",
+                    value = "руководишь $responsibility"
+                )
+            }
+        }
+
+        // Должность, названная существительным: «я начальник охраны».
+        val titleMatch = Regex(
+            "^я\\s+(начальник|руководитель|директор|менеджер|охранник|безопасник)\\s+(.+)$",
+            RegexOption.IGNORE_CASE
+        ).matchEntire(text)
+
+        if (titleMatch != null) {
+            val title = "${titleMatch.groupValues[1]} ${titleMatch.groupValues[2]}".trim()
+            context?.setTopic("work")
+            return ExtractedFact(
+                key = "work_role",
+                label = "Род занятий",
+                value = title
+            )
+        }
+
+        // Короткая формулировка «работаю в охране».
+        val securityWorkMatch = Regex(
+            "^(?:я\\s+)?работаю\\s+в\\s+(?:охране|службе охраны)$",
+            RegexOption.IGNORE_CASE
+        ).matchEntire(text)
+
+        if (securityWorkMatch != null) {
+            context?.setTopic("work")
+            return ExtractedFact(
+                key = "work_field",
+                label = "Сфера деятельности",
+                value = "охраны"
+            )
+        }
+
         // Одна фраза может содержать и должность, и сферу деятельности.
         val combinedWorkMatch = Regex(
             "^я работаю\\s+(.+?)\\s+в (?:сфере|области)\\s+(.+)$",
