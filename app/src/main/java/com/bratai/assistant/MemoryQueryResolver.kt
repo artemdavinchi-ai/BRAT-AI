@@ -105,6 +105,15 @@ object MemoryQueryResolver {
             text.contains("напомни что мне нравится") ->
                 "interest"
 
+            text.contains("в какой сфере я работаю") ||
+            text.contains("в какой области я работаю") ||
+            text.contains("какая у меня сфера деятельности") ||
+            text.contains("моя сфера деятельности") ||
+            text.contains("чем я занимаюсь") ||
+            text.contains("где я работаю") ||
+            text.contains("напомни где я работаю") ->
+                "work_field"
+
             else -> return null
         }
 
@@ -127,6 +136,9 @@ object MemoryQueryResolver {
                 "interest" ->
                     "Ты пока не рассказывал мне о своих интересах."
 
+                "work_field" ->
+                    "Ты пока не рассказывал мне, в какой сфере работаешь."
+
                 else ->
                     "Я пока не знаю ответа."
             }
@@ -148,6 +160,9 @@ object MemoryQueryResolver {
 
             "interest" ->
                 "Тебе нравится ${fact.value}."
+
+            "work_field" ->
+                "Ты работаешь в сфере ${fact.value}."
 
             else ->
                 "Я помню: ${fact.label} — ${fact.value}."
