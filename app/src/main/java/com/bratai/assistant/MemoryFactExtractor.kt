@@ -4,7 +4,8 @@ package com.bratai.assistant
 data class ExtractedFact(
     val key: String,
     val label: String,
-    val value: String
+    val value: String,
+    val additionalFacts: List<ExtractedFact> = emptyList()
 )
 
 object MemoryFactExtractor {
@@ -32,6 +33,33 @@ object MemoryFactExtractor {
         text = text.trim().trimEnd('.', '!', '?', ',')
 
         if (text.isBlank()) return null
+
+        // Одна фраза может содержать и должность, и сферу деятельности.
+        val combinedWorkMatch = Regex(
+            "^я работаю\\s+(.+?)\\s+в (?:сфере|области)\\s+(.+)$",
+            RegexOption.IGNORE_CASE
+        ).matchEntire(text)
+
+        if (combinedWorkMatch != null) {
+            val role = combinedWorkMatch.groupValues[1].trim()
+            val field = combinedWorkMatch.groupValues[2].trim()
+
+            if (role.isNotBlank() && field.isNotBlank()) {
+                context?.setTopic("work")
+                return ExtractedFact(
+                    key = "work_role",
+                    label = "Род занятий",
+                    value = role,
+                    additionalFacts = listOf(
+                        ExtractedFact(
+                            key = "work_field",
+                            label = "Сфера деятельности",
+                            value = field
+                        )
+                    )
+                )
+            }
+        }
 
         val patterns = listOf(
             Triple(
