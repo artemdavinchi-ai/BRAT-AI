@@ -180,18 +180,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                             if (extractedFact != null) {
 
-                                longTermMemory.remember(
-                                    key = extractedFact.key,
-                                    label = extractedFact.label,
-                                    value = extractedFact.value
-                                )
+                                val factsToRemember =
+                                    listOf(extractedFact) + extractedFact.additionalFacts
+
+                                factsToRemember.forEach { fact ->
+                                    longTermMemory.remember(
+                                        key = fact.key,
+                                        label = fact.label,
+                                        value = fact.value
+                                    )
+                                }
 
                                 status.text = "Сохранил в долгосрочную память"
 
-                                speak(
-                                    "Запомнил. ${extractedFact.label}: " +
-                                    extractedFact.value
-                                )
+                                val rememberedDetails =
+                                    factsToRemember.joinToString(". ") { fact ->
+                                        "${fact.label}: ${fact.value}"
+                                    }
+
+                                speak("Запомнил. $rememberedDetails")
 
                             } else {
 
