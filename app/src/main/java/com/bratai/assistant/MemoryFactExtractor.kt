@@ -53,6 +53,14 @@ object MemoryFactExtractor {
                 "Предпочтение"
             ),
             Triple(
+                Regex(
+                    "^(?:я слушаю|моя любимая музыка|мой любимый жанр музыки)\\s+(.+)$",
+                    RegexOption.IGNORE_CASE
+                ),
+                "favorite_music",
+                "Музыкальные предпочтения"
+            ),
+            Triple(
                 Regex("^я люблю\\s+(.+)$", RegexOption.IGNORE_CASE),
                 "interest",
                 "Интерес"
