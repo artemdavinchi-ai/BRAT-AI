@@ -61,6 +61,14 @@ object MemoryFactExtractor {
                 Regex("^мне нравится\\s+(.+)$", RegexOption.IGNORE_CASE),
                 "interest",
                 "Интерес"
+            ),
+            Triple(
+                Regex(
+                    "^(?:я работаю в сфере|я работаю в области|моя сфера деятельности)\\s+(.+)$",
+                    RegexOption.IGNORE_CASE
+                ),
+                "work_field",
+                "Сфера деятельности"
             )
         )
 
@@ -74,6 +82,8 @@ object MemoryFactExtractor {
 
             if (key == "vehicle") {
                 context?.setTopic("vehicle")
+            } else if (key == "work_field") {
+                context?.setTopic("work")
             }
 
             return ExtractedFact(key, label, value)
