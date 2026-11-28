@@ -199,7 +199,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                 val memoryResponse =
                                     MemoryQueryResolver.resolve(
                                         phrase,
-                                        longTermMemory
+                                        longTermMemory,
+                                        conversationContext
                                     ) ?: getMemoryResponse(phrase)
 
                                 if (memoryResponse != null) {
