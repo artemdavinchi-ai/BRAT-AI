@@ -15,6 +15,7 @@ object MemoryQueryResolver {
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+            .replace("ё", "е")
             .removePrefix("брат ")
             .trim()
 
@@ -22,8 +23,11 @@ object MemoryQueryResolver {
 
         val asksAboutEverything =
             text.contains("что ты обо мне помнишь") ||
+            text.contains("что еще ты обо мне помнишь") ||
             text.contains("что ты знаешь обо мне") ||
+            text.contains("что еще ты знаешь обо мне") ||
             text.contains("что ты запомнил обо мне") ||
+            text.contains("что еще ты запомнил обо мне") ||
             text.contains("расскажи что ты обо мне знаешь")
 
         if (asksAboutEverything) {
