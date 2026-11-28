@@ -57,6 +57,26 @@ object MemoryFactExtractor {
             )
         }
 
+        // Нормализация частой ошибки распознавания в устойчивом контексте.
+        // «службы/службой безответственности» здесь обычно означает
+        // «службы/службой безопасности».
+        fun normalizeSecurityPhrase(value: String): String =
+            value.replace(
+                Regex(
+                    "\\bслужб(ы|ой|у|а)\\s+безответственност[ьи]\\b",
+                    RegexOption.IGNORE_CASE
+                )
+            ) { match ->
+                val ending = match.groupValues[1].lowercase()
+                val serviceForm = when (ending) {
+                    "ой" -> "службой"
+                    "у" -> "службу"
+                    "а" -> "служба"
+                    else -> "службы"
+                }
+                "$serviceForm безопасности"
+            }
+
         // Отдельные естественные формулировки о руководящей должности.
         val leadershipMatch = Regex(
             "^(?:я\\s+)?руковожу\\s+(.+)$",
@@ -64,7 +84,9 @@ object MemoryFactExtractor {
         ).matchEntire(text)
 
         if (leadershipMatch != null) {
-            val responsibility = leadershipMatch.groupValues[1].trim()
+            val responsibility = normalizeSecurityPhrase(
+                leadershipMatch.groupValues[1].trim()
+            )
             if (responsibility.isNotBlank()) {
                 context?.setTopic("work")
                 return ExtractedFact(
@@ -82,7 +104,9 @@ object MemoryFactExtractor {
         ).matchEntire(text)
 
         if (titleMatch != null) {
-            val title = "${titleMatch.groupValues[1]} ${titleMatch.groupValues[2]}".trim()
+            val title = normalizeSecurityPhrase(
+                "${titleMatch.groupValues[1]} ${titleMatch.groupValues[2]}".trim()
+            )
             context?.setTopic("work")
             return ExtractedFact(
                 key = "work_role",
