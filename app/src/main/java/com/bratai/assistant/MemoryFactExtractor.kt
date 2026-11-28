@@ -78,6 +78,14 @@ object MemoryFactExtractor {
                 "work_field",
                 "Сфера деятельности"
             )
+,            Triple(
+                Regex(
+                    "^(?:я работаю|работаю)\\s+(?!в сфере\\s|в области\\s)(.+)$",
+                    RegexOption.IGNORE_CASE
+                ),
+                "work_role",
+                "Род занятий"
+            )
         )
 
         for ((pattern, key, label) in patterns) {
