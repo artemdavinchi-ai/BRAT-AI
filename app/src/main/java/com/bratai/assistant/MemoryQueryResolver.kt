@@ -87,6 +87,23 @@ object MemoryQueryResolver {
                 text.contains("напомни какая она")
             )
 
+        // Уточняющие вопросы о работе связываем с ранее названной сферой.
+        val asksWorkByContext =
+            topic == "work" && (
+                text.contains("что ты знаешь о моей работе") ||
+                text.contains("что ты помнишь о моей работе") ||
+                text.contains("что тебе известно о моей работе") ||
+                text.contains("расскажи о моей работе") ||
+                text.contains("напомни о моей работе") ||
+                text.contains("а в какой сфере") ||
+                text.contains("в какой сфере") ||
+                text.contains("а чем я занимаюсь") ||
+                text.contains("чем я занимаюсь") ||
+                text.contains("какая у меня работа") ||
+                text.contains("что за работа у меня") ||
+                text == "моя работа"
+            )
+
         val key = when {
 
             text.contains("как меня зовут") ||
@@ -133,10 +150,18 @@ object MemoryQueryResolver {
             text.contains("напомни что мне нравится") ->
                 "interest"
 
+            asksWorkByContext ||
             text.contains("в какой сфере я работаю") ||
             text.contains("в какой области я работаю") ||
             text.contains("какая у меня сфера деятельности") ||
             text.contains("моя сфера деятельности") ||
+            text.contains("сфера моей работы") ||
+            text.contains("что ты знаешь о моей работе") ||
+            text.contains("что ты помнишь о моей работе") ||
+            text.contains("что тебе известно о моей работе") ||
+            text.contains("расскажи о моей работе") ||
+            text.contains("напомни о моей работе") ||
+            text.contains("какая у меня работа") ||
             text.contains("чем я занимаюсь") ||
             text.contains("где я работаю") ||
             text.contains("напомни где я работаю") ->
