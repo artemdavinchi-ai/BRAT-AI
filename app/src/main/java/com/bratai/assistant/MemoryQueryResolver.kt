@@ -241,8 +241,19 @@ object MemoryQueryResolver {
             "work_field" ->
                 "Ты работаешь в сфере ${fact.value}."
 
-            "work_role" ->
-                "Ты работаешь ${fact.value}."
+            "work_role" -> when {
+                fact.value.startsWith("руководишь ", ignoreCase = true) ->
+                    "Ты ${fact.value}."
+
+                Regex(
+                    "^(начальник|руководитель|директор|менеджер|охранник|безопасник)\\b",
+                    RegexOption.IGNORE_CASE
+                ).containsMatchIn(fact.value) ->
+                    "Твоя должность — ${fact.value}."
+
+                else ->
+                    "Ты работаешь ${fact.value}."
+            }
 
             else ->
                 "Я помню: ${fact.label} — ${fact.value}."
