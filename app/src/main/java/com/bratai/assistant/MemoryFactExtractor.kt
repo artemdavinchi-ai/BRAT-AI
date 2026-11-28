@@ -34,6 +34,29 @@ object MemoryFactExtractor {
 
         if (text.isBlank()) return null
 
+        // Точная конструкция «руковожу службой безопасности»:
+        // сохраняем должность и сферу отдельно, не полагаясь на общий разбор фразы.
+        val securityLeadershipMatch = Regex(
+            "^(?:я\\s+)?руковожу\\s+службой\\s+безопасности$",
+            RegexOption.IGNORE_CASE
+        ).matchEntire(text)
+
+        if (securityLeadershipMatch != null) {
+            context?.setTopic("work")
+            return ExtractedFact(
+                key = "work_role",
+                label = "Род занятий",
+                value = "руководитель службы безопасности",
+                additionalFacts = listOf(
+                    ExtractedFact(
+                        key = "work_field",
+                        label = "Сфера деятельности",
+                        value = "безопасности"
+                    )
+                )
+            )
+        }
+
         // Отдельные естественные формулировки о руководящей должности.
         val leadershipMatch = Regex(
             "^(?:я\\s+)?руковожу\\s+(.+)$",
