@@ -88,6 +88,14 @@ object MemoryQueryResolver {
             )
 
         // Уточняющие вопросы о работе связываем с ранее названной сферой.
+        val asksWorkRoleByContext =
+            topic == "work" && (
+                text.contains("кем я работаю") ||
+                text.contains("какая у меня должность") ||
+                text.contains("моя должность") ||
+                text.contains("какая у меня профессия")
+            )
+
         val asksWorkByContext =
             topic == "work" && (
                 text.contains("что ты знаешь о моей работе") ||
@@ -150,6 +158,13 @@ object MemoryQueryResolver {
             text.contains("напомни что мне нравится") ->
                 "interest"
 
+            asksWorkRoleByContext ||
+            text.contains("кем я работаю") ||
+            text.contains("какая у меня должность") ||
+            text.contains("моя должность") ||
+            text.contains("какая у меня профессия") ->
+                "work_role"
+
             asksWorkByContext ||
             text.contains("в какой сфере я работаю") ||
             text.contains("в какой области я работаю") ||
@@ -195,6 +210,9 @@ object MemoryQueryResolver {
                 "work_field" ->
                     "Ты пока не рассказывал мне, в какой сфере работаешь."
 
+                "work_role" ->
+                    "Ты пока не рассказывал мне, кем работаешь."
+
                 else ->
                     "Я пока не знаю ответа."
             }
@@ -222,6 +240,9 @@ object MemoryQueryResolver {
 
             "work_field" ->
                 "Ты работаешь в сфере ${fact.value}."
+
+            "work_role" ->
+                "Ты работаешь ${fact.value}."
 
             else ->
                 "Я помню: ${fact.label} — ${fact.value}."
