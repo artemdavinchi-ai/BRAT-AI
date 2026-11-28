@@ -65,6 +65,40 @@ object MemoryQueryResolver {
             return "Вот что я о тебе помню: $details"
         }
 
+        // Составной вопрос о работе объединяет должность и сферу деятельности.
+        val asksWorkSummary =
+            text.contains("кем я работаю и чем занимаюсь") ||
+            text.contains("кем я работаю и в какой сфере") ||
+            text.contains("кем я работаю и в какой области") ||
+            text.contains("какая у меня должность и в какой сфере") ||
+            text.contains("какая у меня должность и чем я занимаюсь") ||
+            text.contains("расскажи кем я работаю и чем занимаюсь") ||
+            text.contains("расскажи о моей должности и сфере деятельности") ||
+            text.contains("моя должность и сфера деятельности")
+
+        if (asksWorkSummary) {
+            val roleFact = memory.get("work_role")
+            val fieldFact = memory.get("work_field")
+
+            if (roleFact == null && fieldFact == null) {
+                return "Ты пока не рассказывал мне о своей должности и сфере деятельности."
+            }
+
+            val roleAnswer = roleFact?.let { fact ->
+                if (fact.value.startsWith("руководишь ", ignoreCase = true)) {
+                    "Ты ${fact.value}."
+                } else {
+                    "Твоя должность — ${fact.value}."
+                }
+            }
+
+            val fieldAnswer = fieldFact?.let { fact ->
+                "Ты работаешь в сфере ${fact.value}."
+            }
+
+            return listOfNotNull(roleAnswer, fieldAnswer).joinToString(" ")
+        }
+
         // Вопросы с местоимениями трактуем относительно текущей темы.
         val asksVehicleColorByPronoun =
             topic == "vehicle" && (
