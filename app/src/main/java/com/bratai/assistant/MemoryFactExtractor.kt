@@ -98,7 +98,7 @@ object MemoryFactExtractor {
 
             if (key == "vehicle") {
                 context?.setTopic("vehicle")
-            } else if (key == "work_field") {
+            } else if (key == "work_field" || key == "work_role") {
                 context?.setTopic("work")
             }
 
