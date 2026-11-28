@@ -1,4 +1,3 @@
-
 package com.bratai.assistant
 
 import android.app.Activity
@@ -40,6 +39,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        conversationContext.initialize(this)
 
         conversationMemory = ConversationMemory(this)
         longTermMemory = LongTermMemory(this)
@@ -172,9 +173,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         } else {
 
                             // Сначала проверяем, есть ли новый факт.
-                            val extractedFact =  MemoryFactExtractor.extract(
-                                phrase, 
-                                conversationContext  
+                            val extractedFact = MemoryFactExtractor.extract(
+                                phrase,
+                                conversationContext
                             )
 
                             if (extractedFact != null) {
@@ -195,12 +196,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             } else {
 
                                 // Проверяем запрос к истории разговоров.
-                               val memoryResponse =     
-                                MemoryQueryResolver.resolve( 
-                                    phrase,
-                                    longTermMemory
-                                ) ?: getMemoryResponse(phrase) 
-                                
+                                val memoryResponse =
+                                    MemoryQueryResolver.resolve(
+                                        phrase,
+                                        longTermMemory
+                                    ) ?: getMemoryResponse(phrase)
+
                                 if (memoryResponse != null) {
 
                                     status.text = "Вспоминаю наш разговор"
