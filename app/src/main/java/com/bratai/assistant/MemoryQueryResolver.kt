@@ -99,6 +99,13 @@ object MemoryQueryResolver {
             text.contains("напомни мои предпочтения") ->
                 "preference"
 
+            text.contains("какую музыку я слушаю") ||
+            text.contains("какую музыку я люблю") ||
+            text.contains("какая музыка мне нравится") ||
+            text.contains("мои музыкальные предпочтения") ||
+            text.contains("какой мой любимый жанр музыки") ->
+                "favorite_music"
+
             text.contains("что мне нравится") ||
             text.contains("что я люблю") ||
             text.contains("какие у меня интересы") ||
@@ -136,6 +143,9 @@ object MemoryQueryResolver {
                 "interest" ->
                     "Ты пока не рассказывал мне о своих интересах."
 
+                "favorite_music" ->
+                    "Ты пока не рассказывал мне, какую музыку слушаешь."
+
                 "work_field" ->
                     "Ты пока не рассказывал мне, в какой сфере работаешь."
 
@@ -160,6 +170,9 @@ object MemoryQueryResolver {
 
             "interest" ->
                 "Тебе нравится ${fact.value}."
+
+            "favorite_music" ->
+                "Ты слушаешь ${fact.value}."
 
             "work_field" ->
                 "Ты работаешь в сфере ${fact.value}."
