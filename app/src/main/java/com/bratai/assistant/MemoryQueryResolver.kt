@@ -1,4 +1,3 @@
-
 package com.bratai.assistant
 
 import java.util.Locale
@@ -7,7 +6,8 @@ object MemoryQueryResolver {
 
     fun resolve(
         phrase: String,
-        memory: LongTermMemory
+        memory: LongTermMemory,
+        context: ConversationContext? = null
     ): String? {
 
         val text = phrase
@@ -18,6 +18,8 @@ object MemoryQueryResolver {
             .removePrefix("брат ")
             .trim()
 
+        val topic = context?.getTopic()
+
         val asksAboutEverything =
             text.contains("что ты обо мне помнишь") ||
             text.contains("что ты знаешь обо мне") ||
@@ -25,7 +27,6 @@ object MemoryQueryResolver {
             text.contains("расскажи что ты обо мне знаешь")
 
         if (asksAboutEverything) {
-
             val facts = memory.getAll()
 
             if (facts.isEmpty()) {
@@ -39,6 +40,28 @@ object MemoryQueryResolver {
             return "Вот что я о тебе помню: $details"
         }
 
+        // Вопросы с местоимениями трактуем относительно текущей темы.
+        val asksVehicleColorByPronoun =
+            topic == "vehicle" && (
+                text.contains("какого она цвета") ||
+                text.contains("какого цвета она") ||
+                text.contains("она какого цвета") ||
+                text.contains("а ее цвет какой") ||
+                text.contains("а её цвет какой") ||
+                text.contains("какой у нее цвет") ||
+                text.contains("какой у неё цвет") ||
+                text.contains("какого она цвета")
+            )
+
+        val asksVehicleByPronoun =
+            topic == "vehicle" && (
+                text.contains("какая у нее модель") ||
+                text.contains("какая у неё модель") ||
+                text.contains("что это за машина") ||
+                text.contains("что это за автомобиль") ||
+                text.contains("напомни какая она")
+            )
+
         val key = when {
 
             text.contains("как меня зовут") ||
@@ -49,7 +72,7 @@ object MemoryQueryResolver {
             text.contains("кто я") ->
                 "name"
 
-            text.contains("какого она цвета") ||
+            asksVehicleColorByPronoun ||
             text.contains("какого цвета моя машина") ||
             text.contains("какого цвета мой автомобиль") ||
             text.contains("цвет моей машины") ||
@@ -57,6 +80,7 @@ object MemoryQueryResolver {
             text.contains("какой цвет у машины") ->
                 "vehicle_color"
 
+            asksVehicleByPronoun ||
             text.contains("какая у меня машина") ||
             text.contains("какой у меня автомобиль") ||
             text.contains("на какой машине я езжу") ||
