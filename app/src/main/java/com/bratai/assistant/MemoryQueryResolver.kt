@@ -28,7 +28,28 @@ object MemoryQueryResolver {
             text.contains("что еще ты знаешь обо мне") ||
             text.contains("что ты запомнил обо мне") ||
             text.contains("что еще ты запомнил обо мне") ||
-            text.contains("расскажи что ты обо мне знаешь")
+            text.contains("расскажи что ты обо мне знаешь") ||
+            text.contains("расскажи что ты обо мне помнишь") ||
+            text.contains("что ты уже знаешь обо мне") ||
+            text.contains("что ты уже помнишь обо мне") ||
+            text.contains("что ты помнишь обо мне") ||
+            text.contains("что помнишь обо мне") ||
+            text.contains("что знаешь обо мне") ||
+            text.contains("что запомнил обо мне") ||
+            text.contains("что ты обо мне запомнил") ||
+            text.contains("перечисли что ты обо мне помнишь") ||
+            text.contains("перечисли что ты обо мне знаешь") ||
+            text.contains("перечисли все что ты обо мне знаешь") ||
+            text.contains("перечисли все что ты обо мне помнишь") ||
+            text.contains("какие факты ты обо мне помнишь") ||
+            text.contains("какие факты ты обо мне знаешь") ||
+            text.contains("какую информацию ты обо мне помнишь") ||
+            text.contains("какую информацию ты обо мне знаешь") ||
+            text.contains("какую информацию ты сохранил обо мне") ||
+            text.contains("что тебе известно обо мне") ||
+            text.contains("что тебе известно про меня") ||
+            text.contains("напомни что ты обо мне знаешь") ||
+            text.contains("напомни что ты обо мне помнишь")
 
         if (asksAboutEverything) {
             val facts = memory.getAll()
