@@ -189,3 +189,14 @@
 > Add first BRAT AI release notes for build 120
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:15:28+03:00
+
+- **Branch:** `main`
+- **Commit:** [`cf3e2a7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cf3e2a705a8fcadefa02b67952c5f4fa32ceb198)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document verified APK release publication workflow
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
