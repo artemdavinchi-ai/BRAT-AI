@@ -12,8 +12,8 @@ on:
         description: "Post text (Telegram photo caption, up to 1024 characters)"
         required: true
         type: string
-      image_url:
-        description: "Direct HTTPS URL to the image file (JPEG or PNG)"
+      image_path:
+        description: "Path to an image committed in this repository (JPEG or PNG)"
         required: true
         type: string
 
@@ -28,17 +28,25 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout publication assets
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
       - name: Validate publication
         env:
           TOPIC_ID: ${{ inputs.topic_id }}
           CAPTION: ${{ inputs.caption }}
-          IMAGE_URL: ${{ inputs.image_url }}
+          IMAGE_PATH: ${{ inputs.image_path }}
         run: |
           set -euo pipefail
           [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Topic ID must be numeric"; exit 1; }
-          [[ "$IMAGE_URL" =~ ^https:// ]] || { echo "::error::Image URL must use HTTPS"; exit 1; }
+          [[ "$IMAGE_PATH" =~ ^docs/assets/publications/[A-Za-z0-9._/-]+\.(jpg|jpeg|png)$ ]] || { echo "::error::Image must be a JPG or PNG inside docs/assets/publications/"; exit 1; }
+          [[ "$IMAGE_PATH" != *".."* ]] || { echo "::error::Parent-directory segments are not allowed"; exit 1; }
+          [[ -f "$IMAGE_PATH" ]] || { echo "::error::Image file does not exist in the repository"; exit 1; }
           [[ -n "$CAPTION" ]] || { echo "::error::Caption is empty"; exit 1; }
           (( ${#CAPTION} <= 1024 )) || { echo "::error::Telegram photo captions are limited to 1024 characters"; exit 1; }
+          file --mime-type "$IMAGE_PATH" | grep -Eq 'image/(jpeg|png)' || { echo "::error::Unsupported image file type"; exit 1; }
           echo "Publication input validated."
 
       - name: Publish photo and caption to Telegram forum
@@ -46,21 +54,22 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TOPIC_ID: ${{ inputs.topic_id }}
           CAPTION: ${{ inputs.caption }}
-          IMAGE_URL: ${{ inputs.image_url }}
+          IMAGE_PATH: ${{ inputs.image_path }}
         run: |
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
           RESPONSE=$(curl -fsS --request POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto" \
-            --data-urlencode "chat_id=-1006083043372" \
-            --data-urlencode "message_thread_id=$TOPIC_ID" \
-            --data-urlencode "photo=$IMAGE_URL" \
-            --data-urlencode "caption=$CAPTION")
+            --form "chat_id=-1006083043372" \
+            --form "message_thread_id=$TOPIC_ID" \
+            --form "photo=@$IMAGE_PATH" \
+            --form-string "caption=$CAPTION")
           echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
           MESSAGE_ID=$(echo "$RESPONSE" | jq -r '.result.message_id')
           echo "## Telegram publication" >> "$GITHUB_STEP_SUMMARY"
           echo "- Group: БРАТ AI | Штаб разработки" >> "$GITHUB_STEP_SUMMARY"
           echo "- Topic ID: $TOPIC_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image: $IMAGE_PATH" >> "$GITHUB_STEP_SUMMARY"
           echo "- Message ID: $MESSAGE_ID" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Result: Telegram API accepted the photo and caption." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: Telegram API accepted the uploaded photo and caption." >> "$GITHUB_STEP_SUMMARY"
           echo "Publication sent successfully. Message ID: $MESSAGE_ID"
