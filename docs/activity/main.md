@@ -310,3 +310,14 @@
 > Add scheduled Telegram bridge inbox collector
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:06:58+03:00
+
+- **Branch:** `main`
+- **Commit:** [`3544690`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/354469035da95ce5a20a053bf1ae320e5cd5fbea)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Telegram bridge detection of new inbox files
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
