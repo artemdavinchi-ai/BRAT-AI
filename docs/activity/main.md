@@ -431,3 +431,14 @@
 > docs: finalize Telegram foundation milestone post
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:38:44+03:00
+
+- **Branch:** `main`
+- **Commit:** [`d34c0d5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d34c0d5c72d382f7c7ede2dc97d168170ee43a02)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: set default Telegram publication inputs for push trigger
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
