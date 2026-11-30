@@ -172,7 +172,7 @@ jobs:
                           ),
                       } if update_type in ("chat_member", "my_chat_member") else None
                   ),
-                  "reaction": ({\n                      "old": payload.get("old_reaction"),\n                      "new": payload.get("new_reaction"),\n                      "counts": payload.get("reactions"),\n                  } if update_type in ("message_reaction", "message_reaction_count") else None),
+                  "reaction": ({"old": payload.get("old_reaction"), "new": payload.get("new_reaction"), "counts": payload.get("reactions")} if update_type in ("message_reaction", "message_reaction_count") else None),
                   "reply_to_message_id": (
                       payload.get("reply_to_message", {}).get("message_id")
                       if is_message and payload.get("reply_to_message") else None
