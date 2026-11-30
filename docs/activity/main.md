@@ -299,3 +299,14 @@
 > Fix republish workflow YAML indentation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:02:39+03:00
+
+- **Branch:** `main`
+- **Commit:** [`98e31fe`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/98e31fea60b41bd6d6586dbf788604962025271f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add scheduled Telegram bridge inbox collector
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
