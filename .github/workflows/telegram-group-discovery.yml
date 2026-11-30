@@ -1,4 +1,4 @@
-name: Telegram group discovery
+name: Telegram group discovery and forum setup
 
 on:
   push:
@@ -10,10 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  discover:
+  discover-and-create-topics:
     runs-on: ubuntu-latest
     steps:
-      - name: Read latest Telegram group update
+      - name: Discover group and create forum topics
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
@@ -22,30 +22,76 @@ jobs:
 
           API="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
           WEBHOOK=$(curl -fsS "${API}/getWebhookInfo")
-          echo "$WEBHOOK" | jq '{ok, webhook_url_set: ((.result.url // "") != ""), pending_update_count: .result.pending_update_count}'
-
-          if [ "$(echo "$WEBHOOK" | jq -r '.result.url // ""')" != "" ]; then
-            echo "::error::This bot has a webhook configured, so getUpdates cannot be used. We need to inspect the existing webhook integration instead."
+          WEBHOOK_URL=$(echo "$WEBHOOK" | jq -r '.result.url // ""')
+          if [ -n "$WEBHOOK_URL" ]; then
+            echo "::error::A webhook is configured; getUpdates cannot be used."
             exit 1
           fi
 
           UPDATES=$(curl -fsS "${API}/getUpdates?timeout=0&allowed_updates=%5B%22message%22%5D")
           echo "$UPDATES" | jq -e '.ok == true' >/dev/null
 
-          MATCH=$(echo "$UPDATES" | jq -c '[.result[] | select(.message.text? == "/start" or .message.text? == "/start@'"${{ vars.TELEGRAM_BOT_USERNAME }}"'") | {chat_id: .message.chat.id, chat_type: .message.chat.type, title: (.message.chat.title // ""), message: .message.text}] | last // empty')
-
+          MATCH=$(echo "$UPDATES" | jq -c '[.result[] | select((.message.text? // "") | startswith("/start")) | select(.message.chat.type == "supergroup" or .message.chat.type == "group") | {update_id, chat_id: .message.chat.id, chat_type: .message.chat.type, title: (.message.chat.title // "")}] | last // empty')
           if [ -z "$MATCH" ]; then
-            echo "No /start group message was found in pending updates."
-            echo "Updates received: $(echo "$UPDATES" | jq '.result | length')"
+            echo "::error::No pending /start message from a group was found. Send /start in the group again, then rerun this workflow."
             exit 1
           fi
 
+          UPDATE_ID=$(echo "$MATCH" | jq -r '.update_id')
           CHAT_ID=$(echo "$MATCH" | jq -r '.chat_id')
           CHAT_TYPE=$(echo "$MATCH" | jq -r '.chat_type')
           CHAT_TITLE=$(echo "$MATCH" | jq -r '.title')
-          echo "Found chat: type=$CHAT_TYPE title=$CHAT_TITLE id=$CHAT_ID"
-          echo "## Telegram group discovery" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Chat type: $CHAT_TYPE" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Chat title: $CHAT_TITLE" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Chat ID: `$CHAT_ID`" >> "$GITHUB_STEP_SUMMARY"
-          echo "The ID is diagnostic output only; no repository secret was changed."
+          echo "Discovered chat type=$CHAT_TYPE title=$CHAT_TITLE id=$CHAT_ID"
+
+          if [ "$CHAT_TYPE" != "supergroup" ]; then
+            echo "::error::This chat is a basic group, not a supergroup. Forum topics require a supergroup."
+            exit 1
+          fi
+
+          create_topic() {
+            local name="$1"
+            local response
+            response=$(curl -fsS --request POST "${API}/createForumTopic" \
+              --data-urlencode "chat_id=$CHAT_ID" \
+              --data-urlencode "name=$name")
+            echo "$response" | jq -e '.ok == true' >/dev/null
+            local thread_id
+            thread_id=$(echo "$response" | jq -r '.result.message_thread_id')
+            echo "$thread_id"
+          }
+
+          PROGRESS_ID=$(create_topic "📊 Прогресс разработки")
+          TECH_ID=$(create_topic "🛠 Технический журнал")
+          IDEAS_ID=$(create_topic "💡 Идеи и перспективы")
+          DIARY_ID=$(create_topic "🧠 Дневник проекта")
+          MANAGEMENT_ID=$(create_topic "📌 Управление проектом")
+
+          send_topic_message() {
+            local thread_id="$1"
+            local message="$2"
+            curl -fsS --request POST "${API}/sendMessage" \
+              --data-urlencode "chat_id=$CHAT_ID" \
+              --data-urlencode "message_thread_id=$thread_id" \
+              --data-urlencode "text=$message" >/dev/null
+          }
+
+          send_topic_message "$PROGRESS_ID" "Тема создана. Здесь будут сборки, новые функции и результаты тестирования."
+          send_topic_message "$TECH_ID" "Тема создана. Здесь будут архитектурные изменения, ошибки и технические решения."
+          send_topic_message "$IDEAS_ID" "Тема создана. Здесь будут идеи и будущие возможности экосистемы БРАТ AI."
+          send_topic_message "$DIARY_ID" "Тема создана. Здесь будет история проекта, наблюдения и важные выводы."
+          send_topic_message "$MANAGEMENT_ID" "Тема создана. Здесь будут задачи, приоритеты и следующие этапы."
+
+          # Confirm this update so it is not processed again.
+          NEXT_OFFSET=$((UPDATE_ID + 1))
+          curl -fsS "${API}/getUpdates?offset=$NEXT_OFFSET&timeout=0" >/dev/null
+
+          echo "## Telegram forum setup" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Group: $CHAT_TITLE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Chat ID: $CHAT_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Progress topic ID: $PROGRESS_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Technical topic ID: $TECH_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Ideas topic ID: $IDEAS_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Diary topic ID: $DIARY_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Management topic ID: $MANAGEMENT_ID" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Created all five topics successfully."
