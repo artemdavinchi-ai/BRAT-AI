@@ -90,3 +90,14 @@
 > Document Telegram publication workflow
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-11-30T23:38:29+03:00
+
+- **Branch:** `main`
+- **Commit:** [`a158c36`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a158c36d84f0eb554273812ff75942ac0e24e98e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Support repository image uploads in Telegram publication workflow
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
