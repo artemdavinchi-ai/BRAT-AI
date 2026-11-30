@@ -167,3 +167,14 @@
 > Document formatted Telegram post text files
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:15:00+03:00
+
+- **Branch:** `main`
+- **Commit:** [`0955bbc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0955bbcd7b516e0ff19f4afa35726f833bace45d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add verified APK release publication workflow
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
