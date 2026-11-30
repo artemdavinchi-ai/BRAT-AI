@@ -1,0 +1,51 @@
+name: Telegram group discovery
+
+on:
+  push:
+    paths:
+      - ".github/workflows/telegram-group-discovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read latest Telegram group update
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
+
+          API="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
+          WEBHOOK=$(curl -fsS "${API}/getWebhookInfo")
+          echo "$WEBHOOK" | jq '{ok, webhook_url_set: ((.result.url // "") != ""), pending_update_count: .result.pending_update_count}'
+
+          if [ "$(echo "$WEBHOOK" | jq -r '.result.url // ""')" != "" ]; then
+            echo "::error::This bot has a webhook configured, so getUpdates cannot be used. We need to inspect the existing webhook integration instead."
+            exit 1
+          fi
+
+          UPDATES=$(curl -fsS "${API}/getUpdates?timeout=0&allowed_updates=%5B%22message%22%5D")
+          echo "$UPDATES" | jq -e '.ok == true' >/dev/null
+
+          MATCH=$(echo "$UPDATES" | jq -c '[.result[] | select(.message.text? == "/start" or .message.text? == "/start@'"${{ vars.TELEGRAM_BOT_USERNAME }}"'") | {chat_id: .message.chat.id, chat_type: .message.chat.type, title: (.message.chat.title // ""), message: .message.text}] | last // empty')
+
+          if [ -z "$MATCH" ]; then
+            echo "No /start group message was found in pending updates."
+            echo "Updates received: $(echo "$UPDATES" | jq '.result | length')"
+            exit 1
+          fi
+
+          CHAT_ID=$(echo "$MATCH" | jq -r '.chat_id')
+          CHAT_TYPE=$(echo "$MATCH" | jq -r '.chat_type')
+          CHAT_TITLE=$(echo "$MATCH" | jq -r '.title')
+          echo "Found chat: type=$CHAT_TYPE title=$CHAT_TITLE id=$CHAT_ID"
+          echo "## Telegram group discovery" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Chat type: $CHAT_TYPE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Chat title: $CHAT_TITLE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Chat ID: `$CHAT_ID`" >> "$GITHUB_STEP_SUMMARY"
+          echo "The ID is diagnostic output only; no repository secret was changed."
