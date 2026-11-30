@@ -277,3 +277,14 @@
 > Add workflow to republish existing release with poster
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:39:33+03:00
+
+- **Branch:** `main`
+- **Commit:** [`e825e61`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e825e618b370db99e37c0910e099f1bd1b880451)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix APK staging when downloaded filename already matches
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
