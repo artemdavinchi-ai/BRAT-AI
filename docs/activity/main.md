@@ -266,3 +266,14 @@
 > Add files via upload
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:35:22+03:00
+
+- **Branch:** `main`
+- **Commit:** [`da5596c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/da5596c6aae54482d4f7fb59f9e825128f35048e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add workflow to republish existing release with poster
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
