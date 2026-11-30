@@ -110,7 +110,7 @@ jobs:
       - name: Commit inbox and polling state
         run: |
           set -euo pipefail
-          if git diff --quiet -- docs/telegram-bridge; then
+          if [[ -z "$(git status --porcelain -- docs/telegram-bridge)" ]]; then
             echo "No new Telegram messages."
             exit 0
           fi
