@@ -211,3 +211,14 @@
 > Update project status for build 120 and release workflow
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:16:30+03:00
+
+- **Branch:** `main`
+- **Commit:** [`8fd3b8e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8fd3b8efacd357c2a3e89e7149d3d493b3258846)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Harden release workflow and support reusable release notes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
