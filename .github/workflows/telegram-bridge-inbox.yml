@@ -1,0 +1,121 @@
+name: Telegram Bridge Inbox
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telegram-bridge-inbox
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Collect Telegram group messages
+        env:
+          BOT_TOKEN: ${{ secrets.BRAT_TELEGRAM_BRIDGE_TOKEN }}
+          TARGET_CHAT_ID: "-1006083043372"
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${BOT_TOKEN:-}" ]]; then
+            echo "::error::BRAT_TELEGRAM_BRIDGE_TOKEN is not configured."
+            exit 1
+          fi
+
+          mkdir -p docs/telegram-bridge/inbox
+          STATE_FILE="docs/telegram-bridge/state.json"
+          if [[ ! -f "$STATE_FILE" ]]; then
+            printf '{"offset":0}\n' > "$STATE_FILE"
+          fi
+
+          WEBHOOK_INFO="$(curl -fsS "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo")"
+          WEBHOOK_URL="$(python -c 'import json,sys; print(json.load(sys.stdin)["result"].get("url",""))' <<< "$WEBHOOK_INFO")"
+          if [[ -n "$WEBHOOK_URL" ]]; then
+            echo "::error::This bot has a webhook configured. Remove it before using getUpdates polling."
+            exit 1
+          fi
+
+          OFFSET="$(python -c 'import json; print(json.load(open("'"$STATE_FILE"'")).get("offset",0))')"
+          RESPONSE="$(curl -fsS "https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${OFFSET}&limit=100&timeout=0&allowed_updates=%5B%22message%22%2C%22edited_message%22%5D")"
+          printf '%s' "$RESPONSE" > /tmp/telegram-updates.json
+
+          python <<'PY'
+          import json, os, pathlib, datetime
+
+          response = json.load(open("/tmp/telegram-updates.json", encoding="utf-8"))
+          if not response.get("ok"):
+              raise SystemExit("Telegram getUpdates returned ok=false")
+
+          target_chat = int(os.environ["TARGET_CHAT_ID"])
+          updates = response.get("result", [])
+          state_path = pathlib.Path("docs/telegram-bridge/state.json")
+          state = json.loads(state_path.read_text(encoding="utf-8"))
+          next_offset = state.get("offset", 0)
+
+          accepted = []
+          for update in updates:
+              next_offset = max(next_offset, update["update_id"] + 1)
+              message = update.get("message") or update.get("edited_message")
+              if not message or message.get("chat", {}).get("id") != target_chat:
+                  continue
+
+              text = message.get("text") or message.get("caption") or ""
+              sender = message.get("from", {})
+              record = {
+                  "update_id": update["update_id"],
+                  "date_utc": datetime.datetime.fromtimestamp(
+                      message.get("date", 0), datetime.timezone.utc
+                  ).isoformat(),
+                  "chat_id": target_chat,
+                  "chat_title": message.get("chat", {}).get("title", ""),
+                  "topic_id": message.get("message_thread_id"),
+                  "message_id": message.get("message_id"),
+                  "sender_id": sender.get("id"),
+                  "sender_name": " ".join(
+                      x for x in [sender.get("first_name"), sender.get("last_name")] if x
+                  ),
+                  "sender_username": sender.get("username"),
+                  "text": text,
+                  "has_media": any(k in message for k in ("photo", "video", "document", "voice", "audio", "sticker")),
+              }
+              accepted.append(record)
+
+          if accepted:
+              day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+              inbox = pathlib.Path("docs/telegram-bridge/inbox") / f"{day}.jsonl"
+              with inbox.open("a", encoding="utf-8") as f:
+                  for record in accepted:
+                      f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+          state_path.write_text(
+              json.dumps({"offset": next_offset}, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Telegram updates received: {len(updates)}")
+          print(f"Group messages saved: {len(accepted)}")
+          print(f"Next update offset: {next_offset}")
+          PY
+
+      - name: Commit inbox and polling state
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- docs/telegram-bridge; then
+            echo "No new Telegram messages."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/telegram-bridge
+          git commit -m "chore: collect Telegram bridge messages"
+          git push origin HEAD:main
