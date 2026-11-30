@@ -233,3 +233,14 @@
 > Fix release workflow input validation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:16:48+03:00
+
+- **Branch:** `main`
+- **Commit:** [`839afdd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/839afdd80ff020fab2b6c5b297f2e1d03fed275d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Correct release notes path validation regex
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
