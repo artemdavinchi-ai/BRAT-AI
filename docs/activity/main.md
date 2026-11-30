@@ -365,3 +365,14 @@
 > Fix Telegram bridge reaction record syntax
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:26:25+03:00
+
+- **Branch:** `main`
+- **Commit:** [`7480ffe`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7480ffee46dfb61e0878c7d373b8f10220413113)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: download Telegram bridge media into repository
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
