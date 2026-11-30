@@ -57,7 +57,8 @@ jobs:
       - name: Send build report to Telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: '-1006083043372'
+          TELEGRAM_MESSAGE_THREAD_ID: '12'
           BUILD_RESULT: ${{ needs.build.result }}
           BUILD_NUMBER: ${{ github.run_number }}
           BRANCH_NAME: ${{ github.ref_name }}
@@ -83,7 +84,7 @@ jobs:
 
           MESSAGE=$(printf '%s\n'             "🤖 БРАТ AI | Отчёт о сборке"             ""             "Сборка: #$BUILD_NUMBER"             "Ветка: $BRANCH_NAME"             "Результат: $STATUS"             "$DETAILS"             ""             "Подробности: $RUN_URL")
 
-          RESPONSE=$(curl --silent --show-error --fail-with-body             --request POST             --data-urlencode "chat_id=$TELEGRAM_CHAT_ID"             --data-urlencode "text=$MESSAGE"             "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage")
+          RESPONSE=$(curl --silent --show-error --fail-with-body             --request POST             --data-urlencode "chat_id=$TELEGRAM_CHAT_ID"             --data-urlencode "message_thread_id=$TELEGRAM_MESSAGE_THREAD_ID"             --data-urlencode "text=$MESSAGE"             "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage")
 
           echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
           echo "Build report sent to Telegram."
