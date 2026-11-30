@@ -8,8 +8,8 @@ on:
         required: true
         default: "14"
         type: string
-      caption:
-        description: "Post text (Telegram photo caption, up to 1024 characters)"
+      text_path:
+        description: "Path to a plain-text post in docs/publications/posts/"
         required: true
         type: string
       image_path:
@@ -36,28 +36,34 @@ jobs:
       - name: Validate publication
         env:
           TOPIC_ID: ${{ inputs.topic_id }}
-          CAPTION: ${{ inputs.caption }}
+          TEXT_PATH: ${{ inputs.text_path }}
           IMAGE_PATH: ${{ inputs.image_path }}
         run: |
           set -euo pipefail
           [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Topic ID must be numeric"; exit 1; }
+          [[ "$TEXT_PATH" =~ ^docs/publications/posts/[A-Za-z0-9._/-]+\.txt$ ]] || { echo "::error::Post text must be a TXT file inside docs/publications/posts/"; exit 1; }
+          [[ "$TEXT_PATH" != *".."* ]] || { echo "::error::Parent-directory segments are not allowed"; exit 1; }
+          [[ -f "$TEXT_PATH" ]] || { echo "::error::Post text file does not exist in the repository"; exit 1; }
           [[ "$IMAGE_PATH" =~ ^docs/assets/publications/[A-Za-z0-9._/-]+\.(jpg|jpeg|png)$ ]] || { echo "::error::Image must be a JPG or PNG inside docs/assets/publications/"; exit 1; }
           [[ "$IMAGE_PATH" != *".."* ]] || { echo "::error::Parent-directory segments are not allowed"; exit 1; }
           [[ -f "$IMAGE_PATH" ]] || { echo "::error::Image file does not exist in the repository"; exit 1; }
-          [[ -n "$CAPTION" ]] || { echo "::error::Caption is empty"; exit 1; }
-          (( ${#CAPTION} <= 1024 )) || { echo "::error::Telegram photo captions are limited to 1024 characters"; exit 1; }
           file --mime-type "$IMAGE_PATH" | grep -Eq 'image/(jpeg|png)' || { echo "::error::Unsupported image file type"; exit 1; }
-          echo "Publication input validated."
+          CAPTION="$(cat "$TEXT_PATH")"
+          export CAPTION
+          [[ -n "$CAPTION" ]] || { echo "::error::Post text is empty"; exit 1; }
+          python3 -c 'import os,sys; n=len(os.environ["CAPTION"]); print(f"Post text length: {n} characters"); sys.exit(0 if n <= 1024 else 1)' || { echo "::error::Telegram photo captions are limited to 1024 characters"; exit 1; }
+          echo "Publication input validated. Paragraph line breaks are preserved."
 
-      - name: Publish photo and caption to Telegram forum
+      - name: Publish photo and formatted caption to Telegram forum
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TOPIC_ID: ${{ inputs.topic_id }}
-          CAPTION: ${{ inputs.caption }}
+          TEXT_PATH: ${{ inputs.text_path }}
           IMAGE_PATH: ${{ inputs.image_path }}
         run: |
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
+          CAPTION="$(cat "$TEXT_PATH")"
           RESPONSE=$(curl -fsS --request POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto" \
             --form "chat_id=-1006083043372" \
@@ -70,6 +76,7 @@ jobs:
           echo "- Group: БРАТ AI | Штаб разработки" >> "$GITHUB_STEP_SUMMARY"
           echo "- Topic ID: $TOPIC_ID" >> "$GITHUB_STEP_SUMMARY"
           echo "- Image: $IMAGE_PATH" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Text file: $TEXT_PATH" >> "$GITHUB_STEP_SUMMARY"
           echo "- Message ID: $MESSAGE_ID" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Result: Telegram API accepted the uploaded photo and caption." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: Telegram API accepted the uploaded photo and formatted caption." >> "$GITHUB_STEP_SUMMARY"
           echo "Publication sent successfully. Message ID: $MESSAGE_ID"
