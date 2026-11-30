@@ -86,8 +86,8 @@ jobs:
           test -n "$APK_SOURCE" || { echo "::error::Existing release has no APK asset"; exit 1; }
           APK_NAME="BRAT-AI-v${APP_VERSION}-build${BUILD_NUMBER}.apk"
           if [[ "$APK_SOURCE" != "release-assets/$APK_NAME" ]]; then
-  mv "$APK_SOURCE" "release-assets/$APK_NAME"
-fi
+            mv "$APK_SOURCE" "release-assets/$APK_NAME"
+          fi
           echo "APK_PATH=release-assets/$APK_NAME" >> "$GITHUB_ENV"
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
 
