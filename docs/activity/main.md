@@ -244,3 +244,14 @@
 > Correct release notes path validation regex
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:21:13+03:00
+
+- **Branch:** `main`
+- **Commit:** [`beecf74`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/beecf74d47f49c603aec2a852f9181bf94cfb9f6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Elevate first release presentation and clarify ecosystem vision
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
