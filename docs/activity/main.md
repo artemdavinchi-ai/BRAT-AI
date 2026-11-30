@@ -178,3 +178,14 @@
 > Add verified APK release publication workflow
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:15:02+03:00
+
+- **Branch:** `main`
+- **Commit:** [`2098020`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2098020c71a3c0d670d6a9d239f732ab992fae5e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add first BRAT AI release notes for build 120
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
