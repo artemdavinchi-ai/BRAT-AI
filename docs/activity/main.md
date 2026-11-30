@@ -376,3 +376,14 @@
 > feat: download Telegram bridge media into repository
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:26:51+03:00
+
+- **Branch:** `main`
+- **Commit:** [`60ad34d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/60ad34d5d9e94154b4611cde8ff0523543d12bcc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: validate Telegram media downloader on workflow changes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
