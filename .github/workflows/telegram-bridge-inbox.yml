@@ -21,7 +21,7 @@ jobs:
         with:
           ref: main
 
-      - name: Collect Telegram group messages
+      - name: Collect Telegram group messages and events
         env:
           BOT_TOKEN: ${{ secrets.BRAT_TELEGRAM_BRIDGE_TOKEN }}
           TARGET_CHAT_ID: "-1006083043372"
@@ -47,7 +47,8 @@ jobs:
           fi
 
           OFFSET="$(python -c 'import json; print(json.load(open("'"$STATE_FILE"'")).get("offset",0))')"
-          RESPONSE="$(curl -fsS "https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${OFFSET}&limit=100&timeout=0&allowed_updates=%5B%22message%22%2C%22edited_message%22%5D")"
+          ALLOWED_UPDATES='%5B%22message%22%2C%22edited_message%22%2C%22chat_member%22%2C%22my_chat_member%22%2C%22message_reaction%22%2C%22message_reaction_count%22%5D'
+          RESPONSE="$(curl -fsS "https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${OFFSET}&limit=100&timeout=0&allowed_updates=${ALLOWED_UPDATES}")"
           printf '%s' "$RESPONSE" > /tmp/telegram-updates.json
 
           python <<'PY'
@@ -71,10 +72,18 @@ jobs:
               "new_chat_members", "left_chat_member", "new_chat_title",
               "new_chat_photo", "delete_chat_photo", "group_chat_created",
               "supergroup_chat_created", "channel_chat_created", "pinned_message",
-              "migrate_to_chat_id", "migrate_from_chat_id"
+              "migrate_to_chat_id", "migrate_from_chat_id", "forum_topic_created",
+              "forum_topic_edited", "forum_topic_closed", "forum_topic_reopened",
+              "general_forum_topic_hidden", "general_forum_topic_unhidden"
+          )
+          update_types = (
+              "message", "edited_message", "chat_member", "my_chat_member",
+              "message_reaction", "message_reaction_count"
           )
 
           def person_summary(person):
+              if not isinstance(person, dict):
+                  return None
               return {
                   "id": person.get("id"),
                   "first_name": person.get("first_name"),
@@ -82,55 +91,91 @@ jobs:
                   "username": person.get("username"),
               }
 
+          def file_summary(obj):
+              if not isinstance(obj, dict):
+                  return None
+              keys = (
+                  "file_id", "file_unique_id", "file_name", "mime_type",
+                  "file_size", "width", "height", "duration", "emoji"
+              )
+              return {key: obj[key] for key in keys if key in obj}
+
           accepted = []
           for update in updates:
               next_offset = max(next_offset, update["update_id"] + 1)
-              update_type = next((key for key in ("message", "edited_message") if key in update), None)
+              update_type = next((key for key in update_types if key in update), None)
               if not update_type:
                   continue
 
-              message = update[update_type]
-              chat = message.get("chat", {})
+              payload = update[update_type]
+              is_message = update_type in ("message", "edited_message")
+              chat = payload.get("chat", {})
               if chat.get("id") != target_chat:
                   continue
 
-              detected_media = [key for key in media_fields if key in message]
-              detected_service = [key for key in service_fields if key in message]
+              detected_media = [key for key in media_fields if key in payload]
+              detected_service = [key for key in service_fields if key in payload]
+
               if detected_service:
                   event_type = "service"
               elif detected_media:
                   event_type = "media"
+              elif update_type in ("chat_member", "my_chat_member"):
+                  event_type = "membership"
+              elif update_type in ("message_reaction", "message_reaction_count"):
+                  event_type = "reaction"
               elif update_type == "edited_message":
                   event_type = "edited_message"
               else:
                   event_type = "text"
 
-              sender = message.get("from", {})
+              media_files = {}
+              for field in detected_media:
+                  value = payload.get(field)
+                  if field == "photo" and isinstance(value, list) and value:
+                      media_files[field] = file_summary(value[-1])
+                  elif isinstance(value, dict):
+                      media_files[field] = file_summary(value)
+
+              sender = payload.get("from", {})
+              date_value = payload.get("date", 0)
               record = {
                   "update_id": update["update_id"],
                   "update_type": update_type,
                   "event_type": event_type,
                   "date_utc": datetime.datetime.fromtimestamp(
-                      message.get("date", 0), datetime.timezone.utc
-                  ).isoformat(),
+                      date_value, datetime.timezone.utc
+                  ).isoformat() if date_value else None,
                   "chat_id": target_chat,
                   "chat_title": chat.get("title", ""),
-                  "topic_id": message.get("message_thread_id"),
-                  "message_id": message.get("message_id"),
-                  "sender": person_summary(sender) if sender else None,
-                  "text": message.get("text") or message.get("caption") or "",
+                  "topic_id": payload.get("message_thread_id"),
+                  "message_id": payload.get("message_id"),
+                  "sender": person_summary(sender),
+                  "text": (
+                      payload.get("text") or payload.get("caption") or ""
+                      if is_message else ""
+                  ),
                   "media_types": detected_media,
+                  "media_files": media_files,
+                  "media_group_id": payload.get("media_group_id"),
                   "service_events": detected_service,
                   "new_members": [
-                      person_summary(person) for person in message.get("new_chat_members", [])
+                      person_summary(person) for person in payload.get("new_chat_members", [])
                   ],
-                  "left_member": (
-                      person_summary(message["left_chat_member"])
-                      if message.get("left_chat_member") else None
+                  "left_member": person_summary(payload.get("left_chat_member")),
+                  "member_change": (
+                      {
+                          "old_status": payload.get("old_chat_member", {}).get("status"),
+                          "new_status": payload.get("new_chat_member", {}).get("status"),
+                          "user": person_summary(
+                              payload.get("new_chat_member", {}).get("user", {})
+                          ),
+                      } if update_type in ("chat_member", "my_chat_member") else None
                   ),
+                  "reaction": payload.get("new_reaction") or payload.get("new_reaction_count"),
                   "reply_to_message_id": (
-                      message.get("reply_to_message", {}).get("message_id")
-                      if message.get("reply_to_message") else None
+                      payload.get("reply_to_message", {}).get("message_id")
+                      if is_message and payload.get("reply_to_message") else None
                   ),
                   "has_media": bool(detected_media),
               }
