@@ -354,3 +354,14 @@
 > Capture Telegram reaction changes and counts
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:22:26+03:00
+
+- **Branch:** `main`
+- **Commit:** [`d6b4364`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d6b436408d0f9e4017d89e930c5dbcc67dc23f55)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Telegram bridge reaction record syntax
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
