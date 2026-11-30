@@ -1,6 +1,10 @@
 name: Telegram publication
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/publications/posts/foundation-telegram-bridge-2026-12-01.txt'
   workflow_dispatch:
     inputs:
       topic_id:
@@ -35,9 +39,9 @@ jobs:
 
       - name: Validate publication
         env:
-          TOPIC_ID: ${{ inputs.topic_id }}
-          TEXT_PATH: ${{ inputs.text_path }}
-          IMAGE_PATH: ${{ inputs.image_path }}
+          TOPIC_ID: ${{ github.event.inputs.topic_id || '14' }}
+          TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/foundation-telegram-bridge-2026-12-01.txt' }}
+          IMAGE_PATH: ${{ github.event.inputs.image_path || 'docs/assets/publications/telegram-bridge-foundation-2026-12-01.png' }}
         run: |
           set -euo pipefail
           [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Topic ID must be numeric"; exit 1; }
