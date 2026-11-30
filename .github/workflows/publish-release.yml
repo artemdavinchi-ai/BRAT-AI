@@ -80,7 +80,7 @@ jobs:
           BUILD_RUN_ID: ${{ inputs.build_run_id }}
         run: |
           set -euo pipefail
-          RUN_JSON="$(gh run view "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch,workflowName)"
+          RUN_JSON="$(gh run view "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch,workflowName,number)"
           echo "$RUN_JSON" | jq .
           CONCLUSION="$(echo "$RUN_JSON" | jq -r '.conclusion')"
           BUILD_SHA="$(echo "$RUN_JSON" | jq -r '.headSha')"
