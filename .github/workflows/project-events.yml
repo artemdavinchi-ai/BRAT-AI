@@ -1,0 +1,87 @@
+name: Project events journal
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, closed, ready_for_review, converted_to_draft]
+  issues:
+    types: [opened, edited, reopened, closed, labeled, unlabeled, assigned, unassigned]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: project-events-${{ github.event.pull_request.number || github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  record-event:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout trusted main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Append event to project journal
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          EVENT_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          EVENT_TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
+          EVENT_URL: ${{ github.event.pull_request.html_url || github.event.issue.html_url }}
+          EVENT_ACTOR: ${{ github.actor }}
+          EVENT_REPOSITORY: ${{ github.repository }}
+          EVENT_BASE_BRANCH: ${{ github.event.pull_request.base.ref || 'main' }}
+          EVENT_MERGED: ${{ github.event.pull_request.merged || false }}
+        run: |
+          set -euo pipefail
+          mkdir -p docs/activity
+          safe_title="$(printf '%s' "$EVENT_TITLE" | tr '\r\n' '  ' | cut -c1-240)"
+          {
+            printf '\n## %s — %s #%s\n\n' "$(date -u '+%Y-%m-%d %H:%M UTC')" "$EVENT_NAME/$EVENT_ACTION" "$EVENT_NUMBER"
+            printf -- '- **Title:** %s\n' "$safe_title"
+            printf -- '- **Actor:** @%s\n' "$EVENT_ACTOR"
+            printf -- '- **URL:** %s\n' "$EVENT_URL"
+            if [ "$EVENT_NAME" = 'pull_request_target' ]; then
+              printf -- '- **Base branch:** %s\n' "$EVENT_BASE_BRANCH"
+              printf -- '- **Merged:** %s\n' "$EVENT_MERGED"
+            fi
+            printf -- '- **Repository:** %s\n' "$EVENT_REPOSITORY"
+          } >> docs/activity/events.md
+
+      - name: Commit journal entry to main
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/activity/events.md
+          git commit -m "docs: record ${{ github.event_name }} event #${{ github.event.pull_request.number || github.event.issue.number }}"
+          git push origin HEAD:main
+
+      - name: Notify Telegram technical journal
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          EVENT_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          EVENT_TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
+          EVENT_URL: ${{ github.event.pull_request.html_url || github.event.issue.html_url }}
+          EVENT_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ]; then
+            echo 'TELEGRAM_BOT_TOKEN is not configured; skipping Telegram notification.'
+            exit 0
+          fi
+          safe_title="$(printf '%s' "$EVENT_TITLE" | tr '\r\n' '  ' | cut -c1-180)"
+          message="📌 БРАТ AI | Событие GitHub
+          ${EVENT_NAME}: ${EVENT_ACTION}
+          #${EVENT_NUMBER} — ${safe_title}
+          Автор: @${EVENT_ACTOR}
+          ${EVENT_URL}"
+          response="$(curl --fail-with-body --silent --show-error --request POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode 'chat_id=-1006083043372' \
+            --data-urlencode 'message_thread_id=13' \
+            --data-urlencode "text=${message}")"
+          printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("ok") is True, data; print("Telegram event notification sent.")'
