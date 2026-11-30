@@ -31,6 +31,11 @@ on:
         description: "Telegram forum topic ID for published releases"
         required: true
         type: string
+      release_notes_path:
+        description: "Path to the complete release description in docs/publications/posts/"
+        required: true
+        default: "docs/publications/posts/release-v0.2.120.txt"
+        type: string
 
 permissions:
   actions: read
@@ -56,6 +61,7 @@ jobs:
           APP_VERSION: ${{ inputs.app_version }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           TOPIC_ID: ${{ inputs.topic_id }}
+          RELEASE_NOTES_PATH: ${{ inputs.release_notes_path }}
         run: |
           set -euo pipefail
           [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Build run ID must be numeric"; exit 1; }
@@ -63,7 +69,9 @@ jobs:
           [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid app version"; exit 1; }
           [[ "$RELEASE_TAG" =~ ^v[0-9A-Za-z._-]+$ ]] || { echo "::error::Invalid release tag"; exit 1; }
           [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Telegram topic ID must be numeric"; exit 1; }
-          test -s docs/publications/posts/release-v0.2.120.txt
+          [[ "$RELEASE_NOTES_PATH" =~ ^docs/publications/posts/[A-Za-z0-9._/-]+\\.txt$ ]] || { echo "::error::Release notes must be a TXT file inside docs/publications/posts/"; exit 1; }
+          [[ "$RELEASE_NOTES_PATH" != *".."* ]] || { echo "::error::Parent-directory segments are not allowed"; exit 1; }
+          test -s "$RELEASE_NOTES_PATH"
           echo "Release inputs validated."
 
       - name: Verify source build and download its APK artifact
@@ -77,8 +85,12 @@ jobs:
           CONCLUSION="$(echo "$RUN_JSON" | jq -r '.conclusion')"
           BUILD_SHA="$(echo "$RUN_JSON" | jq -r '.headSha')"
           WORKFLOW_NAME="$(echo "$RUN_JSON" | jq -r '.workflowName')"
+          RUN_NUMBER="$(echo "$RUN_JSON" | jq -r '.number')"
+          HEAD_BRANCH="$(echo "$RUN_JSON" | jq -r '.headBranch')"
           [[ "$CONCLUSION" == "success" ]] || { echo "::error::Selected build did not complete successfully"; exit 1; }
           [[ "$WORKFLOW_NAME" == "Build BRAT AI" ]] || { echo "::error::Selected run is not the Android build workflow"; exit 1; }
+          [[ "$RUN_NUMBER" == "${{ inputs.build_number }}" ]] || { echo "::error::Build number does not match the selected workflow run"; exit 1; }
+          [[ "$HEAD_BRANCH" == "main" ]] || { echo "::error::Only a successful build from main can be released"; exit 1; }
           echo "BUILD_SHA=$BUILD_SHA" >> "$GITHUB_ENV"
           gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --name BRAT-AI-APK --dir release-assets
           APK_SOURCE="$(find release-assets -type f -name '*.apk' -print -quit)"
@@ -94,13 +106,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           RELEASE_TITLE: ${{ inputs.release_title }}
+          RELEASE_NOTES_PATH: ${{ inputs.release_notes_path }}
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::Release tag already exists. Refusing to create a duplicate release."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" "$APK_PATH"             --repo "$GITHUB_REPOSITORY"             --title "$RELEASE_TITLE"             --notes-file docs/publications/posts/release-v0.2.120.txt             --target "$BUILD_SHA"
+          gh release create "$RELEASE_TAG" "$APK_PATH"             --repo "$GITHUB_REPOSITORY"             --title "$RELEASE_TITLE"             --notes-file "$RELEASE_NOTES_PATH"             --target "$BUILD_SHA"
           echo "GitHub Release created: $RELEASE_TAG"
 
       - name: Publish APK and full release description to Telegram
@@ -111,6 +124,7 @@ jobs:
           APP_VERSION: ${{ inputs.app_version }}
           APK_NAME: ${{ env.APK_NAME }}
           APK_PATH: ${{ env.APK_PATH }}
+          RELEASE_NOTES_PATH: ${{ inputs.release_notes_path }}
         run: |
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
@@ -122,9 +136,10 @@ jobs:
 
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import re
 
-          source = Path("docs/publications/posts/release-v0.2.120.txt").read_text(encoding="utf-8").strip()
+          source = Path(os.environ["RELEASE_NOTES_PATH"]).read_text(encoding="utf-8").strip()
           limit = 3800
           paragraphs = re.split(r"\n\s*\n", source)
           chunks = []
