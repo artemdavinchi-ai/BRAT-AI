@@ -409,3 +409,14 @@
 > Add files via upload
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:38:09+03:00
+
+- **Branch:** `main`
+- **Commit:** [`cff5613`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cff5613652281a8ecc53896f9a5d96b61efa61ec)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: publish Telegram foundation post when its text is committed
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
