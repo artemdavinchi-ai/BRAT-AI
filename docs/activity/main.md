@@ -343,3 +343,14 @@
 > Expand Telegram bridge event and attachment metadata capture
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:21:01+03:00
+
+- **Branch:** `main`
+- **Commit:** [`0652448`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/06524481cf0444a485dd99a53b4b95f2bd7fd86e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Capture Telegram reaction changes and counts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
