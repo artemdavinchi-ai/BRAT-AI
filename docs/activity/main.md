@@ -387,3 +387,14 @@
 > test: validate Telegram media downloader on workflow changes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:33:56+03:00
+
+- **Branch:** `main`
+- **Commit:** [`7a9c40c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7a9c40c541f6728192055ac19ec920ac21bfbfee)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: add Telegram bridge milestone announcement
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
