@@ -79,3 +79,14 @@
 > Add reusable Telegram photo publication workflow
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-11-30T23:36:21+03:00
+
+- **Branch:** `main`
+- **Commit:** [`980d56c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/980d56c6f3d095b9e19900c985e81260aeb08029)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document Telegram publication workflow
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
