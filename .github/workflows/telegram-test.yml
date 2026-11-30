@@ -2,6 +2,9 @@ name: Telegram channel connection test
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/telegram-test.yml'
 
 jobs:
   send-test-message:
