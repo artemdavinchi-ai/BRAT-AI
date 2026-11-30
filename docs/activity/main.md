@@ -332,3 +332,14 @@
 > Improve Telegram bridge event and media logging
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:20:33+03:00
+
+- **Branch:** `main`
+- **Commit:** [`4a2e486`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4a2e486ef65ae572a1dacac29fdbb7fbe2ae7d57)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expand Telegram bridge event and attachment metadata capture
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
