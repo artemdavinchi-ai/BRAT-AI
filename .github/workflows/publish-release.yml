@@ -1,0 +1,166 @@
+name: Publish BRAT AI release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Successful Android build workflow run ID"
+        required: true
+        type: string
+      build_number:
+        description: "Android build number (for example 120)"
+        required: true
+        default: "120"
+        type: string
+      app_version:
+        description: "Android versionName (for example 0.2.120)"
+        required: true
+        default: "0.2.120"
+        type: string
+      release_tag:
+        description: "Git tag for this release (for example v0.2.120)"
+        required: true
+        default: "v0.2.120"
+        type: string
+      release_title:
+        description: "GitHub Release title"
+        required: true
+        default: "БРАТ AI v0.2.120 — первый релиз"
+        type: string
+      topic_id:
+        description: "Telegram forum topic ID for published releases"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: brat-release-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release description
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate release inputs
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          APP_VERSION: ${{ inputs.app_version }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          TOPIC_ID: ${{ inputs.topic_id }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Build run ID must be numeric"; exit 1; }
+          [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::Build number must be numeric"; exit 1; }
+          [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid app version"; exit 1; }
+          [[ "$RELEASE_TAG" =~ ^v[0-9A-Za-z._-]+$ ]] || { echo "::error::Invalid release tag"; exit 1; }
+          [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Telegram topic ID must be numeric"; exit 1; }
+          test -s docs/publications/posts/release-v0.2.120.txt
+          echo "Release inputs validated."
+
+      - name: Verify source build and download its APK artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          RUN_JSON="$(gh run view "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch,workflowName)"
+          echo "$RUN_JSON" | jq .
+          CONCLUSION="$(echo "$RUN_JSON" | jq -r '.conclusion')"
+          BUILD_SHA="$(echo "$RUN_JSON" | jq -r '.headSha')"
+          WORKFLOW_NAME="$(echo "$RUN_JSON" | jq -r '.workflowName')"
+          [[ "$CONCLUSION" == "success" ]] || { echo "::error::Selected build did not complete successfully"; exit 1; }
+          [[ "$WORKFLOW_NAME" == "Build BRAT AI" ]] || { echo "::error::Selected run is not the Android build workflow"; exit 1; }
+          echo "BUILD_SHA=$BUILD_SHA" >> "$GITHUB_ENV"
+          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --name BRAT-AI-APK --dir release-assets
+          APK_SOURCE="$(find release-assets -type f -name '*.apk' -print -quit)"
+          test -n "$APK_SOURCE"
+          APK_NAME="BRAT-AI-v${{ inputs.app_version }}-build${{ inputs.build_number }}.apk"
+          cp "$APK_SOURCE" "release-assets/$APK_NAME"
+          echo "APK_PATH=release-assets/$APK_NAME" >> "$GITHUB_ENV"
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          echo "Verified build artifact prepared: $APK_NAME"
+
+      - name: Create GitHub Release with the tested APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release tag already exists. Refusing to create a duplicate release."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" "$APK_PATH"             --repo "$GITHUB_REPOSITORY"             --title "$RELEASE_TITLE"             --notes-file docs/publications/posts/release-v0.2.120.txt             --target "$BUILD_SHA"
+          echo "GitHub Release created: $RELEASE_TAG"
+
+      - name: Publish APK and full release description to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TOPIC_ID: ${{ inputs.topic_id }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          APP_VERSION: ${{ inputs.app_version }}
+          APK_NAME: ${{ env.APK_NAME }}
+          APK_PATH: ${{ env.APK_PATH }}
+        run: |
+          set -euo pipefail
+          test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
+
+          CAPTION="🤖 БРАТ AI v$APP_VERSION · Build #${{ inputs.build_number }}. Проверенный установочный APK. Полное описание возможностей — следующим сообщением."
+          DOCUMENT_RESPONSE="$(curl -fsS --request POST             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"             --form "chat_id=-1006083043372"             --form "message_thread_id=$TOPIC_ID"             --form "document=@$APK_PATH;filename=$APK_NAME"             --form-string "caption=$CAPTION")"
+          echo "$DOCUMENT_RESPONSE" | jq -e '.ok == true' >/dev/null
+          DOCUMENT_MESSAGE_ID="$(echo "$DOCUMENT_RESPONSE" | jq -r '.result.message_id')"
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          source = Path("docs/publications/posts/release-v0.2.120.txt").read_text(encoding="utf-8").strip()
+          limit = 3800
+          paragraphs = re.split(r"\n\s*\n", source)
+          chunks = []
+          current = ""
+          for paragraph in paragraphs:
+              candidate = paragraph if not current else current + "\n\n" + paragraph
+              if len(candidate) <= limit:
+                  current = candidate
+                  continue
+              if current:
+                  chunks.append(current)
+                  current = ""
+              while len(paragraph) > limit:
+                  cut = paragraph.rfind(" ", 0, limit + 1)
+                  if cut < 1:
+                      cut = limit
+                  chunks.append(paragraph[:cut].strip())
+                  paragraph = paragraph[cut:].strip()
+              current = paragraph
+          if current:
+              chunks.append(current)
+          out = Path("/tmp/brat-release-messages")
+          out.mkdir(exist_ok=True)
+          for index, chunk in enumerate(chunks, 1):
+              (out / f"{index:03}.txt").write_text(chunk, encoding="utf-8")
+          print(f"Prepared {len(chunks)} Telegram text message(s).")
+          PY
+
+          for MESSAGE_FILE in /tmp/brat-release-messages/*.txt; do
+            RESPONSE="$(curl -fsS --request POST               "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"               --data-urlencode "chat_id=-1006083043372"               --data-urlencode "message_thread_id=$TOPIC_ID"               --data-urlencode "text@$MESSAGE_FILE")"
+            echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
+          done
+
+          echo "## Release publication" >> "$GITHUB_STEP_SUMMARY"
+          echo "- GitHub tag: $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "- APK: $APK_NAME" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Telegram topic: $TOPIC_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Telegram document message ID: $DOCUMENT_MESSAGE_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: APK and full description accepted by Telegram." >> "$GITHUB_STEP_SUMMARY"
