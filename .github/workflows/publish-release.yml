@@ -69,7 +69,7 @@ jobs:
           [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid app version"; exit 1; }
           [[ "$RELEASE_TAG" =~ ^v[0-9A-Za-z._-]+$ ]] || { echo "::error::Invalid release tag"; exit 1; }
           [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Telegram topic ID must be numeric"; exit 1; }
-          [[ "$RELEASE_NOTES_PATH" =~ ^docs/publications/posts/[A-Za-z0-9._/-]+\\.txt$ ]] || { echo "::error::Release notes must be a TXT file inside docs/publications/posts/"; exit 1; }
+          [[ "$RELEASE_NOTES_PATH" =~ ^docs/publications/posts/[A-Za-z0-9._/-]+\.txt$ ]] || { echo "::error::Release notes must be a TXT file inside docs/publications/posts/"; exit 1; }
           [[ "$RELEASE_NOTES_PATH" != *".."* ]] || { echo "::error::Parent-directory segments are not allowed"; exit 1; }
           test -s "$RELEASE_NOTES_PATH"
           echo "Release inputs validated."
