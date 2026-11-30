@@ -288,3 +288,14 @@
 > Fix APK staging when downloaded filename already matches
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:44:40+03:00
+
+- **Branch:** `main`
+- **Commit:** [`ca55042`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ca55042ac382b084e515fedd3b3987078a430eb4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix republish workflow YAML indentation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
