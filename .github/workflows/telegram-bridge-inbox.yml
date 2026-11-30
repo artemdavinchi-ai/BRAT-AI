@@ -63,31 +63,76 @@ jobs:
           state = json.loads(state_path.read_text(encoding="utf-8"))
           next_offset = state.get("offset", 0)
 
+          media_fields = (
+              "photo", "video", "document", "voice", "audio", "animation",
+              "sticker", "video_note", "contact", "location", "venue", "poll", "dice"
+          )
+          service_fields = (
+              "new_chat_members", "left_chat_member", "new_chat_title",
+              "new_chat_photo", "delete_chat_photo", "group_chat_created",
+              "supergroup_chat_created", "channel_chat_created", "pinned_message",
+              "migrate_to_chat_id", "migrate_from_chat_id"
+          )
+
+          def person_summary(person):
+              return {
+                  "id": person.get("id"),
+                  "first_name": person.get("first_name"),
+                  "last_name": person.get("last_name"),
+                  "username": person.get("username"),
+              }
+
           accepted = []
           for update in updates:
               next_offset = max(next_offset, update["update_id"] + 1)
-              message = update.get("message") or update.get("edited_message")
-              if not message or message.get("chat", {}).get("id") != target_chat:
+              update_type = next((key for key in ("message", "edited_message") if key in update), None)
+              if not update_type:
                   continue
 
-              text = message.get("text") or message.get("caption") or ""
+              message = update[update_type]
+              chat = message.get("chat", {})
+              if chat.get("id") != target_chat:
+                  continue
+
+              detected_media = [key for key in media_fields if key in message]
+              detected_service = [key for key in service_fields if key in message]
+              if detected_service:
+                  event_type = "service"
+              elif detected_media:
+                  event_type = "media"
+              elif update_type == "edited_message":
+                  event_type = "edited_message"
+              else:
+                  event_type = "text"
+
               sender = message.get("from", {})
               record = {
                   "update_id": update["update_id"],
+                  "update_type": update_type,
+                  "event_type": event_type,
                   "date_utc": datetime.datetime.fromtimestamp(
                       message.get("date", 0), datetime.timezone.utc
                   ).isoformat(),
                   "chat_id": target_chat,
-                  "chat_title": message.get("chat", {}).get("title", ""),
+                  "chat_title": chat.get("title", ""),
                   "topic_id": message.get("message_thread_id"),
                   "message_id": message.get("message_id"),
-                  "sender_id": sender.get("id"),
-                  "sender_name": " ".join(
-                      x for x in [sender.get("first_name"), sender.get("last_name")] if x
+                  "sender": person_summary(sender) if sender else None,
+                  "text": message.get("text") or message.get("caption") or "",
+                  "media_types": detected_media,
+                  "service_events": detected_service,
+                  "new_members": [
+                      person_summary(person) for person in message.get("new_chat_members", [])
+                  ],
+                  "left_member": (
+                      person_summary(message["left_chat_member"])
+                      if message.get("left_chat_member") else None
                   ),
-                  "sender_username": sender.get("username"),
-                  "text": text,
-                  "has_media": any(k in message for k in ("photo", "video", "document", "voice", "audio", "sticker")),
+                  "reply_to_message_id": (
+                      message.get("reply_to_message", {}).get("message_id")
+                      if message.get("reply_to_message") else None
+                  ),
+                  "has_media": bool(detected_media),
               }
               accepted.append(record)
 
@@ -103,7 +148,7 @@ jobs:
               encoding="utf-8",
           )
           print(f"Telegram updates received: {len(updates)}")
-          print(f"Group messages saved: {len(accepted)}")
+          print(f"Group events saved: {len(accepted)}")
           print(f"Next update offset: {next_offset}")
           PY
 
