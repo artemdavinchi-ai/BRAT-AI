@@ -2,6 +2,9 @@ name: Telegram Bridge Inbox
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/telegram-bridge-inbox.yml"
   schedule:
     - cron: "*/5 * * * *"
 
@@ -101,6 +104,8 @@ jobs:
               return {key: obj[key] for key in keys if key in obj}
 
           accepted = []
+          downloaded_media = 0
+          media_download_errors = 0
           for update in updates:
               next_offset = max(next_offset, update["update_id"] + 1)
               update_type = next((key for key in update_types if key in update), None)
@@ -186,7 +191,9 @@ jobs:
                       file_info["downloaded"] = True
                       file_info["downloaded_size"] = len(media_bytes)
                       file_info["sha256"] = hashlib.sha256(media_bytes).hexdigest()
+                      downloaded_media += 1
                   except Exception as error:
+                      media_download_errors += 1
                       file_info["downloaded"] = False
                       file_info["download_error"] = str(error)[:240]
 
@@ -246,6 +253,8 @@ jobs:
           )
           print(f"Telegram updates received: {len(updates)}")
           print(f"Group events saved: {len(accepted)}")
+          print(f"Media files downloaded: {downloaded_media}")
+          print(f"Media download errors: {media_download_errors}")
           print(f"Next update offset: {next_offset}")
           PY
 
