@@ -10,6 +10,8 @@ This directory is the project knowledge base.
 - [Architecture decisions](decisions/) — accepted and proposed technical decisions.
 - [ADR template](decisions/ADR-TEMPLATE.md) — format for recording a decision.
 - [Telegram publication workflow](../.github/workflows/telegram-publication.yml) — manually triggered publication of a repository-stored photo and formatted text to a selected forum topic.
+- [Release publication workflow](../.github/workflows/publish-release.yml) — publishes a selected successful Android build as a GitHub Release and sends its APK plus full release notes to a Telegram forum topic.
+- [Release 0.2.120 notes](publications/posts/release-v0.2.120.txt) — first complete release description and installation instructions.
 
 ## Documentation rules
 
@@ -20,4 +22,4 @@ This directory is the project knowledge base.
 5. Write meaningful architecture choices as ADRs, including alternatives, trade-offs, and verification criteria.
 6. Update the project status when a meaningful feature is verified, not merely when code is proposed.
 7. Never include secrets, tokens, signing credentials, or personal data in documentation.
-8. Publish Telegram announcements only for meaningful milestones. Use the Telegram publication workflow to send a repository-stored image and text file together; do not publish every intermediate build. Store publication images under `docs/assets/publications/` and plain-text post bodies under `docs/publications/posts/`. Keeping the post in a file preserves paragraph breaks and avoids entering multiline text in the GitHub Actions form.
+8. Publish Telegram announcements only for meaningful milestones. Use the Telegram publication workflow for editorial posts and the release publication workflow for verified APK releases. The release workflow checks that the selected Android build succeeded, downloads its APK artifact, creates a GitHub Release, attaches the APK in Telegram, and sends the full description as one or more text messages to avoid Telegram's 1024-character document-caption limit. Store publication images under `docs/assets/publications/` and plain-text post bodies under `docs/publications/posts/`.
