@@ -22,13 +22,15 @@ jobs:
             exit 1
           fi
 
+          MESSAGE=$(printf '%s\n' \
+            '🤖 БРАТ AI | Проверка связи' \
+            'Канал успешно подключается к GitHub Actions.' \
+            'Это тестовое сообщение. Дальше сюда будут приходить отчёты о развитии проекта.')
+
           RESPONSE=$(curl --silent --show-error --fail-with-body \
             --request POST \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=🤖 БРАТ AI | Проверка связи
-
-Канал успешно подключается к GitHub Actions.
-Это тестовое сообщение. Дальше сюда будут приходить отчёты о развитии проекта." \
+            --data-urlencode "text=${MESSAGE}" \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage")
 
           echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
