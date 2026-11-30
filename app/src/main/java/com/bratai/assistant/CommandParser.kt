@@ -1,4 +1,3 @@
-
 package com.bratai.assistant
 
 import java.util.Locale
@@ -168,6 +167,19 @@ object CommandParser {
             ) -> AssistantCommand.OpenApp(
                 listOf("com.spotify.music"),
                 "Spotify"
+            )
+
+            containsAny(
+                command,
+                listOf(
+                    "tiktok",
+                    "tik tok",
+                    "тикток",
+                    "тик ток"
+                )
+            ) -> AssistantCommand.OpenApp(
+                listOf("com.zhiliaoapp.musically"),
+                "TikTok"
             )
 
             (
