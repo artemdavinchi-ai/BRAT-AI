@@ -442,3 +442,14 @@
 > fix: set default Telegram publication inputs for push trigger
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:38:50+03:00
+
+- **Branch:** `main`
+- **Commit:** [`cae1157`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cae1157856bb017cdd4be76da3a30c47c65e3ba9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: trigger corrected Telegram foundation publication
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
