@@ -222,3 +222,14 @@
 > Harden release workflow and support reusable release notes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T00:16:39+03:00
+
+- **Branch:** `main`
+- **Commit:** [`c3faf4b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c3faf4bf4ce3981bb05e48fb516a4df1d7ddd41b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix release workflow input validation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
