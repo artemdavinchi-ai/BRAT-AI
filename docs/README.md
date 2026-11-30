@@ -9,6 +9,7 @@ This directory is the project knowledge base.
 - [GitHub events](activity/events.md) — pull request and issue lifecycle events recorded on `main`.
 - [Architecture decisions](decisions/) — accepted and proposed technical decisions.
 - [ADR template](decisions/ADR-TEMPLATE.md) — format for recording a decision.
+- [Telegram publication workflow](../.github/workflows/telegram-publication.yml) — manually triggered publication of a photo and caption to a selected forum topic.
 
 ## Documentation rules
 
@@ -19,3 +20,4 @@ This directory is the project knowledge base.
 5. Write meaningful architecture choices as ADRs, including alternatives, trade-offs, and verification criteria.
 6. Update the project status when a meaningful feature is verified, not merely when code is proposed.
 7. Never include secrets, tokens, signing credentials, or personal data in documentation.
+8. Publish Telegram announcements only for meaningful milestones. Use the Telegram publication workflow to send the image and caption together; do not publish every intermediate build.
