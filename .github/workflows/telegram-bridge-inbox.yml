@@ -137,8 +137,60 @@ jobs:
                   elif isinstance(value, dict):
                       media_files[field] = file_summary(value)
 
-              sender = payload.get("from", {})
+              # Download actual Telegram media into the repository. Keep the bot token
+              # only in memory; never write Telegram file URLs or credentials to logs.
               date_value = payload.get("date", 0)
+              media_day = datetime.datetime.fromtimestamp(
+                  date_value, datetime.timezone.utc
+              ).strftime("%Y-%m-%d") if date_value else datetime.datetime.now(
+                  datetime.timezone.utc
+              ).strftime("%Y-%m-%d")
+              for field, file_info in media_files.items():
+                  if not isinstance(file_info, dict) or not file_info.get("file_id"):
+                      continue
+                  try:
+                      api_url = (
+                          "https://api.telegram.org/bot" + os.environ["BOT_TOKEN"]
+                          + "/getFile?file_id=" + file_info["file_id"]
+                      )
+                      with __import__("urllib.request", fromlist=["urlopen"]).urlopen(
+                          api_url, timeout=30
+                      ) as api_response:
+                          file_result = json.loads(api_response.read().decode("utf-8"))
+                      if not file_result.get("ok"):
+                          raise RuntimeError("Telegram getFile returned ok=false")
+                      telegram_path = file_result["result"]["file_path"]
+                      filename = pathlib.PurePosixPath(telegram_path).name
+                      suffix = pathlib.Path(filename).suffix.lower()
+                      if not suffix or not suffix[1:].isalnum() or len(suffix) > 10:
+                          suffix = ".bin"
+                      media_dir = pathlib.Path("docs/telegram-bridge/media") / media_day
+                      media_dir.mkdir(parents=True, exist_ok=True)
+                      local_path = media_dir / f'{payload.get("message_id", update["update_id"])}_{field}{suffix}'
+                      file_url = (
+                          "https://api.telegram.org/file/bot" + os.environ["BOT_TOKEN"]
+                          + "/" + telegram_path
+                      )
+                      request = __import__("urllib.request", fromlist=["Request"]).Request(
+                          file_url, headers={"User-Agent": "BRAT-AI-Telegram-Bridge"}
+                      )
+                      with __import__("urllib.request", fromlist=["urlopen"]).urlopen(
+                          request, timeout=60
+                      ) as download_response:
+                          media_bytes = download_response.read(20 * 1024 * 1024 + 1)
+                      if len(media_bytes) > 20 * 1024 * 1024:
+                          raise RuntimeError("Media exceeds Telegram Bot API 20 MB download limit")
+                      local_path.write_bytes(media_bytes)
+                      import hashlib
+                      file_info["repository_path"] = local_path.as_posix()
+                      file_info["downloaded"] = True
+                      file_info["downloaded_size"] = len(media_bytes)
+                      file_info["sha256"] = hashlib.sha256(media_bytes).hexdigest()
+                  except Exception as error:
+                      file_info["downloaded"] = False
+                      file_info["download_error"] = str(error)[:240]
+
+              sender = payload.get("from", {})
               record = {
                   "update_id": update["update_id"],
                   "update_type": update_type,
