@@ -57,3 +57,14 @@
 > Document event journal and architecture decisions
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-11-30T22:43:48+03:00
+
+- **Branch:** `main`
+- **Commit:** [`4190a08`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4190a08ad0771089df69a2738736d3e61b416d4d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add TikTok app launch command
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
