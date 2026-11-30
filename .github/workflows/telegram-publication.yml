@@ -61,9 +61,9 @@ jobs:
       - name: Publish photo and formatted caption to Telegram forum
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TOPIC_ID: ${{ inputs.topic_id }}
-          TEXT_PATH: ${{ inputs.text_path }}
-          IMAGE_PATH: ${{ inputs.image_path }}
+          TOPIC_ID: ${{ github.event.inputs.topic_id || '14' }}
+          TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/foundation-telegram-bridge-2026-12-01.txt' }}
+          IMAGE_PATH: ${{ github.event.inputs.image_path || 'docs/assets/publications/telegram-bridge-foundation-2026-12-01.png' }}
         run: |
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
