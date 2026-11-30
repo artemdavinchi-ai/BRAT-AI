@@ -1,0 +1,66 @@
+name: Telegram publication
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic_id:
+        description: "Forum topic ID (14 = Ideas and prospects, 13 = Technical log, 12 = Development progress)"
+        required: true
+        default: "14"
+        type: string
+      caption:
+        description: "Post text (Telegram photo caption, up to 1024 characters)"
+        required: true
+        type: string
+      image_url:
+        description: "Direct HTTPS URL to the image file (JPEG or PNG)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-publication-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate publication
+        env:
+          TOPIC_ID: ${{ inputs.topic_id }}
+          CAPTION: ${{ inputs.caption }}
+          IMAGE_URL: ${{ inputs.image_url }}
+        run: |
+          set -euo pipefail
+          [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Topic ID must be numeric"; exit 1; }
+          [[ "$IMAGE_URL" =~ ^https:// ]] || { echo "::error::Image URL must use HTTPS"; exit 1; }
+          [[ -n "$CAPTION" ]] || { echo "::error::Caption is empty"; exit 1; }
+          (( ${#CAPTION} <= 1024 )) || { echo "::error::Telegram photo captions are limited to 1024 characters"; exit 1; }
+          echo "Publication input validated."
+
+      - name: Publish photo and caption to Telegram forum
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TOPIC_ID: ${{ inputs.topic_id }}
+          CAPTION: ${{ inputs.caption }}
+          IMAGE_URL: ${{ inputs.image_url }}
+        run: |
+          set -euo pipefail
+          test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
+          RESPONSE=$(curl -fsS --request POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto" \
+            --data-urlencode "chat_id=-1006083043372" \
+            --data-urlencode "message_thread_id=$TOPIC_ID" \
+            --data-urlencode "photo=$IMAGE_URL" \
+            --data-urlencode "caption=$CAPTION")
+          echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
+          MESSAGE_ID=$(echo "$RESPONSE" | jq -r '.result.message_id')
+          echo "## Telegram publication" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Group: БРАТ AI | Штаб разработки" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Topic ID: $TOPIC_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Message ID: $MESSAGE_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: Telegram API accepted the photo and caption." >> "$GITHUB_STEP_SUMMARY"
+          echo "Publication sent successfully. Message ID: $MESSAGE_ID"
