@@ -1,0 +1,106 @@
+name: BRAT AI Project Documentation
+
+on:
+  push:
+    branches:
+      - "**"
+    paths-ignore:
+      - "docs/activity/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: project-documentation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  document:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pushed branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Record development activity
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_AUTHOR: ${{ github.event.head_commit.author.name }}
+          COMMIT_TIMESTAMP: ${{ github.event.head_commit.timestamp }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          SAFE_BRANCH=$(printf '%s' "$BRANCH_NAME" | tr '/ ' '--' | tr -cd '[:alnum:]._-')
+          mkdir -p docs/activity
+          LOG_FILE="docs/activity/${SAFE_BRANCH}.md"
+
+          if [ ! -f "$LOG_FILE" ]; then
+            {
+              printf '# Development activity: %s\n\n' "$BRANCH_NAME"
+              printf '> Automatically generated from GitHub push events.\n\n'
+            } > "$LOG_FILE"
+          fi
+
+          {
+            printf '\n## %s\n\n' "$COMMIT_TIMESTAMP"
+            printf -- '- **Branch:** `%s`\n' "$BRANCH_NAME"
+            printf -- '- **Commit:** [`%s`](%s)\n' "${COMMIT_SHA:0:7}" "$COMMIT_URL"
+            printf -- '- **Author:** %s\n' "$COMMIT_AUTHOR"
+            printf -- '- **Change:**\n\n'
+            printf '%s\n' "$COMMIT_MESSAGE" | sed 's/^/> /'
+            printf '\n'
+            printf -- '- **Repository:** https://github.com/%s\n' "$REPOSITORY"
+          } >> "$LOG_FILE"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$LOG_FILE"
+
+          if git diff --cached --quiet; then
+            echo "No documentation changes to commit."
+            exit 0
+          fi
+
+          git commit -m "docs: record activity on ${BRANCH_NAME}"
+          git push origin "HEAD:${BRANCH_NAME}"
+
+      - name: Send activity notice to Telegram
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: "-1006083043372"
+          TELEGRAM_MESSAGE_THREAD_ID: "13"
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ]; then
+            echo "Telegram token is not configured; GitHub documentation remains available."
+            exit 0
+          fi
+
+          MESSAGE=$(printf '%s\n' \
+            "🛠 БРАТ AI | Зафиксировано изменение" \
+            "" \
+            "Ветка: $BRANCH_NAME" \
+            "Коммит: ${COMMIT_SHA:0:7}" \
+            "Изменение: $COMMIT_MESSAGE" \
+            "Документация: $COMMIT_URL")
+
+          RESPONSE=$(curl --silent --show-error --fail-with-body \
+            --request POST \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "message_thread_id=$TELEGRAM_MESSAGE_THREAD_ID" \
+            --data-urlencode "text=$MESSAGE" \
+            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage")
+
+          echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
+          echo "Activity notice sent to Telegram."
