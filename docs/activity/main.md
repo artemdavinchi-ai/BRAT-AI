@@ -321,3 +321,14 @@
 > Fix Telegram bridge detection of new inbox files
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-01T01:14:43+03:00
+
+- **Branch:** `main`
+- **Commit:** [`fc8f064`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fc8f06415a43ac37e17c4c44c85b3e4d28598707)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Improve Telegram bridge event and media logging
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
