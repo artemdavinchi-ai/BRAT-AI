@@ -288,3 +288,14 @@
 > feat(graphics): define backend-neutral renderer contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:35:34+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`d0b37e9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d0b37e96b36bee7cf351deaa5f22836b473882fd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add Filament renderer lifecycle adapter P0
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
