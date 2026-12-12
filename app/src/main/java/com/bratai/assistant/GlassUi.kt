@@ -229,6 +229,10 @@ internal class GlassUi(private val activity: Activity) {
         return root
     }
 
+    fun setAudioLevel(level: Float) {
+        orb.setAudioLevel(level)
+    }
+
     private fun updateVisualState(value: String) {
         val state = value.lowercase()
         val listening = state.contains("слушаю")
@@ -265,7 +269,8 @@ internal class GlassUi(private val activity: Activity) {
                 mic.text = "◌  ДУМАЮ"
             }
             speaking -> {
-                orb.setMode("speaking")                orb.animate().scaleX(1.04f).scaleY(1.04f).setDuration(260).start()
+                orb.setMode("speaking")
+                orb.animate().scaleX(1.04f).scaleY(1.04f).setDuration(260).start()
                 mic.text = "♫  ОТВЕЧАЮ"
             }
             else -> {
