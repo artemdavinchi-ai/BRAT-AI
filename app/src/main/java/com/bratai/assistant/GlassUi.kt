@@ -90,7 +90,7 @@ internal class GlassUi(private val activity: Activity) {
         content.addView(topBar, LinearLayout.LayoutParams(-1, dp(52)))
 
         val topSpacer = View(activity)
-        content.addView(topSpacer, LinearLayout.LayoutParams(1, 0, 0.55f))
+        content.addView(topSpacer, LinearLayout.LayoutParams(1, 0, 0.68f))
 
         val title = TextView(activity).apply {
             text = "Я рядом."
@@ -149,7 +149,7 @@ internal class GlassUi(private val activity: Activity) {
         content.addView(footer, LinearLayout.LayoutParams(-1, -2))
 
         val bottomSpacer = View(activity)
-        content.addView(bottomSpacer, LinearLayout.LayoutParams(1, 0, 0.45f))
+        content.addView(bottomSpacer, LinearLayout.LayoutParams(1, 0, 0.32f))
 
         status.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit

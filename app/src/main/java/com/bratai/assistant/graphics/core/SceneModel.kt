@@ -44,8 +44,8 @@ data class InsetsPx(
 
 /** Screen-space allocation request. Fractions are relative to the usable viewport. */
 data class OrbLayoutRequest(
-    val targetAreaFraction: Float = 0.225f,
-    val preferredDiameterIncrease: Float = 0.18f,
+    val targetAreaFraction: Float = 0.235f,
+    val preferredDiameterIncrease: Float = 0f,
     val horizontalAnchor: ScreenAnchor = ScreenAnchor.CENTER,
     val verticalAnchor: ScreenAnchor = ScreenAnchor.CENTER,
     val offsetFractionX: Float = 0f,

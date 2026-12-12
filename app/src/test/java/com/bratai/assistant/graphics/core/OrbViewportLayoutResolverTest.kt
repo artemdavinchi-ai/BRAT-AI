@@ -19,6 +19,18 @@ class OrbViewportLayoutResolverTest {
     }
 
     @Test
+    fun defaultOrbTargetIsTwentyThreePointFivePercentOfUsableScreenArea() {
+        val viewport = ViewportSize(widthPx = 1080, heightPx = 2400)
+        val insets = InsetsPx(left = 24, top = 90, right = 24, bottom = 120)
+        val rect = OrbViewportLayoutResolver.resolve(viewport, insets)
+        val usableArea = (viewport.widthPx - insets.left - insets.right).toDouble() *
+            (viewport.heightPx - insets.top - insets.bottom).toDouble()
+        val orbArea = Math.PI * rect.widthPx.toDouble() * rect.heightPx.toDouble() / 4.0
+        assertEquals(0.235, orbArea / usableArea, 0.0005)
+        assertEquals(0f, OrbLayoutRequest().preferredDiameterIncrease, 0f)
+    }
+
+    @Test
     fun anchorsAndOffsetsMoveOrbWithoutBreakingSafeBounds() {
         val viewport = ViewportSize(widthPx = 1000, heightPx = 1800)
         val request = OrbLayoutRequest(
