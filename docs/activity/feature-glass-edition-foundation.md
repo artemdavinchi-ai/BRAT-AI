@@ -13,3 +13,14 @@
 > Document Glass Edition background asset
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-12T22:37:33+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`02dfb38`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/02dfb3886cb516664cb2d7166b102bcbd61853fa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Create drawable-nodpi resource directory for Glass Edition background
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
