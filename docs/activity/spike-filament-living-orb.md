@@ -112,3 +112,14 @@
 > docs: define BRAT platform compatibility layer
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:49:14+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`9b7af93`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9b7af9354a54792c5b35463f34b1ba5d5630e69c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document Filament SDK 36 compatibility baseline
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
