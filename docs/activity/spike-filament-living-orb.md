@@ -24,3 +24,14 @@
 > build: add isolated Filament spike dependencies
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:32:42+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`7a6aadc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7a6aadc06dfa1884a82fca1129859d2a7d0a7bbd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: expose isolated BRAT Graphics Lab launcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
