@@ -68,3 +68,14 @@
 > ci: validate isolated Filament spike branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:38:39+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`7ab2e7e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7ab2e7e5c5d86865de8bf362345bd2e8cff6716a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: raise compileSdk for Filament 1.81.1
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
