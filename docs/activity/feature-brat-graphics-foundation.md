@@ -189,3 +189,14 @@
 > Delete legacy orb implementation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:05:04+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`89f86a1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/89f86a18bb8a7c86bd5a85e5c099e48297d59858)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record legacy orb retirement and preserved contracts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
