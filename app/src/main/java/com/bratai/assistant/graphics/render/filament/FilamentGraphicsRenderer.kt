@@ -21,6 +21,7 @@ import com.google.android.filament.Scene
 import com.google.android.filament.SwapChain
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
+import com.google.android.filament.filamat.MaterialBuilder
 
 /**
  * First concrete implementation of the backend-neutral renderer contract.
@@ -49,6 +50,7 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
     private var attachedSurface: AndroidFilamentSurface? = null
     private var viewport: ViewportSize? = null
     private var frameIndex = 0L
+    private var orbSceneBinding: FilamentOrbSceneBinding? = null
 
     override fun initialize(request: RendererInitialization): GraphicsRendererCapabilities {
         check(rendererState == GraphicsRendererState.UNINITIALIZED) {
@@ -137,6 +139,7 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
                 )
             } else {
                 try {
+                    orbSceneBinding?.synchronize(frame)
                     localRenderer.render(localView)
                 } finally {
                     localRenderer.endFrame()
@@ -219,6 +222,7 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
 
     private fun createBackend() {
         FilamentBootstrap.ensureInitialized()
+        MaterialBuilder.init()
         val localEngine = Engine.create()
         engine = localEngine
         try {
@@ -237,6 +241,10 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
                 45.0, 1.0, 0.05, 100.0, Camera.Fov.VERTICAL
             )
             val localView = filamentView ?: error("Filament view creation failed")
+            orbSceneBinding = FilamentOrbSceneBinding(
+                localEngine,
+                scene ?: error("Filament scene creation failed")
+            )
             localView.camera = localCamera
             localView.scene = scene ?: error("Filament scene creation failed")
 
@@ -314,8 +322,11 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
             runCatching { localEngine.destroyCameraComponent(cameraEntity) }
             runCatching { EntityManager.get().destroy(cameraEntity) }
         }
+        orbSceneBinding?.let { runCatching { it.close() } }
+        orbSceneBinding = null
         runCatching { localEngine.flushAndWait() }
         runCatching { localEngine.destroy() }
+        runCatching { MaterialBuilder.shutdown() }
         engine = null
         filamentRenderer = null
         scene = null
