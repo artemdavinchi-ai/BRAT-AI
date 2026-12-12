@@ -136,17 +136,15 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         scene = localEngine.createScene()
         filamentView = localEngine.createView()
         cameraEntity = EntityManager.get().create()
-        camera = localEngine.createCamera(cameraEntity)
+        val localCamera = localEngine.createCamera(cameraEntity)
+        camera = localCamera
+        localCamera.lookAt(0.0, 0.0, 4.2, 0.0, 0.0, 0.0)
+        localCamera.setProjection(38.0, 1.0, 0.1, 20.0)
 
-        camera?.apply {
-            lookAt(0.0, 0.0, 4.2, 0.0, 0.0, 0.0)
-            setProjection(38.0, 1.0, 0.1, 20.0)
-        }
-
-        filamentView?.apply {
-            this.camera = this@FilamentOrbPreviewActivity.camera
-            this.scene = this@FilamentOrbPreviewActivity.scene
-        }
+        val localScene = scene ?: error("Scene creation failed")
+        val localView = filamentView ?: error("View creation failed")
+        localView.camera = localCamera
+        localView.scene = localScene
 
         renderer?.clearOptions = renderer!!.clearOptions.apply {
             clear = true
