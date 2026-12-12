@@ -214,7 +214,6 @@ internal class GlassUi(private val activity: Activity) {
                     orbParams.width = dp(orbSize)
                     orbParams.height = dp(orbSize)
                     orb.layoutParams = orbParams
-                    orb.textSize = (orbSize * 0.46f).coerceIn(40f, 62f)
                 }
                 drawerWidth = dp(minOf(304f, widthDp * 0.86f).toInt())
             }
