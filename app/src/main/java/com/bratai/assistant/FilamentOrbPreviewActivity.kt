@@ -138,8 +138,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         cameraEntity = EntityManager.get().create()
         val localCamera = localEngine.createCamera(cameraEntity)
         camera = localCamera
-        localCamera.lookAt(0.0, 0.0, 4.2, 0.0, 0.0, 0.0)
-        localCamera.setProjection(38.0, 1.0, 0.1, 20.0)
+        localCamera.lookAt(0.0, 0.0, 4.2, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+        localCamera.setProjection(38.0, 1.0, 0.1, 20.0, Camera.Fov.VERTICAL)
 
         val localScene = scene ?: error("Scene creation failed")
         val localView = filamentView ?: error("View creation failed")
@@ -147,11 +147,12 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         localView.scene = localScene
 
         val localRenderer = renderer ?: error("Renderer creation failed")
-        localRenderer.clearOptions = localRenderer.clearOptions.apply {
+        val clearOptions = localRenderer.clearOptions.apply {
             clear = true
             discard = true
-            setClearColor(0.0, 0.0, 0.0, 0.0)
+            clearColor = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
         }
+        localRenderer.setClearOptions(clearOptions)
 
         createMaterial(localEngine)
         createSphereMesh(localEngine)
@@ -200,12 +201,12 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             .blending(MaterialBuilder.BlendingMode.FADE)
             .culling(MaterialBuilder.CullingMode.NONE)
             .material(shader)
-            .build()
+            .build(localEngine)
 
         check(packageData.isValid) { "Filament rejected BRAT liquid material" }
 
         material = Material.Builder()
-            .payload(packageData.buffer)
+            .payload(packageData.buffer, packageData.buffer.remaining())
             .build(localEngine)
     }
 
@@ -353,7 +354,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     ) {
         if (width <= 0 || height <= 0) return
         filamentView?.viewport = Viewport(0, 0, width, height)
-        camera?.setProjection(38.0, width.toDouble() / height.toDouble(), 0.1, 20.0)
+        camera?.setProjection(38.0, width.toDouble() / height.toDouble(), 0.1, 20.0, Camera.Fov.VERTICAL)
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
