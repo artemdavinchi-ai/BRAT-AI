@@ -53,7 +53,6 @@ internal class LivingOrbView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
@@ -124,6 +123,7 @@ internal class LivingOrbView @JvmOverloads constructor(
         paint.shader = null
         paint.alpha = 255
         paint.style = Paint.Style.FILL
+        super.onDraw(canvas)
     }
 
     override fun onDetachedFromWindow() {
