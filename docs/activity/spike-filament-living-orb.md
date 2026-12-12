@@ -90,3 +90,14 @@
 > ci: install Android 37 platform for Filament spike
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:45:46+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`04cbe8a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/04cbe8a3f15bd7fa5e445a40bad7de533991e78a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: install API 37 from available SDK channels
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
