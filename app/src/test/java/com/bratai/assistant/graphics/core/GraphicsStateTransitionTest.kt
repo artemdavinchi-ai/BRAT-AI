@@ -15,16 +15,34 @@ class GraphicsStateTransitionTest {
     }
 
     @Test
-    fun retargetingSamplesCurrentBlendInsteadOfJumpingToNewStart() {
+    fun retargetingPreservesCurrentBlendWithoutAVisualJump() {
         val transition = GraphicsStateTransition()
         transition.setState(AssistantVisualState.LISTENING, 1.0)
-        val beforeRetarget = transition.sample(1.2).progress
+        val beforeRetarget = transition.sample(1.2)
 
         transition.setState(AssistantVisualState.PROCESSING, 1.2)
-        val afterRetarget = transition.sample(1.2).progress
+        val afterRetarget = transition.sample(1.2)
 
-        assertEquals(0.0, afterRetarget, 0.000001)
-        assertTrue(beforeRetarget > 0.0)
-        assertEquals(AssistantVisualState.LISTENING, transition.sample(1.2).from)
+        assertEquals(0.0, afterRetarget.progress, 0.000001)
+        assertTrue(beforeRetarget.progress > 0.0)
+        AssistantVisualState.values().forEach { state ->
+            assertEquals(
+                beforeRetarget.weights[state] ?: 0.0,
+                afterRetarget.weights[state] ?: 0.0,
+                0.000001
+            )
+        }
+    }
+
+    @Test
+    fun stateWeightsRemainNormalizedDuringTransition() {
+        val transition = GraphicsStateTransition()
+        transition.setState(AssistantVisualState.LISTENING, 2.0)
+        transition.setState(AssistantVisualState.PROCESSING, 2.15)
+
+        listOf(2.15, 2.25, 2.4, 2.57).forEach { time ->
+            val totalWeight = transition.sample(time).weights.values.sum()
+            assertEquals(1.0, totalWeight, 0.000001)
+        }
     }
 }
