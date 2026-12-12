@@ -90,7 +90,7 @@ internal class GlassUi(private val activity: Activity) {
         content.addView(topBar, LinearLayout.LayoutParams(-1, dp(52)))
 
         val topSpacer = View(activity)
-        content.addView(topSpacer, LinearLayout.LayoutParams(1, 0, 0.68f))
+        content.addView(topSpacer, LinearLayout.LayoutParams(1, 0, 1f))
 
         val title = TextView(activity).apply {
             text = "Я рядом."
@@ -100,7 +100,7 @@ internal class GlassUi(private val activity: Activity) {
             gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, dp(2))
         }
-        content.addView(title, LinearLayout.LayoutParams(-1, -2))
+        content.addView(title, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
 
         status = TextView(activity).apply {
             text = "Готов к работе"
@@ -109,7 +109,7 @@ internal class GlassUi(private val activity: Activity) {
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(8), dp(8), dp(14))
         }
-        content.addView(status, LinearLayout.LayoutParams(-1, -2))
+        content.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
 
         result = TextView(activity).apply {
             text = "Слушаю твои команды"
@@ -136,8 +136,6 @@ internal class GlassUi(private val activity: Activity) {
                 onMicClick()
             }
         }
-        content.addView(mic, LinearLayout.LayoutParams(-1, dp(58)))
-
         val footer = TextView(activity).apply {
             text = "PERSONAL ASSISTANT  •  GLASS EDITION"
             textSize = 9f
@@ -146,10 +144,16 @@ internal class GlassUi(private val activity: Activity) {
             gravity = Gravity.CENTER
             setPadding(0, dp(14), 0, 0)
         }
-        content.addView(footer, LinearLayout.LayoutParams(-1, -2))
+        content.addView(footer, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(20)
+        })
 
+        content.addView(mic, LinearLayout.LayoutParams(-1, dp(58)))
+
+        // Keep the entire interaction stack above the microphone button.
+        // The bottom safe-area gap is deliberately equal to the button height.
         val bottomSpacer = View(activity)
-        content.addView(bottomSpacer, LinearLayout.LayoutParams(1, 0, 0.32f))
+        content.addView(bottomSpacer, LinearLayout.LayoutParams(1, dp(58)))
 
         status.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
