@@ -35,3 +35,14 @@
 > test: verify graphics state blend continuity
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T01:18:42+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`56cbe27`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/56cbe27110aa6ad3c6a67548a6a0567a49241142)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Remove Graphics Lab launcher entry
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
