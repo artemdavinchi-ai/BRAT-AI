@@ -255,3 +255,14 @@
 > test(graphics): use explicit float tolerance
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:21:30+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`687dfe1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/687dfe17b32333638e84331401905d0dcb1574e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add graphics runtime coordinator
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
