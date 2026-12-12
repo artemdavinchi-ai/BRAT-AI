@@ -35,3 +35,14 @@
 > Add files via upload
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-12T23:03:15+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`d879ed5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d879ed535c5ca6bc8dde14ebc0475ef1ebb2628d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Connect Glass UI speaking state to assistant speech output
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
