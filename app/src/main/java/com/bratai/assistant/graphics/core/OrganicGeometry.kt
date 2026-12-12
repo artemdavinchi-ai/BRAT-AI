@@ -78,7 +78,13 @@ object OrganicGeometryEvaluator {
             time, parameters, baseRadius
         )
 
-        var normal = normalize(cross(subtract(plusU, minusU), subtract(plusV, minusV)))
+        val hasDeformation =
+            parameters.primaryDeformation > 0f || parameters.secondaryDeformation > 0f
+        var normal = if (hasDeformation) {
+            normalize(cross(subtract(plusU, minusU), subtract(plusV, minusV)))
+        } else {
+            unitDirection
+        }
         if (dot(normal, unitDirection) < 0f) normal = multiply(normal, -1f)
 
         val displacement = positionLength(position) / baseRadius - 1f
