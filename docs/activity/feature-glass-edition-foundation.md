@@ -46,3 +46,14 @@
 > Connect Glass UI speaking state to assistant speech output
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-12T23:29:54+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`dd21311`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dd2131150f35d19a8f1e5905836507580d79841a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add curated Glass Edition orb palettes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
