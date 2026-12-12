@@ -21,7 +21,7 @@ The current official Filament project documents:
 - Android samples for transparent rendering, render-to-texture, procedural effects, and frame pacing.
 - A dedicated Android `FramePacer` sample that uses expected presentation time and can target 30/60/120 FPS.
 
-The project is Apache-2.0 licensed. The exact runtime version and matching `matc` version must be pinned together. Initial evaluation target: Filament 1.81.2, subject to confirming that the Maven artifacts resolve in the BRAT CI environment.
+The project is Apache-2.0 licensed. The exact runtime version and matching `matc` version must be pinned together. Initial evaluation target: Filament 1.81.1 (current pinned Maven Central release checked during this spike). Runtime and material-builder artifacts use the same exact version.
 
 Official references:
 - https://github.com/google/filament
@@ -40,6 +40,8 @@ Official references:
 ## Prototype sequence
 
 ### P0 — Renderer bring-up
+
+**Initial source implementation added:** `FilamentOrbPreviewActivity.kt`, exposed as a separate `BRAT Graphics Lab` launcher entry. It uses a transparent Android `SurfaceView`, Filament engine lifecycle, runtime material compilation, a procedural UV sphere mesh, and three independently transformed material layers. This is a renderer smoke-test / layered-volume scaffold, not the approved final Orb.
 
 Create an isolated Android preview entry point using Filament's Android `UiHelper`, `SurfaceView` or `TextureView`, explicit engine lifecycle, and a single-thread-owned Filament engine.
 
@@ -102,4 +104,5 @@ A successful compile or a generic rotating sphere is not a pass.
 
 - Architecture baseline exists in `docs/BRAT_RUNTIME_ARCHITECTURE.md`.
 - Glass Edition validation run #197 completed successfully on the feature branch.
-- This document defines the isolated evaluation. It does not claim that Filament has been integrated or that the Orb has been implemented.
+- P0 source scaffold and isolated Filament dependencies have been committed to this spike branch; CI and on-device validation are pending.
+- This document does not claim that Filament has been integrated into the production screen or that the approved Orb has been implemented.
