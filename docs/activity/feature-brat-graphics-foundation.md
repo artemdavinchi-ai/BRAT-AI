@@ -299,3 +299,14 @@
 > feat(graphics): add Filament renderer lifecycle adapter P0
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:40:52+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`7ad5c2d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7ad5c2d081cd0cbfffe46047d1eeb6931f8c7106)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(graphics): restore renderer foundation alongside indexed mesh
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
