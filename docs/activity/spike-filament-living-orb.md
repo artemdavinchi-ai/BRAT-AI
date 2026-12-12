@@ -46,3 +46,14 @@
 > fix: bind Filament scene and camera explicitly
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:33:42+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`f472276`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f472276e5bc8ad9a5d7d7ea591e3aa72a7888235)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> refactor: initialize Filament clear options safely
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
