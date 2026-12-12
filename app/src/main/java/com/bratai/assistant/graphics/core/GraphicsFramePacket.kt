@@ -23,13 +23,13 @@ data class GraphicsFramePacket(
 }
 
 /**
- * Resolved object data for a single frame. The visual parameter bundle remains
- * backend-neutral and can later be expanded with typed per-object components.
+ * Resolved object data for a single frame. World matrices preserve the full
+ * parent-composed transform, including cases that cannot be represented as TRS.
  */
 data class ResolvedSceneObject(
     val id: SceneObjectId,
     val sceneLayer: SceneLayer,
-    val worldTransform: Transform3D,
+    val worldTransform: Matrix4x4,
     val visible: Boolean = true,
     val renderOrder: Int = 0,
     val orbParameters: LivingOrbParameters? = null
