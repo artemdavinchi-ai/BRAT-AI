@@ -22,11 +22,6 @@
             android:label="BRAT Graphics Lab" />
 
         <activity
-            android:name=".LivingOrbPreviewActivity"
-            android:exported="false"
-            android:label="BRAT Living Orb Lab" />
-
-        <activity
             android:name=".MainActivity"
             android:exported="true">
 
