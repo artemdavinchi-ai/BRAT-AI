@@ -244,3 +244,14 @@
 > test(graphics): use supported processing visual state
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:15:34+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`9f7ecdd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9f7ecdd129f3efe60163f2e19124b122db26baa7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): use explicit float tolerance
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
