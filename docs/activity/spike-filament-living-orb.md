@@ -134,3 +134,14 @@
 > Pin Filament 1.75.1 for Android SDK 36
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:52:38+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`eb93523`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/eb93523516813c4154eb9b2ac4d55a5ddf76b9ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document Filament 1.75.1 SDK baseline evidence
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
