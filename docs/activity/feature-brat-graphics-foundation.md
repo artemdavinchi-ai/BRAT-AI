@@ -57,3 +57,14 @@
 > docs: define BRAT Living Orb visual direction
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T01:24:40+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`26ce02b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/26ce02b0046b68eeeaa71a909f90cac9582ba86e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add backend-neutral living orb parameters
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
