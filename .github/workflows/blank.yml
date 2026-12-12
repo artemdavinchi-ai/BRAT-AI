@@ -30,7 +30,14 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+        run: |
+          # Android 17 / API 37 may be published on a non-stable SDK channel.
+          # Include packages from all channels, then verify the exact platform exists.
+          sdkmanager --install --channel=3 "platforms;android-37" "build-tools;36.0.0"
+          test -d "${ANDROID_HOME}/platforms/android-37" || {
+            echo "Android SDK Platform 37 was not installed; refusing to continue with a mismatched compileSdk."
+            exit 1
+          }
 
       - name: Prepare signing key
         env:
