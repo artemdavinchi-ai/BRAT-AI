@@ -23,14 +23,15 @@ class OrganicGeometryEvaluatorTest {
             baseRadius = 2f
         )
         val length = sqrt(9f)
-        val expected = Vector3(2f / length, 4f / length, -4f / length)
+        val expectedPosition = Vector3(2f / length, 4f / length, -4f / length)
+        val expectedNormal = Vector3(1f / length, 2f / length, -2f / length)
 
-        assertEquals(expected.x, sample.position.x, 0.0001f)
-        assertEquals(expected.y, sample.position.y, 0.0001f)
-        assertEquals(expected.z, sample.position.z, 0.0001f)
-        assertEquals(expected.x, sample.normal.x, 0.001f)
-        assertEquals(expected.y, sample.normal.y, 0.001f)
-        assertEquals(expected.z, sample.normal.z, 0.001f)
+        assertEquals(expectedPosition.x, sample.position.x, 0.0001f)
+        assertEquals(expectedPosition.y, sample.position.y, 0.0001f)
+        assertEquals(expectedPosition.z, sample.position.z, 0.0001f)
+        assertEquals(expectedNormal.x, sample.normal.x, 0.001f)
+        assertEquals(expectedNormal.y, sample.normal.y, 0.001f)
+        assertEquals(expectedNormal.z, sample.normal.z, 0.001f)
         assertEquals(0f, sample.displacement, 0.0001f)
     }
 
