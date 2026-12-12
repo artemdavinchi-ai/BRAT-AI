@@ -453,6 +453,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             conversationMemory.addAssistantMessage(text)
         }
 
+        status.text = "Отвечаю..."
         tts?.speak(
             text,
             TextToSpeech.QUEUE_FLUSH,
