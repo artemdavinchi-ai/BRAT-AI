@@ -101,3 +101,14 @@
 > Remove obsolete TextView sizing from orb
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:21:09+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`f29b4b3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f29b4b31cac5b602d0791792d4bb26fb18585df6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define BRAT Runtime and Graphics Core architecture
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
