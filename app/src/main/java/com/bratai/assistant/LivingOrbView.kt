@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -18,6 +19,12 @@ internal class LivingOrbView @JvmOverloads constructor(
 ) : View(context, attrs) {
     private val palette = GlassPalette.load(context)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xF2F4FBFF.toInt()
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        style = Paint.Style.FILL
+    }
     private var phase = 0f
     private var audio = 0f
     private var mode = Mode.IDLE
@@ -123,7 +130,14 @@ internal class LivingOrbView @JvmOverloads constructor(
         paint.shader = null
         paint.alpha = 255
         paint.style = Paint.Style.FILL
-        super.onDraw(canvas)
+
+        // The monogram belongs to the orb itself, not to a TextView layered on top.
+        glyphPaint.textSize = minOf(w, h) * 0.46f
+        val metrics = glyphPaint.fontMetrics
+        val baseline = cy - (metrics.ascent + metrics.descent) / 2f
+        glyphPaint.setShadowLayer(r * 0.075f, 0f, 0f, palette.accent)
+        canvas.drawText("Б", cx, baseline, glyphPaint)
+        glyphPaint.clearShadowLayer()
     }
 
     override fun onDetachedFromWindow() {
