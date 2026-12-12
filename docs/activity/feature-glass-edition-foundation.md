@@ -90,3 +90,14 @@
 > Keep orb monogram above volumetric rendering
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-12T23:53:52+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`41d072c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/41d072c41751e8bb29c8244b544af57e58bac053)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Remove obsolete TextView sizing from orb
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
