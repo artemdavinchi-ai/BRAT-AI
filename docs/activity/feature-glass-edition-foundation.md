@@ -79,3 +79,14 @@
 > Connect orb audio input and fix state transition formatting
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-12T23:30:55+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`d240ae5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d240ae52bcdca16de825fb79e3f5b4c91b619d71)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep orb monogram above volumetric rendering
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
