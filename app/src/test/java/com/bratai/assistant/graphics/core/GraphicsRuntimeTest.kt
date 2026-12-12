@@ -33,10 +33,15 @@ class GraphicsRuntimeTest {
             timestampNanos = 1L
         )
 
+        // GraphicsClock clamps each frame delta to 100 ms. Advance in three
+        // monotonic steps so the transition has actually received 210 ms.
+        runtime.prepareFrame(100_000_000L, viewport, nodes)
+        runtime.prepareFrame(200_000_000L, viewport, nodes)
         val frame = runtime.prepareFrame(210_000_000L, viewport, nodes)
 
         assertEquals(AssistantVisualState.LISTENING, frame.framePacket.visualState.state)
         assertEquals(0.5, frame.transition.progress, 0.0001)
+        assertEquals(0.21, frame.framePacket.time.elapsedSeconds, 0.000001)
         assertEquals(1L, frame.dataSnapshot.revision)
         runtime.close()
     }
