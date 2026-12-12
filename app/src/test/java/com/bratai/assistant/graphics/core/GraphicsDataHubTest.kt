@@ -56,7 +56,7 @@ class GraphicsDataHubTest {
 
         val state = hub.currentSnapshot().visualState
         assertEquals(AssistantVisualState.SPEAKING, state.state)
-        assertEquals(0.75f, state.audioLevel)
+        assertEquals(0.75f, state.audioLevel, 0.0001f)
     }
 
     @Test
