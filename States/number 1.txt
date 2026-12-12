@@ -1,0 +1,1849 @@
+POCO X7 Pro × HyperOS 4: вскрывая скрытые возможности системы
+
+Native Soft Light Glass, Stacked Recents, HyperLight и исследование внутреннего устройства MiGlass
+
+Авторское исследование | Декабрь 2026
+Устройство: POCO X7 Pro (rodin)
+Прошивка: Global HyperOS 4.0.2.0.XOJ MIXM.D02
+Android: 17 / SDK 37
+Ядро: 6.6.118-android15-8-g0908354dac1b-ab16143355-4k
+Инструменты: KernelSU, Shizuku, Termux, Apktool, JADX, AAPT, readelf, nm, strings и другие средства анализа Android.
+
+---
+
+РУССКАЯ ВЕРСИЯ
+
+Аннотация
+
+Это исследование посвящено поиску и активации возможностей HyperOS 4, которые присутствовали в системе POCO X7 Pro, но не были доступны через стандартный пользовательский интерфейс.
+
+Работа началась с попытки активировать штатный Soft Light Glass и постепенно превратилась в исследование внутренней архитектуры HyperOS: от системных свойств и настроек Launcher до декомпиляции SystemUI, анализа Java-классов, изучения нативной библиотеки "libhwui.so" и восстановления предполагаемого графического pipeline MiGlass.
+
+В ходе экспериментов удалось активировать нативный Soft Light Glass, вернуть скрытый пункт Stacked Recents в системные настройки, обнаружить внутренние ресурсы стеклянных уведомлений, исследовать условия выбора "MaterialType.GLASS" и найти нативные точки входа, связанные с отрисовкой MiGlass.
+
+Отдельная часть исследования посвящена гипотезам о внутреннем устройстве графического движка: текстурам "uBgColorTex", "uRefractTex", "uMaskTex", "uSdfTex", структурам "MiGlassParam" и "MiGlassImage", а также возможной цепочке обработки snapshot и blur-изображений.
+
+Не все гипотезы удалось доказать полностью. В статье разграничены подтверждённые результаты, обнаруженные в системе следы и предположения, основанные на этих находках.
+
+---
+
+1. Введение: функция существует, но где она?
+
+POCO X7 Pro получил Global-версию HyperOS 4. Однако наличие новой версии системы не означало, что все возможности, доступные на более дорогих устройствах Xiaomi, были доступны и на POCO.
+
+Особенно интересовали две функции:
+
+- Soft Light Glass — нативный стеклянный материал HyperOS;
+- Stacked Recents — альтернативное расположение карточек последних приложений.
+
+Вместо установки сторонних тем или визуальных модификаций задача состояла в том, чтобы выяснить, не скрыты ли эти возможности в самой прошивке.
+
+Основной принцип исследования был прост: сначала найти системный механизм, затем понять, какие условия препятствуют его использованию, и только после этого менять параметры.
+
+Работа велась непосредственно на POCO X7 Pro. Для отдельных операций использовался временный root-доступ через KernelSU. Постоянная модификация системных APK для первоначальной активации стекла не требовалась.
+
+2. Подготовка окружения и инструменты
+
+Для работы использовались:
+
+- KernelSU Manager 3.3.1;
+- Shizuku 13.5;
+- Termux;
+- OpenJDK 21;
+- Apktool 3.0.3-dirty;
+- JADX;
+- AAPT;
+- unzip;
+- стандартные Android-инструменты диагностики.
+
+На устройстве использовался KernelSU, а не Magisk. В отдельных этапах применялся временный root-доступ через экспериментальный механизм Shark-en.
+
+Конфигурация устройства на позднем этапе исследования:
+
+- POCO X7 Pro (rodin);
+- HyperOS 4.0.2.0.XOJ MIXM.D02;
+- Android 17;
+- SDK 37;
+- ядро 6.6.118;
+- SELinux Enforcing;
+- заблокированный загрузчик.
+
+Это важно: наличие root-доступа, работа Shizuku и работа модулей через Xposed/Zygisk — разные вещи. Их нельзя считать взаимозаменяемыми.
+
+2.1. Первые проблемы с окружением
+
+Даже запуск инструментов оказался отдельной задачей.
+
+При попытке запустить Apktool через "su" возникла ошибка:
+
+exec: java: not found
+
+При этом OpenJDK 21 уже был установлен.
+
+Проблема заключалась не в отсутствии Java как таковой, а в том, что окружение, создаваемое при запуске команды с повышенными привилегиями, не находило исполняемый файл Java по ожидаемому пути.
+
+После настройки окружения удалось перейти к декодированию системных APK.
+
+3. Native Soft Light Glass: девять часов поисков
+
+Первый большой эксперимент оказался одновременно успешным и комичным.
+
+На активацию стеклянного эффекта ушло около пяти часов. Ещё четыре часа были потрачены на поиски третьего состояния стекла, которого в итоге не существовало.
+
+3.1. Системные свойства
+
+В ходе эксперимента были обнаружены следующие свойства:
+
+persist.sys.advanced_visual_release=4
+persist.sys.background_blur_supported=true
+persist.sys.bionic_material_supported=true
+ro.surface_flinger.supports_background_blur=1
+
+В опубликованной исследовательской инструкции сохранились следующие подтверждённые команды:
+
+su -c 'setprop persist.sys.background_blur_supported true'
+su -c 'settings put secure background_blur_enable 1'
+su -c 'settings put secure material_style 1'
+
+Они выполняют три действия:
+
+1. Включают системный флаг поддержки фонового размытия.
+2. Включают background blur в Secure Settings.
+3. Устанавливают значение материального стиля.
+
+Важно: точные первоначальные команды установки "persist.sys.advanced_visual_release" и "persist.sys.bionic_material_supported" восстановить не удалось. Поэтому эти значения документированы как обнаруженные в системе, а не как подтверждённые команды активации.
+
+3.2. Результат
+
+После включения необходимых параметров в настройках дисплея появился раздел улучшенных текстур с выбором визуального материала.
+
+Были доступны два варианта:
+
+- Soft Light Glass;
+- Frozen Glass.
+
+Это оказался штатный механизм HyperOS, а не сторонняя тема или наложенный эффект.
+
+Особенно важно, что после перезагрузки визуальный эффект продолжил работать, хотя временный root-доступ через KernelSU уже отсутствовал.
+
+Это подтвердило, что результат не зависел от постоянно работающего root-процесса.
+
+3.3. Девять часов в поисках третьего режима
+
+После активации стекла возникло предположение, что в системе существует ещё один, третий вариант материала.
+
+Мы продолжили изучать настройки и системные компоненты, пытаясь найти отдельный переключатель или скрытый профиль.
+
+В итоге выяснилось, что нужный раздел уже находился в штатных настройках:
+
+Настройки → Экран и яркость → Улучшенные текстуры → Визуальный стиль.
+
+Там уже были два доступных варианта.
+
+Пять часов ушло на включение стекла, ещё четыре — на поиск несуществующего третьего состояния. Это, пожалуй, самый показательный эпизод всей экспедиции: иногда самое сложное в исследовании системы — вовремя заметить, что нужная функция уже находится перед глазами.
+
+3.4. Soft Light Glass против Frozen Glass
+
+В ходе проверки обнаружилось, что отключение улучшенных текстур скрывает соответствующий раздел, а повторное включение возвращает его.
+
+Soft Light Glass давал заметный визуальный эффект. Frozen Glass на конкретной конфигурации выглядел значительно менее выраженным и местами почти не отличался от обычного состояния.
+
+Это наблюдение относится к нашей сборке и не является универсальным сравнением всех вариантов HyperOS.
+
+4. Stacked Recents: восстановление скрытого режима
+
+Следующим объектом исследования стал Launcher.
+
+На POCO X7 Pro в меню последних приложений были доступны вертикальный и горизонтальный варианты расположения карточек. Stacked Recents отсутствовал.
+
+4.1. Параметр SetEdit
+
+В системных настройках был обнаружен параметр:
+
+task_stack_view_layout_style
+
+В ходе эксперимента установлено следующее соответствие:
+
+Значение| Режим
+1| Вертикальный
+2| Горизонтальный
+3| Stacked Recents
+
+После установки:
+
+task_stack_view_layout_style=3
+
+режим Stacked Recents заработал.
+
+Однако пункт выбора этого режима в штатном меню по-прежнему отсутствовал.
+
+Это означало, что включение самого режима и отображение соответствующего пункта меню, вероятно, зависели от разных условий.
+
+4.2. Computility V2
+
+Дальнейшее исследование привело к системным свойствам Computility.
+
+На одном из зафиксированных этапов значения выглядели следующим образом:
+
+persist.sys.computility.cpulevel=4
+persist.sys.computility.gpulevel=4
+persist.sys.computility.version=2025
+
+persist.sys.computilityV2.cpulevel=2
+persist.sys.computilityV2.gpulevel=2
+persist.sys.computilityV2.version=2026
+persist.sys.computilityV2.devicelevel=2
+
+Нас заинтересовал параметр:
+
+persist.sys.computilityV2.devicelevel
+
+Мы изменили его значение с "2" на "3", не трогая CPU Level и GPU Level.
+
+setprop persist.sys.computilityV2.devicelevel 3
+
+После этого пункт Stacked Recents появился в штатных настройках Launcher.
+
+Таким образом, удалось разделить два механизма:
+
+1. "task_stack_view_layout_style=3" активировал сам режим.
+2. "persist.sys.computilityV2.devicelevel=3" вернул штатный пункт выбора режима.
+
+После перезагрузки результат сохранился.
+
+4.3. Почему мы не меняли CPU и GPU
+
+В сторонних обсуждениях встречались советы изменять CPU/GPU Level и другие параметры Computility.
+
+Однако наш результат был получен без изменения этих значений.
+
+Это принципиально: эксперимент не доказывает, что изменение CPU/GPU Level необходимо или полезно. Напротив, подтверждённая последовательность требовала изменения только Device Level.
+
+4.4. Гипотеза о Computility V2
+
+Возможное объяснение заключается в том, что "devicelevel" используется как классификатор возможностей устройства, а CPU/GPU Level отвечают за другие профили.
+
+Основания:
+
+- наличие отдельных параметров;
+- разделение старой Computility и Computility V2;
+- разные значения версий;
+- появление пункта меню после изменения только Device Level.
+
+Однако мы не нашли окончательную функцию в Launcher или SystemUI, которая читает именно это свойство и принимает решение о доступности Stacked Recents.
+
+Поэтому роль Computility V2 в ограничении возможностей остаётся обоснованной гипотезой.
+
+5. Декомпиляция SystemUI
+
+После успешной активации двух функций возник следующий вопрос: где находится логика стеклянного материала и почему он применяется не ко всем элементам интерфейса?
+
+Мы перешли от системных свойств к анализу APK.
+
+5.1. Объект исследования
+
+Путь к SystemUI:
+
+/system_ext/priv-app/MiuiSystemUI/MiuiSystemUI.apk
+
+Команда декодирования:
+
+apktool d -s -f /system_ext/priv-app/MiuiSystemUI/MiuiSystemUI.apk -o ~/MiuiSystemUI_decoded
+
+Apktool успешно декодировал ресурсы, но выдал предупреждения о неразрешённых ссылках, включая "android:userSelectable".
+
+Это означает, что декодированный каталог не следует считать идеальной реконструкцией исходного APK. Некоторые ресурсы могли быть не разрешены инструментом.
+
+5.2. Ресурсы стеклянных уведомлений
+
+В "res/values/arrays.xml" были обнаружены:
+
+focus_notification_glass_params_full_aod
+focus_notification_glass_params_normal
+focus_notification_glass_params_on_keyguard
+notification_glass_params_normal
+
+В "dimens.xml":
+
+notification_glass_big_blur_max_radius=181.82dp
+
+Идентификаторы ресурсов из "public.xml":
+
+arrays:
+0x7f0300a8–0x7f0300aa
+
+notification_glass_params_normal:
+0x7f0300cf
+
+notification_glass_big_blur_max_radius:
+0x7f0714f2
+
+Для поиска использовалась команда:
+
+grep -RniE 'notification_glass_params_normal|notification_glass_big_blur_max_radius|focus_notification_glass_params' ~/MiuiSystemUI_decoded/res
+
+Для просмотра нужных фрагментов:
+
+sed -n '1335,1455p;1717,1765p' ~/MiuiSystemUI_decoded/res/values/arrays.xml
+
+Это подтвердило, что SystemUI содержит отдельные наборы параметров стеклянных уведомлений для разных состояний экрана.
+
+6. ShadeBlendBlurControllerImpl: логика размытия
+
+В декомпилированном коде был найден класс:
+
+ShadeBlendBlurControllerImpl.java
+
+В методе:
+
+updateMaxBlurRadius(boolean z)
+
+использовались следующие ресурсы:
+
+2131165708
+2131171455
+2131170546
+2131170547
+2131170548
+
+В восстановленной логике:
+
+- общий радиус при определённых условиях Bionics брался из "2131165708";
+- в другой ветке использовался "2131171455";
+- для уведомлений участвовали "2131170547" и "2131170548";
+- дополнительный ресурс "2131170546" также участвовал в расчёте;
+- для Control Center использовался общий ресурс "2131165708".
+
+Также обнаружены отдельные провайдеры:
+
+combinedBlurProvider
+notificationBlurProvider
+controlCenterBlurProvider
+
+Это указывает на раздельное управление несколькими областями размытия.
+
+Следовательно, blur в HyperOS нельзя безоговорочно считать одним глобальным эффектом с единым радиусом.
+
+7. MaterialType.GLASS: условия применения материала
+
+В "MiuiConfigurationRepositoryImpl" обнаружена логика получения начального состояния размытия через:
+
+MiBlurCompat.getBackgroundBlurOpened(context)
+
+Затем состояние обновлялось через callback:
+
+configurationController.addCallback
+
+Обработчик:
+
+onMiBlurChanged(boolean z)
+
+передавал новое значение в поток состояния.
+
+Далее "materialTypeState" объединял:
+
+- состояние материала;
+- состояние фонового размытия;
+- использование темы по умолчанию;
+- состояние Control Center.
+
+Особый интерес представлял метод:
+
+isGlassMaterialType()
+
+По исследованной логике "MaterialType.GLASS" выбирался только при одновременном выполнении условий:
+
+1. Размытие включено.
+2. "MiBlurCompat.GLASS_MATERIAL_SUPPORTED=true".
+3. "useControlCenter=true".
+4. Используется стандартная тема.
+
+В противном случае система могла вернуть "NONE" или "BLUR".
+
+Это позволило сформулировать важное различие:
+
+- поддержка стекла на уровне системы;
+- доступность стеклянного материала;
+- фактическое применение материала конкретным элементом интерфейса.
+
+Это три разных состояния.
+
+7.1. SystemUI dump
+
+В диагностическом выводе были обнаружены:
+
+useControlCenter=true
+glassNotification=0.0
+
+Таким образом, часть условий была выполнена, но конкретный параметр стеклянных уведомлений оставался нулевым.
+
+Одна из попыток получить нужное значение через диагностическую команду вместо компактного результата вывела огромный список окон и приложений. Фильтрация оказалась неудачной.
+
+Позднее был предложен более узкий фильтр по "glassNotification=", однако в сохранённой истории нет подтверждения, что именно он стал окончательным рабочим способом.
+
+8. Launcher APK: Flutter и ещё один тупик
+
+Путь к APK Launcher:
+
+/product/priv-app/MiLauncherGlobal/MiLauncherGlobal.apk
+
+Пакет:
+
+com.mi.android.globallauncher
+
+Версия:
+
+8.01.02.9248
+
+Внутри APK обнаружилась директория:
+
+assets/flutter_assets
+
+Это навело на предположение, что часть интерфейса Launcher использует Flutter.
+
+Однако само наличие "flutter_assets" не доказывает, что вся логика последних приложений написана на Flutter.
+
+Мы искали:
+
+libapp.so
+libflutter.so
+kernel_blob
+snapshot
+.dill
+NativeAssetsManifest.json
+
+В проверенных местах ожидаемые файлы не обнаружились.
+
+Это ограничило возможности обычного анализа через JADX: если часть функциональности реализована в нативном или Flutter-компоненте, декомпиляция Java-кода не обязательно покажет соответствующую логику.
+
+Было предложено расширить поиск на "lib/" и "assets/" по дополнительным расширениям:
+
+.so
+.bin
+.dat
+.snapshot
+.dill
+
+Полная трассировка реализации Stacked Recents в Launcher завершена не была.
+
+9. Нативный MiGlass: переход к libhwui.so
+
+Самая глубокая часть исследования началась 11 декабря.
+
+Мы перешли от APK и Java-классов к нативной библиотеке:
+
+/system/lib64/libhwui.so
+
+Цель — найти реальную реализацию MiGlass и понять, как системные параметры превращаются в графический эффект.
+
+9.1. Поиск символов
+
+Первоначально мы пытались найти методы через динамическую таблицу символов:
+
+nm -D -C /system/lib64/libhwui.so | grep -E 'BackgroundBlurBlendProperties::(setGlassBlurRadius|getGlassBlurRadius|getGlassFilterParam|setGlassFilterParam)'
+
+Результат оказался пустым.
+
+Это не доказывало отсутствия методов. Они могли быть скрыты от динамической таблицы символов или иметь другую форму представления.
+
+Поэтому мы перешли к поиску строк и анализу дизассемблированного кода.
+
+9.2. JNI-строки
+
+Команда:
+
+strings -a /system/lib64/libhwui.so | grep -n -E 'nSetMiGlass|nSetMiGlassClip|nSetMiGlassBlurRadius|nSetMiGlassSDFMaxSize'
+
+обнаружила:
+
+nSetMiGlass
+nSetMiGlassClip
+nSetMiGlassBlurRadius
+nSetMiGlassSDFMaxSize
+
+Это указывает на специальные нативные точки входа, связанные с:
+
+- установкой MiGlass;
+- clipping;
+- радиусом размытия;
+- максимальным размером SDF.
+
+Но полную цепочку от Java-метода до JNI-регистрации и конечной реализации мы не восстановили.
+
+9.3. setGlassFilterParam
+
+В ходе дизассемблирования был найден метод:
+
+setGlassFilterParam
+
+Адрес:
+
+0xa81610
+
+В нём обнаружена следующая логика:
+
+- сравнение текущего блока параметров по адресу "this + 0x20c";
+- сравнение через "memcmp";
+- размер сравнения "0xa8" (168 байт);
+- при отличии выполняется копирование;
+- размер копирования "0xe4" (228 байт);
+- данные записываются в "this + 0x20c".
+
+Ключевые смещения:
+
+this + 0x20c
+memcmp(..., 0xa8)
+memcpy(..., 0xe4)
+
+Это подтверждает наличие отдельного блока состояния, который сравнивается и обновляется при изменении параметров.
+
+Однако назначение всех полей внутри этих 228 байт установлено не было.
+
+Отдельно в исследовании фигурировали 42 float-параметра: 37 параметров материала и 5 параметров анимации. Полное соответствие этих значений полям структуры "this+0x20c" не доказано.
+
+9.4. Поля масштабирования
+
+Были обнаружены три поля:
+
+Поле| Смещение| Тип
+"enhanceFlag"| "0x64"| uint32
+"backgroundBlurScaleRatio"| "0x60"| float
+"passTextureScale"| "0x68"| float
+
+Особенно интересны два последних поля.
+
+"backgroundBlurScaleRatio" и "passTextureScale" являются отдельными значениями.
+
+Гипотеза: система может независимо управлять масштабом фонового размытия и масштабом передаваемой текстуры.
+
+Это могло бы объяснять ситуации, когда само стекло рисуется, но фоновая составляющая выглядит не так, как ожидалось.
+
+Однако независимое влияние этих коэффициентов на реальную картинку экспериментально не проверено.
+
+10. drawRectMiGlass: вход в нативную отрисовку
+
+В библиотеке были обнаружены функции:
+
+SkCanvas::drawRectMiGlass
+адрес: 0xae7ed0
+
+SkCanvas::onDrawRectMiGlass
+адрес: 0xae97d0
+
+В "onDrawRectMiGlass" восстановлена следующая последовательность:
+
+Адрес| Операция
+"0xae981c"| internalQuickReject
+"0xae9844–0xae9848"| проверка canAttemptBlurredRRectDraw
+"0xae9890–0xae98ac"| подготовка/попытка blurred-RRect отрисовки
+"0xae9900–0xae9920"| подготовка виртуального вызова backend
+"0xae9924"| косвенный вызов через "blr x8"
+"0xae9968"| начало fallback-ветки
+
+Вызов по адресу "0xae9924" проходил через цепочку:
+
+[ x23 + 0xc40 ]
+      ↓
+[ +0x8 ]
+      ↓
+vtable + 0x120
+      ↓
+blr x8
+
+В него передавались:
+
+- прямоугольник;
+- подготовленная структура;
+- "MiGlassParam";
+- "MiGlassImage";
+- "SkV2".
+
+Особенно важно, что "MiGlassParam" и "MiGlassImage" передавались отдельно.
+
+Гипотеза: параметры материала и изображение, используемое при его отрисовке, являются разными сущностями и подготавливаются независимо.
+
+Это согласуется с дальнейшими находками, но полную семантику структур мы не восстановили.
+
+11. Ошибочная трактовка адреса 0xaee540
+
+На одном из этапов адрес:
+
+0xaee540
+
+был принят за возможную функцию подготовки MiGlass-текстур или snapshot.
+
+После дополнительного анализа выяснилось, что это была неверная интерпретация.
+
+Участок был связан с синхронизацией "SkPaint" и raster handle. В заметках фигурировали обращения к:
+
++0x70
++0x60
++0x68
+
+Также упоминался helper:
+
+accessTopRasterHandle
+
+в районе "0xaee540 + 0x1a30".
+
+Таким образом, первоначальная гипотеза была отвергнута.
+
+Это важная часть reverse engineering: наличие подходящего адреса или подозрительного имени ещё не означает, что мы нашли нужную функцию. Вывод должен выдерживать проверку дизассемблированием.
+
+12. GPU-backend и Ganesh
+
+В библиотеке была обнаружена строка:
+
+skgpu::ganesh::Device::drawRectMiGlass
+
+Также присутствовали:
+
+SurfaceDrawContext::drawRectMiGlass
+drawRectMiCorner
+drawRectMiShadow
+
+Это указывает на специализированные пути отрисовки в GPU-части Skia/Ganesh.
+
+Однако попытки найти реализацию через обычные экспортированные символы не дали полноценного результата:
+
+nm -D -C /system/lib64/libhwui.so | grep -F 'drawRectMiGlass'
+
+Проверка через "readelf -Ws" также не позволила получить полный адрес реализации GPU-метода.
+
+При этом экспорт "SkCanvas::drawRectMiGlass" по адресу "0xae7ed0" был обнаружен.
+
+Следовательно, наличие имени в бинарнике не гарантирует, что функция доступна как обычный экспортируемый символ.
+
+Мы вернулись к анализу виртуального вызова "SkDevice" через "vtable + 0x120".
+
+13. Четыре текстуры MiGlass
+
+Одной из наиболее интересных находок стали строки:
+
+uBgColorTex
+uRefractTex
+uMaskTex
+uSdfTex
+
+Рядом находились сообщения:
+
+fail to AsView uBgColorTex
+fail to AsView uRefractTex
+fail to AsView uMaskTex
+fail to AsView uSdfTex
+
+Также обнаружены:
+
+snapshot is NULL
+blurInput is NULL
+bigBlurInput is NULL
+normalCacheImage is NULL
+
+И:
+
+fSamplerMask NOT isInitialized
+
+13.1. Предполагаемое назначение текстур
+
+Текстура| Предполагаемая роль
+"uBgColorTex"| Фоновая цветовая текстура
+"uRefractTex"| Текстура для рефракции
+"uMaskTex"| Маска области эффекта
+"uSdfTex"| SDF-текстура для геометрии и границ
+
+Назначение выведено из имён и контекста. Полная математика шейдера и точное использование каждой текстуры не восстановлены.
+
+Сообщения "fail to AsView" показывают, что код предусматривает проверки преобразования ресурсов в GPU View.
+
+Однако наличие строки ошибки не доказывает, что ошибка действительно происходила на нашем устройстве.
+
+То же относится к "snapshot is NULL", "blurInput is NULL", "bigBlurInput is NULL" и "normalCacheImage is NULL": это диагностические сообщения, а не подтверждённые события из системного лога.
+
+14. Гипотетическая архитектура MiGlass
+
+На основании найденных функций, структур и строк была построена рабочая модель графического pipeline.
+
+             Snapshot
+                 |
+          Blur preparation
+                 |
+        +--------+--------+
+        |                 |
+     blurInput       bigBlurInput
+        |                 |
+        +--------+--------+
+                 |
+          normalCacheImage
+                 |
+       +---------+---------+
+       |                   |
+   MiGlassParam        MiGlassImage
+       |                   |
+       +---------+---------+
+                 |
+             SkDevice
+                 |
+          Ganesh backend
+                 |
+      +----------+----------+
+      |          |          |
+ uBgColorTex uRefractTex uMaskTex
+                 |
+              uSdfTex
+
+Статус: рабочая гипотеза, а не полностью подтверждённая последовательность прямых вызовов.
+
+Основания:
+
+1. "MiGlassParam" и "MiGlassImage" передаются отдельно.
+2. В библиотеке присутствуют строки "snapshot", "blurInput", "bigBlurInput", "normalCacheImage".
+3. Обнаружены четыре отдельные текстуры MiGlass.
+4. Для каждой текстуры присутствует проверка "AsView".
+5. Внутри Skia обнаружены специализированные функции MiGlass.
+
+Не установлено:
+
+- кто создаёт snapshot;
+- где формируются blurInput и bigBlurInput;
+- как именно они передаются в MiGlassImage;
+- где создаётся normalCacheImage;
+- как именно вычисляются значения текстур;
+- какие параметры шейдера управляют рефракцией и SDF.
+
+Тем не менее найденные следы дают основания считать, что MiGlass — не просто прозрачная заливка поверх размытого фона, а отдельная система отрисовки с несколькими текстурными входами и специализированным GPU-путём.
+
+15. Другие графические признаки системы
+
+В ходе исследования также фиксировались:
+
+MiShadow/View/Window Shadow=true
+SmoothCorner View/Window=true
+freeform HWUI shadow=false
+
+Это показывает, что поддержка теней и скруглений не обязательно включается одним общим флагом.
+
+Возможна независимая работа отдельных графических возможностей на уровнях View, Window и freeform.
+
+Однако прямой связи между "freeform HWUI shadow=false" и проблемами MiGlass мы не обнаружили.
+
+Также в раннем диагностическом выводе фигурировало значение:
+
+advanced_visual_release=6
+
+В других зафиксированных состояниях было:
+
+persist.sys.advanced_visual_release=4
+
+Это расхождение нельзя объяснить с уверенностью. Возможно, речь идёт о разных моментах снятия состояния, разных сборках или разных источниках вывода. Подтверждённое значение из опубликованной инструкции — "4".
+
+16. HyperLight: переход к глубокой настройке визуальных материалов
+
+После исследования штатного механизма мы перешли к HyperLight.
+
+Версия, использовавшаяся в исследовании:
+
+HyperLight 1.2.5
+API 102
+
+Проект предлагает настройки для:
+
+- SystemUI;
+- Control Center;
+- Launcher;
+- Lock Screen;
+- AOD;
+- Notification Center;
+- Personal Assistant.
+
+Среди параметров Soft Glass:
+
+- Blur Radius;
+- Gloss;
+- Refraction;
+- Edge Thickness;
+- Reflection;
+- Directional Light;
+- Tint;
+- Advanced Parameters.
+
+Доступные пресеты:
+
+- Official Default;
+- Balanced Readable Glass;
+- Balanced Soft Glass.
+
+Liquid Glass представлен как отдельный AGSL Shader-based режим, который нельзя путать с Soft Glass.
+
+16.1. Несовпадение требований и нашей конфигурации
+
+Официальные требования HyperLight включают HyperOS 4, Android 16+, arm64, LSPosed с соответствующим API, root и разблокированный загрузчик.
+
+Для Launcher Runtime Hook документация отдельно указывает требования к Zygisk Next и поддерживаемым версиям Launcher.
+
+Но у нас был заблокированный загрузчик и нестандартная конфигурация временного root-доступа.
+
+Поэтому нельзя утверждать, что все функции HyperLight работали в полностью поддерживаемом разработчиком окружении.
+
+Открытие интерфейса модуля и применение отдельных эффектов не доказывают, что каждый hook был активен.
+
+16.2. Проверка Zygisk Next
+
+В Termux выполнялись:
+
+cat /data/adb/modules/zygisk_next/module.prop
+
+и:
+
+ls /data/adb/modules/zygisk_next
+
+Оба запроса вернули:
+
+No such file or directory
+
+Это подтвердило отсутствие модуля по указанному пути, но не отсутствие любой Zygisk-совместимой инфраструктуры.
+
+Позднее Zygisk Next был отключён, при этом пользователь сообщил, что Vector и HyperLight продолжают работать.
+
+16.3. Vector
+
+В исследовании использовался Vector 2.2 для KernelSU.
+
+Возникала ситуация, когда переключатель модуля оставался включённым, но менеджер Vector показывал неактивное состояние.
+
+Мы обсуждали возможную проблему поздней загрузки или работы демона, однако подтверждённого диагноза не получили.
+
+Также упоминался Issue #996 стороннего проекта, связанный с возможным "VectorDaemon StackOverflowError". Но идентичная ошибка на нашем устройстве не была доказана.
+
+16.4. Неожиданное распространение эффекта
+
+Во время экспериментов пользователь заметил, что Softglass проявляется даже в модифицированном TikTok, установленном из Telegram.
+
+Позднее одновременно были изменены несколько параметров HyperLight, после чего интерфейс стал практически полностью прозрачным — даже сквозь системный blur.
+
+Поскольку настройки применялись одновременно, нельзя определить, какой именно параметр вызвал результат.
+
+Это наблюдение подтверждает широкое визуальное проявление эффекта, но не доказывает конкретный механизм его распространения между приложениями.
+
+17. Неудачные попытки и тупики
+
+Исследование включало не только успешные результаты.
+
+17.1. Неудачный поиск символов
+
+"nm -D -C" не обнаружил ожидаемые методы BackgroundBlurBlendProperties.
+
+Это привело к переходу от поиска экспортируемых символов к поиску строк и дизассемблированию.
+
+17.2. Неудачный диагностический фильтр
+
+Одна из попыток получить состояние стеклянных уведомлений вывела огромный список окон и приложений вместо нужного значения.
+
+17.3. Неудачный поиск Overlay Service
+
+Команда:
+
+cmd overlay list
+
+вернула:
+
+Can't find service: overlay
+
+Это не позволило получить список активных overlay через данный путь. Однако не доказывает отсутствия всех overlay-механизмов в прошивке.
+
+17.4. Ошибка интерпретации 0xaee540
+
+Адрес был ошибочно принят за функцию подготовки текстур. Дополнительный анализ показал связь с синхронизацией SkPaint и raster handle.
+
+17.5. Отсутствие ожидаемых Flutter-файлов
+
+Поиск "libapp.so", "libflutter.so", "kernel_blob", "snapshot", ".dill" и "NativeAssetsManifest.json" не дал ожидаемого результата в проверенных местах Launcher APK.
+
+17.6. Ошибки декодирования APK
+
+Apktool выдавал предупреждения о неразрешённых ресурсах. Это ограничивало уверенность в полноте декодированного дерева ресурсов.
+
+17.7. Неподтверждённые ошибки GPU
+
+Найденные строки "fail to AsView" и "snapshot is NULL" нельзя считать доказательством реального сбоя. Это лишь сообщения, предусмотренные кодом.
+
+18. Сводка результатов и уровней уверенности
+
+Находка| Статус
+Активация Soft Light Glass| Подтверждено на тестовой конфигурации
+Сохранение эффекта после перезагрузки| Подтверждено
+Два штатных визуальных режима| Подтверждено
+"task_stack_view_layout_style=3"| Подтверждено
+"devicelevel 2→3" возвращает пункт Stacked Recents| Подтверждено
+Ресурсы стеклянных уведомлений в SystemUI| Подтверждено
+Логика условий MaterialType.GLASS| Исследована в декомпилированном коде
+Нативные JNI-строки MiGlass| Подтверждено
+"setGlassFilterParam" и блок 228 байт| Подтверждено по дизассемблированию
+Вызовы drawRectMiGlass| Подтверждено по адресам и дизассемблированию
+Четыре текстуры MiGlass| Строки подтверждены
+Полный pipeline Snapshot → GPU| Гипотеза
+Независимое влияние blur scale и texture scale| Гипотеза
+Computility V2 как механизм feature gating| Обоснованная гипотеза
+Причина отсутствия полноценного MiGlass на POCO| Не установлена
+
+19. Заключение
+
+Эксперименты показали, что часть возможностей HyperOS 4, отсутствующих в пользовательском интерфейсе POCO X7 Pro, может быть активирована через уже существующие системные механизмы.
+
+Наиболее практически значимые результаты:
+
+1. Активация нативного Soft Light Glass.
+2. Возвращение скрытого режима Stacked Recents.
+3. Обнаружение внутренних ресурсов стеклянных уведомлений.
+4. Исследование условий применения "MaterialType.GLASS".
+5. Обнаружение нативных точек входа MiGlass в "libhwui.so".
+6. Построение рабочей модели графического pipeline на основании бинарных следов.
+
+Главный вывод заключается в том, что отсутствие функции в пользовательском меню не всегда означает отсутствие самой реализации в прошивке.
+
+Но обратное тоже верно: наличие ресурсов, строк и функций в бинарнике не гарантирует, что весь механизм активен и полностью поддерживается на конкретном устройстве.
+
+Именно поэтому исследование разделяет три уровня:
+
+- что удалось включить и проверить;
+- что удалось обнаружить в коде;
+- что пока остаётся гипотезой.
+
+Работа с MiGlass показала, насколько глубоко может уходить анализ обычной визуальной функции Android: от XML-ресурсов до ARM64-инструкций и GPU-текстур.
+
+И, пожалуй, самое точное описание всего процесса — пять часов включать стекло, четыре часа искать третий режим, а затем декомпилировать SystemUI и разбирать "libhwui.so", чтобы понять, что вообще происходит под красивой прозрачной карточкой.
+
+---
+
+Материалы и источники
+
+- "Native Soft Light Glass / Advanced Textures — исследовательский репозиторий" (https://github.com/artemdavinchi-ai/poco-native-soft-light-glass)
+- "Reddit: Soft Light Glass на POCO" (https://www.reddit.com/r/PocoPhones/s/xtY9nfcnGX)
+- "Reddit: Stacked Recents на POCO" (https://www.reddit.com/r/PocoPhones/s/3oTG8vRwi4)
+- "HyperLight — GitHub" (https://github.com/KiminonawaResa/HyperLight)
+- "4PDA — обсуждение POCO X7 Pro" (https://4pda.to/forum/index.php?showtopic=1102044&st=100)
+
+Ограничения исследования: результаты подтверждены на конкретной конфигурации POCO X7 Pro и HyperOS 4.0.2.0.XOJ MIXM.D02. Совместимость с другими устройствами и сборками не гарантируется. Некоторые выводы о внутренней архитектуре MiGlass являются гипотезами, основанными на строках, ресурсах и дизассемблированном коде, а не на полной трассировке выполнения.
+
+---
+
+ENGLISH VERSION
+
+POCO X7 Pro × HyperOS 4: Unlocking Hidden System Capabilities
+
+Native Soft Light Glass, Stacked Recents, HyperLight and Reverse Engineering the MiGlass Pipeline
+
+Independent research | December 2026
+Device: POCO X7 Pro (rodin)
+Firmware: Global HyperOS 4.0.2.0.XOJ MIXM.D02
+Android: 17 / SDK 37
+Kernel: 6.6.118-android15-8-g0908354dac1b-ab16143355-4k
+Tools: KernelSU, Shizuku, Termux, Apktool, JADX, AAPT, readelf, nm, strings and other Android analysis tools.
+
+---
+
+Abstract
+
+This research investigates HyperOS 4 capabilities that were present in the POCO X7 Pro firmware but unavailable through the standard user interface.
+
+The work began as an attempt to enable native Soft Light Glass. It gradually evolved into a deeper investigation of HyperOS internals, covering system properties, Launcher configuration, SystemUI decompilation, Java implementation analysis, native "libhwui.so" reverse engineering and a reconstruction of the possible MiGlass rendering pipeline.
+
+The experiments successfully enabled native Soft Light Glass, restored the hidden Stacked Recents option in system settings, identified internal glass notification resources, examined the conditions behind "MaterialType.GLASS" and located native entry points associated with MiGlass rendering.
+
+A separate section explores hypotheses about the graphics pipeline, including "uBgColorTex", "uRefractTex", "uMaskTex", "uSdfTex", "MiGlassParam", "MiGlassImage" and the possible processing chain involving snapshots and blur images.
+
+Not every hypothesis could be fully proven. This article distinguishes confirmed results, binary evidence and interpretations based on those findings.
+
+1. Introduction: The Feature Exists, But Where Is It?
+
+The POCO X7 Pro received the Global version of HyperOS 4. However, the presence of a new operating system version did not mean that every feature available on higher-end Xiaomi devices was exposed on POCO.
+
+Two features were particularly interesting:
+
+- Soft Light Glass — HyperOS's native glass material;
+- Stacked Recents — an alternative layout for recent-app cards.
+
+Rather than installing third-party themes or visual overlays, the goal was to determine whether these features were already implemented in the firmware but hidden from the user interface.
+
+The research followed a simple principle: identify the system mechanism first, understand the conditions preventing its use, and only then modify relevant parameters.
+
+All experiments were performed directly on the POCO X7 Pro. Temporary root access through KernelSU was used for selected operations. Permanent SystemUI APK modification was not required for the initial glass activation.
+
+2. Environment and Tooling
+
+The following tools were used:
+
+- KernelSU Manager 3.3.1;
+- Shizuku 13.5;
+- Termux;
+- OpenJDK 21;
+- Apktool 3.0.3-dirty;
+- JADX;
+- AAPT;
+- unzip;
+- standard Android diagnostic utilities.
+
+The device used KernelSU rather than Magisk. Temporary root access through the experimental Shark-en mechanism was used during selected stages.
+
+The device configuration at a later research stage:
+
+- POCO X7 Pro (rodin);
+- HyperOS 4.0.2.0.XOJ MIXM.D02;
+- Android 17;
+- SDK 37;
+- Linux kernel 6.6.118;
+- SELinux Enforcing;
+- locked bootloader.
+
+Root access, Shizuku and Xposed/Zygisk-based module loading are separate mechanisms and should not be treated as interchangeable.
+
+2.1. Initial Environment Problems
+
+Even launching the tools required troubleshooting.
+
+An attempt to run Apktool through "su" returned:
+
+exec: java: not found
+
+OpenJDK 21 was already installed.
+
+The issue was not the absence of Java itself. The environment created by the elevated command could not locate the Java executable through its expected path.
+
+After adjusting the execution environment, we proceeded to system APK analysis.
+
+3. Native Soft Light Glass: Nine Hours of Investigation
+
+The first major experiment was both successful and unexpectedly amusing.
+
+Approximately five hours were spent enabling the glass effect. Another four hours were spent looking for a third glass state that ultimately did not exist.
+
+3.1. System Properties
+
+The following properties were observed during the experiment:
+
+persist.sys.advanced_visual_release=4
+persist.sys.background_blur_supported=true
+persist.sys.bionic_material_supported=true
+ro.surface_flinger.supports_background_blur=1
+
+The following commands were preserved in the published research instructions:
+
+su -c 'setprop persist.sys.background_blur_supported true'
+su -c 'settings put secure background_blur_enable 1'
+su -c 'settings put secure material_style 1'
+
+They perform three actions:
+
+1. Enable the system background-blur support property.
+2. Enable background blur in Secure Settings.
+3. Set the material style value.
+
+The original setter commands for "persist.sys.advanced_visual_release" and "persist.sys.bionic_material_supported" could not be recovered. These values are therefore documented as observed system properties, not as verified activation commands.
+
+3.2. Result
+
+After enabling the required parameters, the display settings exposed an enhanced-textures section with visual material selection.
+
+Two options were available:
+
+- Soft Light Glass;
+- Frozen Glass.
+
+This was a native HyperOS mechanism rather than a third-party theme or an overlay imitation.
+
+Importantly, the visual effect remained active after reboot, even though temporary KernelSU root access was no longer available.
+
+This showed that the result did not depend on a permanently running root process.
+
+3.3. Four Hours Searching for a Third Mode
+
+After enabling the glass effect, we suspected that the system contained another, third material mode.
+
+We continued examining settings and system components, looking for a separate switch or hidden profile.
+
+Eventually, we discovered that the relevant section was already available in the standard settings:
+
+Settings → Display & brightness → Enhanced textures → Visual style.
+
+The two available options were already there.
+
+Five hours were spent enabling the glass effect, followed by four hours searching for a nonexistent third state. It became one of the most memorable moments of the entire investigation: sometimes the hardest part of reverse engineering is noticing that the feature you are looking for is already in front of you.
+
+3.4. Soft Light Glass vs. Frozen Glass
+
+Disabling enhanced textures hid the relevant section. Enabling them again restored it.
+
+Soft Light Glass produced a clearly visible effect. Frozen Glass appeared considerably less pronounced on the tested configuration and was sometimes almost indistinguishable from the standard state.
+
+This observation applies to our particular firmware build and should not be treated as a universal comparison across all HyperOS devices.
+
+4. Stacked Recents: Restoring a Hidden Layout
+
+The next target was the Launcher.
+
+The POCO X7 Pro offered vertical and horizontal recent-app card layouts, but Stacked Recents was missing from the settings menu.
+
+4.1. The SetEdit Parameter
+
+We identified the following system setting:
+
+task_stack_view_layout_style
+
+The experiment established this mapping:
+
+Value| Layout
+1| Vertical
+2| Horizontal
+3| Stacked Recents
+
+After setting:
+
+task_stack_view_layout_style=3
+
+Stacked Recents became active.
+
+However, the corresponding option was still missing from the standard settings menu.
+
+This suggested that enabling the actual layout and exposing its settings-menu entry depended on different conditions.
+
+4.2. Computility V2
+
+Further investigation led to the system Computility properties.
+
+At one recorded stage, the values were:
+
+persist.sys.computility.cpulevel=4
+persist.sys.computility.gpulevel=4
+persist.sys.computility.version=2025
+
+persist.sys.computilityV2.cpulevel=2
+persist.sys.computilityV2.gpulevel=2
+persist.sys.computilityV2.version=2026
+persist.sys.computilityV2.devicelevel=2
+
+The parameter of interest was:
+
+persist.sys.computilityV2.devicelevel
+
+We changed it from "2" to "3", leaving CPU Level and GPU Level untouched.
+
+setprop persist.sys.computilityV2.devicelevel 3
+
+After this change, the Stacked Recents option appeared in the standard Launcher settings.
+
+The two mechanisms could now be separated:
+
+1. "task_stack_view_layout_style=3" enabled the layout itself.
+2. "persist.sys.computilityV2.devicelevel=3" restored the standard settings-menu option.
+
+The result persisted after reboot.
+
+4.3. Why CPU and GPU Levels Were Left Alone
+
+Other discussions contained recommendations to modify CPU/GPU Level and additional Computility parameters.
+
+However, our result was obtained without changing those values.
+
+This distinction matters. The experiment does not show that changing CPU/GPU Level is necessary or beneficial. The confirmed procedure required changing only Device Level.
+
+4.4. Computility V2 Hypothesis
+
+One possible explanation is that "devicelevel" acts as a device capability classifier, while CPU/GPU Level values serve other purposes.
+
+The hypothesis is based on:
+
+- separate parameters;
+- the distinction between older Computility and Computility V2;
+- different version values;
+- the appearance of the menu item after changing Device Level alone.
+
+However, we did not identify the exact Launcher or SystemUI method that reads this property and makes the Stacked Recents availability decision.
+
+The role of Computility V2 in feature gating therefore remains a well-founded hypothesis.
+
+5. SystemUI Decompilation
+
+After enabling both features, the next question was where the glass-material logic lived and why it was not applied to every interface component.
+
+We moved from system properties to APK analysis.
+
+5.1. Target APK
+
+SystemUI path:
+
+/system_ext/priv-app/MiuiSystemUI/MiuiSystemUI.apk
+
+Decompilation command:
+
+apktool d -s -f /system_ext/priv-app/MiuiSystemUI/MiuiSystemUI.apk -o ~/MiuiSystemUI_decoded
+
+Apktool successfully decoded the resources but produced unresolved-resource warnings, including "android:userSelectable".
+
+The decoded directory should therefore not be considered a perfect reconstruction of the original APK. Some resources may not have been resolved correctly by the tool.
+
+5.2. Glass Notification Resources
+
+The following entries were found in "res/values/arrays.xml":
+
+focus_notification_glass_params_full_aod
+focus_notification_glass_params_normal
+focus_notification_glass_params_on_keyguard
+notification_glass_params_normal
+
+In "dimens.xml":
+
+notification_glass_big_blur_max_radius=181.82dp
+
+Resource IDs from "public.xml":
+
+arrays:
+0x7f0300a8–0x7f0300aa
+
+notification_glass_params_normal:
+0x7f0300cf
+
+notification_glass_big_blur_max_radius:
+0x7f0714f2
+
+The search command was:
+
+grep -RniE 'notification_glass_params_normal|notification_glass_big_blur_max_radius|focus_notification_glass_params' ~/MiuiSystemUI_decoded/res
+
+To inspect the relevant array sections:
+
+sed -n '1335,1455p;1717,1765p' ~/MiuiSystemUI_decoded/res/values/arrays.xml
+
+This confirmed that SystemUI contains separate glass-notification parameter sets for different screen states.
+
+6. ShadeBlendBlurControllerImpl: Blur Logic
+
+The following class was found in the decompiled code:
+
+ShadeBlendBlurControllerImpl.java
+
+Its method:
+
+updateMaxBlurRadius(boolean z)
+
+used these resource identifiers:
+
+2131165708
+2131171455
+2131170546
+2131170547
+2131170548
+
+The reconstructed logic indicated:
+
+- the general radius used resource "2131165708" under certain Bionics conditions;
+- another branch used "2131171455";
+- notification blur involved "2131170547" and "2131170548";
+- "2131170546" also participated in the calculation;
+- Control Center used the general resource "2131165708".
+
+Separate providers were also identified:
+
+combinedBlurProvider
+notificationBlurProvider
+controlCenterBlurProvider
+
+This suggests that HyperOS manages several blur regions independently.
+
+Blur should therefore not automatically be treated as one global effect with a single radius.
+
+7. MaterialType.GLASS: Conditions for Applying the Material
+
+In "MiuiConfigurationRepositoryImpl", the initial blur state was obtained through:
+
+MiBlurCompat.getBackgroundBlurOpened(context)
+
+The state was subsequently updated through:
+
+configurationController.addCallback
+
+The callback:
+
+onMiBlurChanged(boolean z)
+
+forwarded the new value into the state flow.
+
+The resulting "materialTypeState" combined:
+
+- material state;
+- background blur state;
+- default-theme status;
+- Control Center state.
+
+The most interesting part was the "isGlassMaterialType()" check.
+
+According to the inspected logic, "MaterialType.GLASS" was selected only when all of the following conditions were met:
+
+1. Blur was enabled.
+2. "MiBlurCompat.GLASS_MATERIAL_SUPPORTED=true".
+3. "useControlCenter=true".
+4. The default theme was active.
+
+Otherwise, the system could return "NONE" or "BLUR".
+
+This revealed an important distinction between:
+
+- system-level glass support;
+- glass-material availability;
+- actual application of that material to a particular interface component.
+
+These are three different states.
+
+7.1. SystemUI Dump
+
+The diagnostic output contained:
+
+useControlCenter=true
+glassNotification=0.0
+
+Some conditions were therefore satisfied, while the specific glass-notification parameter remained zero.
+
+One attempt to retrieve the desired state produced a huge list of windows and applications instead of a compact result. The filter was unsuccessful.
+
+A narrower filter targeting "glassNotification=" was suggested later, but the available history does not confirm that this became the final working diagnostic command.
+
+8. Launcher APK: Flutter and Another Dead End
+
+Launcher APK path:
+
+/product/priv-app/MiLauncherGlobal/MiLauncherGlobal.apk
+
+Package:
+
+com.mi.android.globallauncher
+
+Version:
+
+8.01.02.9248
+
+The APK contained:
+
+assets/flutter_assets
+
+This suggested that at least part of the Launcher interface might use Flutter.
+
+However, the presence of "flutter_assets" alone does not prove that the entire recent-app implementation is written in Flutter.
+
+We searched for:
+
+libapp.so
+libflutter.so
+kernel_blob
+snapshot
+.dill
+NativeAssetsManifest.json
+
+The expected files were not found in the locations checked.
+
+This limited what could be learned through ordinary JADX analysis. If some functionality is implemented in native or Flutter components, Java decompilation may not reveal the relevant implementation.
+
+An expanded search across "lib/" and "assets/" for additional extensions was proposed:
+
+.so
+.bin
+.dat
+.snapshot
+.dill
+
+A complete trace of the Stacked Recents implementation inside Launcher was not achieved.
+
+9. Native MiGlass: Moving to libhwui.so
+
+The deepest part of the investigation began on December 11.
+
+We moved beyond APK and Java analysis to the native library:
+
+/system/lib64/libhwui.so
+
+The objective was to locate the actual MiGlass implementation and understand how system parameters become a rendered graphical effect.
+
+9.1. Symbol Search
+
+The initial attempt used the dynamic symbol table:
+
+nm -D -C /system/lib64/libhwui.so | grep -E 'BackgroundBlurBlendProperties::(setGlassBlurRadius|getGlassBlurRadius|getGlassFilterParam|setGlassFilterParam)'
+
+No matching result was returned.
+
+This did not prove that the methods were absent. They could be hidden from the dynamic symbol table or represented differently.
+
+We therefore switched to string searches and disassembly.
+
+9.2. JNI Strings
+
+The following command:
+
+strings -a /system/lib64/libhwui.so | grep -n -E 'nSetMiGlass|nSetMiGlassClip|nSetMiGlassBlurRadius|nSetMiGlassSDFMaxSize'
+
+revealed:
+
+nSetMiGlass
+nSetMiGlassClip
+nSetMiGlassBlurRadius
+nSetMiGlassSDFMaxSize
+
+These strings indicate dedicated native entry points associated with:
+
+- applying MiGlass;
+- clipping;
+- blur radius;
+- maximum SDF size.
+
+However, we did not fully reconstruct the call chain from Java methods through JNI registration to the final native implementation.
+
+9.3. setGlassFilterParam
+
+Disassembly revealed:
+
+setGlassFilterParam
+
+Address:
+
+0xa81610
+
+The method contained the following behavior:
+
+- compare the current parameter block at "this + 0x20c";
+- use "memcmp";
+- comparison size "0xa8" (168 bytes);
+- copy data when a difference is detected;
+- copy size "0xe4" (228 bytes);
+- write the updated data to "this + 0x20c".
+
+Key offsets:
+
+this + 0x20c
+memcmp(..., 0xa8)
+memcpy(..., 0xe4)
+
+This confirms a dedicated state block that is compared and updated when the parameters change.
+
+However, the meaning of every field within those 228 bytes was not established.
+
+The investigation also referenced 42 floating-point parameters: 37 material parameters and 5 animation parameters. A complete mapping between these values and the fields of "this+0x20c" was not proven.
+
+9.4. Scaling Fields
+
+Three fields were identified:
+
+Field| Offset| Type
+"enhanceFlag"| "0x64"| uint32
+"backgroundBlurScaleRatio"| "0x60"| float
+"passTextureScale"| "0x68"| float
+
+The last two are particularly interesting.
+
+"backgroundBlurScaleRatio" and "passTextureScale" are separate values.
+
+Hypothesis: the system may independently control background-blur scaling and the scale of the texture passed to the rendering stage.
+
+This could explain situations where the glass material is rendered but its background component does not look as expected.
+
+However, the independent visual effect of these coefficients was not experimentally verified.
+
+10. drawRectMiGlass: Entering the Native Rendering Path
+
+The following functions were identified:
+
+SkCanvas::drawRectMiGlass
+address: 0xae7ed0
+
+SkCanvas::onDrawRectMiGlass
+address: 0xae97d0
+
+The following sequence was reconstructed inside "onDrawRectMiGlass":
+
+Address| Operation
+"0xae981c"| internalQuickReject
+"0xae9844–0xae9848"| canAttemptBlurredRRectDraw check
+"0xae9890–0xae98ac"| blurred-RRect preparation/attempt
+"0xae9900–0xae9920"| backend virtual-call preparation
+"0xae9924"| indirect call through "blr x8"
+"0xae9968"| fallback branch begins
+
+The call at "0xae9924" followed this chain:
+
+[ x23 + 0xc40 ]
+      ↓
+[ +0x8 ]
+      ↓
+vtable + 0x120
+      ↓
+blr x8
+
+The call received:
+
+- a rectangle;
+- a prepared structure;
+- "MiGlassParam";
+- "MiGlassImage";
+- "SkV2".
+
+The important detail is that "MiGlassParam" and "MiGlassImage" were passed separately.
+
+Hypothesis: material parameters and the image used for rendering are separate entities that may be prepared independently.
+
+This interpretation is consistent with the later findings, but the complete semantics of both structures were not recovered.
+
+11. The Incorrect Interpretation of Address 0xaee540
+
+At one stage, address:
+
+0xaee540
+
+was suspected to be related to MiGlass texture or snapshot preparation.
+
+Further analysis showed that this interpretation was incorrect.
+
+The region was associated with "SkPaint" and raster-handle synchronization. The notes referenced accesses at:
+
++0x70
++0x60
++0x68
+
+A helper named:
+
+accessTopRasterHandle
+
+was also mentioned around "0xaee540 + 0x1a30".
+
+The original hypothesis was therefore discarded.
+
+This is an important part of reverse engineering: a suspicious address or plausible-looking name does not prove that the relevant function has been found. An interpretation must survive disassembly and verification.
+
+12. GPU Backend and Ganesh
+
+The following string was found in the library:
+
+skgpu::ganesh::Device::drawRectMiGlass
+
+Other related strings included:
+
+SurfaceDrawContext::drawRectMiGlass
+drawRectMiCorner
+drawRectMiShadow
+
+These indicate specialized rendering paths in the Skia/Ganesh GPU layer.
+
+However, attempts to locate the implementation through ordinary exported symbols did not produce a complete result:
+
+nm -D -C /system/lib64/libhwui.so | grep -F 'drawRectMiGlass'
+
+The "readelf -Ws" check also did not provide the full implementation address.
+
+The exported "SkCanvas::drawRectMiGlass" symbol at "0xae7ed0" was visible.
+
+Therefore, the presence of a function name in the binary does not guarantee that the implementation is available as a normal exported symbol.
+
+We returned to the "SkDevice" virtual call through "vtable + 0x120".
+
+13. Four MiGlass Textures
+
+One of the most interesting discoveries was the following set of strings:
+
+uBgColorTex
+uRefractTex
+uMaskTex
+uSdfTex
+
+Nearby error messages included:
+
+fail to AsView uBgColorTex
+fail to AsView uRefractTex
+fail to AsView uMaskTex
+fail to AsView uSdfTex
+
+Other messages included:
+
+snapshot is NULL
+blurInput is NULL
+bigBlurInput is NULL
+normalCacheImage is NULL
+
+And:
+
+fSamplerMask NOT isInitialized
+
+13.1. Possible Texture Roles
+
+Texture| Possible role
+"uBgColorTex"| Background color texture
+"uRefractTex"| Refraction texture
+"uMaskTex"| Effect-region mask
+"uSdfTex"| SDF texture for geometry and boundaries
+
+These roles are inferred from the names and context. The complete shader mathematics and exact use of each texture were not recovered.
+
+The "fail to AsView" messages show that the code includes checks for converting resources into GPU Views.
+
+However, the presence of an error string does not prove that the error actually occurred on our device.
+
+The same applies to "snapshot is NULL", "blurInput is NULL", "bigBlurInput is NULL" and "normalCacheImage is NULL". These are diagnostic messages embedded in the binary, not confirmed runtime events from our device logs.
+
+14. A Hypothetical MiGlass Architecture
+
+Based on the identified functions, structures and strings, we constructed a working model of the rendering pipeline.
+
+             Snapshot
+                 |
+          Blur preparation
+                 |
+        +--------+--------+
+        |                 |
+     blurInput       bigBlurInput
+        |                 |
+        +--------+--------+
+                 |
+          normalCacheImage
+                 |
+       +---------+---------+
+       |                   |
+   MiGlassParam        MiGlassImage
+       |                   |
+       +---------+---------+
+                 |
+             SkDevice
+                 |
+          Ganesh backend
+                 |
+      +----------+----------+
+      |          |          |
+ uBgColorTex uRefractTex uMaskTex
+                 |
+              uSdfTex
+
+Status: working hypothesis, not a fully confirmed sequence of direct function calls.
+
+Evidence:
+
+1. "MiGlassParam" and "MiGlassImage" are passed separately.
+2. The library contains "snapshot", "blurInput", "bigBlurInput" and "normalCacheImage" strings.
+3. Four separate MiGlass texture inputs were identified.
+4. Each texture has an associated "AsView" check.
+5. Specialized MiGlass functions were found inside Skia.
+
+Still unknown:
+
+- which component creates the snapshot;
+- where "blurInput" and "bigBlurInput" are generated;
+- how they are passed into "MiGlassImage";
+- where "normalCacheImage" is created;
+- how the texture values are calculated;
+- which shader parameters control refraction and SDF behavior.
+
+Nevertheless, the available evidence suggests that MiGlass is not simply a transparent fill over a blurred background. It appears to be a dedicated rendering system with multiple texture inputs and a specialized GPU path.
+
+15. Other Graphics-Related Findings
+
+The investigation also recorded:
+
+MiShadow/View/Window Shadow=true
+SmoothCorner View/Window=true
+freeform HWUI shadow=false
+
+This shows that shadow and rounded-corner support is not necessarily controlled by one global switch.
+
+Separate graphics capabilities may operate independently at View, Window and freeform levels.
+
+However, no direct relationship was established between "freeform HWUI shadow=false" and the MiGlass behavior.
+
+An earlier diagnostic output also contained:
+
+advanced_visual_release=6
+
+Other recorded states showed:
+
+persist.sys.advanced_visual_release=4
+
+This discrepancy remains unresolved. It may reflect different diagnostic moments, builds or sources. The confirmed value in the published activation instructions is "4".
+
+16. HyperLight: Deeper Control over Visual Materials
+
+After examining the native implementation, we moved to HyperLight.
+
+The version used during the investigation was:
+
+HyperLight 1.2.5
+API 102
+
+The project offers controls for:
+
+- SystemUI;
+- Control Center;
+- Launcher;
+- Lock Screen;
+- AOD;
+- Notification Center;
+- Personal Assistant.
+
+Soft Glass parameters include:
+
+- Blur Radius;
+- Gloss;
+- Refraction;
+- Edge Thickness;
+- Reflection;
+- Directional Light;
+- Tint;
+- Advanced Parameters.
+
+Available presets include:
+
+- Official Default;
+- Balanced Readable Glass;
+- Balanced Soft Glass.
+
+Liquid Glass is a separate AGSL Shader-based mode and should not be confused with Soft Glass.
+
+16.1. Official Requirements vs. Our Configuration
+
+The official HyperLight requirements include HyperOS 4, Android 16+, arm64, LSPosed with the required API, root access and an unlocked bootloader.
+
+The Launcher Runtime Hook documentation separately specifies Zygisk Next requirements and supported Launcher versions.
+
+Our configuration was unusual: the bootloader was locked and temporary root access was used during selected experiments.
+
+Therefore, we cannot claim that every HyperLight feature was operating in an environment fully supported by the developer.
+
+Opening the module interface and observing some visual effects does not prove that every hook was active.
+
+16.2. Checking Zygisk Next
+
+The following Termux commands were used:
+
+cat /data/adb/modules/zygisk_next/module.prop
+
+and:
+
+ls /data/adb/modules/zygisk_next
+
+Both returned:
+
+No such file or directory
+
+This confirmed that the module was not present at the specified path. It did not prove the absence of every Zygisk-compatible mechanism.
+
+Zygisk Next was later disabled, while the user reported that Vector and HyperLight continued to work.
+
+16.3. Vector
+
+Vector 2.2 for KernelSU was used during the experiments.
+
+At one point, the module switch remained enabled while the Vector manager reported an inactive state.
+
+We considered a possible late-loading or daemon issue, but no confirmed diagnosis was obtained.
+
+Issue #996 from a third-party project was also mentioned in connection with a possible "VectorDaemon StackOverflowError". However, the same error was not proven to occur on our device.
+
+16.4. An Unexpectedly Broad Visual Effect
+
+During the experiments, the user noticed Softglass effects even in a modified TikTok build installed from Telegram.
+
+Later, several HyperLight parameters were changed together, resulting in near-total transparency, including through the system blur.
+
+Because multiple settings were applied simultaneously, the exact parameter responsible could not be isolated.
+
+This confirms a broad visual observation, but not the precise mechanism by which the effect propagated across applications.
+
+17. Failed Attempts and Dead Ends
+
+The investigation included unsuccessful attempts as well as successful results.
+
+17.1. Symbol Search Failure
+
+"nm -D -C" did not reveal the expected BackgroundBlurBlendProperties methods.
+
+This led us to switch from exported-symbol searches to string searches and disassembly.
+
+17.2. Unsuccessful Diagnostic Filter
+
+One attempt to retrieve the glass-notification state returned a huge list of windows and applications instead of the required value.
+
+17.3. Overlay Service Failure
+
+The command:
+
+cmd overlay list
+
+returned:
+
+Can't find service: overlay
+
+This prevented us from retrieving the active overlay list through that particular path. It does not prove that the firmware lacks all overlay mechanisms.
+
+17.4. Incorrect Interpretation of 0xaee540
+
+The address was initially suspected to be related to texture preparation. Further analysis linked it to SkPaint and raster-handle synchronization.
+
+17.5. Missing Expected Flutter Files
+
+Searching for "libapp.so", "libflutter.so", "kernel_blob", "snapshot", ".dill" and "NativeAssetsManifest.json" did not produce the expected results in the inspected Launcher APK locations.
+
+17.6. APK Decoding Warnings
+
+Apktool reported unresolved resources. This limited confidence in the completeness of the decoded resource tree.
+
+17.7. Unconfirmed GPU Errors
+
+The discovered "fail to AsView" and "snapshot is NULL" strings cannot be treated as evidence of actual runtime failures. They are messages embedded in the binary.
+
+18. Results and Confidence Levels
+
+Finding| Status
+Native Soft Light Glass activation| Confirmed on the test configuration
+Effect persists after reboot| Confirmed
+Two native visual material options| Confirmed
+"task_stack_view_layout_style=3"| Confirmed
+"devicelevel 2→3" restores Stacked Recents menu item| Confirmed
+Glass notification resources in SystemUI| Confirmed
+"MaterialType.GLASS" selection logic| Inspected in decompiled code
+Native MiGlass JNI strings| Confirmed
+"setGlassFilterParam" and 228-byte block| Confirmed through disassembly
+drawRectMiGlass calls| Confirmed through addresses and disassembly
+Four MiGlass textures| Strings confirmed
+Complete Snapshot-to-GPU pipeline| Hypothesis
+Independent blur-scale and texture-scale behavior| Hypothesis
+Computility V2 as feature-gating mechanism| Well-founded hypothesis
+Exact reason for incomplete MiGlass behavior on POCO| Unknown
+
+19. Conclusion
+
+The experiments demonstrated that some HyperOS 4 capabilities missing from the POCO X7 Pro user interface can be activated through system mechanisms already present in the firmware.
+
+The most significant practical results were:
+
+1. Enabling native Soft Light Glass.
+2. Restoring the hidden Stacked Recents mode.
+3. Identifying internal glass-notification resources.
+4. Examining the conditions required for "MaterialType.GLASS".
+5. Locating native MiGlass entry points inside "libhwui.so".
+6. Building a working model of the graphics pipeline from binary evidence.
+
+The main conclusion is that a feature missing from the user interface is not necessarily absent from the firmware.
+
+The opposite is also true: the presence of resources, strings and functions inside a binary does not guarantee that the entire mechanism is active or fully supported on a particular device.
+
+This research therefore separates three levels of evidence:
+
+- features that were enabled and tested;
+- implementation details found in the code;
+- hypotheses that remain unverified.
+
+The MiGlass investigation demonstrated how deeply the analysis of an ordinary Android visual feature can go: from XML resources to ARM64 instructions and GPU textures.
+
+Perhaps the best summary of the entire project is this: five hours to enable the glass, four hours searching for a third mode, and then a journey through SystemUI and "libhwui.so" to understand what actually happens beneath a transparent notification card.
+
+---
+
+References and Materials
+
+- "Native Soft Light Glass / Advanced Textures — research repository" (https://github.com/artemdavinchi-ai/poco-native-soft-light-glass)
+- "Reddit: Soft Light Glass on POCO" (https://www.reddit.com/r/PocoPhones/s/xtY9nfcnGX)
+- "Reddit: Stacked Recents on POCO" (https://www.reddit.com/r/PocoPhones/s/3oTG8vRwi4)
+- "HyperLight — GitHub" (https://github.com/KiminonawaResa/HyperLight)
+- "4PDA — POCO X7 Pro discussion" (https://4pda.to/forum/index.php?showtopic=1102044&st=100)
+
+Research limitations: Results were confirmed on the specific POCO X7 Pro configuration running HyperOS 4.0.2.0.XOJ MIXM.D02. Compatibility with other devices and firmware builds is not guaranteed. Some conclusions about the internal MiGlass architecture remain hypotheses based on strings, resources and disassembled code rather than a complete runtime trace.
