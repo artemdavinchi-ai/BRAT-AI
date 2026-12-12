@@ -48,9 +48,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         musicController = MusicController(this)
 
-        window.statusBarColor = Color.rgb(15, 15, 15)
-        window.navigationBarColor = Color.rgb(15, 15, 15)
-
         window.statusBarColor = Color.rgb(8, 12, 20)
         window.navigationBarColor = Color.rgb(8, 12, 20)
 
