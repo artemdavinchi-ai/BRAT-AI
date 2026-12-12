@@ -123,3 +123,14 @@
 > Document Filament SDK 36 compatibility baseline
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:52:33+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`a1e34f8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a1e34f84663c1969b6f00dd8aac51567b5ad69e3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Pin Filament 1.75.1 for Android SDK 36
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
