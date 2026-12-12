@@ -46,3 +46,14 @@
 > Remove Graphics Lab launcher entry
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T01:24:07+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`4464b68`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4464b68baa05dbb2a47e4069f98b27c149ed267a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define BRAT Living Orb visual direction
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
