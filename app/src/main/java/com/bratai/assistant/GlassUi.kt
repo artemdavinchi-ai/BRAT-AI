@@ -99,11 +99,6 @@ internal class GlassUi(private val activity: Activity) {
         content.addView(topSpacer, LinearLayout.LayoutParams(1, 0, 0.55f))
 
         orb = LivingOrbView(activity).apply {
-            text = "Б"
-            textSize = 54f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             elevation = dp(12).toFloat()
             contentDescription = "Состояние БРАТА"
         }
