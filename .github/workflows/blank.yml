@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - spike/filament-living-orb
 
 jobs:
   build:
