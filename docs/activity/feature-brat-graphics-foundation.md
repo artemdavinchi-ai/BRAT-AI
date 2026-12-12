@@ -310,3 +310,14 @@
 > fix(graphics): restore renderer foundation alongside indexed mesh
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:47:43+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`6199f0c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6199f0c3eee4c63afb31a3b8887c44090a6b171a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(ui): lower home controls and enlarge orb layout target
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
