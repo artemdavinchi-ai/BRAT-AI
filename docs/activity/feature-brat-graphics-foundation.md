@@ -332,3 +332,14 @@
 > Anchor main screen controls above microphone button
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:58:02+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`c20891a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c20891aa39759c75426e71b18156eb4bdeb691b0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add Filament organic orb scene binding
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
