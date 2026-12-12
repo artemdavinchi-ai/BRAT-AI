@@ -343,3 +343,14 @@
 > Add Filament organic orb scene binding
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:58:14+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`5b0f78c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5b0f78c2f08e842f84103bc1edaa09dcea4df9a0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Connect organic orb binding to Filament renderer
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
