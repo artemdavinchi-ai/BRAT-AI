@@ -3,6 +3,7 @@ package com.bratai.assistant
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.content.Intent
 import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
@@ -352,6 +353,10 @@ internal class GlassUi(private val activity: Activity) {
         }
         panel.addView(subtitle)
 
+        addDrawerItem(panel, "Лаборатория Living Orb") {
+            activity.startActivity(Intent(activity, LivingOrbPreviewActivity::class.java))
+            closeDrawer(root)
+        }
         addDrawerItem(panel, "О приложении") {
             AlertDialog.Builder(activity)
                 .setTitle("БРАТ AI")
