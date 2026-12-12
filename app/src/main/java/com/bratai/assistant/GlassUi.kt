@@ -1,9 +1,6 @@
 package com.bratai.assistant
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.app.Activity
-import android.content.Intent
 import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
@@ -34,16 +31,12 @@ internal class GlassUi(private val activity: Activity) {
 
     private val white = Color.rgb(245, 248, 255)
     private val muted = Color.rgb(177, 188, 207)
-    private val palette = GlassPalette.load(activity)
-    private val accent = palette.accent
+    private val accent = Color.rgb(138, 155, 255)
 
-    private lateinit var orb: LivingOrbView
     private lateinit var mic: TextView
     private lateinit var content: LinearLayout
     private var safeTop = 0
     private var safeBottom = 0
-    private var breathing: ObjectAnimator? = null
-    private var activePulse: ValueAnimator? = null
     private var drawerWidth = 0
 
     fun create(onMicClick: () -> Unit): View {
@@ -98,12 +91,6 @@ internal class GlassUi(private val activity: Activity) {
 
         val topSpacer = View(activity)
         content.addView(topSpacer, LinearLayout.LayoutParams(1, 0, 0.55f))
-
-        orb = LivingOrbView(activity).apply {
-            elevation = dp(12).toFloat()
-            contentDescription = "Состояние БРАТА"
-        }
-        content.addView(orb, LinearLayout.LayoutParams(dp(116), dp(116)))
 
         val title = TextView(activity).apply {
             text = "Я рядом."
@@ -208,24 +195,11 @@ internal class GlassUi(private val activity: Activity) {
             if (widthPx > 0 && heightPx > 0) {
                 val widthDp = widthPx / activity.resources.displayMetrics.density
                 val heightDp = heightPx / activity.resources.displayMetrics.density
-                val orbSize = (minOf(widthDp * 0.31f, heightDp * 0.19f))
-                    .coerceIn(88f, 136f).toInt()
-                val orbParams = orb.layoutParams
-                if (orbParams.width != dp(orbSize) || orbParams.height != dp(orbSize)) {
-                    orbParams.width = dp(orbSize)
-                    orbParams.height = dp(orbSize)
-                    orb.layoutParams = orbParams
-                }
                 drawerWidth = dp(minOf(304f, widthDp * 0.86f).toInt())
             }
         }
 
-        startBreathing()
         return root
-    }
-
-    fun setAudioLevel(level: Float) {
-        orb.setAudioLevel(level)
     }
 
     private fun updateVisualState(value: String) {
@@ -235,56 +209,24 @@ internal class GlassUi(private val activity: Activity) {
             state.contains("вспоминаю") || state.contains("думаю")
         val speaking = state.contains("отвечаю")
 
-        breathing?.cancel()
-        activePulse?.cancel()
-        orb.animate().cancel()
         mic.animate().cancel()
-
         when {
             listening -> {
-                orb.setMode("listening")
-                orb.animate().scaleX(1.07f).scaleY(1.07f).setDuration(220).start()
                 mic.text = "●  СЛУШАЮ"
                 mic.background = glassBackground(22, 1.5f)
-                activePulse = ValueAnimator.ofFloat(0.96f, 1.045f).apply {
-                    duration = 620
-                    repeatMode = ValueAnimator.REVERSE
-                    repeatCount = ValueAnimator.INFINITE
-                    interpolator = AccelerateDecelerateInterpolator()
-                    addUpdateListener {
-                        val scale = it.animatedValue as Float
-                        orb.scaleX = scale
-                        orb.scaleY = scale
-                    }
-                    start()
-                }
             }
             thinking -> {
-                orb.setMode("thinking")
                 mic.text = "◌  ДУМАЮ"
+                mic.background = glassBackground(22, 1f)
             }
             speaking -> {
-                orb.setMode("speaking")
-                orb.animate().scaleX(1.04f).scaleY(1.04f).setDuration(260).start()
                 mic.text = "♫  ОТВЕЧАЮ"
+                mic.background = glassBackground(22, 1.5f)
             }
             else -> {
-                orb.setMode(if (state.contains("не расслышал") || state.contains("ошибка") || state.contains("недоступно")) "error" else "idle")
-                orb.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(260).start()
                 mic.text = "🎙  ГОВОРИТЬ"
-                startBreathing()
+                mic.background = glassBackground(22, 1f)
             }
-        }
-    }
-
-    private fun startBreathing() {
-        breathing?.cancel()
-        breathing = ObjectAnimator.ofFloat(orb, View.ALPHA, 0.88f, 1f).apply {
-            duration = 1900
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            start()
         }
     }
 
@@ -353,10 +295,6 @@ internal class GlassUi(private val activity: Activity) {
         }
         panel.addView(subtitle)
 
-        addDrawerItem(panel, "Лаборатория Living Orb") {
-            activity.startActivity(Intent(activity, LivingOrbPreviewActivity::class.java))
-            closeDrawer(root)
-        }
         addDrawerItem(panel, "О приложении") {
             AlertDialog.Builder(activity)
                 .setTitle("БРАТ AI")
