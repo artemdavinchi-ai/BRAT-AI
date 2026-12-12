@@ -315,6 +315,9 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
     private fun destroyBackend() {
         val localEngine = engine ?: return
         runCatching { destroySwapChain() }
+        // Release renderables and their buffers while the borrowed Scene and Engine are alive.
+        orbSceneBinding?.let { runCatching { it.close() } }
+        orbSceneBinding = null
         filamentView?.let { runCatching { localEngine.destroyView(it) } }
         scene?.let { runCatching { localEngine.destroyScene(it) } }
         filamentRenderer?.let { runCatching { localEngine.destroyRenderer(it) } }
@@ -322,8 +325,6 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
             runCatching { localEngine.destroyCameraComponent(cameraEntity) }
             runCatching { EntityManager.get().destroy(cameraEntity) }
         }
-        orbSceneBinding?.let { runCatching { it.close() } }
-        orbSceneBinding = null
         runCatching { localEngine.flushAndWait() }
         runCatching { localEngine.destroy() }
         runCatching { MaterialBuilder.shutdown() }
