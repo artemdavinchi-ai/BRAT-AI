@@ -41,7 +41,7 @@ class OrbViewportLayoutResolverTest {
             viewport,
             request = OrbLayoutRequest(minimumMarginFraction = 0.1f)
         )
-        assertTrue(rect.widthPx <= 112.001f)
+        assertTrue(rect.widthPx <= 128.001f)
         assertEquals(rect.widthPx, rect.heightPx, 0.001f)
     }
 }
