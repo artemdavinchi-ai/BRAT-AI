@@ -41,5 +41,9 @@ android {
 }
 
 dependencies {
+    // Experimental renderer spike only. Keep these dependencies off production until validated.
+    implementation("com.google.android.filament:filament-android:1.81.1")
+    implementation("com.google.android.filament:filamat-android:1.81.1")
+
     testImplementation("junit:junit:4.13.2")
 }
