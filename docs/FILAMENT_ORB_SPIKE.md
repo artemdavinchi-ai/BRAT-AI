@@ -21,7 +21,7 @@ The current official Filament project documents:
 - Android samples for transparent rendering, render-to-texture, procedural effects, and frame pacing.
 - A dedicated Android `FramePacer` sample that uses expected presentation time and can target 30/60/120 FPS.
 
-The project is Apache-2.0 licensed. The exact runtime version and matching `matc` version must be pinned together. Initial evaluation target: Filament 1.81.1 (current pinned Maven Central release checked during this spike). Runtime and material-builder artifacts use the same exact version.
+The project is Apache-2.0 licensed. The exact runtime version and matching `matc` version must be pinned together. Initial evaluation target: Filament 1.77.3 (pinned for the API 36 build baseline; runtime and material-builder artifacts use the same exact version). Runtime and material-builder artifacts use the same exact version.
 
 Official references:
 - https://github.com/google/filament
