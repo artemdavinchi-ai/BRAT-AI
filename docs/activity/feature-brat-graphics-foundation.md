@@ -365,3 +365,14 @@
 > Document Filament organic orb scene binding
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:58:53+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`38cf960`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/38cf960a0c8b8d2dabcd6f36ea018dadb120bc3f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Destroy Filament orb bindings before scene resources
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
