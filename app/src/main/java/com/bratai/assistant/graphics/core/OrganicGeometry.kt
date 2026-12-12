@@ -39,11 +39,13 @@ object OrganicGeometryEvaluator {
         parameters: OrbGeometryParameters = OrbGeometryParameters(),
         baseRadius: Float = 1f
     ): OrbSurfaceSample {
-        require(elapsedSeconds.isFinite() && elapsedSeconds >= 0.0) {
-            "Elapsed time must be finite and non-negative"
+        require(elapsedSeconds.isFinite() && elapsedSeconds >= 0.0 &&
+            elapsedSeconds <= Float.MAX_VALUE.toDouble()
+        ) {
+            "Elapsed time must be finite, non-negative and representable as Float"
         }
-        require(baseRadius.isFinite() && baseRadius > 0f) {
-            "Base radius must be finite and positive"
+        require(baseRadius.isFinite() && baseRadius > 0f && baseRadius <= Float.MAX_VALUE / 2f) {
+            "Base radius must be finite, positive and leave room for deformation"
         }
 
         val unitDirection = normalize(direction)
