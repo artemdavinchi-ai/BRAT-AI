@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.bratai.assistant"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.bratai.assistant"
@@ -42,8 +42,8 @@ android {
 
 dependencies {
     // Experimental renderer spike only. Keep these dependencies off production until validated.
-    implementation("com.google.android.filament:filament-android:1.81.1")
-    implementation("com.google.android.filament:filamat-android:1.81.1")
+    implementation("com.google.android.filament:filament-android:1.77.3")
+    implementation("com.google.android.filament:filamat-android:1.77.3")
 
     testImplementation("junit:junit:4.13.2")
 }
