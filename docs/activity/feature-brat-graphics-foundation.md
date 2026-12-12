@@ -321,3 +321,14 @@
 > feat(ui): lower home controls and enlarge orb layout target
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:54:00+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`11dda02`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/11dda02ffb28a96986138fba4346ddce0e2587cd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Anchor main screen controls above microphone button
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
