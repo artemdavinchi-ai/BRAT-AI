@@ -35,3 +35,14 @@
 > feat: expose isolated BRAT Graphics Lab launcher
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:33:11+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`41965ee`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/41965ee56343c791c7d6948661c21a52679bf9ee)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: bind Filament scene and camera explicitly
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
