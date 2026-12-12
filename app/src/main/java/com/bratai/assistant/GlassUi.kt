@@ -33,9 +33,10 @@ internal class GlassUi(private val activity: Activity) {
 
     private val white = Color.rgb(245, 248, 255)
     private val muted = Color.rgb(177, 188, 207)
-    private val accent = Color.rgb(119, 190, 255)
+    private val palette = GlassPalette.load(activity)
+    private val accent = palette.accent
 
-    private lateinit var orb: TextView
+    private lateinit var orb: LivingOrbView
     private lateinit var mic: TextView
     private lateinit var content: LinearLayout
     private var safeTop = 0
@@ -97,13 +98,12 @@ internal class GlassUi(private val activity: Activity) {
         val topSpacer = View(activity)
         content.addView(topSpacer, LinearLayout.LayoutParams(1, 0, 0.55f))
 
-        orb = TextView(activity).apply {
+        orb = LivingOrbView(activity).apply {
             text = "Б"
             textSize = 54f
             gravity = Gravity.CENTER
             setTextColor(white)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            background = orbBackground(false)
             elevation = dp(12).toFloat()
             contentDescription = "Состояние БРАТА"
         }
@@ -145,6 +145,10 @@ internal class GlassUi(private val activity: Activity) {
             setTextColor(white)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setOnClickListener {
+                animate().cancel()
+                scaleX = 0.975f
+                scaleY = 0.975f
+                animate().scaleX(1f).scaleY(1f).setDuration(180).start()
                 status.text = "Слушаю тебя..."
                 onMicClick()
             }
@@ -239,7 +243,7 @@ internal class GlassUi(private val activity: Activity) {
 
         when {
             listening -> {
-                orb.background = orbBackground(true)
+                orb.setMode("listening")
                 orb.animate().scaleX(1.07f).scaleY(1.07f).setDuration(220).start()
                 mic.text = "●  СЛУШАЮ"
                 mic.background = glassBackground(22, 1.5f)
@@ -257,17 +261,15 @@ internal class GlassUi(private val activity: Activity) {
                 }
             }
             thinking -> {
-                orb.background = orbBackground(true)
-                orb.animate().rotationBy(18f).setDuration(420).start()
+                orb.setMode("thinking")
                 mic.text = "◌  ДУМАЮ"
             }
             speaking -> {
-                orb.background = orbBackground(true)
-                orb.animate().scaleX(1.04f).scaleY(1.04f).setDuration(260).start()
+                orb.setMode("speaking")                orb.animate().scaleX(1.04f).scaleY(1.04f).setDuration(260).start()
                 mic.text = "♫  ОТВЕЧАЮ"
             }
             else -> {
-                orb.background = orbBackground(false)
+                orb.setMode(if (state.contains("не расслышал") || state.contains("ошибка") || state.contains("недоступно")) "error" else "idle")
                 orb.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(260).start()
                 mic.text = "🎙  ГОВОРИТЬ"
                 startBreathing()
@@ -285,25 +287,6 @@ internal class GlassUi(private val activity: Activity) {
             start()
         }
     }
-
-    private fun orbBackground(active: Boolean): GradientDrawable =
-        GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            if (active) intArrayOf(
-                Color.argb(125, 90, 170, 255),
-                Color.argb(65, 30, 65, 115),
-                Color.argb(105, 120, 205, 255)
-            ) else intArrayOf(
-                Color.argb(85, 125, 175, 235),
-                Color.argb(42, 30, 55, 90),
-                Color.argb(75, 100, 160, 225)
-            )
-        ).apply {
-            shape = GradientDrawable.OVAL
-            setStroke(dp(if (active) 2 else 1), Color.argb(
-                if (active) 175 else 105, 190, 225, 255
-            ))
-        }
 
     private fun addOptionalBackground(root: FrameLayout) {
         val imageId = activity.resources.getIdentifier(
