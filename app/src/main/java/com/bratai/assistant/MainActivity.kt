@@ -33,6 +33,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var status: TextView
     private lateinit var result: TextView
 
+    private lateinit var glassUi: GlassUi
+
     private var lastPhrase = ""
 
     private val requestCode = 100
@@ -51,7 +53,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.statusBarColor = Color.rgb(8, 12, 20)
         window.navigationBarColor = Color.rgb(8, 12, 20)
 
-        val glassUi = GlassUi(this)
+        glassUi = GlassUi(this)
         setContentView(glassUi.create {
             startListening()
         })
@@ -77,7 +79,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                 override fun onBeginningOfSpeech() {}
 
-                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (::glassUi.isInitialized) glassUi.setAudioLevel(rmsdB)
+                }
 
                 override fun onBufferReceived(buffer: ByteArray?) {}
 
