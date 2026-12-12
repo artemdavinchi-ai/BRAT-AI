@@ -439,12 +439,18 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 }
             }
 
-            localEngine.destroyVertexBuffer(vertexBuffer)
-            localEngine.destroyIndexBuffer(indexBuffer)
-            localEngine.destroyMaterial(material)
+            instances.forEach { instance ->
+                if (instance != null) {
+                    localEngine.destroyMaterialInstance(instance)
+                }
+            }
+
+            renderer?.let(localEngine::destroyRenderer)
+            vertexBuffer?.let(localEngine::destroyVertexBuffer)
+            indexBuffer?.let(localEngine::destroyIndexBuffer)
+            material?.let(localEngine::destroyMaterial)
             filamentView?.let(localEngine::destroyView)
             scene?.let(localEngine::destroyScene)
-            renderer?.let(localEngine::destroyRenderer)
 
             if (cameraEntity != 0) {
                 localEngine.destroyCameraComponent(cameraEntity)
