@@ -146,7 +146,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         localView.camera = localCamera
         localView.scene = localScene
 
-        renderer?.clearOptions = renderer!!.clearOptions.apply {
+        val localRenderer = renderer ?: error("Renderer creation failed")
+        localRenderer.clearOptions = localRenderer.clearOptions.apply {
             clear = true
             discard = true
             setClearColor(0.0, 0.0, 0.0, 0.0)
