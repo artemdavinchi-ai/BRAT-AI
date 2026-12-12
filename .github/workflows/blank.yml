@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - spike/filament-living-orb
+      - feature/brat-graphics-foundation
 
 jobs:
   build:
