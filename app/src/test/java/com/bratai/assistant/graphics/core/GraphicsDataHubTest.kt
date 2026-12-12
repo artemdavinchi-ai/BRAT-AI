@@ -2,7 +2,6 @@ package com.bratai.assistant.graphics.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -117,7 +116,7 @@ class GraphicsDataHubTest {
             }
         }
 
-        hub.publish(GraphicsDataEvent.VisualStateChanged(AssistantVisualState.THINKING_SAFE()), 1L)
+        hub.publish(GraphicsDataEvent.VisualStateChanged(AssistantVisualState.PROCESSING), 1L)
 
         assertEquals(
             listOf("snapshot:1", "event:1", "snapshot:2", "event:2"),
