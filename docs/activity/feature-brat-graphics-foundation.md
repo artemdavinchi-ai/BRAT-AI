@@ -222,3 +222,14 @@
 > feat(graphics): add typed graphics data hub
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:15:12+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`5c5a025`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5c5a0251d7761623291a742c12d1d8fbabc754c0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): specify data hub contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
