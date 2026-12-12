@@ -178,3 +178,14 @@
 > Document organic geometry foundation and boundaries
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:04:11+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`bf6e09f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bf6e09f75a4f266880ac4c51b5ac1d3e5d02680f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Delete legacy orb implementation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
