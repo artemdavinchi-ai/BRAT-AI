@@ -191,8 +191,8 @@ internal class GlassUi(private val activity: Activity) {
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Color.rgb(23, 33, 49), Color.rgb(13, 20, 32))
             ).apply {
-                cornerRadii = floatArrayOf(0f, 0f, dp(26).toFloat(), dp(26).toFloat(),
-                    dp(26).toFloat(), dp(26).toFloat(), 0f, 0f)
+                setCornerRadii(floatArrayOf(0f, 0f, dp(26).toFloat(), dp(26).toFloat(),
+                    dp(26).toFloat(), dp(26).toFloat(), 0f, 0f))
                 setStroke(dp(1), Color.argb(70, 180, 210, 245))
             }
             elevation = dp(18).toFloat()
