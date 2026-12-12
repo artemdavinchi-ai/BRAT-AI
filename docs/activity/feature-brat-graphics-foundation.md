@@ -123,3 +123,14 @@
 > test: correct tiny viewport diameter bound
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T01:53:19+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`b4f4310`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b4f4310a2709469ca9c7a3df8a466c5f5f9670af)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add deterministic scene composer for immutable frame packets
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
