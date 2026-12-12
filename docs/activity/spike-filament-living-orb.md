@@ -13,3 +13,14 @@
 > docs: define isolated Filament Living Orb spike
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:32:40+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`a0d336c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a0d336c4e75d9b6c4caf43d150c89dd1c3266cae)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: add isolated Filament spike dependencies
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
