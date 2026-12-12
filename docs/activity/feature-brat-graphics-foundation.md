@@ -266,3 +266,14 @@
 > feat(graphics): add graphics runtime coordinator
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:25:35+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`4b59d96`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4b59d96de83aee010814f1af64a3722bcd049c20)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): respect frame delta clamp in runtime transition test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
