@@ -93,7 +93,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         }
 
         statusLabel = TextView(this).apply {
-            text = "BRAT GRAPHICS LAB  •  FILAMENT 1.77.3\nP0 — RENDERER BRING-UP"
+            text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nP0 — RENDERER BRING-UP"
             setTextColor(Color.rgb(166, 218, 235))
             textSize = 11f
             letterSpacing = 0.12f
@@ -120,7 +120,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
         try {
             initializeFilament()
-            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.77.3\nP0 — ENGINE READY"
+            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nP0 — ENGINE READY"
         } catch (error: Throwable) {
             statusLabel.text = "FILAMENT INIT FAILED\n${error.javaClass.simpleName}: ${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Filament initialization failed", error)
@@ -337,7 +337,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         try {
             swapChain?.let(localEngine::destroySwapChain)
             swapChain = localEngine.createSwapChain(holder.surface)
-            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.77.3\nP0 — SURFACE CONNECTED"
+            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nP0 — SURFACE CONNECTED"
             scheduleFrame()
         } catch (error: Throwable) {
             statusLabel.text = "SURFACE ERROR\n${error.message}"
