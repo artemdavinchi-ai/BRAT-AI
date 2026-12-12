@@ -233,3 +233,14 @@
 > docs(graphics): specify data hub contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:15:22+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`9dc76ec`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9dc76ecd4800716c9cf318204be8b67c2490e88e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): use supported processing visual state
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
