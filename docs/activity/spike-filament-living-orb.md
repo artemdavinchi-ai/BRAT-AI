@@ -145,3 +145,14 @@
 > Document Filament 1.75.1 SDK baseline evidence
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:57:39+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`ae6b5be`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ae6b5bef75bf8a5c1e26d0d5f05c3e91e4466c18)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Filament 1.75.1 Kotlin API calls
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
