@@ -79,9 +79,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                 override fun onBeginningOfSpeech() {}
 
-                override fun onRmsChanged(rmsdB: Float) {
-                    if (::glassUi.isInitialized) glassUi.setAudioLevel(rmsdB)
-                }
+                override fun onRmsChanged(rmsdB: Float) {}
 
                 override fun onBufferReceived(buffer: ByteArray?) {}
 
