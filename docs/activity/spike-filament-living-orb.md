@@ -101,3 +101,14 @@
 > ci: install API 37 from available SDK channels
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T00:45:48+03:00
+
+- **Branch:** `spike/filament-living-orb`
+- **Commit:** [`a0d962b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a0d962b7243d51424aa1e30d906728fd173b7e6d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define BRAT platform compatibility layer
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
