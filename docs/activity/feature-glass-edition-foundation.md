@@ -57,3 +57,14 @@
 > Add curated Glass Edition orb palettes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-12T23:30:17+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`25a8c7b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/25a8c7b9bcd5617e85f64ccee374742be8bbf5b1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Feed microphone level into Living Orb animation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
