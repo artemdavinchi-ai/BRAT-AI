@@ -277,3 +277,14 @@
 > test(graphics): respect frame delta clamp in runtime transition test
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:29:53+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`ca9b13c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ca9b13c2623fd45fc1d70ee98c9369e77dbd6528)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): define backend-neutral renderer contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
