@@ -190,13 +190,112 @@
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
 
-## 2026-12-13T02:39:46+03:00
+## 2026-12-13T02:05:04+03:00
 
 - **Branch:** `feature/brat-graphics-foundation`
-- **Commit:** [`5344058`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5344058f6da5ce17d3841322178a07befca59e26)
+- **Commit:** [`89f86a1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/89f86a18bb8a7c86bd5a85e5c099e48297d59858)
 - **Author:** artemdavinchi-ai
 - **Change:**
 
-> feat(graphics): generate indexed organic orb mesh
+> docs: record legacy orb retirement and preserved contracts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:08:15+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a45807b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a45807b4b82b0f316d2c74c5e9f47a24cc863b1d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: compare sphere normal against unit direction
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:15:08+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`7914ad2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7914ad2b3e6e901ce23c3dd43af89319f855424c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add typed graphics data hub
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:15:12+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`5c5a025`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5c5a0251d7761623291a742c12d1d8fbabc754c0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): specify data hub contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:15:22+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`9dc76ec`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9dc76ecd4800716c9cf318204be8b67c2490e88e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): use supported processing visual state
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:15:34+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`9f7ecdd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9f7ecdd129f3efe60163f2e19124b122db26baa7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): use explicit float tolerance
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:21:30+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`687dfe1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/687dfe17b32333638e84331401905d0dcb1574e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add graphics runtime coordinator
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:25:35+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`4b59d96`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4b59d96de83aee010814f1af64a3722bcd049c20)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): respect frame delta clamp in runtime transition test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:29:53+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`ca9b13c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ca9b13c2623fd45fc1d70ee98c9369e77dbd6528)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): define backend-neutral renderer contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T02:35:34+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`d0b37e9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d0b37e96b36bee7cf351deaa5f22836b473882fd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add Filament renderer lifecycle adapter P0
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
