@@ -68,3 +68,14 @@
 > Feed microphone level into Living Orb animation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-12T23:30:42+03:00
+
+- **Branch:** `feature/glass-edition-foundation`
+- **Commit:** [`e254944`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e2549440643c06b9fc86b8ff8f35300e79579a38)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Connect orb audio input and fix state transition formatting
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
