@@ -365,3 +365,14 @@
 > build: invoke glslc with ProcessBuilder on Gradle 9
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:34:16+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`6357476`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6357476f97898ea5abdf754403119bb08ad667e3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: update generated asset and task registration for Gradle 9.6
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
