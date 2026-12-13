@@ -99,6 +99,10 @@ class GraphicsRuntime(
         organicOrbRuntimes[id]?.consumeCompleted()
     }
 
+    /** Latest geometry-worker timing snapshot for Graphics Lab and benchmark tooling. */
+    fun currentOrganicOrbPerformance(id: SceneObjectId): OrganicGeometryPerformanceSnapshot? =
+        synchronized(monitor) { organicOrbRuntimes[id]?.performanceSnapshot() }
+
     /** Stable undeformed surface for hit testing and contact anchoring. */
     fun currentOrganicOrbRestSurface(id: SceneObjectId): SurfaceGeometrySnapshot? =
         synchronized(monitor) { organicOrbRuntimes[id]?.currentRestSurface }
