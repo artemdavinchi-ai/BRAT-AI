@@ -167,3 +167,14 @@
 > fix: declare matter pipeline performance snapshot
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:48:35+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`7b3baaf`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7b3baaf7f0dc529811f036763b3913c0598f5281)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: precompute contact influence per solver step
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
