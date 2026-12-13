@@ -20,6 +20,7 @@ class MatterTetrahedralMesh(
     val tetrahedra: IntArray = tetrahedra.copyOf()
     val masses: FloatArray = masses.copyOf()
     val edges: List<Pair<Int, Int>>
+    internal val boundaryNormals: List<MatterVector3>
     private val restVolumes: FloatArray
 
     init {
@@ -48,6 +49,17 @@ class MatterTetrahedralMesh(
             }
         }
         restVolumes = volumes
+        val normalSums = MutableList(positions.size) { MatterVector3.ZERO }
+        for (i in boundary.triangles.indices step 3) {
+            val a = boundary.triangles[i]
+            val b = boundary.triangles[i + 1]
+            val c = boundary.triangles[i + 2]
+            val face = (positions[b] - positions[a]).cross(positions[c] - positions[a])
+            normalSums[a] = normalSums[a] + face
+            normalSums[b] = normalSums[b] + face
+            normalSums[c] = normalSums[c] + face
+        }
+        boundaryNormals = normalSums.map { it.normalized() }
         edges = uniqueEdges.map { (it ushr 32).toInt() to it.toInt() }
     }
 
@@ -125,7 +137,7 @@ class TetrahedralMatterSolver(
                     // Contact is a pressure stimulus on the sampled boundary. Interior
                     // nodes are not directly pushed; constraints transmit the load.
                     if (i < mesh.boundary.nodeCount) {
-                        acceleration += mesh.boundaryNormal(i) *
+                        acceleration += mesh.boundaryNormals[i] *
                             (-material.contactAcceleration * contact.pressure * weight)
                     }
                 }
@@ -149,7 +161,7 @@ class TetrahedralMatterSolver(
                 val id = mesh.tetrahedra[offset + 3]
                 val a = predicted[ia]; val b = predicted[ib]
                 val c = predicted[ic]; val d = predicted[id]
-                val ga = (b - d).cross(c - d) / 6f
+                val ga = (c - d).cross(b - d) / 6f
                 val gb = (c - a).cross(d - a) / 6f
                 val gc = (d - b).cross(a - b) / 6f
                 val gd = (a - c).cross(b - c) / 6f
@@ -199,18 +211,3 @@ class TetrahedralMatterSolver(
     }
 }
 
-/** Area-weighted rest boundary normal used to direct pressure into the body. */
-private fun MatterTetrahedralMesh.boundaryNormal(node: Int): MatterVector3 {
-    val accumulated = MatterVector3.ZERO
-    var normal = accumulated
-    val triangles = boundary.triangles
-    for (i in triangles.indices step 3) {
-        if (triangles[i] == node || triangles[i + 1] == node || triangles[i + 2] == node) {
-            val a = positions[triangles[i]]
-            val b = positions[triangles[i + 1]]
-            val c = positions[triangles[i + 2]]
-            normal += (b - a).cross(c - a)
-        }
-    }
-    return normal.normalized()
-}
