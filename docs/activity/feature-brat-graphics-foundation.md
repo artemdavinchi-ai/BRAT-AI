@@ -1047,3 +1047,14 @@
 > feat: route graphics lab gestures through arbitration
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:15:21+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`82b327b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/82b327bc281a501bdbc175c32fec4145024faea9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: cover all camera drag directions over orb
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
