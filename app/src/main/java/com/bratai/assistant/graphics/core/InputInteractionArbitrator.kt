@@ -172,6 +172,9 @@ class InputInteractionArbitrator(
 
     fun currentOwner(): GestureOwner = owner
 
+    /** True while the active gesture originated on an entity, including multi-touch. */
+    fun isEntityGestureCaptured(): Boolean = activePointerId != null && startedOnEntity
+
     private fun beginPointer(
         pointerId: Int,
         x: Float,
