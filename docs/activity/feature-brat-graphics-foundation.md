@@ -673,3 +673,14 @@
 > docs(graphics): sequence bounded shape dynamics before visual layers
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:55:44+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`0afd721`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0afd7215c615107422c0208acb58cf177008ca79)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(graphics): avoid allocations in per-sample shape constraints
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
