@@ -16,6 +16,9 @@ import com.google.android.filament.VertexBuffer
 import com.google.android.filament.filamat.MaterialBuilder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Bridges BRAT's backend-neutral indexed organic mesh into Filament renderables.
@@ -42,7 +45,19 @@ internal class FilamentOrbSceneBinding(
     private var boundMesh: IndexedOrbMesh? = null
     private var lastGeometryParameters: com.bratai.assistant.graphics.core.OrbGeometryParameters? = null
     private var lastGeometryUpdateSeconds = Double.NEGATIVE_INFINITY
+    private val geometryExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "BRAT-Geometry").apply { isDaemon = true }
+    }
+    private val geometryTaskRunning = AtomicBoolean(false)
+    private val completedGeometry = AtomicReference<CompletedGeometry?>(null)
+    private var reusableVertexBytes: ByteBuffer? = null
     private val orbs = LinkedHashMap<SceneObjectId, BoundOrb>()
+
+    private data class CompletedGeometry(
+        val vertices: FloatArray,
+        val elapsedSeconds: Double,
+        val parameters: com.bratai.assistant.graphics.core.OrbGeometryParameters
+    )
 
     private companion object {
         // Keep scene rendering at display cadence while updating CPU-deformed vertices
@@ -60,16 +75,22 @@ internal class FilamentOrbSceneBinding(
         if (visibleOrbs.isNotEmpty()) {
             val geometry = visibleOrbs.first().orbParameters!!.geometry
             if (boundMesh == null) {
-                val mesh = generateMesh(frame.time.elapsedSeconds, geometry)
+                // Initial topology and first surface are prepared synchronously once.
+                val mesh = generateMesh(frame.time.elapsedSeconds, geometry, calculateNormals = false)
                 createSharedResources(mesh)
                 boundMesh = mesh
                 lastGeometryParameters = geometry
                 lastGeometryUpdateSeconds = frame.time.elapsedSeconds
-            } else if (
-                geometry != lastGeometryParameters ||
-                frame.time.elapsedSeconds - lastGeometryUpdateSeconds >= GEOMETRY_UPDATE_INTERVAL_SECONDS
-            ) {
-                updateDeformedVertices(frame.time.elapsedSeconds, geometry)
+            } else {
+                // Consume only complete worker snapshots. Camera movement never
+                // enters the geometry evaluator and never waits for a mesh calculation.
+                uploadCompletedGeometry()
+                val parametersChanged = geometry != lastGeometryParameters
+                val intervalElapsed =
+                    frame.time.elapsedSeconds - lastGeometryUpdateSeconds >= GEOMETRY_UPDATE_INTERVAL_SECONDS
+                if ((parametersChanged || intervalElapsed) && geometryTaskRunning.compareAndSet(false, true)) {
+                    scheduleGeometryUpdate(frame.time.elapsedSeconds, geometry)
+                }
             }
         }
 
@@ -106,33 +127,55 @@ internal class FilamentOrbSceneBinding(
 
     private fun generateMesh(
         elapsedSeconds: Double,
-        geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters
+        geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters,
+        calculateNormals: Boolean
     ): IndexedOrbMesh = OrganicOrbMeshGenerator.generate(
         latitudeSegments = MESH_LATITUDE_SEGMENTS,
         longitudeSegments = MESH_LONGITUDE_SEGMENTS,
         elapsedSeconds = elapsedSeconds,
-        parameters = geometry
+        parameters = geometry,
+        calculateNormals = calculateNormals
     )
 
-    /**
-     * Re-samples the same indexed topology from the shared frame clock and uploads
-     * only vertex data. Index buffers and Filament renderable entities remain stable.
-     */
-    private fun updateDeformedVertices(
+    /** CPU geometry is sampled on a dedicated worker; GPU upload stays on renderer thread. */
+    private fun scheduleGeometryUpdate(
         elapsedSeconds: Double,
         geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters
     ) {
-        val mesh = generateMesh(elapsedSeconds, geometry)
-        val vertices = mesh.copyInterleavedVertices()
-        val vertexBytes = ByteBuffer.allocateDirect(vertices.size * Float.SIZE_BYTES)
-            .order(ByteOrder.nativeOrder())
-        vertices.forEach(vertexBytes::putFloat)
-        vertexBytes.flip()
+        try {
+            geometryExecutor.execute {
+                try {
+                    val mesh = generateMesh(elapsedSeconds, geometry, calculateNormals = false)
+                    completedGeometry.set(
+                        CompletedGeometry(
+                            vertices = mesh.copyInterleavedVertices(),
+                            elapsedSeconds = elapsedSeconds,
+                            parameters = geometry
+                        )
+                    )
+                } finally {
+                    geometryTaskRunning.set(false)
+                }
+            }
+        } catch (error: RuntimeException) {
+            geometryTaskRunning.set(false)
+            android.util.Log.e("BRAT_GEOMETRY", "Could not schedule geometry update", error)
+        }
+    }
+
+    /** Must be called on the Filament renderer thread at a frame boundary. */
+    private fun uploadCompletedGeometry() {
+        val completed = completedGeometry.getAndSet(null) ?: return
+        val bytes = reusableVertexBytes ?: ByteBuffer.allocateDirect(
+            completed.vertices.size * Float.SIZE_BYTES
+        ).order(ByteOrder.nativeOrder()).also { reusableVertexBytes = it }
+        bytes.clear()
+        completed.vertices.forEach(bytes::putFloat)
+        bytes.flip()
         val localVertexBuffer = vertexBuffer ?: error("Orb vertex buffer is unavailable")
-        localVertexBuffer.setBufferAt(engine, 0, vertexBytes)
-        boundMesh = mesh
-        lastGeometryParameters = geometry
-        lastGeometryUpdateSeconds = elapsedSeconds
+        localVertexBuffer.setBufferAt(engine, 0, bytes)
+        lastGeometryParameters = completed.parameters
+        lastGeometryUpdateSeconds = completed.elapsedSeconds
     }
 
     private fun createSharedResources(mesh: IndexedOrbMesh) {
@@ -252,6 +295,9 @@ internal class FilamentOrbSceneBinding(
             engine.destroyMaterialInstance(bound.materialInstance)
         }
         orbs.clear()
+        geometryExecutor.shutdownNow()
+        completedGeometry.set(null)
+        reusableVertexBytes = null
         vertexBuffer?.let(engine::destroyVertexBuffer)
         indexBuffer?.let(engine::destroyIndexBuffer)
         material?.let(engine::destroyMaterial)
