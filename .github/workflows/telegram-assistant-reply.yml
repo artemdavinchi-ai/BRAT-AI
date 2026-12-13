@@ -1,0 +1,30 @@
+name: Telegram Assistant Reply
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/publications/posts/assistant-reply-2026-12-14.txt'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publish reply to Telegram topic 15
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          MESSAGE="$(cat docs/publications/posts/assistant-reply-2026-12-14.txt)"
+          RESPONSE="$(curl --fail-with-body --silent --show-error \
+            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=-1006083043372" \
+            --data-urlencode "message_thread_id=15" \
+            --data-urlencode "text=${MESSAGE}")"
+          echo "${RESPONSE}" | jq -e '.ok == true' >/dev/null
+          MESSAGE_ID="$(echo "${RESPONSE}" | jq -r '.result.message_id')"
+          echo "Telegram message published successfully. Message ID: ${MESSAGE_ID}" >> "$GITHUB_STEP_SUMMARY"
