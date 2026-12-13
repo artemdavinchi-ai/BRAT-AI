@@ -684,3 +684,14 @@
 > perf(graphics): avoid allocations in per-sample shape constraints
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T14:49:36+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`4dcf47f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4dcf47fc5199e6ec86da2effbf90dfbedf380005)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add coordinated runtime lifecycle gate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
