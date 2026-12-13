@@ -519,3 +519,14 @@
 > feat(graphics): expose rest and frame context in surface samples
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:18:13+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`01768a2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/01768a25458eb6686a33d591cdd125e02d93659e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): verify surface data contract and pole samples
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
