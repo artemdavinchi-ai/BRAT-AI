@@ -79,3 +79,14 @@
 > feat: register isolated rendering benchmark activity
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:12:35+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`fcf27cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fcf27cb78481608497c3840c1f571c855520a3e8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: run Android validation for rendering benchmark spike
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
