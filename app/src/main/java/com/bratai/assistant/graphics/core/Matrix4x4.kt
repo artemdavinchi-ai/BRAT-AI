@@ -48,6 +48,12 @@ class Matrix4x4 private constructor(private val elements: List<Float>) {
     override fun hashCode(): Int = elements.hashCode()
 
     companion object {
+        /** Creates an immutable matrix from 16 column-major values. */
+        fun fromColumnMajor(values: FloatArray): Matrix4x4 {
+            require(values.size == 16 && values.all { it.isFinite() })
+            return Matrix4x4(values.toList())
+        }
+
         val IDENTITY = Matrix4x4(
             listOf(
                 1f, 0f, 0f, 0f,
