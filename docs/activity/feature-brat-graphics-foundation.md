@@ -838,3 +838,14 @@
 > Add backend-neutral camera spatial resolver
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:50:41+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`6101482`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6101482bdb21ca3781d9dd1149fa6f364f99d69f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Apply camera orientation in Filament adapter
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
