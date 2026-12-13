@@ -596,3 +596,14 @@
 > Implement Vulkan surface matter compute dispatch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:23:15+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`5404cd8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5404cd871f52cf5403f1917edecb1a1668ac2b29)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Correct equal-and-opposite edge force gather direction
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
