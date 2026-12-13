@@ -1,5 +1,6 @@
 package com.bratai.assistant.graphics.core
 
+import java.util.ArrayDeque
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -28,6 +29,8 @@ class OrganicOrbGeometryRuntime(
     }
     private val workerRunning = AtomicBoolean(false)
     private val completed = AtomicReference<CompletedFrame?>(null)
+    private val pendingTrailSamples = ArrayDeque<ContactTrailSample>()
+    private val pendingTrailLock = Any()
 
     @Volatile private var renderMesh: IndexedOrbMesh? = null
     @Volatile private var restSurface: SurfaceGeometrySnapshot? = null
@@ -58,11 +61,16 @@ class OrganicOrbGeometryRuntime(
         restSurface = SurfaceGeometrySnapshot.fromMesh(rest, 1L, elapsedSeconds)
         lastSubmittedSeconds = elapsedSeconds
         lastGeometry = geometry
+        synchronized(pendingTrailLock) { pendingTrailSamples.clear() }
     }
 
     /**
      * Requests a geometry tick. Calls are cheap and may occur every display frame;
      * at most one worker job runs, and the newest completed snapshot is consumed.
+     *
+     * Pointer samples are queued before cadence/worker checks. This prevents a fast
+     * swipe from losing its intermediate contact locations while the geometry worker
+     * is busy or throttled to its lower simulation cadence.
      */
     fun submitFrame(
         elapsedSeconds: Double,
@@ -75,6 +83,12 @@ class OrganicOrbGeometryRuntime(
         require(deltaSeconds.isFinite() && deltaSeconds in 0f..0.25f)
         consumeCompleted()
 
+        val strength = contact?.strengthAt(elapsedSeconds) ?: 0f
+        val input = contact?.takeIf { strength > 0f }?.toUserDeformationInput(strength)
+        if (input != null && deltaSeconds > 0f) {
+            enqueueTrailSample(ContactTrailSample(input, deltaSeconds))
+        }
+
         val changed = geometry != lastGeometry
         if (!changed && elapsedSeconds - lastSubmittedSeconds < updateIntervalSeconds) return
         if (!workerRunning.compareAndSet(false, true)) return
@@ -86,14 +100,13 @@ class OrganicOrbGeometryRuntime(
             worker.execute {
                 try {
                     val rest = generateRestMesh(elapsedSeconds, geometry)
-                    val strength = contact?.strengthAt(elapsedSeconds) ?: 0f
-                    val input = contact?.takeIf { strength > 0f }?.toUserDeformationInput(strength)
+                    val trailSamples = drainTrailSamples()
                     val dt = if (previousSeconds.isFinite()) {
                         (elapsedSeconds - previousSeconds).toFloat().coerceIn(0f, 0.1f)
                     } else {
                         deltaSeconds
                     }
-                    val deformed = dynamics.advance(rest, input, dt)
+                    val deformed = dynamics.advance(rest, input, dt, trailSamples)
                     completed.set(
                         CompletedFrame(rest, deformed, elapsedSeconds, geometry)
                     )
@@ -119,6 +132,25 @@ class OrganicOrbGeometryRuntime(
         return renderMesh
     }
 
+    private fun enqueueTrailSample(sample: ContactTrailSample) {
+        synchronized(pendingTrailLock) {
+            if (pendingTrailSamples.size >= MAX_PENDING_TRAIL_SAMPLES) {
+                pendingTrailSamples.removeFirst()
+            }
+            pendingTrailSamples.addLast(sample)
+        }
+    }
+
+    private fun drainTrailSamples(): List<ContactTrailSample> =
+        synchronized(pendingTrailLock) {
+            if (pendingTrailSamples.isEmpty()) return@synchronized emptyList()
+            buildList(pendingTrailSamples.size) {
+                while (pendingTrailSamples.isNotEmpty()) {
+                    add(pendingTrailSamples.removeFirst())
+                }
+            }
+        }
+
     private fun generateRestMesh(
         elapsedSeconds: Double,
         geometry: OrbGeometryParameters
@@ -136,8 +168,13 @@ class OrganicOrbGeometryRuntime(
         closed = true
         worker.shutdownNow()
         completed.set(null)
+        synchronized(pendingTrailLock) { pendingTrailSamples.clear() }
         renderMesh = null
         restSurface = null
         dynamics.reset()
+    }
+
+    private companion object {
+        const val MAX_PENDING_TRAIL_SAMPLES = 128
     }
 }
