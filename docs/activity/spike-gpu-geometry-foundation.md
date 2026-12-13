@@ -68,3 +68,14 @@
 > Display live geometry and renderer timing diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:17:29+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`ba181af`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ba181afc8a8df1da908961f894b606ba587b369c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Run Android build workflow for GPU geometry spike
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
