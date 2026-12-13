@@ -134,3 +134,14 @@
 > perf: instrument matter pipeline stages
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:32:52+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`21e84cf`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/21e84cfdad7d99f472f7d5e1c872a95c0115477f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: expose detailed matter timings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
