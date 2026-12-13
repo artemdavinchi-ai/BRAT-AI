@@ -17,7 +17,13 @@ data class MatterGpuFrame(
     val masses: FloatArray,
     val edgeIndices: IntArray,
     val edgeWeights: FloatArray,
+    /** CSR adjacency: edgeOffsets[node..node+1] indexes edgeReferences. */
+    val edgeOffsets: IntArray,
+    val edgeReferences: IntArray,
     val triangleIndices: IntArray,
+    /** CSR adjacency: triangleOffsets[node..node+1] indexes triangleReferences. */
+    val triangleOffsets: IntArray,
+    val triangleReferences: IntArray,
     val positions: FloatArray,
     val velocities: FloatArray,
     val contactPositionRadius: FloatArray,
@@ -35,7 +41,17 @@ data class MatterGpuFrame(
         require(masses.size == nodeCount)
         require(edgeIndices.size == edgeCount * EDGE_COMPONENTS)
         require(edgeWeights.size == edgeCount)
+        require(edgeOffsets.size == nodeCount + 1)
+        require(edgeReferences.size == edgeCount * 2)
+        require(edgeOffsets.first() == 0 && edgeOffsets.last() == edgeReferences.size)
+        require(edgeOffsets.zipWithNext().all { (a, b) -> a <= b })
+        require(edgeReferences.all { it in 0 until edgeCount })
         require(triangleIndices.size == triangleCount * TRIANGLE_COMPONENTS)
+        require(triangleOffsets.size == nodeCount + 1)
+        require(triangleReferences.size == triangleCount * 3)
+        require(triangleOffsets.first() == 0 && triangleOffsets.last() == triangleReferences.size)
+        require(triangleOffsets.zipWithNext().all { (a, b) -> a <= b })
+        require(triangleReferences.all { it in 0 until triangleCount })
         require(positions.size == nodeCount * VECTOR_COMPONENTS)
         require(velocities.size == nodeCount * VECTOR_COMPONENTS)
         require(contactPositionRadius.size == contactCount * CONTACT_COMPONENTS)
@@ -93,6 +109,39 @@ data class MatterGpuFrame(
             }
 
             val triangles = rest.topology.triangles.copyOf()
+
+            // Build compact per-node incidence lists once on the CPU. GPU force kernels
+            // can now gather only adjacent edges/faces instead of scanning the whole mesh.
+            val incidentEdges = Array(nodeCount) { ArrayList<Int>() }
+            edges.forEachIndexed { edgeIndex, (a, b) ->
+                incidentEdges[a].add(edgeIndex)
+                incidentEdges[b].add(edgeIndex)
+            }
+            val edgeOffsets = IntArray(nodeCount + 1)
+            val edgeReferences = IntArray(edges.size * 2)
+            var edgeCursor = 0
+            for (node in 0 until nodeCount) {
+                edgeOffsets[node] = edgeCursor
+                incidentEdges[node].forEach { edgeReferences[edgeCursor++] = it }
+            }
+            edgeOffsets[nodeCount] = edgeCursor
+
+            val incidentTriangles = Array(nodeCount) { ArrayList<Int>() }
+            for (triangleIndex in triangles.indices step 3) {
+                val face = triangleIndex / 3
+                incidentTriangles[triangles[triangleIndex]].add(face)
+                incidentTriangles[triangles[triangleIndex + 1]].add(face)
+                incidentTriangles[triangles[triangleIndex + 2]].add(face)
+            }
+            val triangleOffsets = IntArray(nodeCount + 1)
+            val triangleReferences = IntArray(triangles.size)
+            var triangleCursor = 0
+            for (node in 0 until nodeCount) {
+                triangleOffsets[node] = triangleCursor
+                incidentTriangles[node].forEach { triangleReferences[triangleCursor++] = it }
+            }
+            triangleOffsets[nodeCount] = triangleCursor
+
             val contactData = FloatArray(contacts.size * 4)
             val pressureData = FloatArray(contacts.size)
             contacts.forEachIndexed { index, contact ->
@@ -114,7 +163,11 @@ data class MatterGpuFrame(
                 masses = rest.masses.copyOf(),
                 edgeIndices = edgeIndices,
                 edgeWeights = rest.edgeWeights.copyOf(),
+                edgeOffsets = edgeOffsets,
+                edgeReferences = edgeReferences,
                 triangleIndices = triangles,
+                triangleOffsets = triangleOffsets,
+                triangleReferences = triangleReferences,
                 positions = flattenVectors(state.positions),
                 velocities = flattenVectors(state.velocities),
                 contactPositionRadius = contactData,
