@@ -101,3 +101,14 @@
 > Expose actual Filament backend and feature level
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:19:02+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`d3b3b46`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d3b3b46d660a65fced6474407a3d3623c1a9988d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Include active Filament backend in GPU diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
