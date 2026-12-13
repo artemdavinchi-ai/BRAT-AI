@@ -145,3 +145,14 @@
 > feat: compare CPU reference and GLES compute backend
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:21:07+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`2471fe8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2471fe80ddf93374cec348000cc4f3fa2411cff3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: restore Kotlin string interpolation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
