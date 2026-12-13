@@ -58,9 +58,15 @@ object GlesComputeBenchmark {
             val config = configs[0] ?: error("EGL config is null")
             context = EGL14.eglCreateContext(
                 display, config, EGL14.EGL_NO_CONTEXT,
-                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0
+                intArrayOf(EGL_CONTEXT_MAJOR_VERSION_KHR, 3, EGL_CONTEXT_MINOR_VERSION_KHR, 1, EGL14.EGL_NONE), 0
             )
-            check(context != EGL14.EGL_NO_CONTEXT) { "Could not create GLES 3 context" }
+            if (context == EGL14.EGL_NO_CONTEXT) {
+                context = EGL14.eglCreateContext(
+                    display, config, EGL14.EGL_NO_CONTEXT,
+                    intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0
+                )
+            }
+            check(context != EGL14.EGL_NO_CONTEXT) { "Could not create GLES 3.1 context" }
             surface = EGL14.eglCreatePbufferSurface(
                 display, config,
                 intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0
@@ -185,6 +191,9 @@ object GlesComputeBenchmark {
             }
         }
     }
+
+    private const val EGL_CONTEXT_MAJOR_VERSION_KHR = 0x3098
+    private const val EGL_CONTEXT_MINOR_VERSION_KHR = 0x30FB
 
     private const val COMPUTE_SHADER = """
         #version 310 es
