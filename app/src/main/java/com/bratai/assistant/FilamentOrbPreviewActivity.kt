@@ -26,15 +26,12 @@ import com.bratai.assistant.graphics.core.OrbGeometryParameters
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneLayer
 import com.bratai.assistant.graphics.core.SceneObjectId
-import com.bratai.assistant.graphics.core.Vector3
 import com.bratai.assistant.graphics.core.ViewportSize
 import com.bratai.assistant.graphics.core.RendererFrameStatus
 import com.bratai.assistant.graphics.core.GraphicsRendererState
 import com.bratai.assistant.graphics.core.RendererInitialization
 import com.bratai.assistant.graphics.render.filament.AndroidFilamentSurface
 import com.bratai.assistant.graphics.render.filament.FilamentGraphicsRenderer
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * Evaluation host for the BRAT-owned mesh -> frame packet -> Filament renderer path.
