@@ -112,3 +112,14 @@
 > Include active Filament backend in GPU diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:32:14+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`5218b25`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5218b2564945489213c2d9feb564779d45df7cb7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: instrument matter solver phases
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
