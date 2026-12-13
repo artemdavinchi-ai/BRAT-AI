@@ -321,3 +321,14 @@
 > ui: reflect complete CPU GLES and Vulkan benchmark suite
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:30:38+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`2e505bb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2e505bba317ca1807c0d0360c7cabd7f46fb4ea8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: probe the highest available GLES context version
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
