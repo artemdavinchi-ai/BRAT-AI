@@ -6,12 +6,8 @@ import kotlin.math.abs
 
 class PrimaryShapeDynamicsTest {
     @Test
-    fun userDeformationIsAnInputAndPrimaryMechanismOwnsPersistentResponse() {
-        val mesh = OrganicOrbMeshGenerator.generate(
-            latitudeSegments = 24,
-            longitudeSegments = 32,
-            calculateNormals = true
-        )
+    fun contactProducesAVisiblePersistentSurfaceDisplacement() {
+        val mesh = OrganicOrbMeshGenerator.generate(24, 32, calculateNormals = true)
         val dynamics = PrimaryShapeDynamics()
         val input = UserDeformationInput(
             localPosition = Vector3(0f, 0f, 1f),
@@ -21,20 +17,14 @@ class PrimaryShapeDynamicsTest {
 
         val pressed = dynamics.advance(mesh, input, 1f / 30f)
         val mostIndented = (0 until mesh.vertexCount).minBy { dynamics.displacementAt(it) }
-        val pressedDisplacement = dynamics.displacementAt(mostIndented)
-
-        assertTrue("Primary dynamics must respond to the user target", pressedDisplacement < -0.001f)
-        assertTrue("The returned geometry must contain the primary response",
+        assertTrue("Matter solver must respond to pressure", dynamics.displacementAt(mostIndented) < -0.001f)
+        assertTrue("Returned geometry must contain the matter response",
             pressed.positionAt(mostIndented) != mesh.positionAt(mostIndented))
     }
 
     @Test
     fun releasedBodyRetainsMomentumThenGraduallyRecovers() {
-        val mesh = OrganicOrbMeshGenerator.generate(
-            latitudeSegments = 24,
-            longitudeSegments = 32,
-            calculateNormals = true
-        )
+        val mesh = OrganicOrbMeshGenerator.generate(24, 32, calculateNormals = true)
         val dynamics = PrimaryShapeDynamics()
         val input = UserDeformationInput(
             localPosition = Vector3(0f, 0f, 1f),
@@ -44,120 +34,63 @@ class PrimaryShapeDynamicsTest {
         repeat(8) { dynamics.advance(mesh, input, 1f / 60f) }
         val vertex = (0 until mesh.vertexCount).minBy { dynamics.displacementAt(it) }
 
-        // No user pressure: the primary mechanism, not the user layer, owns recovery.
         dynamics.advance(mesh, null, 1f / 60f)
         val immediatelyAfterRelease = abs(dynamics.displacementAt(vertex))
         repeat(90) { dynamics.advance(mesh, null, 1f / 60f) }
         val settled = abs(dynamics.displacementAt(vertex))
 
-        assertTrue("Release must preserve the body's state and momentum",
-            immediatelyAfterRelease > 0f)
-        assertTrue("The viscous body must gradually return toward its rest shape",
-            settled < immediatelyAfterRelease)
+        assertTrue("Release must preserve a non-zero body state", immediatelyAfterRelease > 0f)
+        assertTrue("The body must relax toward its rest geometry", settled < immediatelyAfterRelease)
     }
 
     @Test
-    fun movingContactLeavesResidualIndentationAtThePreviousPathLocation() {
-        val mesh = OrganicOrbMeshGenerator.generate(
-            latitudeSegments = 24,
-            longitudeSegments = 32,
-            calculateNormals = true
-        )
+    fun movingContactDoesNotInstantlyEraseThePreviousContactRegion() {
+        val mesh = OrganicOrbMeshGenerator.generate(24, 32, calculateNormals = true)
         val dynamics = PrimaryShapeDynamics()
-        val firstContact = UserDeformationInput(
-            localPosition = Vector3(0f, 0f, 1f),
-            radius = 0.62f,
-            indentation = 0.14f
-        )
-        val secondContact = UserDeformationInput(
-            localPosition = Vector3(0f, 0f, -1f),
-            radius = 0.62f,
-            indentation = 0.14f
-        )
-        val firstPathVertex = nearestVertex(mesh, firstContact.localPosition)
+        val first = UserDeformationInput(Vector3(0f, 0f, 1f), radius = 0.62f, indentation = 0.14f)
+        val second = UserDeformationInput(Vector3(0f, 0f, -1f), radius = 0.62f, indentation = 0.14f)
+        val firstVertex = nearestVertex(mesh, first.localPosition)
 
-        dynamics.advance(mesh, firstContact, 1f / 30f)
-        val trailAtFirstLocation = dynamics.trailDisplacementAt(firstPathVertex)
-        dynamics.advance(mesh, secondContact, 1f / 30f)
-        val trailAfterMovingAway = dynamics.trailDisplacementAt(firstPathVertex)
+        dynamics.advance(mesh, first, 1f / 30f)
+        val firstIndentation = dynamics.displacementAt(firstVertex)
+        dynamics.advance(mesh, second, 1f / 30f)
+        val afterMovingAway = dynamics.displacementAt(firstVertex)
 
-        assertTrue("An active contact must deposit a residual trail", trailAtFirstLocation < -0.001f)
-        assertTrue("Moving the contact must not erase the previous path location",
-            trailAfterMovingAway < -0.001f)
+        assertTrue("The first contact must deform the surface", firstIndentation < -0.001f)
+        assertTrue("Previous contact response must persist through inertia", afterMovingAway < -0.001f)
     }
 
     @Test
     fun queuedPointerSamplesPreserveIntermediateContactLocations() {
-        val mesh = OrganicOrbMeshGenerator.generate(
-            latitudeSegments = 24,
-            longitudeSegments = 32,
-            calculateNormals = true
-        )
+        val mesh = OrganicOrbMeshGenerator.generate(24, 32, calculateNormals = true)
         val dynamics = PrimaryShapeDynamics()
-        val first = UserDeformationInput(localPosition = Vector3(0f, 0f, 1f))
-        val second = UserDeformationInput(localPosition = Vector3(0f, 0f, -1f))
-        val firstPathVertex = nearestVertex(mesh, first.localPosition)
+        val first = UserDeformationInput(Vector3(0f, 0f, 1f))
+        val second = UserDeformationInput(Vector3(0f, 0f, -1f))
+        val firstVertex = nearestVertex(mesh, first.localPosition)
 
         dynamics.advanceWithTrailSamples(
-            restMesh = mesh,
-            userInput = second,
-            deltaSeconds = 1f / 30f,
-            trailSamples = listOf(
+            mesh, second, 1f / 30f,
+            listOf(
                 ContactTrailSample(first, 1f / 60f),
                 ContactTrailSample(second, 1f / 60f)
             )
         )
-
-        assertTrue("Intermediate pointer samples must contribute to the residual path",
-            dynamics.trailDisplacementAt(firstPathVertex) < -0.001f)
+        assertTrue("Intermediate samples must contribute to the contact path",
+            dynamics.displacementAt(firstVertex) < -0.001f)
     }
 
     @Test
-    fun residualTrailDecaysAfterContactStops() {
-        val mesh = OrganicOrbMeshGenerator.generate(
-            latitudeSegments = 24,
-            longitudeSegments = 32,
-            calculateNormals = true
-        )
+    fun contactResponseRemainsBoundedDuringLongHold() {
+        val mesh = OrganicOrbMeshGenerator.generate(24, 32, calculateNormals = true)
         val dynamics = PrimaryShapeDynamics()
         val input = UserDeformationInput(
             localPosition = Vector3(0f, 0f, 1f),
             radius = 0.62f,
             indentation = 0.14f
         )
-        val vertex = nearestVertex(mesh, input.localPosition)
-
-        repeat(10) { dynamics.advance(mesh, input, 1f / 60f) }
-        val trailWhilePressed = abs(dynamics.trailDisplacementAt(vertex))
-        repeat(90) { dynamics.advance(mesh, null, 1f / 60f) }
-        val trailAfterRecovery = abs(dynamics.trailDisplacementAt(vertex))
-
-        assertTrue("Contact must leave a measurable residual state", trailWhilePressed > 0.001f)
-        assertTrue("Residual contact memory must fade after release",
-            trailAfterRecovery < trailWhilePressed)
-    }
-
-    @Test
-    fun residualTrailRemainsBoundedDuringLongContact() {
-        val mesh = OrganicOrbMeshGenerator.generate(
-            latitudeSegments = 24,
-            longitudeSegments = 32,
-            calculateNormals = true
-        )
-        val dynamics = PrimaryShapeDynamics()
-        val input = UserDeformationInput(
-            localPosition = Vector3(0f, 0f, 1f),
-            radius = 0.62f,
-            indentation = 0.14f
-        )
-        val vertex = nearestVertex(mesh, input.localPosition)
-
         repeat(600) { dynamics.advance(mesh, input, 1f / 60f) }
-
-        assertTrue("Residual contact memory must stay within its configured bound",
-            dynamics.trailDisplacementAt(vertex) >= -0.0751f)
-        assertTrue("Residual contact memory must remain inward-only",
-            dynamics.trailDisplacementAt(vertex) <= 0f)
+        assertTrue("Long contact must remain bounded",
+            (0 until mesh.vertexCount).all { abs(dynamics.displacementAt(it)) <= 0.2801f })
     }
 
     private fun nearestVertex(mesh: IndexedOrbMesh, point: Vector3): Int =

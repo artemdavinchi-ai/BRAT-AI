@@ -1,9 +1,16 @@
 package com.bratai.assistant.graphics.core
 
-import kotlin.math.exp
-import kotlin.math.min
+import com.bratai.assistant.graphics.matter.MatterContact
+import com.bratai.assistant.graphics.matter.MatterMaterial
+import com.bratai.assistant.graphics.matter.MatterRestSurface
+import com.bratai.assistant.graphics.matter.MatterState
+import com.bratai.assistant.graphics.matter.MatterSurfaceTopology
+import com.bratai.assistant.graphics.matter.MatterVector3
+import com.bratai.assistant.graphics.matter.SurfaceFieldMatterSolver
+import kotlin.math.abs
+import kotlin.math.ceil
 
-/** A sampled contact along a pointer path, retained until the next geometry tick. */
+/** A sampled contact along a pointer path, retained until the next matter tick. */
 internal data class ContactTrailSample(
     val input: UserDeformationInput,
     val deltaSeconds: Float
@@ -14,45 +21,29 @@ internal data class ContactTrailSample(
 }
 
 /**
- * Stateful primary body-response mechanism.
- *
- * The user layer supplies the current target field; this mechanism owns displacement,
- * velocity, a bounded residual contact trail and recovery. The trail is a
- * short-lived memory of where the surface was pressed, not a second render mesh or
- * a volumetric matter solver.
+ * Adapter between accepted Graphics Foundation surface/contact contracts and the
+ * renderer-independent BRAT surface-matter solver. It preserves state in offsets from
+ * the current rest surface, so autonomous rest-geometry motion does not reset momentum.
  */
 class PrimaryShapeDynamics(
-    private val stiffness: Float = 22f,
-    private val damping: Float = 8.5f,
-    private val maximumSubstepSeconds: Float = 1f / 120f,
-    private val maximumDisplacement: Float = 0.18f,
-    private val trailDepositRate: Float = 2.4f,
-    private val trailDecaySeconds: Float = 1.25f,
-    private val maximumTrailDisplacement: Float = 0.075f
+    private val solver: SurfaceFieldMatterSolver = SurfaceFieldMatterSolver(
+        MatterMaterial(
+            cohesion = 10f,
+            viscosity = 2.2f,
+            shapeMemory = 1.8f,
+            volumeStiffness = 18f,
+            maximumDisplacement = 0.28f,
+            maximumSubstepSeconds = 1f / 120f,
+            maximumSubsteps = 12
+        )
+    )
 ) {
     private var topologyRevision: Long = Long.MIN_VALUE
-    private var displacement = FloatArray(0)
-    private var velocity = FloatArray(0)
-    private var residualTrail = FloatArray(0)
+    private var topology: MatterSurfaceTopology? = null
+    private var state: MatterState? = null
+    private var previousRestPositions: List<MatterVector3> = emptyList()
+    private var currentRestSurface: MatterRestSurface? = null
 
-    init {
-        require(stiffness.isFinite() && stiffness > 0f)
-        require(damping.isFinite() && damping > 0f)
-        require(maximumSubstepSeconds.isFinite() && maximumSubstepSeconds in 0.001f..0.05f)
-        require(maximumDisplacement.isFinite() && maximumDisplacement in 0.01f..0.5f)
-        require(trailDepositRate.isFinite() && trailDepositRate in 0f..20f)
-        require(trailDecaySeconds.isFinite() && trailDecaySeconds in 0.1f..10f)
-        require(maximumTrailDisplacement.isFinite() &&
-            maximumTrailDisplacement in 0f..maximumDisplacement)
-    }
-
-    /**
-     * Advances persistent body state and returns a deformed copy of restMesh.
-     *
-     * A null userInput means no current pressure: velocity and residual trail continue
-     * to evolve and recover. [trailSamples] preserves intermediate pointer samples when
-     * geometry work is slower than input sampling.
-     */
     @Synchronized
     fun advance(
         restMesh: IndexedOrbMesh,
@@ -62,7 +53,6 @@ class PrimaryShapeDynamics(
         restMesh, userInput, deltaSeconds, emptyList()
     )
 
-    /** Internal entry point for the geometry runtime's buffered pointer path. */
     @Synchronized
     internal fun advanceWithTrailSamples(
         restMesh: IndexedOrbMesh,
@@ -70,131 +60,144 @@ class PrimaryShapeDynamics(
         deltaSeconds: Float,
         trailSamples: List<ContactTrailSample>
     ): IndexedOrbMesh {
-        require(deltaSeconds.isFinite() && deltaSeconds >= 0f)
-        require(deltaSeconds <= 0.25f) {
-            "Simulation delta must be bounded; pause/resume should reset the clock"
-        }
+        require(deltaSeconds.isFinite() && deltaSeconds in 0f..0.25f)
         ensureTopology(restMesh)
 
-        val field = UserDeformationEvaluator.evaluate(restMesh, userInput)
-        check(field.topologyRevision == topologyRevision)
+        val restPositions = List(restMesh.vertexCount) { index ->
+            restMesh.positionAt(index).toMatter()
+        }
+        val restSurface = MatterRestSurface(
+            positions = restPositions,
+            topology = checkNotNull(topology)
+        )
+        val previousState = state
+        val rebasedState = if (previousState == null) {
+            restSurface.initialState()
+        } else {
+            MatterState(
+                positions = List(restPositions.size) { index ->
+                    restPositions[index] +
+                        (previousState.positions[index] - previousRestPositions[index])
+                },
+                velocities = previousState.velocities
+            )
+        }
 
-        val samples = if (trailSamples.isEmpty() && userInput != null) {
+        val samples = if (trailSamples.isEmpty() && userInput != null && deltaSeconds > 0f) {
             listOf(ContactTrailSample(userInput, deltaSeconds))
         } else {
             trailSamples
         }
-        depositResidualTrail(restMesh, samples)
-        decayResidualTrail(deltaSeconds)
-
-        val combinedTarget = FloatArray(restMesh.vertexCount) { index ->
-            (field.targetNormalDisplacement[index] + residualTrail[index])
-                .coerceIn(-maximumDisplacement, maximumDisplacement)
+        val contacts = buildContacts(samples, deltaSeconds)
+        val nextState = if (deltaSeconds > 0f) {
+            solver.step(restSurface, rebasedState, contacts, deltaSeconds)
+        } else {
+            rebasedState
         }
 
-        var remaining = deltaSeconds
-        while (remaining > 0f) {
-            val dt = min(remaining, maximumSubstepSeconds)
-            integrate(combinedTarget, dt)
-            remaining -= dt
-        }
-        return applyState(restMesh)
+        state = nextState
+        previousRestPositions = restPositions
+        currentRestSurface = restSurface
+        return applyState(restMesh, nextState)
     }
-    /** Clears momentum and deformation when the owning orb/runtime is destroyed. */
+
     @Synchronized
     fun reset() {
         topologyRevision = Long.MIN_VALUE
-        displacement = FloatArray(0)
-        velocity = FloatArray(0)
-        residualTrail = FloatArray(0)
+        topology = null
+        state = null
+        previousRestPositions = emptyList()
+        currentRestSurface = null
     }
 
     @Synchronized
     fun displacementAt(vertexIndex: Int): Float {
-        require(vertexIndex in displacement.indices)
-        return displacement[vertexIndex]
+        val current = checkNotNull(state) { "Matter state has not been initialized" }
+        val rest = checkNotNull(currentRestSurface)
+        require(vertexIndex in current.positions.indices)
+        return (current.positions[vertexIndex] - rest.positions[vertexIndex])
+            .dot(rest.normals[vertexIndex])
     }
 
     @Synchronized
     fun velocityAt(vertexIndex: Int): Float {
-        require(vertexIndex in velocity.indices)
-        return velocity[vertexIndex]
+        val current = checkNotNull(state) { "Matter state has not been initialized" }
+        val rest = checkNotNull(currentRestSurface)
+        require(vertexIndex in current.velocities.indices)
+        return current.velocities[vertexIndex].dot(rest.normals[vertexIndex])
     }
 
-    /** Current bounded residual indentation, exposed for deterministic core tests. */
+    /** Compatibility probe: current residual inward displacement at a surface node. */
     @Synchronized
-    internal fun trailDisplacementAt(vertexIndex: Int): Float {
-        require(vertexIndex in residualTrail.indices)
-        return residualTrail[vertexIndex]
-    }
+    internal fun trailDisplacementAt(vertexIndex: Int): Float = displacementAt(vertexIndex)
 
     private fun ensureTopology(mesh: IndexedOrbMesh) {
         if (topologyRevision == mesh.topology.topologyRevision &&
-            displacement.size == mesh.vertexCount
+            topology?.nodeCount == mesh.vertexCount
         ) return
+
         topologyRevision = mesh.topology.topologyRevision
-        displacement = FloatArray(mesh.vertexCount)
-        velocity = FloatArray(mesh.vertexCount)
-        residualTrail = FloatArray(mesh.vertexCount)
+        topology = MatterSurfaceTopology(
+            nodeCount = mesh.vertexCount,
+            triangles = mesh.topology.triangleIndices(),
+            seamPairs = mesh.topology.seamPairs()
+        )
+        state = null
+        previousRestPositions = emptyList()
+        currentRestSurface = null
     }
 
-    private fun depositResidualTrail(
-        mesh: IndexedOrbMesh,
-        samples: List<ContactTrailSample>
-    ) {
-        if (trailDepositRate <= 0f || maximumTrailDisplacement <= 0f) return
-        samples.forEach { sample ->
-            if (sample.deltaSeconds <= 0f) return@forEach
-            val field = UserDeformationEvaluator.evaluate(mesh, sample.input)
-            for (i in residualTrail.indices) {
-                // Preserve only the compressed core. The raised contact shoulder is
-                // an instantaneous response and must not be stamped along the trail.
-                val inward = min(field.targetNormalDisplacement[i], 0f)
-                if (inward == 0f) continue
-                residualTrail[i] = (residualTrail[i] +
-                    inward * trailDepositRate * sample.deltaSeconds)
-                    .coerceIn(-maximumTrailDisplacement, 0f)
+    private fun buildContacts(
+        samples: List<ContactTrailSample>,
+        deltaSeconds: Float
+    ): List<MatterContact> {
+        if (samples.isEmpty() || deltaSeconds <= 0f) return emptyList()
+
+        // Bound work during a delayed geometry worker while retaining the whole swipe path.
+        val maximumContacts = 12
+        val stride = ceil(samples.size.toFloat() / maximumContacts).toInt().coerceAtLeast(1)
+        return buildList {
+            var index = 0
+            while (index < samples.size) {
+                val sample = samples[index]
+                val representedSeconds = sample.deltaSeconds * stride
+                val timeWeight = (representedSeconds / deltaSeconds).coerceIn(0f, 1f)
+                val pressure = sample.input.indentation * CONTACT_ACCELERATION * timeWeight
+                if (pressure > 0f) {
+                    add(
+                        MatterContact(
+                            position = sample.input.localPosition.toMatter(),
+                            radius = sample.input.radius,
+                            pressure = pressure
+                        )
+                    )
+                }
+                index += stride
             }
         }
     }
 
-    private fun decayResidualTrail(deltaSeconds: Float) {
-        if (deltaSeconds <= 0f || trailDecaySeconds <= 0f) return
-        val retention = exp(-deltaSeconds.toDouble() / trailDecaySeconds.toDouble()).toFloat()
-        for (i in residualTrail.indices) {
-            residualTrail[i] *= retention
-            if (kotlin.math.abs(residualTrail[i]) < 1e-6f) residualTrail[i] = 0f
-        }
-    }
-
-    private fun integrate(target: FloatArray, dt: Float) {
-        for (i in displacement.indices) {
-            // Semi-implicit Euler: stable at the bounded 120 Hz integration step.
-            val acceleration = stiffness * (target[i] - displacement[i]) - damping * velocity[i]
-            velocity[i] += acceleration * dt
-            displacement[i] = (displacement[i] + velocity[i] * dt)
-                .coerceIn(-maximumDisplacement, maximumDisplacement)
-        }
-    }
-
-    private fun applyState(restMesh: IndexedOrbMesh): IndexedOrbMesh {
-        val data = restMesh.copyVertexData()
-        for (i in 0 until restMesh.vertexCount) {
-            val amount = displacement[i]
-            if (kotlin.math.abs(amount) <= 1e-8f) continue
-            val p = restMesh.positionAt(i)
-            val n = restMesh.normalAt(i)
+    private fun applyState(mesh: IndexedOrbMesh, matterState: MatterState): IndexedOrbMesh {
+        val data = mesh.copyVertexData()
+        for (i in 0 until mesh.vertexCount) {
+            val p = matterState.positions[i]
             val offset = i * IndexedOrbMesh.FLOATS_PER_VERTEX + IndexedOrbMesh.POSITION_OFFSET
-            data[offset] = p.x + n.x * amount
-            data[offset + 1] = p.y + n.y * amount
-            data[offset + 2] = p.z + n.z * amount
+            data[offset] = p.x
+            data[offset + 1] = p.y
+            data[offset + 2] = p.z
         }
         return IndexedOrbMesh.create(
             vertexData = data,
-            indexData = restMesh.copyIndices(),
-            latitudeSegments = restMesh.latitudeSegments,
-            longitudeSegments = restMesh.longitudeSegments,
-            topology = restMesh.topology
-        )
+            indexData = mesh.copyIndices(),
+            latitudeSegments = mesh.latitudeSegments,
+            longitudeSegments = mesh.longitudeSegments,
+            topology = mesh.topology
+        ).withRecomputedNormals()
+    }
+
+    private fun Vector3.toMatter() = MatterVector3(x, y, z)
+
+    private companion object {
+        const val CONTACT_ACCELERATION = 22f
     }
 }
