@@ -75,7 +75,7 @@ Java_com_bratai_assistant_graphics_benchmark_VulkanNativeProbe_nativeInspect(
         bool computeQueue = false;
         bool graphicsQueue = false;
         json << (deviceIndex == 0 ? "" : ",")
-             << "{\"name\":\"" << escapeJson(properties.deviceName.c_str()) << "\""
+             << "{\"name\":\"" << escapeJson(properties.deviceName) << "\""
              << ",\"vendorId\":" << properties.vendorID
              << ",\"deviceId\":" << properties.deviceID
              << ",\"apiVersion\":\"" << VK_VERSION_MAJOR(properties.apiVersion)
