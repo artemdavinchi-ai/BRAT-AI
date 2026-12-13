@@ -376,3 +376,14 @@
 > fix: update generated asset and task registration for Gradle 9.6
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:35:17+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`b9b0f13`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b9b0f13304f2ddc496a731c9336865466dcf1781)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: register generated shader asset directory as a concrete path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
