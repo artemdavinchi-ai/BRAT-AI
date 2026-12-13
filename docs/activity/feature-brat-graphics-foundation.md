@@ -497,3 +497,14 @@
 > docs: define shared surface sampling and camera contracts
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:17:58+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`15be013`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/15be0133e16d792251dbc19c6a51f2532671d784)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): define backend-neutral surface data contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
