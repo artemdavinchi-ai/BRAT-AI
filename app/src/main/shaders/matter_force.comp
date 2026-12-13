@@ -26,7 +26,7 @@ void main(){
  vec3 od=vec3(p[t],p[t+1],p[t+2])-vec3(rp[t],rp[t+1],rp[t+2]);
  vec3 ov=vec3(v[t],v[t+1],v[t+2]);
  vec3 ef=(m[0]*(od-d)+m[1]*0.15*(ov-vel))*ew[e];
- force+=(a==n)?ef:-ef;}
+ force+=ef;}
  force-=d*m[2];
  if(abs(q.restVolume)>1e-7&&m[3]>0){
  float ps=-m[3]*(vol[0]-q.restVolume)/abs(q.restVolume);
