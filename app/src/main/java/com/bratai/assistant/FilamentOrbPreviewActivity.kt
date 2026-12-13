@@ -151,7 +151,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private fun startGpuCapabilityProbe() {
         Thread({
             val report = GpuCapabilityProbe.run(packageManager)
-            gpuCapabilitySummary = report.compactText()
+            gpuCapabilitySummary = report.compactText() + " • Filament ${renderer.activeBackend}/${renderer.activeFeatureLevel}"
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
                     statusLabel.text = "BRAT GRAPHICS LAB\n$gpuCapabilitySummary"
