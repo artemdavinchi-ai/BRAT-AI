@@ -112,3 +112,14 @@
 > Add tests for tetrahedral volumetric matter candidate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:00:43+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`2b46d40`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2b46d4045b4d2c68162a6ed39f113066dde23231)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document first tetrahedral volumetric matter candidate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
