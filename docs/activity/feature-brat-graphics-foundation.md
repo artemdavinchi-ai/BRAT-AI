@@ -915,3 +915,14 @@
 > Apply resolved orb viewport in Filament renderer
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:09:09+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`937e990`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/937e990aa8b3b80cb089303963b143ae5ee0ec9f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Resolve Android system safe insets for graphics viewport
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
