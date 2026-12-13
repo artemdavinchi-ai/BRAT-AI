@@ -1047,3 +1047,14 @@
 > Add Telegram workflow for assistant reply
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:48:02+03:00
+
+- **Branch:** `main`
+- **Commit:** [`e3ad298`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e3ad298bab6f447a084fbb6123404d2345823591)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Publish assistant's personal reply to Telegram
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
