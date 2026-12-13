@@ -156,3 +156,14 @@
 > fix: restore Kotlin string interpolation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:21:36+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`2e10197`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2e10197f3b1cdcbacc3708d6df83e348995b5194)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: sequence Filament upload samples
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
