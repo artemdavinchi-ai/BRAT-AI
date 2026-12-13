@@ -5,7 +5,7 @@ package com.bratai.assistant.graphics.core
  *
  * Barycentric coordinates keep the contact attached to the sampled material point.
  * Radius and indentation are local-space distances/fractions, not triangle counts.
- * Release uses a smooth, deliberately slower recovery envelope.
+ * Release uses a smooth, deliberately slower recovery envelope tuned for a viscous body.
  */
 data class SurfaceContact(
     val triangleIndex: Int,
