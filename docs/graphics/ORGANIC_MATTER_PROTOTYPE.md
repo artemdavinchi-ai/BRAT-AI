@@ -1,6 +1,6 @@
 # BRAT Organic Matter Prototype
 
-Status: experimental architecture proposal  
+Status: Stage A implemented; first surface-field candidate added for validation  
 Base: `feature/brat-graphics-foundation`  
 Scope: isolated simulation prototype; no production Runtime replacement in this phase.
 
@@ -159,11 +159,19 @@ Numerical thresholds will be established from the baseline experiments rather th
 - Claiming physical accuracy without validation.
 - Merging the prototype into the production branch before comparative tests pass.
 
-## 7. Immediate implementation order
+## 7. Implementation progress
 
-1. Add a pure simulation module under the graphics core experimental namespace.
-2. Define immutable topology, state, contact, and solver contracts.
-3. Add deterministic unit tests for state evolution and invariants.
-4. Implement the smallest viable coupled solver.
-5. Add a coarse volumetric candidate behind the same solver interface.
-6. Benchmark and compare before selecting a production direction.
+### Completed in the initial spike
+
+- Added renderer-independent `MatterVector3`, immutable surface topology, rest-surface data, dynamic state, contact stimulus, and bounded material parameters.
+- Added the first coupled surface-field solver with edge coupling, rate-dependent damping, weak shape memory, signed-volume feedback, and inward-only contact pressure.
+- Added deterministic unit tests for rest-state stability, contact response, release/relaxation, topology edges, and bounded large-delta handling.
+- Enabled the existing build-and-unit-test workflow for this isolated branch.
+
+### Next
+
+1. Validate compilation and tests in GitHub Actions.
+2. Inspect solver behavior and numerical stability; tune or correct only from test evidence.
+3. Add a coarse tetrahedral volumetric candidate behind a common solver interface.
+4. Compare both models using identical contact trajectories and performance measurements.
+5. Add a render-surface adapter only after a candidate is accepted.
