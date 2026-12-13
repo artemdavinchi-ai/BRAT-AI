@@ -1,0 +1,134 @@
+package com.bratai.assistant.graphics.matter
+
+/**
+ * Flat, renderer-independent snapshot of the accepted CPU matter model.
+ *
+ * Arrays are packed in explicit scalar order so the native Vulkan backend can upload
+ * persistent SSBOs without depending on Kotlin object layout or renderer vertex formats.
+ * This is a transfer contract only; it does not change the authoritative CPU solver.
+ */
+data class MatterGpuFrame(
+    val nodeCount: Int,
+    val edgeCount: Int,
+    val triangleCount: Int,
+    val contactCount: Int,
+    val restPositions: FloatArray,
+    val restNormals: FloatArray,
+    val masses: FloatArray,
+    val edgeIndices: IntArray,
+    val edgeWeights: FloatArray,
+    val triangleIndices: IntArray,
+    val positions: FloatArray,
+    val velocities: FloatArray,
+    val contactPositionRadius: FloatArray,
+    val contactPressure: FloatArray,
+    val material: FloatArray,
+    val deltaSeconds: Float
+) {
+    init {
+        require(nodeCount >= 3)
+        require(edgeCount > 0)
+        require(triangleCount > 0)
+        require(contactCount >= 0)
+        require(restPositions.size == nodeCount * VECTOR_COMPONENTS)
+        require(restNormals.size == nodeCount * VECTOR_COMPONENTS)
+        require(masses.size == nodeCount)
+        require(edgeIndices.size == edgeCount * EDGE_COMPONENTS)
+        require(edgeWeights.size == edgeCount)
+        require(triangleIndices.size == triangleCount * TRIANGLE_COMPONENTS)
+        require(positions.size == nodeCount * VECTOR_COMPONENTS)
+        require(velocities.size == nodeCount * VECTOR_COMPONENTS)
+        require(contactPositionRadius.size == contactCount * CONTACT_COMPONENTS)
+        require(contactPressure.size == contactCount)
+        require(material.size == MATERIAL_COMPONENTS)
+        require(deltaSeconds.isFinite() && deltaSeconds >= 0f)
+        require(restPositions.all(Float::isFinite))
+        require(restNormals.all(Float::isFinite))
+        require(masses.all { it.isFinite() && it > 0f })
+        require(edgeWeights.all { it.isFinite() && it >= 0f })
+        require(positions.all(Float::isFinite))
+        require(velocities.all(Float::isFinite))
+        require(contactPositionRadius.all(Float::isFinite))
+        require(contactPressure.all { it.isFinite() && it >= 0f })
+        require(material.all { it.isFinite() && it >= 0f })
+    }
+
+    companion object {
+        const val VECTOR_COMPONENTS = 3
+        const val EDGE_COMPONENTS = 2
+        const val TRIANGLE_COMPONENTS = 3
+        const val CONTACT_COMPONENTS = 4
+        const val MATERIAL_COMPONENTS = 6
+
+        /**
+         * Preserves the exact topology and material inputs consumed by
+         * SurfaceFieldMatterSolver.stepOnce. No UV or renderer-specific data is included.
+         */
+        fun pack(
+            rest: MatterRestSurface,
+            state: MatterState,
+            contacts: List<MatterContact>,
+            material: MatterMaterial,
+            deltaSeconds: Float
+        ): MatterGpuFrame {
+            val nodeCount = rest.positions.size
+            require(state.positions.size == nodeCount)
+            require(state.velocities.size == nodeCount)
+            require(deltaSeconds.isFinite() && deltaSeconds >= 0f)
+
+            fun flattenVectors(values: List<MatterVector3>) = FloatArray(values.size * 3).also { out ->
+                values.forEachIndexed { index, value ->
+                    val offset = index * 3
+                    out[offset] = value.x
+                    out[offset + 1] = value.y
+                    out[offset + 2] = value.z
+                }
+            }
+
+            val edges = rest.topology.edges
+            val edgeIndices = IntArray(edges.size * 2)
+            edges.forEachIndexed { index, edge ->
+                edgeIndices[index * 2] = edge.first
+                edgeIndices[index * 2 + 1] = edge.second
+            }
+
+            val triangles = rest.topology.triangles.copyOf()
+            val contactData = FloatArray(contacts.size * 4)
+            val pressureData = FloatArray(contacts.size)
+            contacts.forEachIndexed { index, contact ->
+                val offset = index * 4
+                contactData[offset] = contact.position.x
+                contactData[offset + 1] = contact.position.y
+                contactData[offset + 2] = contact.position.z
+                contactData[offset + 3] = contact.radius
+                pressureData[index] = contact.pressure
+            }
+
+            return MatterGpuFrame(
+                nodeCount = nodeCount,
+                edgeCount = edges.size,
+                triangleCount = triangles.size / 3,
+                contactCount = contacts.size,
+                restPositions = flattenVectors(rest.positions),
+                restNormals = flattenVectors(rest.normals),
+                masses = rest.masses.copyOf(),
+                edgeIndices = edgeIndices,
+                edgeWeights = rest.edgeWeights.copyOf(),
+                triangleIndices = triangles,
+                positions = flattenVectors(state.positions),
+                velocities = flattenVectors(state.velocities),
+                contactPositionRadius = contactData,
+                contactPressure = pressureData,
+                material = floatArrayOf(
+                    material.cohesion,
+                    material.viscosity,
+                    material.shapeMemory,
+                    material.volumeStiffness,
+                    material.maximumDisplacement,
+                    material.maximumSubstepSeconds
+                ),
+                deltaSeconds = deltaSeconds
+            )
+        }
+    }
+}
