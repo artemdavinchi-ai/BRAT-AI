@@ -154,7 +154,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             gpuCapabilitySummary = report.compactText()
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
-                    statusLabel.text = "BRAT GRAPHICS LAB\\n$gpuCapabilitySummary"
+                    statusLabel.text = "BRAT GRAPHICS LAB\n$gpuCapabilitySummary"
                 }
             }
         }, "BRAT-GPU-Capability-Probe").apply {
