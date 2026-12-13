@@ -519,3 +519,14 @@
 > Add CSR incidence data for GPU matter force gathering
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:16:55+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`784516f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/784516fa52b52e1baf46287bc1a20220d09f6210)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Test GPU matter adjacency packing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
