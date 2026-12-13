@@ -25,6 +25,13 @@ data class OrbSurfaceSample(
 
     override val geometricNormalLocal: Vector3
         get() = normal
+
+    override val capabilities: SurfaceDataCapabilities
+        get() = if (tangentFrameLocal == null) {
+            SurfaceDataCapabilities.ORGANIC_ORB_SAMPLE
+        } else {
+            SurfaceDataCapabilities.ORGANIC_ORB_SAMPLE_WITH_TANGENT_FRAME
+        }
 }
 
 /**
