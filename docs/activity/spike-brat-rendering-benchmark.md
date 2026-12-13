@@ -453,3 +453,14 @@
 > feat: add isolated Vulkan Android surface renderer
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T01:55:56+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`6002acd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6002acdf511cd8ccfe283ad18780a5aa9dba0a92)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: remove obsolete Vulkan presentation semaphore
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
