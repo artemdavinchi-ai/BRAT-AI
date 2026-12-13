@@ -90,14 +90,17 @@ val compileVulkanComputeShader by tasks.registering {
 
         val outputFile = generatedAssets.get().file("shaders/compute_transform.comp.spv").asFile
         outputFile.parentFile.mkdirs()
-        exec {
-            commandLine(
-                glslc.absolutePath,
-                "-O",
-                shaderSource.asFile.absolutePath,
-                "-o",
-                outputFile.absolutePath
-            )
+        val compilerProcess = ProcessBuilder(
+            glslc.absolutePath,
+            "-O",
+            shaderSource.asFile.absolutePath,
+            "-o",
+            outputFile.absolutePath
+        ).redirectErrorStream(true).start()
+        val compilerOutput = compilerProcess.inputStream.bufferedReader().use { it.readText() }
+        val compilerExitCode = compilerProcess.waitFor()
+        check(compilerExitCode == 0) {
+            "glslc failed with exit code $compilerExitCode: $compilerOutput"
         }
     }
 }
