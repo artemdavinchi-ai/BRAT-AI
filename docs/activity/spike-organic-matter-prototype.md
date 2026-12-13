@@ -101,3 +101,14 @@
 > Fix XPBD tetrahedral volume constraint gradients
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:00:31+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`6011888`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/601188842011c9477878d4e90b95e2edf366f4a1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add tests for tetrahedral volumetric matter candidate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
