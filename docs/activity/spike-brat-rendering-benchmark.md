@@ -607,3 +607,14 @@
 > Correct equal-and-opposite edge force gather direction
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:24:36+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`a79d185`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a79d185aba90a36096b311801e0b698a2d06632e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Assert per-node CSR incidence and solver metadata
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
