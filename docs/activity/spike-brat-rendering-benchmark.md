@@ -343,3 +343,14 @@
 > fix: request GLES 3.1 context for compute backend
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:32:16+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`ccc4bdc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ccc4bdc1b0c98c445cbf19e0b452e69bb040fdc8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: interpolate NDK shader compiler paths
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
