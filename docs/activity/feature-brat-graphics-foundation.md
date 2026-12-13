@@ -1520,3 +1520,14 @@
 > Route Graphics Lab geometry through GraphicsRuntime ownership
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:54:46+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a8ac041`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a8ac0418aa1df06e8dc9a6af82cd0a8ade81e983)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Optimize geometric normal rebuild for mobile runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
