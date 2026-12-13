@@ -123,3 +123,14 @@
 > Document first tetrahedral volumetric matter candidate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:00:59+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`584dae5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/584dae5a6a18c34008eb0f049a00a87750c2c946)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Restrict contact pressure to actual volume boundary nodes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
