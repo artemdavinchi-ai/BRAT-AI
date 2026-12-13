@@ -31,6 +31,12 @@ class SurfaceFieldMatterSolver(
     var lastPerformanceSnapshot: MatterSolverPerformanceSnapshot = MatterSolverPerformanceSnapshot()
         private set
 
+    private data class PreparedContact(
+        val vertexIndices: IntArray,
+        val gaussianWeights: FloatArray,
+        val pressure: Float
+    )
+
     private class TimingAccumulator {
         var substepCount = 0
         var edgesNanos = 0L
@@ -67,9 +73,16 @@ class SurfaceFieldMatterSolver(
         ).coerceAtMost(material.maximumSubsteps)
         val h = totalTime / substeps
         val timing = TimingAccumulator()
+        // Contact influence depends only on the rest surface and this frame's contact
+        // samples. Prepare it once, rather than repeating distance and exp() work
+        // inside every physics substep.
+        val contactPreparationStart = System.nanoTime()
+        val preparedContacts = prepareContacts(rest, contacts)
+        timing.contactsNanos += System.nanoTime() - contactPreparationStart
+
         var current = state
         repeat(substeps) {
-            current = stepOnce(rest, current, contacts, h, timing)
+            current = stepOnce(rest, current, preparedContacts, h, timing)
             timing.substepCount++
         }
         lastPerformanceSnapshot = MatterSolverPerformanceSnapshot(
@@ -88,7 +101,7 @@ class SurfaceFieldMatterSolver(
     private fun stepOnce(
         rest: MatterRestSurface,
         state: MatterState,
-        contacts: List<MatterContact>,
+        contacts: List<PreparedContact>,
         dt: Float,
         timing: TimingAccumulator
     ): MatterState {
@@ -135,15 +148,16 @@ class SurfaceFieldMatterSolver(
             timing.volumeGradientNanos += System.nanoTime() - phaseStart
         }
 
-        // A Gaussian pressure footprint; there is no authored positive shoulder/ring.
+        // Apply the unchanged Gaussian pressure footprint using the precomputed
+        // sparse influence lists. No contact shape, pressure or substep is discarded.
         phaseStart = System.nanoTime()
         for (contact in contacts) {
-            val radiusSquared = contact.radius * contact.radius
-            for (i in 0 until count) {
-                val distanceSquared = (rest.positions[i] - contact.position).lengthSquared()
-                if (distanceSquared > radiusSquared * 9f) continue
-                val weight = exp((-0.5f * distanceSquared / radiusSquared).toDouble()).toFloat()
-                forces[i] = forces[i] + rest.normals[i] * (-contact.pressure * weight)
+            val indices = contact.vertexIndices
+            val weights = contact.gaussianWeights
+            for (entry in indices.indices) {
+                val i = indices[entry]
+                forces[i] = forces[i] +
+                    rest.normals[i] * (-contact.pressure * weights[entry])
             }
         }
         timing.contactsNanos += System.nanoTime() - phaseStart
@@ -170,6 +184,37 @@ class SurfaceFieldMatterSolver(
         }
         timing.integrationNanos += System.nanoTime() - phaseStart
         return MatterState(nextPositions, nextVelocities)
+    }
+
+    private fun prepareContacts(
+        rest: MatterRestSurface,
+        contacts: List<MatterContact>
+    ): List<PreparedContact> {
+        if (contacts.isEmpty()) return emptyList()
+        val prepared = ArrayList<PreparedContact>(contacts.size)
+        for (contact in contacts) {
+            val radiusSquared = contact.radius * contact.radius
+            val cutoffSquared = radiusSquared * 9f
+            val indices = IntArray(rest.positions.size)
+            val weights = FloatArray(rest.positions.size)
+            var size = 0
+            for (i in rest.positions.indices) {
+                val distanceSquared =
+                    (rest.positions[i] - contact.position).lengthSquared()
+                if (distanceSquared > cutoffSquared) continue
+                indices[size] = i
+                weights[size] = exp(
+                    (-0.5f * distanceSquared / radiusSquared).toDouble()
+                ).toFloat()
+                size++
+            }
+            prepared += PreparedContact(
+                vertexIndices = indices.copyOf(size),
+                gaussianWeights = weights.copyOf(size),
+                pressure = contact.pressure
+            )
+        }
+        return prepared
     }
 
     private fun signedVolume(
