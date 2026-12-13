@@ -39,6 +39,12 @@ class MatterGpuFrameTest {
         assertEquals(12, frame.triangleReferences.size)
         assertEquals(12, frame.edgeOffsets.last())
         assertEquals(12, frame.triangleOffsets.last())
+        for (node in 0 until frame.nodeCount) {
+            assertEquals(3, frame.edgeOffsets[node + 1] - frame.edgeOffsets[node])
+            assertEquals(3, frame.triangleOffsets[node + 1] - frame.triangleOffsets[node])
+        }
+        assertTrue(frame.signedRestVolume.isFinite())
+        assertEquals(12, frame.maximumSubsteps)
         assertEquals(6, frame.material.size)
         assertEquals(1f / 60f, frame.deltaSeconds, 0f)
         assertArrayEquals(frame.restPositions, frame.positions, 0f)
