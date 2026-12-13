@@ -453,3 +453,14 @@
 > Fix Filament unlit emissive shader output type
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T03:31:29+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`ecdf44d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ecdf44d5067f20a89fb42b5c5186061e3796f8dd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Publish diary: first rendered 3D orb
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
