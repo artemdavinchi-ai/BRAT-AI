@@ -44,6 +44,10 @@ class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvid
 
     override val currentSurfaceGeometry: SurfaceGeometrySnapshot?
         get() = orbSceneBinding?.currentSurfaceGeometry
+    val activeBackend: String
+        get() = engine?.backend?.name ?: "UNAVAILABLE"
+    val activeFeatureLevel: String
+        get() = engine?.supportedFeatureLevel?.name ?: "UNAVAILABLE"
     val lastGeometryUploadSubmissionNanos: Long
         get() = orbSceneBinding?.lastGeometryUploadSubmissionNanos ?: 0L
 
