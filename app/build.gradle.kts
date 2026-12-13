@@ -29,6 +29,9 @@ android {
                 cppFlags += "-std=c++17"
             }
         }
+        shaders {
+            glslcArgs += listOf("-O")
+        }
     }
 
     signingConfigs {
