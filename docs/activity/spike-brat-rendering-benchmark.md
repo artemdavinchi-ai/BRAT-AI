@@ -277,3 +277,14 @@
 > perf: include Vulkan command recording in sample timing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:28:57+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`98fd209`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/98fd209f699cdd05f635c036ecfad290c4de8093)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: instrument organic geometry worker stages
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
