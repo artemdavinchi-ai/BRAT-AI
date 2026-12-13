@@ -281,12 +281,18 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
 
     private fun applyFrameCamera(cameraModel: CameraModel, size: ViewportSize) {
         val localCamera = camera ?: error("Filament camera is unavailable")
+        val spatial = CameraSpatialResolver.resolve(cameraModel, size)
+        val target = Vector3(
+            cameraModel.position.x + spatial.forward.x,
+            cameraModel.position.y + spatial.forward.y,
+            cameraModel.position.z + spatial.forward.z
+        )
         localCamera.lookAt(
             cameraModel.position.x.toDouble(),
             cameraModel.position.y.toDouble(),
             cameraModel.position.z.toDouble(),
-            0.0, 0.0, 0.0,
-            0.0, 1.0, 0.0
+            target.x.toDouble(), target.y.toDouble(), target.z.toDouble(),
+            spatial.up.x.toDouble(), spatial.up.y.toDouble(), spatial.up.z.toDouble()
         )
         localCamera.setProjection(
             cameraModel.verticalFovDegrees.toDouble(),
