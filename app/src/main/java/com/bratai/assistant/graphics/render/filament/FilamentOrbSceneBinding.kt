@@ -119,8 +119,6 @@ internal class FilamentOrbSceneBinding(
             .vertexCount(mesh.vertexCount)
             .attribute(VertexBuffer.VertexAttribute.POSITION, 0,
                 VertexBuffer.AttributeType.FLOAT3, 0, stride)
-            .attribute(VertexBuffer.VertexAttribute.NORMAL, 0,
-                VertexBuffer.AttributeType.FLOAT3, 3 * Float.SIZE_BYTES, stride)
             .attribute(VertexBuffer.VertexAttribute.UV0, 0,
                 VertexBuffer.AttributeType.FLOAT2, 6 * Float.SIZE_BYTES, stride)
             .build(engine)
@@ -163,7 +161,6 @@ internal class FilamentOrbSceneBinding(
             .platform(MaterialBuilder.Platform.MOBILE)
             .targetApi(MaterialBuilder.TargetApi.ALL)
             .require(MaterialBuilder.VertexAttribute.POSITION)
-            .require(MaterialBuilder.VertexAttribute.NORMAL)
             .require(MaterialBuilder.VertexAttribute.UV0)
             .uniformParameter(MaterialBuilder.UniformType.FLOAT, "uTime")
             .culling(MaterialBuilder.CullingMode.NONE)
