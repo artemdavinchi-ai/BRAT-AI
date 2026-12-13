@@ -41,5 +41,6 @@ data class ResolvedSceneObject(
     val worldTransform: Matrix4x4,
     val visible: Boolean = true,
     val renderOrder: Int = 0,
-    val orbParameters: LivingOrbParameters? = null
+    val orbParameters: LivingOrbParameters? = null,
+    val surfaceContact: SurfaceContact? = null
 )

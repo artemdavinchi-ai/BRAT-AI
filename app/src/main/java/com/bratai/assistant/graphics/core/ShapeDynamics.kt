@@ -96,9 +96,8 @@ object ShapeDynamicsEvaluator {
             if (length <= 1e-8f) continue
             val baseDisplacement = length / baseRadius - 1f
             val contactContribution = -contact.maximumIndentation * influence * strength
-            val finalDisplacement = combineRadialContributions(
-                listOf(baseDisplacement, contactContribution),
-                constraints
+            val finalDisplacement = constraints.constrainRadialDisplacement(
+                baseDisplacement + contactContribution
             )
             val finalRadius = baseRadius * (1f + finalDisplacement)
             val scale = finalRadius / length

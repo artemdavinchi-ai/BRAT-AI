@@ -53,12 +53,19 @@ object OrbHitTester {
             val a = surface.positionAt(indices[triangle])
             val b = surface.positionAt(indices[triangle + 1])
             val c = surface.positionAt(indices[triangle + 2])
-            val distance = intersectTriangle(localOrigin, localDirection, a, b, c) ?: continue
-            if (closest == null || distance < closest.distanceLocal) {
+            val intersection = intersectTriangle(localOrigin, localDirection, a, b, c) ?: continue
+            if (closest == null || intersection.distance < closest.distanceLocal) {
+                val localPosition = add(localOrigin, multiply(localDirection, intersection.distance))
+                var localNormal = cross(subtract(b, a), subtract(c, a)).normalized()
+                if (dot(localNormal, localPosition) < 0f) localNormal = multiply(localNormal, -1f)
                 closest = SurfaceRayHit(
-                    localPosition = add(localOrigin, multiply(localDirection, distance)),
+                    localPosition = localPosition,
+                    localNormal = localNormal,
                     triangleIndex = triangle / 3,
-                    distanceLocal = distance
+                    distanceLocal = intersection.distance,
+                    barycentricA = 1f - intersection.u - intersection.v,
+                    barycentricB = intersection.u,
+                    barycentricC = intersection.v
                 )
             }
         }
@@ -98,13 +105,15 @@ object OrbHitTester {
         return far >= 0f
     }
 
+    private data class TriangleIntersection(val distance: Float, val u: Float, val v: Float)
+
     private fun intersectTriangle(
         origin: Vector3,
         direction: Vector3,
         a: Vector3,
         b: Vector3,
         c: Vector3
-    ): Float? {
+    ): TriangleIntersection? {
         val edge1 = subtract(b, a)
         val edge2 = subtract(c, a)
         val p = cross(direction, edge2)
@@ -118,7 +127,9 @@ object OrbHitTester {
         val v = dot(direction, q) * inverseDeterminant
         if (v < 0f || u + v > 1f) return null
         val distance = dot(edge2, q) * inverseDeterminant
-        return distance.takeIf { it >= 0f && it.isFinite() }
+        return if (distance >= 0f && distance.isFinite()) {
+            TriangleIntersection(distance, u, v)
+        } else null
     }
 
     /** Gauss-Jordan inverse; singular transforms are rejected as non-interactable. */

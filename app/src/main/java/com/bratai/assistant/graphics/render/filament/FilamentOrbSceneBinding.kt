@@ -6,6 +6,7 @@ import com.bratai.assistant.graphics.core.OrganicOrbMeshGenerator
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneObjectId
 import com.bratai.assistant.graphics.core.SurfaceGeometrySnapshot
+import com.bratai.assistant.graphics.core.SurfaceContact
 import com.google.android.filament.Box
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -46,6 +47,7 @@ internal class FilamentOrbSceneBinding(
     private var indexBuffer: IndexBuffer? = null
     private var boundMesh: IndexedOrbMesh? = null
     private var lastGeometryParameters: com.bratai.assistant.graphics.core.OrbGeometryParameters? = null
+    private var lastSurfaceContact: SurfaceContact? = null
     private var lastGeometryUpdateSeconds = Double.NEGATIVE_INFINITY
     private val geometryExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "BRAT-Geometry").apply { isDaemon = true }
@@ -63,7 +65,8 @@ internal class FilamentOrbSceneBinding(
     private data class CompletedGeometry(
         val mesh: IndexedOrbMesh,
         val elapsedSeconds: Double,
-        val parameters: com.bratai.assistant.graphics.core.OrbGeometryParameters
+        val parameters: com.bratai.assistant.graphics.core.OrbGeometryParameters,
+        val surfaceContact: SurfaceContact?
     )
 
     private companion object {
@@ -81,23 +84,31 @@ internal class FilamentOrbSceneBinding(
 
         if (visibleOrbs.isNotEmpty()) {
             val geometry = visibleOrbs.first().orbParameters!!.geometry
+            val surfaceContact = visibleOrbs.first().surfaceContact
             if (boundMesh == null) {
                 // Initial topology and first surface are prepared synchronously once.
-                val mesh = generateMesh(frame.time.elapsedSeconds, geometry, calculateNormals = false)
+                val mesh = generateMesh(
+                    frame.time.elapsedSeconds, geometry, calculateNormals = false,
+                    surfaceContact = surfaceContact
+                )
                 createSharedResources(mesh)
                 boundMesh = mesh
                 publishSurfaceGeometry(mesh, frame.time.elapsedSeconds)
                 lastGeometryParameters = geometry
+                lastSurfaceContact = surfaceContact
                 lastGeometryUpdateSeconds = frame.time.elapsedSeconds
             } else {
                 // Consume only complete worker snapshots. Camera movement never
                 // enters the geometry evaluator and never waits for a mesh calculation.
                 uploadCompletedGeometry()
                 val parametersChanged = geometry != lastGeometryParameters
+                val contactChanged = surfaceContact != lastSurfaceContact
                 val intervalElapsed =
                     frame.time.elapsedSeconds - lastGeometryUpdateSeconds >= GEOMETRY_UPDATE_INTERVAL_SECONDS
-                if ((parametersChanged || intervalElapsed) && geometryTaskRunning.compareAndSet(false, true)) {
-                    scheduleGeometryUpdate(frame.time.elapsedSeconds, geometry)
+                if ((parametersChanged || contactChanged || intervalElapsed) &&
+                    geometryTaskRunning.compareAndSet(false, true)
+                ) {
+                    scheduleGeometryUpdate(frame.time.elapsedSeconds, geometry, surfaceContact)
                 }
             }
         }
@@ -130,35 +141,56 @@ internal class FilamentOrbSceneBinding(
             }
             engine.transformManager.setTransform(transformInstance, matrix)
             bound.materialInstance.setParameter("uTime", frame.time.elapsedSeconds.toFloat())
+            val contact = resolved.surfaceContact
+            val contactStrength = contact?.strengthAt(frame.time.elapsedSeconds) ?: 0f
+            val contactWorldPosition = contact?.let { resolved.worldTransform.transformPoint(it.localPosition) }
+            if (contactWorldPosition != null) {
+                bound.materialInstance.setParameter(
+                    "uContactPosition",
+                    contactWorldPosition.x, contactWorldPosition.y, contactWorldPosition.z
+                )
+                bound.materialInstance.setParameter("uContactRadius", contact.radius)
+            } else {
+                bound.materialInstance.setParameter("uContactPosition", 0f, 0f, 0f)
+                bound.materialInstance.setParameter("uContactRadius", 0.24f)
+            }
+            bound.materialInstance.setParameter("uContactStrength", contactStrength)
         }
     }
 
     private fun generateMesh(
         elapsedSeconds: Double,
         geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters,
-        calculateNormals: Boolean
+        calculateNormals: Boolean,
+        surfaceContact: SurfaceContact? = null
     ): IndexedOrbMesh = OrganicOrbMeshGenerator.generate(
         latitudeSegments = MESH_LATITUDE_SEGMENTS,
         longitudeSegments = MESH_LONGITUDE_SEGMENTS,
         elapsedSeconds = elapsedSeconds,
         parameters = geometry,
-        calculateNormals = calculateNormals
+        calculateNormals = calculateNormals,
+        surfaceContact = surfaceContact
     )
 
     /** CPU geometry is sampled on a dedicated worker; GPU upload stays on renderer thread. */
     private fun scheduleGeometryUpdate(
         elapsedSeconds: Double,
-        geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters
+        geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters,
+        surfaceContact: SurfaceContact?
     ) {
         try {
             geometryExecutor.execute {
                 try {
-                    val mesh = generateMesh(elapsedSeconds, geometry, calculateNormals = false)
+                    val mesh = generateMesh(
+                        elapsedSeconds, geometry, calculateNormals = false,
+                        surfaceContact = surfaceContact
+                    )
                     completedGeometry.set(
                         CompletedGeometry(
                             mesh = mesh,
                             elapsedSeconds = elapsedSeconds,
-                            parameters = geometry
+                            parameters = geometry,
+                            surfaceContact = surfaceContact
                         )
                     )
                 } finally {
@@ -185,6 +217,7 @@ internal class FilamentOrbSceneBinding(
         localVertexBuffer.setBufferAt(engine, 0, bytes)
         publishSurfaceGeometry(completed.mesh, completed.elapsedSeconds)
         lastGeometryParameters = completed.parameters
+        lastSurfaceContact = completed.surfaceContact
         lastGeometryUpdateSeconds = completed.elapsedSeconds
     }
 
@@ -255,6 +288,14 @@ internal class FilamentOrbSceneBinding(
                 float3 cyan = float3(0.08, 0.72, 0.84);
                 float3 color = mix(deep, blue, ridge);
                 color = mix(color, cyan, smoothstep(0.62, 0.94, ridge));
+                float3 worldPosition = getWorldPosition();
+                float contactDistance = distance(worldPosition, materialParams.uContactPosition);
+                float contactMask = (1.0 - smoothstep(
+                    materialParams.uContactRadius * 0.18,
+                    materialParams.uContactRadius,
+                    contactDistance
+                )) * materialParams.uContactStrength;
+                color = mix(color, float3(0.20, 0.92, 1.0), clamp(contactMask * 0.72, 0.0, 1.0));
                 material.baseColor = float4(color, 1.0);
                 material.emissive = float4(color * (0.035 + ridge * 0.12), 1.0);
             }
@@ -268,6 +309,9 @@ internal class FilamentOrbSceneBinding(
             .require(MaterialBuilder.VertexAttribute.POSITION)
             .require(MaterialBuilder.VertexAttribute.UV0)
             .uniformParameter(MaterialBuilder.UniformType.FLOAT, "uTime")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "uContactPosition")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "uContactRadius")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "uContactStrength")
             .culling(MaterialBuilder.CullingMode.NONE)
             .material(shader)
             .build(engine)
@@ -324,6 +368,7 @@ internal class FilamentOrbSceneBinding(
         material = null
         boundMesh = null
         lastGeometryParameters = null
+        lastSurfaceContact = null
         lastGeometryUpdateSeconds = Double.NEGATIVE_INFINITY
     }
 }

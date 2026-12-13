@@ -29,6 +29,8 @@ import com.bratai.assistant.graphics.core.OrbHitTester
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneLayer
 import com.bratai.assistant.graphics.core.SceneObjectId
+import com.bratai.assistant.graphics.core.SurfaceContact
+import com.bratai.assistant.graphics.core.SurfaceRayHit
 import com.bratai.assistant.graphics.core.Transform3D
 import com.bratai.assistant.graphics.core.Vector3
 import com.bratai.assistant.graphics.core.ViewportSize
@@ -66,6 +68,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private var cachedCameraModel: CameraModel? = null
     private lateinit var scaleGestureDetector: ScaleGestureDetector
     private val inputArbitrator = InputInteractionArbitrator()
+    private var activeSurfaceContact: SurfaceContact? = null
 
     // Non-zero on purpose: prove the observer tracks the orb away from world origin.
     private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)
@@ -147,16 +150,9 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                     distance = cameraDistanceController.currentDistance,
                     targetPosition = orbWorldPosition
                 )
-                val hitEntity = renderer.currentSurfaceGeometry?.let { surface ->
-                    OrbHitTester.hitsSurface(
-                        screenX = event.x,
-                        screenY = event.y,
-                        viewport = size,
-                        camera = camera,
-                        worldTransform = orbWorldTransform,
-                        surface = surface
-                    )
-                } ?: false
+                val initialHit = surfaceHitAt(event.x, event.y, size)
+                val hitEntity = initialHit != null
+                activeSurfaceContact = initialHit?.let(::contactFromHit)
                 inputArbitrator.onPointerDown(
                     pointerId = event.getPointerId(0),
                     x = event.x,
@@ -176,6 +172,9 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 )
             }
             MotionEvent.ACTION_MOVE -> if (event.pointerCount == 1) {
+                if (inputArbitrator.isEntityGestureCaptured()) {
+                    updateSurfaceContact(event.x, event.y)
+                }
                 val intents = inputArbitrator.onPointerMove(
                     pointerId = event.getPointerId(0),
                     x = event.x,
@@ -196,6 +195,9 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                         y = event.getY(remainingIndex),
                         eventTimeMillis = event.eventTime
                     )
+                    if (inputArbitrator.isEntityGestureCaptured()) {
+                        updateSurfaceContact(event.getX(remainingIndex), event.getY(remainingIndex))
+                    }
                 }
             }
             MotionEvent.ACTION_UP -> {
@@ -206,10 +208,59 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                     eventTimeMillis = event.eventTime
                 )
                 applyInteractionIntents(intents)
+                releaseSurfaceContact()
             }
-            MotionEvent.ACTION_CANCEL -> inputArbitrator.onCancel()
+            MotionEvent.ACTION_CANCEL -> {
+                inputArbitrator.onCancel()
+                releaseSurfaceContact()
+            }
         }
         return true
+    }
+
+    private fun surfaceHitAt(x: Float, y: Float, size: ViewportSize? = null): SurfaceRayHit? {
+        val targetViewport = size ?: viewport ?: ViewportSize(
+            surfaceView.width.coerceAtLeast(1),
+            surfaceView.height.coerceAtLeast(1),
+            resources.displayMetrics.density
+        )
+        val surface = renderer.currentSurfaceGeometry ?: return null
+        val camera = CameraOrbitResolver.resolve(
+            yawRadians = cameraYaw,
+            pitchRadians = cameraPitch,
+            distance = cameraDistanceController.currentDistance,
+            targetPosition = orbWorldPosition
+        )
+        return OrbHitTester.intersectSurface(
+            screenX = x,
+            screenY = y,
+            viewport = targetViewport,
+            camera = camera,
+            worldTransform = orbWorldTransform,
+            surface = surface
+        )
+    }
+
+    private fun contactFromHit(hit: SurfaceRayHit) = SurfaceContact(
+        triangleIndex = hit.triangleIndex,
+        barycentricA = hit.barycentricA,
+        barycentricB = hit.barycentricB,
+        barycentricC = hit.barycentricC,
+        localPosition = hit.localPosition
+    )
+
+    private fun updateSurfaceContact(x: Float, y: Float) {
+        val hit = surfaceHitAt(x, y)
+        if (hit != null) {
+            activeSurfaceContact = contactFromHit(hit)
+        } else {
+            releaseSurfaceContact()
+        }
+    }
+
+    private fun releaseSurfaceContact() {
+        val elapsed = simulationElapsedNanos / 1_000_000_000.0
+        activeSurfaceContact = activeSurfaceContact?.releaseAt(elapsed)
     }
 
     private fun applyInteractionIntents(intents: List<InputInteractionIntent>) {
@@ -273,6 +324,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         inputArbitrator.onCancel()
+        releaseSurfaceContact()
         runtimeLifecycle.onSurfaceUnavailable()
         Choreographer.getInstance().removeFrameCallback(this)
         lastFrameTimeNanos = null
@@ -295,6 +347,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         val size = viewport
         if (size != null) {
             val elapsed = simulationElapsedNanos / 1_000_000_000.0
+            if (activeSurfaceContact?.strengthAt(elapsed) == 0f) activeSurfaceContact = null
             val cameraDistance = cameraDistanceController.update(deltaNanos / 1_000_000_000.0)
             if (cameraDirty || cameraDistance != lastCameraDistance) {
                 // Resolve position AND orientation as one orbit pose. The camera
@@ -332,7 +385,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                                 secondaryDeformation = 0.02f,
                                 silhouetteStability = 0.65f
                             )
-                        )
+                        ),
+                        surfaceContact = activeSurfaceContact
                     )
                 )
             )
@@ -361,6 +415,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
     override fun onPause() {
         inputArbitrator.onCancel()
+        releaseSurfaceContact()
         runtimeLifecycle.onActivityPaused()
         Choreographer.getInstance().removeFrameCallback(this)
         lastFrameTimeNanos = null
