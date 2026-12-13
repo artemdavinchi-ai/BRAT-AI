@@ -21,6 +21,8 @@ class MatterSolverComparisonTest {
         val kineticEnergy: Float,
         val deformedBoundaryNodeCount: Int,
         val deformedInteriorNodeCount: Int,
+        val maximumTetVolumeError: Float,
+        val invertedTetCount: Int,
         val elapsedNanos: Long
     )
 
@@ -67,12 +69,12 @@ class MatterSolverComparisonTest {
 
     private fun scenarios(surface: MatterRestSurface): List<Scenario> {
         val top = surface.positions[0]
-        val bottom = surface.positions[5]
+        val offAxis = surface.positions[1]
         val radius = 1.5f
         val pressure = 1f
         val empty = emptyList<MatterContact>()
         val pressTop = listOf(MatterContact(top, radius, pressure))
-        val pressBottom = listOf(MatterContact(bottom, radius, pressure))
+        val pressOffAxis = listOf(MatterContact(offAxis, radius, pressure))
         return listOf(
             Scenario("slow-press-hold-release", buildList {
                 repeat(36) { add(pressTop) }
@@ -84,17 +86,18 @@ class MatterSolverComparisonTest {
             }),
             Scenario("sliding-contact", (0 until 120).map { frame ->
                 val t = frame / 119f
-                val point = top * (1f - t) + bottom * t
+                val point = top * (1f - t) + offAxis * t
                 listOf(MatterContact(point, radius, pressure))
             }),
             Scenario("two-simultaneous-contacts", buildList {
-                repeat(24) { add(pressTop + pressBottom) }
+                // Deliberately asymmetric: opposing forces must not cancel by construction.
+                repeat(24) { add(pressTop + pressOffAxis) }
                 repeat(96) { add(empty) }
             }),
             Scenario("repeated-contact-before-relaxation", buildList {
                 repeat(18) { add(pressTop) }
                 repeat(12) { add(empty) }
-                repeat(18) { add(pressBottom) }
+                repeat(18) { add(pressOffAxis) }
                 repeat(72) { add(empty) }
             })
         )
@@ -141,6 +144,23 @@ class MatterSolverComparisonTest {
         return abs(currentVolume - restVolume) / restVolume.coerceAtLeast(1e-8f)
     }
 
+    private fun tetrahedralDistortion(mesh: MatterTetrahedralMesh, state: MatterState): Pair<Float, Int> {
+        var maximumRelativeError = 0f
+        var invertedCount = 0
+        for (i in mesh.tetrahedra.indices step 4) {
+            val a = mesh.tetrahedra[i]
+            val b = mesh.tetrahedra[i + 1]
+            val c = mesh.tetrahedra[i + 2]
+            val d = mesh.tetrahedra[i + 3]
+            val rest = MatterTetrahedralMesh.signedTetVolume(mesh.positions[a], mesh.positions[b], mesh.positions[c], mesh.positions[d])
+            val current = MatterTetrahedralMesh.signedTetVolume(state.positions[a], state.positions[b], state.positions[c], state.positions[d])
+            val ratio = current / rest
+            maximumRelativeError = maxOf(maximumRelativeError, abs(ratio - 1f))
+            if (ratio <= 0f) invertedCount++
+        }
+        return maximumRelativeError to invertedCount
+    }
+
     private fun runSurface(rest: MatterRestSurface, scenario: Scenario): Metrics {
         val solver = SurfaceFieldMatterSolver()
         var state = rest.initialState()
@@ -160,6 +180,8 @@ class MatterSolverComparisonTest {
             kineticEnergy(state),
             state.positions.indices.count { (state.positions[it] - rest.positions[it]).length() > 1e-3f },
             0,
+            0f,
+            0,
             elapsed
         )
     }
@@ -178,6 +200,7 @@ class MatterSolverComparisonTest {
         val elapsed = System.nanoTime() - start
         val boundary = mesh.boundaryNodeIndices
         val interior = mesh.positions.indices.filterNot { it in boundary }
+        val (maximumTetVolumeError, invertedTetCount) = tetrahedralDistortion(mesh, state)
         return Metrics(
             maximumDisplacement,
             averageDisplacement(mesh.positions, state.positions),
@@ -185,6 +208,8 @@ class MatterSolverComparisonTest {
             kineticEnergy(state),
             boundary.count { (state.positions[it] - mesh.positions[it]).length() > 1e-3f },
             interior.count { (state.positions[it] - mesh.positions[it]).length() > 1e-3f },
+            maximumTetVolumeError,
+            invertedTetCount,
             elapsed
         )
     }
@@ -220,6 +245,7 @@ class MatterSolverComparisonTest {
                     "tetra[maxDisp=${volume.maximumDisplacement}, residual=${volume.residualDisplacement}, " +
                     "volumeError=${volume.volumeError}, energy=${volume.kineticEnergy}, " +
                     "boundarySpread=${volume.deformedBoundaryNodeCount}, interiorSpread=${volume.deformedInteriorNodeCount}, " +
+                    "maxTetError=${volume.maximumTetVolumeError}, invertedTets=${volume.invertedTetCount}, " +
                     "nanos=${volume.elapsedNanos}]"
             )
             Result(surface, volume)
@@ -231,6 +257,8 @@ class MatterSolverComparisonTest {
                 assertTrue(metrics.residualDisplacement.isFinite())
                 assertTrue(metrics.volumeError.isFinite())
                 assertTrue(metrics.kineticEnergy.isFinite())
+                assertTrue(metrics.maximumTetVolumeError.isFinite())
+                assertTrue(metrics.invertedTetCount >= 0)
                 assertTrue(metrics.elapsedNanos > 0L)
                 assertTrue(metrics.maximumDisplacement <= 0.351f)
             }
