@@ -141,9 +141,9 @@ object OrganicGeometryEvaluator {
             primary * parameters.primaryDeformation * organicScale * stabilityScale
         val secondaryContribution =
             secondary * parameters.secondaryDeformation * organicScale * stabilityScale
-        val displacement = ShapeDynamicsEvaluator.combineRadialContributions(
-            contributions = listOf(primaryContribution, secondaryContribution),
-            constraints = parameters.shapeConstraints
+        // Constrain the combined result without allocating a collection per surface sample.
+        val displacement = parameters.shapeConstraints.constrainRadialDisplacement(
+            primaryContribution + secondaryContribution
         )
 
         val radius = baseRadius * (1f + displacement)
