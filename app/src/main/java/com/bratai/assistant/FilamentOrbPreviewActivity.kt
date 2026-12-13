@@ -68,7 +68,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private val inputArbitrator = InputInteractionArbitrator()
 
     // Non-zero on purpose: prove the observer tracks the orb away from world origin.
-    private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)
+    private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)\n    private val orbWorldTransform = Matrix4x4.fromTransform(Transform3D(position = orbWorldPosition))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -137,20 +137,23 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                     surfaceView.height.coerceAtLeast(1),
                     resources.displayMetrics.density
                 )
-                val camera = cachedCameraModel ?: CameraOrbitResolver.resolve(
+                // Resolve from the live input state, not a possibly one-frame-stale render cache.
+                val camera = CameraOrbitResolver.resolve(
                     yawRadians = cameraYaw,
                     pitchRadians = cameraPitch,
                     distance = cameraDistanceController.currentDistance,
                     targetPosition = orbWorldPosition
                 )
-                val hitEntity = OrbHitTester.hitsSphere(
-                    screenX = event.x,
-                    screenY = event.y,
-                    viewport = size,
-                    camera = camera,
-                    centerWorld = orbWorldPosition,
-                    radius = 1.1f
-                )
+                val hitEntity = renderer.currentSurfaceGeometry?.let { surface ->
+                    OrbHitTester.hitsSurface(
+                        screenX = event.x,
+                        screenY = event.y,
+                        viewport = size,
+                        camera = camera,
+                        worldTransform = orbWorldTransform,
+                        surface = surface
+                    )
+                } ?: false
                 inputArbitrator.onPointerDown(
                     pointerId = event.getPointerId(0),
                     x = event.x,
@@ -317,7 +320,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                     ResolvedSceneObject(
                         id = SceneObjectId("brat-organic-orb-preview"),
                         sceneLayer = SceneLayer.MIDGROUND,
-                        worldTransform = Matrix4x4.fromTransform(Transform3D(position = orbWorldPosition)),
+                        worldTransform = orbWorldTransform,
                         visible = true,
                         renderOrder = 0,
                         orbParameters = LivingOrbParameters(
