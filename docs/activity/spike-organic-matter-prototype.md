@@ -167,3 +167,14 @@
 > Expose deterministic matter comparison metrics in CI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:39:30+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`aab01cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/aab01cb418efbd3d67fff5f2cd12a621e12dc859)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix comparison fixture contact normal orientation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
