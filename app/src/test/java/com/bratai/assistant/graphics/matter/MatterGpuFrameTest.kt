@@ -31,7 +31,7 @@ class MatterGpuFrameTest {
         assertEquals(0, frame.contactCount)
         assertEquals(12, frame.restPositions.size)
         assertEquals(12, frame.restNormals.size)
-        assertEquals(8, frame.edgeIndices.size)
+        assertEquals(12, frame.edgeIndices.size)
         assertEquals(12, frame.triangleIndices.size)
         assertEquals(6, frame.material.size)
         assertEquals(1f / 60f, frame.deltaSeconds, 0f)
