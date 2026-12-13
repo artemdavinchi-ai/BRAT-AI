@@ -24,3 +24,14 @@
 > feat(graphics): add isolated organic matter model contracts
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T19:54:06+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`0aa0d6e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0aa0d6efd6ba0848467de7b2cb984c637769c5d9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): cover coupled matter response invariants
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
