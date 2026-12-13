@@ -882,3 +882,14 @@
 > Keep orbit camera aimed at scene origin
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:01:36+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`720bc3c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/720bc3c6aba2e75c76085051c332c951bcc2efb8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Clean up obsolete orbit math imports
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
