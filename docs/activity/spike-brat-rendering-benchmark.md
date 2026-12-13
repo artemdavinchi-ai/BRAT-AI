@@ -288,3 +288,14 @@
 > perf: instrument organic geometry worker stages
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:29:22+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`0805273`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0805273f3172cdf220b349c87828e3ee8169b3db)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: include geometry worker stages in Filament report
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
