@@ -200,3 +200,14 @@
 > fix: pass Vulkan device name as native character array
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:25:28+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`e295bf4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e295bf46fd2d5b8e892f98900aa645ddac65b66a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add shared Vulkan compute benchmark shader
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
