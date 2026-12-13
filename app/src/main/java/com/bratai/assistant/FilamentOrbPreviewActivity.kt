@@ -115,18 +115,6 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
         statusLabel = TextView(this).apply {
             text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nBRAT INDEXED MESH"
-            Thread({
-                val report = GpuCapabilityProbe.run(packageManager)
-                gpuCapabilitySummary = report.displayText()
-                runOnUiThread {
-                    if (!isFinishing && !isDestroyed) {
-                        statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\\n$gpuCapabilitySummary"
-                    }
-                }
-            }, "BRAT-GPU-Capability-Probe").apply {
-                isDaemon = true
-                start()
-            }
             setTextColor(Color.rgb(166, 218, 235))
             textSize = 11f
             letterSpacing = 0.12f
@@ -151,10 +139,26 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 applicationName = "BRAT Graphics Lab",
                 requireTransparentOutput = true
             ))
-            statusLabel.text = "BRAT GRAPHICS LAB\\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE\\n$gpuCapabilitySummary"
+            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE"
+            startGpuCapabilityProbe()
         } catch (error: Throwable) {
             statusLabel.text = "RENDERER INIT FAILED\n${error.javaClass.simpleName}: ${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Renderer initialization failed", error)
+        }
+    }
+
+    private fun startGpuCapabilityProbe() {
+        Thread({
+            val report = GpuCapabilityProbe.run(packageManager)
+            gpuCapabilitySummary = report.displayText()
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    statusLabel.text = "BRAT GRAPHICS LAB\\n$gpuCapabilitySummary"
+                }
+            }
+        }, "BRAT-GPU-Capability-Probe").apply {
+            isDaemon = true
+            start()
         }
     }
 
