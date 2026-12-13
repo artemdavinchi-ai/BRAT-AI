@@ -511,8 +511,6 @@ struct VulkanOrbRenderer {
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
         requireVk(vkCreateSemaphore(device, &semaphoreInfo, nullptr, &imageAvailable),
                   "vkCreateSemaphore(imageAvailable)");
-        requireVk(vkCreateSemaphore(device, &semaphoreInfo, nullptr, &renderFinished),
-                  "vkCreateSemaphore(renderFinished)");
         VkFenceCreateInfo fenceInfo{};
         fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
         fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
