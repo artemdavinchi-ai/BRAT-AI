@@ -26,6 +26,14 @@ data class GpuCapabilityReport(
     val vulkanComputeFeature: Boolean,
     val error: String? = null
 ) {
+    fun compactText(): String {
+        val gpu = glRenderer ?: glVendor ?: "GPU unknown"
+        val compute = if (computeShaderCompiledAndDispatched) "GLES compute OK" else "GLES compute unavailable"
+        val vk = vulkanApiVersion?.let { "Vulkan $it" } ?: "Vulkan unavailable"
+        val level = vulkanHardwareLevel?.let { " L$it" } ?: ""
+        val vkCompute = if (vulkanComputeFeature) "compute" else "no-compute-feature"
+        return "$gpu • GLES ${glVersion ?: "?"} • $compute • $vk$level $vkCompute"
+    }
     fun displayText(): String {
         val gpu = glRenderer ?: glVendor ?: "GPU unknown"
         val compute = if (computeShaderCompiledAndDispatched) "GLES compute OK" else "GLES compute unavailable"
