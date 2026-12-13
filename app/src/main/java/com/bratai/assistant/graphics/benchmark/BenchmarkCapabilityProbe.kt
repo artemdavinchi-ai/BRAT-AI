@@ -1,7 +1,6 @@
 package com.bratai.assistant.graphics.benchmark
 
 import android.content.Context
-import android.content.pm.FeatureInfo
 import android.content.pm.PackageManager
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -30,6 +29,8 @@ data class VulkanCapability(
     val hardwareLevel: Int?,
     val encodedVersion: Int?,
     val decodedVersion: String?,
+    val computeFeaturePresent: Boolean,
+    val computeFeatureLevel: Int?,
     val supportsCompute: Boolean,
     val note: String
 )
@@ -63,6 +64,9 @@ object BenchmarkCapabilityProbe {
         val vulkanVersion = features.firstOrNull {
             it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION
         }?.version
+        val vulkanCompute = features.firstOrNull {
+            it.name == PackageManager.FEATURE_VULKAN_HARDWARE_COMPUTE
+        }?.version
         val thermal = thermalSnapshot(appContext)
 
         return BenchmarkDeviceCapabilities(
@@ -78,9 +82,11 @@ object BenchmarkCapabilityProbe {
                 hardwareLevel = vulkanLevel,
                 encodedVersion = vulkanVersion,
                 decodedVersion = vulkanVersion?.let(::decodeVulkanVersion),
-                supportsCompute = vulkanVersion != null && (vulkanLevel ?: -1) >= 0,
+                computeFeaturePresent = vulkanCompute != null,
+                computeFeatureLevel = vulkanCompute,
+                supportsCompute = vulkanCompute != null,
                 note = if (vulkanVersion != null) {
-                    "Android package feature declaration only; physical-device queue and compute limits are not queried."
+                    "Android package feature declaration only; physical-device queue families and runtime compute limits are not queried."
                 } else {
                     "Vulkan hardware feature was not declared by PackageManager."
                 }
