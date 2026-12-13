@@ -1509,3 +1509,14 @@
 > Make GraphicsRuntime own per-orb geometry simulation state
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:54:08+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`1ba6041`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1ba604174fe52375b064472045441260af451cd3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Route Graphics Lab geometry through GraphicsRuntime ownership
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
