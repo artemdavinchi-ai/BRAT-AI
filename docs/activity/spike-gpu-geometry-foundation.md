@@ -90,3 +90,14 @@
 > Fix Graphics Lab diagnostic label line breaks
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:18:57+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`f20ae55`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f20ae5504e86abef5b8b1cbed388582d809e06f1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose actual Filament backend and feature level
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
