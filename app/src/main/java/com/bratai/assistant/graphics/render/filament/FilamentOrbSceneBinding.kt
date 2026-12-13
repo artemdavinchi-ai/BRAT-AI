@@ -48,8 +48,8 @@ internal class FilamentOrbSceneBinding(
         // Keep scene rendering at display cadence while updating CPU-deformed vertices
         // at a measured, conservative 24 Hz until a GPU deformation path is profiled.
         const val GEOMETRY_UPDATE_INTERVAL_SECONDS = 1.0 / 24.0
-        const val MESH_LATITUDE_SEGMENTS = 64
-        const val MESH_LONGITUDE_SEGMENTS = 96
+        const val MESH_LATITUDE_SEGMENTS = 128
+        const val MESH_LONGITUDE_SEGMENTS = 192
     }
     private var closed = false
 
