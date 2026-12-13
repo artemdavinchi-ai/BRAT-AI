@@ -442,3 +442,14 @@
 > fix: correct GLES shader source and unify ORB engine roadmap
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T01:52:53+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`a3941e0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a3941e0662e713eb8407b5b741d5bf21864704cd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add isolated Vulkan Android surface renderer
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
