@@ -717,3 +717,14 @@
 > test(graphics): cover runtime lifecycle and frame scheduling gate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T14:52:27+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`c874c92`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c874c9236cf389bcd0e7a7b7215bdf7a01050620)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(graphics): remove conflicting lifecycle class declaration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
