@@ -948,3 +948,14 @@
 > Test resolved orb viewport in graphics frame packets
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:42:42+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a47c444`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a47c444163bf6c8ee3e6a1c43ae5bad5dc8ee5fc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Make orbit camera target-relative
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
