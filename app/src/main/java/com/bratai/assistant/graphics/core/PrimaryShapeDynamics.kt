@@ -10,6 +10,19 @@ import com.bratai.assistant.graphics.matter.SurfaceFieldMatterSolver
 import kotlin.math.abs
 import kotlin.math.ceil
 
+/** Timings for the adapter work surrounding the physical solver. */
+data class MatterPipelinePerformanceSnapshot(
+    val topologyBuildNanos: Long = 0L,
+    val restConversionNanos: Long = 0L,
+    val restSurfaceBuildNanos: Long = 0L,
+    val stateRebaseNanos: Long = 0L,
+    val contactBuildNanos: Long = 0L,
+    val solverNanos: Long = 0L,
+    val stateApplyNanos: Long = 0L,
+    val normalRebuildNanos: Long = 0L,
+    val solver: MatterSolverPerformanceSnapshot = MatterSolverPerformanceSnapshot()
+)
+
 /** A sampled contact along a pointer path, retained until the next matter tick. */
 internal data class ContactTrailSample(
     val input: UserDeformationInput,
@@ -61,15 +74,25 @@ class PrimaryShapeDynamics(
         trailSamples: List<ContactTrailSample>
     ): IndexedOrbMesh {
         require(deltaSeconds.isFinite() && deltaSeconds in 0f..0.25f)
+        var topologyBuildNanos = 0L
+        var phaseStart = System.nanoTime()
         ensureTopology(restMesh)
+        topologyBuildNanos = System.nanoTime() - phaseStart
 
+        phaseStart = System.nanoTime()
         val restPositions = List(restMesh.vertexCount) { index ->
             restMesh.positionAt(index).toMatter()
         }
+        val restConversionNanos = System.nanoTime() - phaseStart
+
+        phaseStart = System.nanoTime()
         val restSurface = MatterRestSurface(
             positions = restPositions,
             topology = checkNotNull(topology)
         )
+        val restSurfaceBuildNanos = System.nanoTime() - phaseStart
+
+        phaseStart = System.nanoTime()
         val previousState = state
         val rebasedState = if (previousState == null) {
             restSurface.initialState()
@@ -82,23 +105,48 @@ class PrimaryShapeDynamics(
                 velocities = previousState.velocities
             )
         }
+        val stateRebaseNanos = System.nanoTime() - phaseStart
 
         val samples = if (trailSamples.isEmpty() && userInput != null && deltaSeconds > 0f) {
             listOf(ContactTrailSample(userInput, deltaSeconds))
         } else {
             trailSamples
         }
+        phaseStart = System.nanoTime()
         val contacts = buildContacts(samples, deltaSeconds)
+        val contactBuildNanos = System.nanoTime() - phaseStart
+
+        phaseStart = System.nanoTime()
         val nextState = if (deltaSeconds > 0f) {
             solver.step(restSurface, rebasedState, contacts, deltaSeconds)
         } else {
             rebasedState
         }
+        val solverNanos = System.nanoTime() - phaseStart
 
         state = nextState
         previousRestPositions = restPositions
         currentRestSurface = restSurface
-        return applyState(restMesh, nextState)
+
+        phaseStart = System.nanoTime()
+        val meshWithPositions = applyState(restMesh, nextState)
+        val stateApplyNanos = System.nanoTime() - phaseStart
+        phaseStart = System.nanoTime()
+        val result = meshWithPositions.withRecomputedNormals()
+        val normalRebuildNanos = System.nanoTime() - phaseStart
+
+        lastPerformanceSnapshot = MatterPipelinePerformanceSnapshot(
+            topologyBuildNanos = topologyBuildNanos,
+            restConversionNanos = restConversionNanos,
+            restSurfaceBuildNanos = restSurfaceBuildNanos,
+            stateRebaseNanos = stateRebaseNanos,
+            contactBuildNanos = contactBuildNanos,
+            solverNanos = solverNanos,
+            stateApplyNanos = stateApplyNanos,
+            normalRebuildNanos = normalRebuildNanos,
+            solver = solver.lastPerformanceSnapshot
+        )
+        return result
     }
 
     @Synchronized
@@ -193,7 +241,7 @@ class PrimaryShapeDynamics(
             latitudeSegments = mesh.latitudeSegments,
             longitudeSegments = mesh.longitudeSegments,
             topology = mesh.topology
-        ).withRecomputedNormals()
+        )
     }
 
     private fun Vector3.toMatter() = MatterVector3(x, y, z)
