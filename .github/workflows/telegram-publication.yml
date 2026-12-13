@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       topic_id:
-        description: "Forum topic ID (14 = Ideas and prospects, 13 = Technical log, 12 = Development progress)"
+        description: "Telegram forum topic ID"
         required: true
         default: "15"
         type: string
@@ -61,9 +61,9 @@ jobs:
       - name: Publish photo and formatted caption to Telegram forum
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TOPIC_ID: ${{ github.event.inputs.topic_id || '14' }}
-          TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/foundation-telegram-bridge-2026-12-01.txt' }}
-          IMAGE_PATH: ${{ github.event.inputs.image_path || 'docs/assets/publications/telegram-bridge-foundation-2026-12-01.png' }}
+          TOPIC_ID: ${{ github.event.inputs.topic_id || '15' }}
+          TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/brat-orb-concept-2026-12-14.txt' }}
+          IMAGE_PATH: ${{ github.event.inputs.image_path || 'scrin/file_00000000c57481f49522c38eb8b8d2cc.png' }}
         run: |
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
