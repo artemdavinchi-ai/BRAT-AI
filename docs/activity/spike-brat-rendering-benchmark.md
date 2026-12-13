@@ -233,3 +233,14 @@
 > feat: implement native Vulkan compute dispatch benchmark
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:26:30+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`8b9a83e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8b9a83e61de10c49d720ee72871611d52737e1cf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: integrate Vulkan compute into backend comparison
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
