@@ -772,3 +772,14 @@
 > feat(graphics): add pinch camera zoom and correct horizontal orbit
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:31:05+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`569ac44`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/569ac442d0404550e59bf3e1087ac3cf21b1b576)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(graphics): make geometric normal sampling optional
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
