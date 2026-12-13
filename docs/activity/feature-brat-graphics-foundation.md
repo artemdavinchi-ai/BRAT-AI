@@ -904,3 +904,14 @@
 > Resolve orb viewport in immutable frame packet
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:08:55+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`102c03b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/102c03b9027db392c5ec1ea5ab3f99cc261d5c50)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Apply resolved orb viewport in Filament renderer
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
