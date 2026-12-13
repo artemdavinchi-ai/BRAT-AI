@@ -585,3 +585,14 @@
 > Add Kotlin Vulkan matter compute adapter
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:22:46+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`f7bf24c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f7bf24c9d0b5ace8d43264bd74ef040ba7e586bc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Implement Vulkan surface matter compute dispatch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
