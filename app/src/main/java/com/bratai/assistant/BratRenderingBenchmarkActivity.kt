@@ -14,8 +14,10 @@ import android.widget.TextView
 import com.bratai.assistant.graphics.benchmark.BenchmarkCapabilityProbe
 import com.bratai.assistant.graphics.benchmark.BenchmarkConfig
 import com.bratai.assistant.graphics.benchmark.BenchmarkJsonEncoder
+import com.bratai.assistant.graphics.benchmark.BenchmarkRunResult
 import com.bratai.assistant.graphics.benchmark.BenchmarkRunner
 import com.bratai.assistant.graphics.benchmark.BenchmarkScenario
+import com.bratai.assistant.graphics.benchmark.GlesComputeBenchmark
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -23,10 +25,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.sin
 
-/**
- * Isolated engineering screen for BRAT Rendering Benchmark.
- * This Activity does not initialize or mutate the production ORB runtime.
- */
+/** Isolated engineering screen. It does not initialize or mutate the ORB runtime. */
 class BratRenderingBenchmarkActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "BRAT-Benchmark").apply { isDaemon = true }
@@ -39,7 +38,6 @@ class BratRenderingBenchmarkActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(5, 9, 20)
         window.navigationBarColor = Color.rgb(5, 9, 20)
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 20, 24, 24)
@@ -52,13 +50,13 @@ class BratRenderingBenchmarkActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val subtitle = TextView(this).apply {
-            text = "DEVICE CAPABILITIES • CPU BASELINE • EXPERIMENTAL BACKENDS"
+            text = "CPU REFERENCE • GLES 3.1 COMPUTE • VULKAN NEXT"
             textSize = 10f
             setTextColor(Color.rgb(150, 175, 195))
             setPadding(0, 8, 0, 18)
         }
         runButton = Button(this).apply {
-            text = "RUN CAPABILITY PROBE + CPU BASELINE"
+            text = "RUN CPU + GLES COMPUTE COMPARISON"
             setOnClickListener { runBenchmark() }
         }
         val copyButton = Button(this).apply {
@@ -81,95 +79,120 @@ class BratRenderingBenchmarkActivity : Activity() {
         root.addView(subtitle)
         root.addView(runButton)
         root.addView(copyButton)
-        val scroll = ScrollView(this).apply { addView(report) }
-        root.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        root.addView(ScrollView(this).apply { addView(report) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
-        report.text = "Ready. Run the capability probe to inspect the actual device EGL/GLES context, Android Vulkan feature declarations, thermal status, and a repeatable CPU workload."
+        report.text = "Ready. The test compares the same 24,513-value transform on CPU and GLES 3.1 compute. GLES timing includes dispatch, barrier and glFinish; it is not presented as a GPU-only timer."
         runBenchmark()
     }
 
     private fun runBenchmark() {
         runButton.isEnabled = false
-        report.text = "Inspecting graphics capabilities and running CPU baseline…"
+        report.text = "Inspecting device and running CPU/GLES compute workloads…"
         worker.execute {
             val capability = BenchmarkCapabilityProbe.inspect(this)
-            val vertexCount = 24_513
-            val positions = FloatArray(vertexCount * 3)
-            val runner = BenchmarkRunner()
-            val result = runner.run(
-                BenchmarkConfig(
-                    scenarioId = "cpu.surface-transform.${vertexCount}-vertices.v1",
-                    warmupMillis = 500,
-                    measurementMillis = 1_000,
-                    repetitions = 3,
-                    maxSamplesPerRepetition = 20_000
-                ),
-                BenchmarkScenario { iteration ->
-                    val phase = iteration.toFloat() * 0.0007f
-                    var index = 0
-                    while (index < positions.size) {
-                        val value = sin(index.toFloat() * 0.001f + phase)
-                        positions[index] = value
-                        positions[index + 1] = value * 0.5f
-                        positions[index + 2] = -value
-                        index += 3
-                    }
-                }
+            val valueCount = 24_513
+            val values = FloatArray(valueCount) { index -> (index % 97) / 97.0f }
+            val cpuConfig = BenchmarkConfig(
+                scenarioId = "cpu.compute.sin-transform.$valueCount-values.v1",
+                warmupMillis = 500,
+                measurementMillis = 1_000,
+                repetitions = 3,
+                maxSamplesPerRepetition = 20_000
             )
-            val enrichedResult = result.copy(notes = listOf(
-                "device=${capability.manufacturer} ${capability.model} (${capability.device})",
-                "android=${capability.androidRelease}; sdk=${capability.sdkInt}",
-                "gles=${capability.gles.version}; renderer=${capability.gles.renderer}",
-                "glesComputeDeclared=${capability.gles.supportsComputeShaders}",
-                "vulkanVersion=${capability.vulkan.decodedVersion}",
-                "vulkanComputeFeatureDeclared=${capability.vulkan.computeFeaturePresent}",
-                "thermal=${capability.thermal.statusLabel}",
-                "CPU workload only; GPU execution time was not measured."
+            val cpuResult = BenchmarkRunner().run(cpuConfig, BenchmarkScenario { iteration ->
+                val phase = (iteration % 1000L).toFloat() * 0.0001f
+                for (index in values.indices) {
+                    var value = values[index]
+                    repeat(32) { value = sin(value * 1.001f + phase) * 0.999f }
+                    values[index] = value
+                }
+            })
+            val glesResult = GlesComputeBenchmark.run(
+                vertexCount = valueCount,
+                warmupMillis = 500,
+                measurementMillis = 1_000,
+                repetitions = 3
+            )
+            val deviceNotes = listOf(
+                "device=\${capability.manufacturer} \${capability.model} (\${capability.device})",
+                "android=\${capability.androidRelease}; sdk=\${capability.sdkInt}",
+                "gles=\${capability.gles.version}; renderer=\${capability.gles.renderer}",
+                "thermal=\${capability.thermal.statusLabel}"
+            )
+            val cpuJson = BenchmarkJsonEncoder.encode(cpuResult.copy(
+                notes = deviceNotes + "CPU: 32 sine iterations per value; \${valueCount} values."
             ))
-            val json = BenchmarkJsonEncoder.encode(enrichedResult)
+            val glesJson = if (glesResult.available) {
+                BenchmarkJsonEncoder.encode(BenchmarkRunResult(
+                    schemaVersion = 1,
+                    scenarioId = "gles31.compute.sin-transform.$valueCount-values.v1",
+                    startedAtEpochMillis = System.currentTimeMillis(),
+                    config = BenchmarkConfig(
+                        scenarioId = "gles31.compute.sin-transform.$valueCount-values.v1",
+                        warmupMillis = 500,
+                        measurementMillis = 1_000,
+                        repetitions = 3,
+                        maxSamplesPerRepetition = 20_000
+                    ),
+                    repetitions = glesResult.repetitions,
+                    instrumentation = "GLES31 dispatch + memory barrier + glFinish wall time",
+                    notes = deviceNotes + listOf(
+                        "validationPassed=\${glesResult.validationPassed}",
+                        "validationValue=\${glesResult.validationValue}",
+                        "GPU-only execution time is not claimed."
+                    )
+                ))
+            } else {
+                "{\"available\":false,\"diagnostic\":\"GLES compute backend unavailable; inspect report text.\"}"
+            }
+            val combinedJson = "{\n  \"cpuBaseline\": $cpuJson,\n  \"glesCompute\": $glesJson\n}\n"
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val outputDirectory = File(filesDir, "benchmarks").apply { mkdirs() }
             val outputFile = File(outputDirectory, "brat-benchmark-$stamp.json")
-            outputFile.writeText(json)
+            outputFile.writeText(combinedJson)
+
             val text = buildString {
                 appendLine("DEVICE")
-                appendLine("${capability.manufacturer} ${capability.model} (${capability.device})")
-                appendLine("Android ${capability.androidRelease} / API ${capability.sdkInt}")
-                appendLine("ABIs: ${capability.supportedAbis.joinToString()}")
+                appendLine("\${capability.manufacturer} \${capability.model} (\${capability.device})")
+                appendLine("Android \${capability.androidRelease} / API \${capability.sdkInt}")
+                appendLine("ABIs: \${capability.supportedAbis.joinToString()}")
                 appendLine()
                 appendLine("OPENGL ES")
-                val gl = capability.gles
-                appendLine("Available: ${gl.available}")
-                appendLine("Version: ${gl.version ?: "unavailable"} (${gl.major ?: "?"}.${gl.minor ?: "?"})")
-                appendLine("GPU: ${gl.renderer ?: "unavailable"}")
-                appendLine("Vendor: ${gl.vendor ?: "unavailable"}")
-                appendLine("Compute shaders: ${gl.supportsComputeShaders}")
-                gl.error?.let { appendLine("Error: $it") }
+                appendLine("Available: \${capability.gles.available}")
+                appendLine("Version: \${capability.gles.version ?: "unavailable"}")
+                appendLine("GPU: \${capability.gles.renderer ?: "unavailable"}")
+                appendLine("Compute shaders: \${capability.gles.supportsComputeShaders}")
+                capability.gles.error?.let { appendLine("Probe error: $it") }
                 appendLine()
                 appendLine("VULKAN DECLARATION")
-                appendLine("Feature present: ${capability.vulkan.featurePresent}")
-                appendLine("Hardware level: ${capability.vulkan.hardwareLevel ?: "unavailable"}")
-                appendLine("Version: ${capability.vulkan.decodedVersion ?: "unavailable"}")
-                appendLine("Compute feature declared: ${capability.vulkan.computeFeaturePresent}")
-                appendLine("Compute feature level: ${capability.vulkan.computeFeatureLevel ?: "unavailable"}")
+                appendLine("Feature present: \${capability.vulkan.featurePresent}")
+                appendLine("Version: \${capability.vulkan.decodedVersion ?: "unavailable"}")
+                appendLine("Compute feature declared: \${capability.vulkan.computeFeaturePresent}")
                 appendLine(capability.vulkan.note)
                 appendLine()
-                appendLine("THERMAL")
-                appendLine("Status: ${capability.thermal.statusLabel} (${capability.thermal.status ?: "unavailable"})")
-                appendLine()
-                appendLine("CPU BASELINE")
-                result.repetitions.forEach { repetition ->
+                appendLine("CPU BASELINE — 32 sine iterations × $valueCount values")
+                cpuResult.repetitions.forEach { repetition ->
                     val stats = repetition.statistics
-                    appendLine("Run ${repetition.index + 1}: n=${stats.sampleCount}, median=${stats.medianNanos / 1_000.0} µs, p95=${stats.p95Nanos / 1_000.0} µs, p99=${stats.p99Nanos / 1_000.0} µs")
+                    appendLine("Run \${repetition.index + 1}: n=\${stats.sampleCount}, median=\${stats.medianNanos / 1_000.0} µs, p95=\${stats.p95Nanos / 1_000.0} µs, p99=\${stats.p99Nanos / 1_000.0} µs")
                 }
                 appendLine()
-                appendLine("JSON: ${outputFile.absolutePath}")
-                appendLine("GPU execution time is NOT measured by this CPU baseline.")
+                appendLine("GLES 3.1 COMPUTE")
+                appendLine("Available: \${glesResult.available}")
+                appendLine("Renderer: \${glesResult.renderer ?: "unavailable"}")
+                appendLine("Validation: \${glesResult.validationPassed} (\${glesResult.validationValue ?: "n/a"})")
+                glesResult.diagnostic?.let { appendLine("Diagnostic: $it") }
+                glesResult.repetitions.forEach { repetition ->
+                    val stats = repetition.statistics
+                    appendLine("Run \${repetition.index + 1}: n=\${stats.sampleCount}, dispatch+finish median=\${stats.medianNanos / 1_000.0} µs, p95=\${stats.p95Nanos / 1_000.0} µs")
+                }
+                appendLine()
+                appendLine("Vulkan compute backend: next integration step.")
+                appendLine("GLES samples include glFinish wall time; no GPU-only timing is claimed.")
+                appendLine("JSON: \${outputFile.absolutePath}")
             }
             runOnUiThread {
-                latestReport = text + "\n\n" + json
+                latestReport = text + "\n\n" + combinedJson
                 report.text = text
                 runButton.isEnabled = true
             }
