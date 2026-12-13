@@ -19,7 +19,7 @@ class CameraOrbitResolverTest {
     }
 
     @Test
-    fun cameraAlwaysLooksAtOriginAfterOrbitRotation() {
+    fun cameraAlwaysLooksAtTargetAfterOrbitRotation() {
         val cases = listOf(
             0.7 to 0.35,
             -1.2 to -0.6,
@@ -27,19 +27,31 @@ class CameraOrbitResolverTest {
             -2.0 to 0.2
         )
         for ((yaw, pitch) in cases) {
-            val camera = CameraOrbitResolver.resolve(yaw, pitch, 4.2f)
+            val target = Vector3(12.5f, -4.25f, 8.75f)
+            val camera = CameraOrbitResolver.resolve(yaw, pitch, 4.2f, target)
             val state = CameraSpatialResolver.resolve(camera, ViewportSize(1080, 2400))
-            val distance = sqrt(
-                camera.position.x * camera.position.x +
-                    camera.position.y * camera.position.y +
-                    camera.position.z * camera.position.z
-            )
+            val dx = camera.position.x - target.x
+            val dy = camera.position.y - target.y
+            val dz = camera.position.z - target.z
+            val distance = sqrt(dx * dx + dy * dy + dz * dz)
             assertEquals(4.2f, distance, 0.0002f)
-            val alignment = state.forward.x * (-camera.position.x / distance) +
-                state.forward.y * (-camera.position.y / distance) +
-                state.forward.z * (-camera.position.z / distance)
-            assertTrue("camera must point toward origin; alignment=$alignment", alignment > 0.999f)
+            val alignment = state.forward.x * (-dx / distance) +
+                state.forward.y * (-dy / distance) +
+                state.forward.z * (-dz / distance)
+            assertTrue("camera must point toward target; alignment=$alignment", alignment > 0.999f)
         }
+    }
+
+    @Test
+    fun movingTargetTranslatesCameraWithoutChangingRelativeOrbit() {
+        val first = CameraOrbitResolver.resolve(0.8, 0.3, 6f, Vector3.ZERO)
+        val movedTarget = Vector3(3f, -2f, 5f)
+        val moved = CameraOrbitResolver.resolve(0.8, 0.3, 6f, movedTarget)
+
+        assertEquals(movedTarget.x, moved.position.x - first.position.x, 0.0001f)
+        assertEquals(movedTarget.y, moved.position.y - first.position.y, 0.0001f)
+        assertEquals(movedTarget.z, moved.position.z - first.position.z, 0.0001f)
+        assertEquals(first.orientation, moved.orientation)
     }
 
     @Test
