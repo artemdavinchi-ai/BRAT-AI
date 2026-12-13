@@ -98,7 +98,7 @@ class PrimaryShapeDynamicsTest {
         val second = UserDeformationInput(localPosition = Vector3(0f, 0f, -1f))
         val firstPathVertex = nearestVertex(mesh, first.localPosition)
 
-        dynamics.advance(
+        dynamics.advanceWithTrailSamples(
             restMesh = mesh,
             userInput = second,
             deltaSeconds = 1f / 30f,
