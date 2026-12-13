@@ -474,6 +474,7 @@ Java_com_bratai_assistant_graphics_benchmark_VulkanNativeProbe_nativeRunCompute(
     } while (false);
 
     if (device != VK_NULL_HANDLE) {
+        vkDeviceWaitIdle(device);
         if (fence != VK_NULL_HANDLE) vkDestroyFence(device, fence, nullptr);
         if (commandPool != VK_NULL_HANDLE) vkDestroyCommandPool(device, commandPool, nullptr);
         if (pipeline != VK_NULL_HANDLE) vkDestroyPipeline(device, pipeline, nullptr);
