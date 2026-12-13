@@ -15,6 +15,7 @@ import com.bratai.assistant.graphics.core.AssistantVisualState
 import com.bratai.assistant.graphics.core.CameraModel
 import com.bratai.assistant.graphics.core.GraphicsFramePacket
 import com.bratai.assistant.graphics.core.GraphicsFrameTime
+import com.bratai.assistant.graphics.core.GraphicsRuntimeLifecycle
 import com.bratai.assistant.graphics.core.GraphicsStateSnapshot
 import com.bratai.assistant.graphics.core.LivingOrbParameters
 import com.bratai.assistant.graphics.core.Matrix4x4
@@ -25,6 +26,7 @@ import com.bratai.assistant.graphics.core.SceneObjectId
 import com.bratai.assistant.graphics.core.Vector3
 import com.bratai.assistant.graphics.core.ViewportSize
 import com.bratai.assistant.graphics.core.RendererFrameStatus
+import com.bratai.assistant.graphics.core.GraphicsRendererState
 import com.bratai.assistant.graphics.core.RendererInitialization
 import com.bratai.assistant.graphics.render.filament.AndroidFilamentSurface
 import com.bratai.assistant.graphics.render.filament.FilamentGraphicsRenderer
@@ -45,9 +47,9 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private var viewport: ViewportSize? = null
     private var surfaceAttached = false
     private var surfaceGeneration = 0L
-    private var resumed = false
-    private var destroyed = false
-    private var startTimeNanos = 0L
+    private val runtimeLifecycle = GraphicsRuntimeLifecycle()
+    private var lastFrameTimeNanos: Long? = null
+    private var simulationElapsedNanos = 0L
     private var frameIndex = 0L
 
     private var cameraYaw = 0.0
@@ -98,7 +100,6 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 applicationName = "BRAT Graphics Lab",
                 requireTransparentOutput = true
             ))
-            startTimeNanos = System.nanoTime()
             statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nLIVE ORGANIC GEOMETRY • 24 HZ • DRAG TO ORBIT"
         } catch (error: Throwable) {
             statusLabel.text = "RENDERER INIT FAILED\n${error.javaClass.simpleName}: ${error.message}"
@@ -132,7 +133,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        if (renderer.state.name == "SHUTDOWN" || !holder.surface.isValid) return
+        if (renderer.state == GraphicsRendererState.SHUTDOWN || !holder.surface.isValid || surfaceAttached) return
         try {
             val currentViewport = viewport ?: ViewportSize(
                 surfaceView.width.coerceAtLeast(1),
@@ -144,6 +145,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 currentViewport
             )
             surfaceAttached = true
+            runtimeLifecycle.onSurfaceReady()
             statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE"
             scheduleFrame()
         } catch (error: Throwable) {
@@ -169,7 +171,9 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        runtimeLifecycle.onSurfaceUnavailable()
         Choreographer.getInstance().removeFrameCallback(this)
+        lastFrameTimeNanos = null
         if (surfaceAttached) {
             runCatching { renderer.detachSurface() }
             surfaceAttached = false
@@ -177,10 +181,18 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     }
 
     override fun doFrame(frameTimeNanos: Long) {
-        if (!resumed || destroyed || !surfaceAttached) return
+        if (!runtimeLifecycle.onFrameCallbackDelivered()) return
+        val previousFrameTimeNanos = lastFrameTimeNanos
+        val deltaNanos = if (previousFrameTimeNanos == null) {
+            0L
+        } else {
+            (frameTimeNanos - previousFrameTimeNanos).coerceIn(0L, MAX_FRAME_DELTA_NANOS)
+        }
+        lastFrameTimeNanos = frameTimeNanos
+        simulationElapsedNanos += deltaNanos
         val size = viewport
         if (size != null) {
-            val elapsed = ((frameTimeNanos - startTimeNanos).coerceAtLeast(0L)) / 1_000_000_000.0
+            val elapsed = simulationElapsedNanos / 1_000_000_000.0
             val cameraPosition = Vector3(
                 (sin(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat(),
                 (sin(cameraPitch) * cameraDistance).toFloat(),
@@ -189,7 +201,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             val frame = GraphicsFramePacket(
                 time = GraphicsFrameTime(
                     elapsedSeconds = elapsed,
-                    deltaSeconds = 1.0 / 60.0,
+                    deltaSeconds = if (deltaNanos == 0L) 1.0 / 60.0 else deltaNanos / 1_000_000_000.0,
                     frameIndex = frameIndex++
                 ),
                 visualState = GraphicsStateSnapshot(AssistantVisualState.IDLE),
@@ -224,28 +236,33 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     }
 
     private fun scheduleFrame() {
-        if (resumed && !destroyed && surfaceAttached) {
+        if (runtimeLifecycle.tryScheduleFrame()) {
             Choreographer.getInstance().postFrameCallback(this)
         }
     }
 
     override fun onResume() {
         super.onResume()
-        resumed = true
+        runtimeLifecycle.onActivityResumed()
+        lastFrameTimeNanos = null
         scheduleFrame()
     }
 
     override fun onPause() {
-        resumed = false
+        runtimeLifecycle.onActivityPaused()
         Choreographer.getInstance().removeFrameCallback(this)
+        lastFrameTimeNanos = null
         super.onPause()
     }
 
     override fun onDestroy() {
-        destroyed = true
-        resumed = false
+        runtimeLifecycle.onShutdown()
         Choreographer.getInstance().removeFrameCallback(this)
         runCatching { renderer.shutdown() }
         super.onDestroy()
+    }
+
+    private companion object {
+        const val MAX_FRAME_DELTA_NANOS = 100_000_000L
     }
 }
