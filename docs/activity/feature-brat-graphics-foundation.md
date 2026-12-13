@@ -1575,3 +1575,14 @@
 > fix(graphics): keep residual decay numeric precision stable
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T21:24:51+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`b32b6ec`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b32b6ecf1efb60f29fa63c6a4caff5d8516d5b35)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(graphics): align queued contact samples with simulation ticks
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
