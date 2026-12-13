@@ -129,7 +129,7 @@ class OrganicOrbGeometryRuntime(
         parameters = geometry,
         calculateNormals = false,
         surfaceContact = null
-    )
+    ).withRecomputedNormals()
 
     override fun close() {
         if (closed) return
