@@ -54,7 +54,8 @@ object OrganicGeometryEvaluator {
         direction: Vector3,
         elapsedSeconds: Double,
         parameters: OrbGeometryParameters = OrbGeometryParameters(),
-        baseRadius: Float = 1f
+        baseRadius: Float = 1f,
+        calculateNormal: Boolean = true
     ): OrbSurfaceSample {
         require(elapsedSeconds.isFinite() && elapsedSeconds >= 0.0 &&
             elapsedSeconds <= Float.MAX_VALUE.toDouble()
@@ -70,40 +71,42 @@ object OrganicGeometryEvaluator {
         val position = surfacePosition(unitDirection, time, parameters, baseRadius)
         val restPosition = multiply(unitDirection, baseRadius)
 
-        // Build a stable tangent frame, including directions close to the Y axis.
-        val reference = if (abs(unitDirection.y) < 0.9f) {
-            Vector3(0f, 1f, 0f)
+        // The current mobile material is UNLIT and does not consume normals.
+        // Skip four finite-difference surface evaluations in that path. Lit materials
+        // explicitly request the full geometric normal calculation.
+        val normal = if (calculateNormal &&
+            (parameters.primaryDeformation > 0f || parameters.secondaryDeformation > 0f)
+        ) {
+            val reference = if (abs(unitDirection.y) < 0.9f) {
+                Vector3(0f, 1f, 0f)
+            } else {
+                Vector3(1f, 0f, 0f)
+            }
+            val tangentU = normalize(cross(reference, unitDirection))
+            val tangentV = normalize(cross(unitDirection, tangentU))
+            val plusU = surfacePosition(
+                normalize(add(unitDirection, multiply(tangentU, NORMAL_STEP))),
+                time, parameters, baseRadius
+            )
+            val minusU = surfacePosition(
+                normalize(add(unitDirection, multiply(tangentU, -NORMAL_STEP))),
+                time, parameters, baseRadius
+            )
+            val plusV = surfacePosition(
+                normalize(add(unitDirection, multiply(tangentV, NORMAL_STEP))),
+                time, parameters, baseRadius
+            )
+            val minusV = surfacePosition(
+                normalize(add(unitDirection, multiply(tangentV, -NORMAL_STEP))),
+                time, parameters, baseRadius
+            )
+            var computed = normalize(cross(subtract(plusU, minusU), subtract(plusV, minusV)))
+            if (dot(computed, unitDirection) < 0f) computed = multiply(computed, -1f)
+            computed
         } else {
-            Vector3(1f, 0f, 0f)
-        }
-        val tangentU = normalize(cross(reference, unitDirection))
-        val tangentV = normalize(cross(unitDirection, tangentU))
-
-        val plusU = surfacePosition(
-            normalize(add(unitDirection, multiply(tangentU, NORMAL_STEP))),
-            time, parameters, baseRadius
-        )
-        val minusU = surfacePosition(
-            normalize(add(unitDirection, multiply(tangentU, -NORMAL_STEP))),
-            time, parameters, baseRadius
-        )
-        val plusV = surfacePosition(
-            normalize(add(unitDirection, multiply(tangentV, NORMAL_STEP))),
-            time, parameters, baseRadius
-        )
-        val minusV = surfacePosition(
-            normalize(add(unitDirection, multiply(tangentV, -NORMAL_STEP))),
-            time, parameters, baseRadius
-        )
-
-        val hasDeformation =
-            parameters.primaryDeformation > 0f || parameters.secondaryDeformation > 0f
-        var normal = if (hasDeformation) {
-            normalize(cross(subtract(plusU, minusU), subtract(plusV, minusV)))
-        } else {
+            // Placeholder for explicitly unlit consumers; not a lighting normal.
             unitDirection
         }
-        if (dot(normal, unitDirection) < 0f) normal = multiply(normal, -1f)
 
         val displacement = positionLength(position) / baseRadius - 1f
         return OrbSurfaceSample(
