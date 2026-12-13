@@ -4,6 +4,7 @@ import com.bratai.assistant.graphics.matter.MatterContact
 import com.bratai.assistant.graphics.matter.MatterMaterial
 import com.bratai.assistant.graphics.matter.MatterRestSurface
 import com.bratai.assistant.graphics.matter.MatterState
+import com.bratai.assistant.graphics.matter.MatterSolverPerformanceSnapshot
 import com.bratai.assistant.graphics.matter.MatterSurfaceTopology
 import com.bratai.assistant.graphics.matter.MatterVector3
 import com.bratai.assistant.graphics.matter.SurfaceFieldMatterSolver
@@ -51,6 +52,10 @@ class PrimaryShapeDynamics(
         )
     )
 ) {
+    @Volatile
+    var lastPerformanceSnapshot: MatterPipelinePerformanceSnapshot = MatterPipelinePerformanceSnapshot()
+        private set
+
     private var topologyRevision: Long = Long.MIN_VALUE
     private var topology: MatterSurfaceTopology? = null
     private var state: MatterState? = null
