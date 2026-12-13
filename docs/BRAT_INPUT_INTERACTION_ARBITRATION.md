@@ -12,7 +12,7 @@ The same touchscreen pointer can represent two different intentions:
 
 A tap on the orb must eventually be interpreted as contact and produce an organism response. A deliberate drag from one side of the orb to the other must rotate the camera, not drag or deform the orb.
 
-These intentions must not be coupled directly to geometry or camera implementation.
+These intentions must not be coupled directly to geometry or camera implementation. The orb's projected bounds are not a camera-navigation dead zone.
 
 ## Decision
 
@@ -45,8 +45,10 @@ The first implementation should establish a conservative and testable baseline:
 
 1. A pointer-down on the visible orb begins as an unresolved interaction candidate; it is not immediately committed to camera rotation or organic contact.
 2. A short tap / stationary press on the orb resolves to entity contact.
-3. A deliberate drag that crosses the configured movement threshold resolves to observer camera orbit under the default Graphics Lab navigation policy, including drags that begin over the orb.
-4. A pointer-down outside the orb can resolve to camera navigation after the same gesture-recognition rules.
+3. Any deliberate pointer movement that crosses the configured movement threshold resolves to observer camera orbit under the default Graphics Lab navigation policy, including movement that begins and remains entirely within the orb's projected bounds. The pointer does not need to reach or cross the opposite edge of the orb.
+4. Direction and path within the orb do not change ownership: center-to-edge, edge-to-center, edge-parallel, diagonal, and other directions all resolve to camera orbit once the threshold is crossed.
+5. After the gesture resolves to camera orbit, ownership remains with the camera even if the pointer later leaves the orb's projected bounds.
+6. A pointer-down outside the orb can resolve to camera navigation after the same gesture-recognition rules.
 5. Multi-pointer gestures are recognized independently (for example, zoom) and must not be misreported as multiple organic touches unless an explicit interaction mode requests that.
 6. Once arbitration assigns pointer ownership to a gesture, ownership remains stable for that gesture until all participating pointers are released or cancelled. No mid-gesture ownership flip-flop.
 7. Pointer cancellation, lifecycle loss, and interrupted gestures must release ownership cleanly and must not leave the camera or entity in a pressed state.
@@ -89,7 +91,9 @@ Do not solve this ambiguity by allowing both camera and organism to consume the 
 
 - tap on orb → entity-contact intent, no camera orbit;
 - stationary press/release → correct contact lifecycle;
-- drag beginning on orb and crossing it → camera-orbit intent under the default Lab profile;
+- drag beginning on orb and moving in any direction beyond threshold, even if it stays within the orb's projected bounds → camera-orbit intent under the default Lab profile;
+- short movement from center toward edge, edge toward center, or along an edge → camera-orbit intent after threshold, without requiring the opposite edge to be reached;
+- once camera ownership is assigned, moving outside the orb does not change gesture ownership;
 - drag beginning outside orb → camera-orbit intent;
 - movement below threshold → no premature camera movement;
 - pointer cancellation/lifecycle interruption → ownership released;
