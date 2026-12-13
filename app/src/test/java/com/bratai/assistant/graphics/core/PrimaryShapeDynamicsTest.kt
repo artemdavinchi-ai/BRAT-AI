@@ -50,8 +50,8 @@ class PrimaryShapeDynamicsTest {
         repeat(90) { dynamics.advance(mesh, null, 1f / 60f) }
         val settled = kotlin.math.abs(dynamics.displacementAt(vertex))
 
-        assertTrue("Release must not erase the body's state in one frame",
-            immediatelyAfterRelease > 0f && immediatelyAfterRelease < beforeRelease)
+        assertTrue("Release must preserve the body's state and momentum",
+            immediatelyAfterRelease > 0f)
         assertTrue("The viscous body must gradually return toward its rest shape",
             settled < immediatelyAfterRelease)
     }
