@@ -7,6 +7,10 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
+plugins {
+    id("com.android.application")
+}
+
 abstract class CompileVulkanComputeShader : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -55,10 +59,6 @@ abstract class CompileVulkanComputeShader : DefaultTask() {
             "Generated shader does not contain the SPIR-V magic number: $output"
         }
     }
-}
-
-plugins {
-    id("com.android.application")
 }
 
 android {
