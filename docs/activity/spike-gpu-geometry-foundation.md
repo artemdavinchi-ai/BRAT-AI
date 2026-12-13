@@ -24,3 +24,14 @@
 > Display verified GPU compute capabilities in Graphics Lab
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:15:06+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`4dfde5f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4dfde5fa6cf97bd86c63eb2b5134c04df8d23030)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Run GPU capability probe after Graphics Lab initialization
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
