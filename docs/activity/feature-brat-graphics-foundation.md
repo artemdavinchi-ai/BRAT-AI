@@ -629,3 +629,14 @@
 > docs(graphics): define bounded shape dynamics and visual layer domains
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:53:36+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a824466`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a82446670e6f0c9bea1bfab199b1be3216e093a7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): align engine sequence with shape and layer domains
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
