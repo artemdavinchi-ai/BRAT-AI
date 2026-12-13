@@ -541,3 +541,14 @@
 > fix(graphics): override surface displacement contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:27:46+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`2cb8587`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2cb85870833c505b94946d6c2a853002db75c12e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): declare surface data capabilities
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
