@@ -805,3 +805,14 @@
 > test(graphics): verify unlit geometry fast path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:32:02+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`0986ec8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0986ec8e9df1f7593c5e6ca496577580ebef64c5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(graphics): cache camera state and smooth touch handoff
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
