@@ -1267,3 +1267,14 @@
 > Expose stable topology and barycentric surface hits
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:03:46+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`63634b9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/63634b932b4adbb31170d00d95688004c089f955)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Connect surface contact to geodesic Shape Dynamics deformation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
