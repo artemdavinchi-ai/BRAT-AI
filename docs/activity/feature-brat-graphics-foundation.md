@@ -1410,3 +1410,14 @@
 > Restore escaped newline literals in preview labels
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:49:10+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`b1cf883`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b1cf88336351ecaac6f321c08acc89deb87b2326)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add prepared mesh to resolved scene objects
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
