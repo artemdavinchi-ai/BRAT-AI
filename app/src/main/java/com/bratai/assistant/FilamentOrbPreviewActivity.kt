@@ -18,6 +18,7 @@ import com.bratai.assistant.graphics.core.CameraDistanceController
 import com.bratai.assistant.graphics.core.CameraOrbitResolver
 import com.bratai.assistant.graphics.core.GraphicsFramePacket
 import com.bratai.assistant.graphics.core.GraphicsFrameTime
+import com.bratai.assistant.graphics.core.GraphicsRuntime
 import com.bratai.assistant.graphics.core.GraphicsRuntimeLifecycleCoordinator
 import com.bratai.assistant.graphics.core.GraphicsStateSnapshot
 import com.bratai.assistant.graphics.core.InputInteractionArbitrator
@@ -25,7 +26,6 @@ import com.bratai.assistant.graphics.core.InputInteractionIntent
 import com.bratai.assistant.graphics.core.LivingOrbParameters
 import com.bratai.assistant.graphics.core.Matrix4x4
 import com.bratai.assistant.graphics.core.OrbGeometryParameters
-import com.bratai.assistant.graphics.core.OrganicOrbGeometryRuntime
 import com.bratai.assistant.graphics.core.OrbHitTester
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneLayer
@@ -51,7 +51,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private lateinit var surfaceView: SurfaceView
     private lateinit var statusLabel: TextView
     private val renderer = FilamentGraphicsRenderer()
-    private val geometryRuntime = OrganicOrbGeometryRuntime()
+    private val graphicsRuntime = GraphicsRuntime()
+    private val orbId = SceneObjectId("brat-organic-orb-preview")
     private val orbGeometry = OrbGeometryParameters(
         organicity = 0.75f,
         primaryDeformation = 0.055f,
@@ -131,7 +132,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         setContentView(root)
 
         try {
-            geometryRuntime.initialize(0.0, orbGeometry)
+            graphicsRuntime.initializeOrganicOrb(orbId, 0.0, orbGeometry)
             renderer.initialize(RendererInitialization(
                 applicationName = "BRAT Graphics Lab",
                 requireTransparentOutput = true
@@ -233,7 +234,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             surfaceView.height.coerceAtLeast(1),
             resources.displayMetrics.density
         )
-        val surface = geometryRuntime.currentRestSurface ?: return null
+        val surface = graphicsRuntime.currentOrganicOrbRestSurface(orbId) ?: return null
         val camera = CameraOrbitResolver.resolve(
             yawRadians = cameraYaw,
             pitchRadians = cameraPitch,
@@ -357,13 +358,13 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         if (size != null) {
             val elapsed = simulationElapsedNanos / 1_000_000_000.0
             if (activeSurfaceContact?.strengthAt(elapsed) == 0f) activeSurfaceContact = null
-            geometryRuntime.submitFrame(
+            graphicsRuntime.submitOrganicOrbFrame(orbId,
                 elapsedSeconds = elapsed,
                 deltaSeconds = deltaNanos / 1_000_000_000f,
                 geometry = orbGeometry,
                 contact = activeSurfaceContact
             )
-            val preparedMesh = geometryRuntime.consumeCompleted() ?: geometryRuntime.currentMesh
+            val preparedMesh = graphicsRuntime.currentOrganicOrbMesh(orbId)
             val cameraDistance = cameraDistanceController.update(deltaNanos / 1_000_000_000.0)
             if (cameraDirty || cameraDistance != lastCameraDistance) {
                 // Resolve position AND orientation as one orbit pose. The camera
@@ -389,7 +390,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 camera = cachedCameraModel ?: CameraModel(),
                 objects = listOf(
                     ResolvedSceneObject(
-                        id = SceneObjectId("brat-organic-orb-preview"),
+                        id = orbId,
                         sceneLayer = SceneLayer.MIDGROUND,
                         worldTransform = orbWorldTransform,
                         visible = true,
@@ -436,7 +437,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         runtimeLifecycle.onShutdown()
         Choreographer.getInstance().removeFrameCallback(this)
         runCatching { renderer.shutdown() }
-        geometryRuntime.close()
+        graphicsRuntime.close()
         super.onDestroy()
     }
 
