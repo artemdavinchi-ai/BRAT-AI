@@ -1,0 +1,284 @@
+# BRAT Orb Surface Architecture V2
+
+Status: architecture proposal and migration contract
+Branch: `feature/brat-graphics-foundation`
+Scope: foundational graphics architecture; no user-facing Orb Studio implementation
+
+## 1. Why this revision exists
+
+The first organic-orb runtime proves that a sphere can be evaluated and updated independently of the preview scene. It does not yet provide a sufficiently independent material/optical pipeline.
+
+The current preview has important limitations:
+
+- The mesh is a UV sphere with two single-vertex poles.
+- The current Filament preview material is UNLIT and derives its procedural color pattern from UV coordinates.
+- The mesh evaluator computes surface normals, but the current Filament vertex declaration does not pass those normals into the material.
+- Therefore the current color pattern is not a physically based reflection model. It must not be described as one.
+- Any future layer implemented as another UV-dependent effect risks inheriting the same mapping singularities and seam behavior.
+
+This document defines the target contracts before adding more visual effects or selecting a replacement topology.
+
+## 2. Architectural invariants
+
+1. Geometry owns shape, topology, deformation and geometric attributes. It does not own color, lighting, reflection, glow or material appearance.
+2. Material and optical layers must not require one particular mesh topology.
+3. UV is optional mapping metadata. No universal surface effect may assume UV is present or continuous.
+4. Every coordinate space is explicit. Values from different spaces must not be mixed implicitly.
+5. Layer configuration is data, not renderer state or GPU resource ownership.
+6. Material composition has one defined output for a surface sample. Do not create overlapping sphere meshes merely to represent conceptual layers unless a measured rendering requirement justifies it.
+7. Renderer-specific APIs stay behind the renderer adapter.
+8. Changing mesh topology must not require rewriting material-layer algorithms.
+9. The current preview remains isolated from the production home screen until separately approved.
+10. CI success is necessary but never substitutes for on-device visual acceptance.
+
+## 3. System boundaries
+
+### 3.1 Geometry System
+
+Responsibilities:
+
+- Generate and own mesh topology.
+- Evaluate rest and deformed positions.
+- Produce geometric normals and, only where well-defined, local tangent information.
+- Preserve stable topology during deformation where the chosen deformation model permits it.
+- Expose geometry through a backend-neutral surface contract.
+
+Must not:
+
+- Generate user-facing colors or gradients.
+- Know about Filament material instances.
+- Implement reflection, refraction, glow, atmosphere or user profile logic.
+
+### 3.2 Surface Data Interface
+
+The interface is the boundary between geometry and surface shading. It must be defined semantically, not as a promise that every backend or mesh always supplies every attribute.
+
+Core semantic attributes:
+
+| Attribute | Meaning | Requirement |
+| --- | --- | --- |
+| positionLocal | Current deformed position in object-local space | Required |
+| restPositionLocal | Stable undeformed position in object-local space | Required when a layer needs a pattern anchored to the original surface |
+| normalLocal | Current geometric normal in object-local space | Required for normal-dependent shading |
+| uv0 | Optional mesh mapping coordinates | Optional; never globally assumed |
+| tangentLocal | Local tangent direction | Optional; only valid where a continuous frame can be defined |
+| bitangentLocal | Companion tangent direction | Optional; only valid where a continuous frame can be defined |
+
+Rules:
+
+- The contract must distinguish current/deformed position from rest position.
+- A layer must declare which attributes and coordinate spaces it consumes.
+- Missing optional attributes must be detectable; they must not silently become fabricated zero vectors.
+- A global tangent frame is not mandatory. Spherical surfaces contain locations where a globally continuous tangent basis cannot be defined without singularities or seams.
+- Normals must be transformed using the correct normal transform when moving between coordinate spaces, especially under non-uniform scale.
+- The contract may have a CPU representation for evaluation/tests and a shader-facing representation for rendering. Their semantics must remain equivalent.
+
+Do not prematurely freeze this as one oversized per-vertex struct. First define an attribute layout/capability description so backends can request only what they need.
+
+### 3.3 Coordinate-space policy
+
+Use explicit names and conversions:
+
+- Object/Local: coordinates relative to the orb object.
+- World: coordinates in the scene.
+- View: coordinates relative to the camera.
+- Surface: surface-local attributes such as position, normal and optional tangent frame.
+- UV: optional 2D parameterization attached to a mesh.
+
+A layer must state its input space. Object-space procedural patterns should remain stable when the camera moves. View-space effects may intentionally respond to camera position. UV-space sampling is allowed only for layers that explicitly require a UV texture or mapping.
+
+### 3.4 Material and Optical Layers
+
+Each layer is an independent shading contribution with:
+
+- Stable layer identifier and version.
+- Declared required surface attributes and coordinate spaces.
+- A bounded, typed configuration.
+- A documented output/contribution contract.
+- Explicit blend/composition behavior.
+- Deterministic behavior for a given input sample and configuration, unless time or runtime state is explicitly declared as an input.
+
+Candidate layer families (not an implementation commitment):
+
+- Base color / gradient.
+- Procedural surface pattern or pigment.
+- Surface response: roughness, metallic response, specular response.
+- Reflection/environment contribution.
+- Transparency / transmission / refraction.
+- Internal volume or subsurface-style contribution.
+- Atmosphere / rim / glow.
+- Particles or detached scene effects (these may belong to a separate effect system rather than the surface material stack).
+
+A layer must not secretly depend on UV, a particular vertex ordering, pole indices, triangle layout, or a specific renderer API.
+
+### 3.5 Material Composition
+
+A composition stage combines enabled layer contributions into one coherent surface result.
+
+It must define:
+
+- Layer ordering and dependency rules.
+- Which outputs are additive, multiplicative, masking, or physically parameter-setting.
+- How transparency/transmission interacts with opaque surface response.
+- How unsupported layer features are reported by a renderer capability profile.
+- Stable defaults when optional layers are disabled.
+
+Do not equate conceptual layers with separate physical meshes. Prefer one geometry surface and a composed material unless profiling or a concrete rendering limitation proves otherwise.
+
+### 3.6 Renderer Adapter
+
+The renderer adapter translates the backend-neutral composition and surface contract into Filament (currently) or another future backend.
+
+It owns:
+
+- GPU buffers and material instances.
+- Shader/material compilation and binding.
+- Backend capability checks.
+- Resource lifetime and synchronization.
+
+It must not own persistent user appearance preferences or the authoritative visual configuration.
+
+## 4. OrbVisualConfiguration and future profiles
+
+Orb Studio is explicitly out of scope for this implementation stage. The architecture must nevertheless avoid blocking it.
+
+Define a versioned, immutable `OrbVisualConfiguration` at the BRAT graphics domain boundary. It contains appearance parameters only.
+
+It may contain:
+
+- A version/schema identifier.
+- Geometry appearance/deformation parameters exposed at BRAT level.
+- Per-layer enabled state and typed layer configuration.
+- Composition settings.
+- Motion-style parameters that describe desired behavior, not live animation clocks.
+
+It must not contain:
+
+- GPU handles, Filament objects, shader instances or buffer references.
+- Runtime clocks, elapsed time, frame counters or transient animation state.
+- Device pointers or renderer-owned resources.
+- Unbounded raw shader code or arbitrary GPU parameters.
+
+Separate these concepts:
+
+- Visual Configuration: what appearance is requested.
+- Runtime State: what is happening now (time, animation phase, interaction state).
+- Renderer Resources: allocated backend objects.
+
+Profiles must be versioned and migratable. A future editor may expose only safe, bounded BRAT-level parameters; it must never need to edit Filament internals. Applying another profile must not require rebuilding the graphics engine or replacing the underlying geometry system.
+
+One shared engine may serve multiple profiles. Profile identity and persistence are user/device concerns, not geometry concerns.
+
+## 5. Topology decision: experiment before choosing
+
+Do not replace the UV sphere merely because it has poles. First establish a common geometry interface and compare candidate topologies under the same test conditions.
+
+Candidates:
+
+- UV sphere: simple and convenient, but has polar concentration and a UV seam.
+- Icosphere/geodesic: more even triangle distribution than a typical UV sphere, but includes extraordinary vertices (notably valence-five vertices) and subdivision choices affect density.
+- Cube-sphere: avoids the classic two-pole layout, but face transitions and edge continuity must be handled correctly.
+
+Evaluate each candidate for:
+
+1. Triangle area distribution and aspect ratios.
+2. Vertex valence distribution.
+3. Position and normal continuity across seams/face boundaries.
+4. Deformation smoothness around extraordinary vertices and boundaries.
+5. Stability of topology and index data during animation.
+6. Vertex/index count at comparable visual resolution.
+7. CPU generation/update cost and memory.
+8. Compatibility with object-space procedural shading and optional triplanar projection.
+9. Ease of generating reliable normals and any optional local frames.
+10. Visual quality on the actual POCO X7 Pro device.
+
+No candidate is assumed perfect. The winner is the one that best satisfies measured requirements, not the one with the most attractive name or diagram.
+
+## 6. Mapping strategy
+
+- Object-space procedural evaluation is the default for patterns that should remain attached to the orb without UV seams.
+- Triplanar projection is an available technique for suitable texture/procedural layers, not a mandatory global solution.
+- UV sampling remains supported for authored textures that genuinely need a 2D parameterization.
+- Rest-position-based patterns should use restPositionLocal when they must remain stable while the surface deforms.
+- Current-position-based patterns may use positionLocal when they should follow the deformed shape.
+- Normal-dependent blending must use a valid current normal and handle degeneracies explicitly.
+
+No layer may use the mesh's UV pole/seam behavior as an undocumented coordinate system.
+
+## 7. Testing strategy and acceptance gates
+
+### 7.1 Geometry tests
+
+- Closed/manifold topology where required by the candidate.
+- Valid indices and non-degenerate triangles.
+- Consistent winding.
+- Finite positions and normals.
+- Unit-length, outward normals within tolerance.
+- Seam/face-boundary continuity.
+- Stable topology under deformation.
+- Deterministic output for identical inputs.
+- Temporal continuity: adjacent time samples must not produce unexplained position/normal jumps.
+- Deformation amplitude and frequency are bounded and measurable.
+
+### 7.2 Surface contract tests
+
+- Required attributes are present and finite.
+- Optional attributes are explicitly marked available/unavailable.
+- Coordinate-space conversions are correct.
+- Rest position remains unchanged during deformation.
+- Current position and normal update consistently.
+- No layer can silently read an undeclared attribute.
+
+### 7.3 Layer/composition tests
+
+- Each layer can be enabled/disabled independently.
+- Each layer can be configured without modifying geometry.
+- UV-independent layers work when UV is absent or deliberately altered.
+- Changing topology does not change object-space layer output beyond expected sampling differences.
+- Composition order and blend semantics are deterministic.
+- Invalid/out-of-range profile values are rejected or clamped at the domain boundary.
+- Unsupported renderer capabilities produce explicit diagnostics rather than silent visual corruption.
+
+### 7.4 Profile tests
+
+- Configuration is serializable and versioned.
+- Old versions migrate through explicit migration steps.
+- Runtime state and GPU resources are not serialized into profiles.
+- Two different profiles can be applied sequentially without rebuilding the engine.
+- Defaults remain valid when optional layers are absent.
+
+### 7.5 Device acceptance
+
+Automated tests and CI are only the first gate. On-device inspection must verify:
+
+- No polar pinching, seam lines, flicker or unexpected discontinuities.
+- The orb silhouette and deformation read clearly at the intended camera framing.
+- Highlights/reflections respond plausibly to surface orientation and lighting when those features are implemented.
+- No stutter, tearing, severe frame drops or thermal instability.
+- Interaction and camera controls behave as intended.
+
+A visual feature is not accepted until the user has installed and inspected the build on POCO X7 Pro.
+
+## 8. Migration plan
+
+1. Keep the current preview isolated and preserve the working baseline.
+2. Add this architecture contract and tests for the existing behavior before refactoring.
+3. Introduce the backend-neutral surface attribute layout and capability declarations.
+4. Refactor current geometry output to satisfy the contract without changing the visible preview unnecessarily.
+5. Add isolated topology prototypes and compare them using the same evaluator and metrics.
+6. Select a topology based on test and device evidence.
+7. Implement one UV-independent material layer as a proof of decoupling.
+8. Wire geometric normals into the renderer and establish a real lit-material baseline before describing any effect as a reflection.
+9. Add further optical layers only after the composition contract is tested.
+10. Keep Orb Studio itself deferred; implement only the configuration/profile foundation needed to support it later.
+
+## 9. Definition of done for this architecture stage
+
+- The architecture document is reviewed.
+- Existing implementation dependencies and limitations are recorded accurately.
+- Surface attribute semantics and optionality are agreed.
+- Coordinate-space rules are explicit.
+- Geometry, layer, composition and renderer ownership boundaries are testable.
+- Topology candidates have a measurable comparison plan.
+- Configuration, runtime state and renderer resources are separated.
+- No user-facing editor or new cosmetic effect has been introduced as a shortcut.
