@@ -926,3 +926,14 @@
 > Resolve Android system safe insets for graphics viewport
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:09:12+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`111d2c3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/111d2c359693458aa1506a87a8fd9a45dbc7e243)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Feed Android safe insets into graphics frames
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
