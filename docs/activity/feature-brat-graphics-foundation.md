@@ -530,3 +530,14 @@
 > test(graphics): verify surface data contract and pole samples
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:22:02+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a82cafa`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a82cafa0dccf6b0572db8de92adb52efa7093e14)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(graphics): override surface displacement contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
