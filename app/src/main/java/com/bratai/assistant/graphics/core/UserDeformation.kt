@@ -99,10 +99,10 @@ internal object UserDeformationEvaluator {
 }
 
 /** Adapter from the existing pointer hit result to the user-level command. */
-fun SurfaceContact.toUserDeformationInput(): UserDeformationInput =
+fun SurfaceContact.toUserDeformationInput(strength: Float = 1f): UserDeformationInput =
     UserDeformationInput(
         localPosition = localPosition,
         radius = radius,
-        indentation = maximumIndentation,
+        indentation = maximumIndentation * strength.coerceIn(0f, 1f),
         shoulderExpansion = shoulderExpansion
     )
