@@ -6,6 +6,7 @@ on:
       - feature/brat-graphics-foundation
     paths:
       - 'docs/publications/diary/*.txt'
+      - '.github/workflows/telegram-diary-note.yml'
 
 permissions:
   contents: read
@@ -35,6 +36,7 @@ jobs:
           test -s "$POST_PATH" || { echo "::error::Diary post is empty"; exit 1; }
 
           MESSAGE="$(cat "$POST_PATH")"
+          export MESSAGE
           python3 -c 'import os,sys; n=len(os.environ["MESSAGE"]); print(f"Telegram message length: {n} characters"); sys.exit(0 if n <= 4096 else 1)' || {
             echo "::error::Telegram message exceeds 4096 characters"
             exit 1
