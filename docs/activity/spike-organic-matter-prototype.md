@@ -79,3 +79,14 @@
 > Add isolated tetrahedral volumetric matter candidate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:00:04+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`9568f43`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9568f43124da007cee1620a8f607673df8deabf5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Correct tetrahedral volume gradients and cache boundary normals
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
