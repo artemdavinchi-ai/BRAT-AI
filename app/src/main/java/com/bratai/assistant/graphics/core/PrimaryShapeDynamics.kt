@@ -1,7 +1,6 @@
 package com.bratai.assistant.graphics.core
 
 import kotlin.math.exp
-import kotlin.math.max
 import kotlin.math.min
 
 /** A sampled contact along a pointer path, retained until the next geometry tick. */
@@ -18,7 +17,7 @@ internal data class ContactTrailSample(
  * Stateful primary body-response mechanism.
  *
  * The user layer supplies the current target field; this mechanism owns displacement,
- * velocity, inertia, a bounded residual contact trail and recovery. The trail is a
+ * velocity, a bounded residual contact trail and recovery. The trail is a
  * short-lived memory of where the surface was pressed, not a second render mesh or
  * a volumetric matter solver.
  */
@@ -152,7 +151,7 @@ class PrimaryShapeDynamics(
 
     private fun decayResidualTrail(deltaSeconds: Float) {
         if (deltaSeconds <= 0f || trailDecaySeconds <= 0f) return
-        val retention = exp(-deltaSeconds / trailDecaySeconds)
+        val retention = exp(-deltaSeconds.toDouble() / trailDecaySeconds.toDouble()).toFloat()
         for (i in residualTrail.indices) {
             residualTrail[i] *= retention
             if (kotlin.math.abs(residualTrail[i]) < 1e-6f) residualTrail[i] = 0f
