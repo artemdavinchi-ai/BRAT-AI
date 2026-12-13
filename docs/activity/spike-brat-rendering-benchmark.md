@@ -123,3 +123,14 @@
 > perf: expose Filament frame and upload timings
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:19:57+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`edfef84`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/edfef84729a58c5f112dddc2d5a1a85713099d0f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add GLES 3.1 compute benchmark backend
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
