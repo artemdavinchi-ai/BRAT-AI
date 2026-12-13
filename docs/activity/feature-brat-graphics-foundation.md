@@ -1212,3 +1212,14 @@
 > Verify entity capture also blocks pinch zoom
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:01:09+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`da4e08b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/da4e08b49ffb2bbc39744dbf521d015836959546)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add backend-neutral surface topology with welded UV seam
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
