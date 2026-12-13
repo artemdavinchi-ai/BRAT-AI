@@ -1190,3 +1190,14 @@
 > Expose entity gesture capture to platform input
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:48:29+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`fe0fcf1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fe0fcf1299493e59e7d7b224d47711db423b7343)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Block camera zoom for entity-origin gestures
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
