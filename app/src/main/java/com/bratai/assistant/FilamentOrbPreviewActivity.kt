@@ -307,8 +307,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             )
             surfaceAttached = true
             runtimeLifecycle.onSurfaceReady()
-            statusLabel.text = "BRAT GRAPHICS LAB
-LIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
+            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
             scheduleFrame()
         } catch (error: Throwable) {
             statusLabel.text = "SURFACE ATTACH FAILED\n${error.message}"
@@ -327,8 +326,7 @@ LIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
         viewport = size
         if (surfaceAttached) {
             runCatching { renderer.resize(size) }.onFailure {
-                statusLabel.text = "VIEWPORT UPDATE FAILED
-${it.message}"
+                statusLabel.text = "VIEWPORT UPDATE FAILED\n${it.message}"
             }
         }
     }
@@ -404,8 +402,7 @@ ${it.message}"
             )
             val result = renderer.render(frame)
             if (result.status == RendererFrameStatus.RECOVERY_REQUIRED) {
-                statusLabel.text = "RENDER RECOVERY REQUIRED
-${result.diagnostic}"
+                statusLabel.text = "RENDER RECOVERY REQUIRED\n${result.diagnostic}"
                 android.util.Log.e("BRAT_FILAMENT", "Frame failed: ${result.diagnostic}")
                 return
             }
