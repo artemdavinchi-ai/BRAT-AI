@@ -420,3 +420,14 @@
 > Place plugin block before custom shader task declaration
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T01:30:15+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`ec3905c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ec3905c6334b714cae09b2e115d145ad5bbcda13)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define BRAT output pipeline restart architecture
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
