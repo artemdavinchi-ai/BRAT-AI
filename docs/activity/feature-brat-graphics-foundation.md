@@ -1487,3 +1487,14 @@
 > Use actual mesh normals for primary deformation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:52:45+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`d8755c3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d8755c3e530fbeac15a5524296e0293673c4257c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Verify primary deformation follows geometric normals
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
