@@ -4,6 +4,13 @@ plugins {
 }
 
 android {
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
     namespace = "com.bratai.assistant"
     compileSdk = 36
 
@@ -17,6 +24,11 @@ android {
 
         versionCode = buildNumber
         versionName = "0.2.$buildNumber"
+        externalNativeBuild {
+            cmake {
+                cppFlags += "-std=c++17"
+            }
+        }
     }
 
     signingConfigs {
