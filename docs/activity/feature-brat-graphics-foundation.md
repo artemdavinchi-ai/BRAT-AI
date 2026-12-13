@@ -981,3 +981,14 @@
 > docs: audit organic geometry and surface data foundation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:06:44+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`62d9a4d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/62d9a4d291cf0dbe1965972caf1a24cfefb083fa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define input and interaction arbitration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
