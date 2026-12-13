@@ -26,13 +26,14 @@ class OrbHitTesterTest {
     @Test
     fun centerRayIntersectsActualTriangleSurface() {
         val camera = CameraOrbitResolver.resolve(0.0, 0.0, 3f)
+        val currentSurface = surface()
         val hit = OrbHitTester.intersectSurface(
             50f, 50f, ViewportSize(100, 100), camera,
-            Matrix4x4.IDENTITY, surface()
+            Matrix4x4.IDENTITY, currentSurface
         )
         assertNotNull(hit)
         assertTrue(hit!!.localPosition.z > 0.9f)
-        assertTrue(hit.triangleIndex in 0 until surface().triangleCount)
+        assertTrue(hit.triangleIndex in 0 until currentSurface.triangleCount)
     }
 
     @Test
@@ -47,7 +48,7 @@ class OrbHitTesterTest {
     }
 
     @Test
-    fun hitTestingUsesWorldTransformForNonOriginEntity() {
+    fun hitTestingTracksEntityAwayFromWorldOrigin() {
         val target = Vector3(1.25f, -0.5f, -0.75f)
         val camera = CameraOrbitResolver.resolve(0.4, 0.12, 3.2f, target)
         val transform = Matrix4x4.fromTransform(Transform3D(position = target))
@@ -60,8 +61,7 @@ class OrbHitTesterTest {
 
     @Test
     fun hitTestingAccountsForEntityScale() {
-        val target = Vector3(0f, 0f, 0f)
-        val camera = CameraOrbitResolver.resolve(0.0, 0.0, 3f, target)
+        val camera = CameraOrbitResolver.resolve(0.0, 0.0, 3f)
         val transform = Matrix4x4.fromTransform(
             Transform3D(scale = Vector3(1.4f, 0.8f, 1.2f))
         )
@@ -84,7 +84,7 @@ class OrbHitTesterTest {
     }
 
     @Test
-    fun surfaceSnapshotBoundsAreComputedFromDeformedMeshVertices() {
+    fun surfaceBoundsComeFromTheActualDeformedMeshVertices() {
         val mesh = OrganicOrbMeshGenerator.generate(
             latitudeSegments = 16,
             longitudeSegments = 24,
