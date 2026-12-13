@@ -42,5 +42,7 @@ data class ResolvedSceneObject(
     val visible: Boolean = true,
     val renderOrder: Int = 0,
     val orbParameters: LivingOrbParameters? = null,
-    val surfaceContact: SurfaceContact? = null
+    val surfaceContact: SurfaceContact? = null,
+    /** Completed backend-neutral geometry; renderers upload it without simulating it. */
+    val orbMesh: IndexedOrbMesh? = null
 )
