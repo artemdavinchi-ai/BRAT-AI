@@ -596,3 +596,14 @@
 > docs(graphics): sequence live surface synchronization stage
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:37:09+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`621ef26`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/621ef26ef4369e9ac13bda69f7fd4fb5c31b0d66)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add immutable surface frame stream contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
