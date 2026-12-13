@@ -242,6 +242,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 ),
                 visualState = GraphicsStateSnapshot(AssistantVisualState.IDLE),
                 viewport = size,
+                safeInsets = AndroidSafeInsetsResolver.resolve(surfaceView),
                 camera = cachedCameraModel ?: CameraModel(),
                 objects = listOf(
                     ResolvedSceneObject(
