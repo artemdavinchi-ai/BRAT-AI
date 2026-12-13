@@ -1465,3 +1465,14 @@
 > Expose welded UV seam pairs for normal reconstruction
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:52:27+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`af822c6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/af822c6ca941b94ecf4f24704f6119ef43e112da)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Avoid per-triangle allocations during normal rebuild
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
