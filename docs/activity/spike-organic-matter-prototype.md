@@ -90,3 +90,14 @@
 > Correct tetrahedral volume gradients and cache boundary normals
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:00:18+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`031019f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/031019f84433e897236ca236f6159aa5e752151f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix XPBD tetrahedral volume constraint gradients
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
