@@ -123,13 +123,17 @@ object BenchmarkCapabilityProbe {
                 "No EGL ES3 pbuffer config: 0x${EGL14.eglGetError().toString(16)}"
             }
             val config = configs[0] ?: error("EGL returned a null config")
-            context = EGL14.eglCreateContext(
-                display,
-                config,
-                EGL14.EGL_NO_CONTEXT,
-                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE),
-                0
+            val contextCandidates = arrayOf(
+                intArrayOf(EGL_CONTEXT_MAJOR_VERSION_KHR, 3, EGL_CONTEXT_MINOR_VERSION_KHR, 2, EGL14.EGL_NONE),
+                intArrayOf(EGL_CONTEXT_MAJOR_VERSION_KHR, 3, EGL_CONTEXT_MINOR_VERSION_KHR, 1, EGL14.EGL_NONE),
+                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE)
             )
+            for (attributes in contextCandidates) {
+                context = EGL14.eglCreateContext(
+                    display, config, EGL14.EGL_NO_CONTEXT, attributes, 0
+                )
+                if (context != EGL14.EGL_NO_CONTEXT) break
+            }
             check(context != EGL14.EGL_NO_CONTEXT) {
                 "eglCreateContext ES3 failed: 0x${EGL14.eglGetError().toString(16)}"
             }
@@ -217,4 +221,6 @@ object BenchmarkCapabilityProbe {
     }
 
     private const val EGL_OPENGL_ES3_BIT_KHR = 0x0040
+    private const val EGL_CONTEXT_MAJOR_VERSION_KHR = 0x3098
+    private const val EGL_CONTEXT_MINOR_VERSION_KHR = 0x30FB
 }
