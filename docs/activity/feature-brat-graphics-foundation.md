@@ -1476,3 +1476,14 @@
 > Avoid per-triangle allocations during normal rebuild
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:52:32+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`86dad17`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/86dad179e3a9c10d0697988ce4e7c8a376517bbd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Use actual mesh normals for primary deformation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
