@@ -618,3 +618,14 @@
 > test(graphics): cover surface frame stream revisions
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:53:09+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`f2c68f8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f2c68f8b85dd3ecb19e959fb7ec248fa72b944c5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): define bounded shape dynamics and visual layer domains
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
