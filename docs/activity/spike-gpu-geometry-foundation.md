@@ -13,3 +13,14 @@
 > Add isolated GLES compute and Vulkan capability probe
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:14:37+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`cf6b915`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cf6b9155152f8b9ae9f94ba69c9566534d4856ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Display verified GPU compute capabilities in Graphics Lab
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
