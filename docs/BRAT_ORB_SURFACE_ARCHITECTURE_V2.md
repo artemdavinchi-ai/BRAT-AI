@@ -392,18 +392,23 @@ A visual feature is not accepted until the user has installed and inspected the 
 2. Add this architecture contract and tests for the existing behavior before refactoring.
 3. Introduce the backend-neutral surface attribute layout and capability declarations.
 4. Refactor current geometry output to satisfy the contract without changing the visible preview unnecessarily.
-5. Add isolated topology prototypes and compare them using the same evaluator and metrics.
-6. Select a topology based on test and device evidence.
-7. Implement one UV-independent material layer as a proof of decoupling.
-8. Wire geometric normals into the renderer and establish a real lit-material baseline before describing any effect as a reflection.
-9. Add further optical layers only after the composition contract is tested.
-10. Keep Orb Studio itself deferred; implement only the configuration/profile foundation needed to support it later.
+5. Introduce the Surface Frame Stream with immutable frame identity, geometry/topology revisions and explicit attribute layout.
+6. Make renderer uploads topology-aware, including safe buffer/index replacement and frame-boundary synchronization.
+7. Require every surface-bound layer to consume the same coherent surface revision; define stale-frame and remapping policies.
+8. Add topology prototypes and compare them using the same evaluator, stream contract and metrics.
+9. Select a topology based on test and device evidence.
+10. Implement one UV-independent material layer as a proof of decoupling.
+11. Wire geometric normals into the renderer and establish a real lit-material baseline before describing any effect as a reflection.
+12. Add further optical layers only after the composition and frame-stream contracts are tested.
+13. Keep Orb Studio itself deferred; implement only the configuration/profile foundation needed to support it later.
 
 ## 9. Definition of done for this architecture stage
 
 - The architecture document is reviewed.
 - Existing implementation dependencies and limitations are recorded accurately.
 - Surface attribute semantics and optionality are agreed.
+- Surface Frame Stream semantics cover live deformation and runtime topology/layout changes.
+- Renderer resource replacement and cross-layer revision synchronization are testable.
 - Coordinate-space rules are explicit.
 - Geometry, layer, composition and renderer ownership boundaries are testable.
 - Topology candidates have a measurable comparison plan.
