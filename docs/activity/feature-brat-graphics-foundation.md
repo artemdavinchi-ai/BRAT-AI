@@ -1069,3 +1069,14 @@
 > Add immutable geometry bounds and surface snapshot contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:28:02+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`4bf9d6f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4bf9d6f73be9a8bd8255c5c46e2a70d5ec009d44)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Route orb touch hit testing through the currently rendered deformed surface
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
