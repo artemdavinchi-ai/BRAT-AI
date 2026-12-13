@@ -14,6 +14,8 @@ import com.bratai.assistant.graphics.core.RendererRecoveryResult
 import com.bratai.assistant.graphics.core.RendererRecoveryStatus
 import com.bratai.assistant.graphics.core.RendererSurfaceHandle
 import com.bratai.assistant.graphics.core.ViewportSize
+import com.bratai.assistant.graphics.core.SurfaceGeometrySnapshot
+import com.bratai.assistant.graphics.core.SurfaceGeometrySnapshotProvider
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -35,7 +37,7 @@ import com.google.android.filament.filamat.MaterialBuilder
  * All methods must be called serially on the renderer thread selected by the host.
  * The Android Surface is borrowed, never released or otherwise owned by this class.
  */
-class FilamentGraphicsRenderer : GraphicsRenderer {
+class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvider {
     private var rendererState = GraphicsRendererState.UNINITIALIZED
     override val state: GraphicsRendererState
         get() = rendererState
