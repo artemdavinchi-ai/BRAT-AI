@@ -1454,3 +1454,14 @@
 > Anchor user deformation to stable triangle barycentrics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:52:02+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`62a8c16`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/62a8c161ac7cb2de5b624169f1cdf9bd0001bddf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose welded UV seam pairs for normal reconstruction
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
