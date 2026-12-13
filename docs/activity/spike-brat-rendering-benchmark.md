@@ -497,3 +497,14 @@
 > Correct packed GPU matter state test expectation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:12:00+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`c10a529`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c10a52912e095851b67f48ca02e3c99273cbd5f8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix tetrahedron GPU frame edge index expectation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
