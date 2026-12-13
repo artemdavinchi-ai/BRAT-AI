@@ -42,6 +42,10 @@ import com.bratai.assistant.graphics.core.GraphicsRendererState
 import com.bratai.assistant.graphics.core.RendererInitialization
 import com.bratai.assistant.graphics.render.filament.AndroidFilamentSurface
 import com.bratai.assistant.graphics.render.filament.FilamentGraphicsRenderer
+import com.bratai.assistant.graphics.render.filament.FilamentUploadMetrics
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 
 /**
  * Evaluation host for the BRAT-owned mesh -> frame packet -> Filament renderer path.
@@ -80,6 +84,11 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private lateinit var scaleGestureDetector: ScaleGestureDetector
     private val inputArbitrator = InputInteractionArbitrator()
     private var activeSurfaceContact: SurfaceContact? = null
+    private data class FilamentFrameSample(val elapsedNanos: Long, val cpuSubmissionNanos: Long)
+    private var filamentCaptureStartedNanos: Long? = null
+    private var lastCapturedUploadSequence = 0L
+    private val filamentFrameSamples = ArrayList<FilamentFrameSample>()
+    private val filamentUploadSamples = ArrayList<FilamentUploadMetrics>()
 
     // Non-zero on purpose: prove the observer tracks the orb away from world origin.
     private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)
@@ -132,12 +141,23 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             Gravity.TOP or Gravity.CENTER_HORIZONTAL
         ))
         val benchmarkButton = Button(this).apply {
-            text = "RENDERING BENCHMARK"
+            text = "CPU + GLES BENCHMARK"
             setOnClickListener {
                 startActivity(Intent(this@FilamentOrbPreviewActivity, BratRenderingBenchmarkActivity::class.java))
             }
         }
         root.addView(benchmarkButton, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply {
+            bottomMargin = (82 * resources.displayMetrics.density).toInt()
+        })
+        val filamentButton = Button(this).apply {
+            text = "FILAMENT BASELINE • 10 SEC"
+            setOnClickListener { startFilamentBaselineCapture() }
+        }
+        root.addView(filamentButton, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
@@ -417,6 +437,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 )
             )
             val result = renderer.render(frame)
+            collectFilamentBaselineSample()
             if (result.status == RendererFrameStatus.RECOVERY_REQUIRED) {
                 statusLabel.text = "RENDER RECOVERY REQUIRED\n${result.diagnostic}"
                 android.util.Log.e("BRAT_FILAMENT", "Frame failed: ${result.diagnostic}")
@@ -424,6 +445,86 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             }
         }
         scheduleFrame()
+    }
+
+    private fun startFilamentBaselineCapture() {
+        filamentFrameSamples.clear()
+        filamentUploadSamples.clear()
+        lastCapturedUploadSequence = renderer.lastUploadMetrics.sequence
+        filamentCaptureStartedNanos = System.nanoTime()
+        statusLabel.text = "FILAMENT BASELINE RUNNING • 10 SECONDS"
+    }
+
+    private fun collectFilamentBaselineSample() {
+        val started = filamentCaptureStartedNanos ?: return
+        val now = System.nanoTime()
+        filamentFrameSamples += FilamentFrameSample(
+            elapsedNanos = (now - started).coerceAtLeast(0L),
+            cpuSubmissionNanos = renderer.lastCpuSubmissionNanos
+        )
+        val upload = renderer.lastUploadMetrics
+        if (upload.sequence > lastCapturedUploadSequence) {
+            filamentUploadSamples += upload
+            lastCapturedUploadSequence = upload.sequence
+        }
+        if (now - started >= FILAMENT_CAPTURE_DURATION_NANOS) {
+            filamentCaptureStartedNanos = null
+            saveFilamentBaselineReport(now - started)
+        }
+    }
+
+    private fun saveFilamentBaselineReport(durationNanos: Long) {
+        fun percentile(values: List<Long>, fraction: Double): Long {
+            if (values.isEmpty()) return 0L
+            val sorted = values.sorted()
+            val index = ((sorted.size - 1) * fraction).toInt()
+            return sorted[index]
+        }
+        val cpuSamples = filamentFrameSamples.map { it.cpuSubmissionNanos }
+        val uploadSamples = filamentUploadSamples.map { it.totalNanos }
+        val uploads = JSONArray().apply {
+            filamentUploadSamples.forEach { sample ->
+                put(JSONObject()
+                    .put("sequence", sample.sequence)
+                    .put("meshCopyNanos", sample.meshCopyNanos)
+                    .put("byteBufferFillNanos", sample.byteBufferFillNanos)
+                    .put("setBufferCallNanos", sample.setBufferCallNanos)
+                    .put("surfacePublishNanos", sample.surfacePublishNanos)
+                    .put("totalNanos", sample.totalNanos)
+                    .put("uploadedBytes", sample.uploadedBytes)
+                    .put("vertexCount", sample.vertexCount)
+                    .put("indexCount", sample.indexCount))
+            }
+        }
+        val frames = JSONArray().apply {
+            filamentFrameSamples.forEach { sample ->
+                put(JSONObject()
+                    .put("elapsedNanos", sample.elapsedNanos)
+                    .put("cpuSubmissionNanos", sample.cpuSubmissionNanos))
+            }
+        }
+        val report = JSONObject()
+            .put("schemaVersion", 1)
+            .put("backend", "filament")
+            .put("backendVersion", "1.75.1")
+            .put("durationNanos", durationNanos)
+            .put("frameCount", cpuSamples.size)
+            .put("frameCpuMedianNanos", percentile(cpuSamples, 0.50))
+            .put("frameCpuP95Nanos", percentile(cpuSamples, 0.95))
+            .put("uploadCount", uploadSamples.size)
+            .put("uploadMedianNanos", percentile(uploadSamples, 0.50))
+            .put("uploadP95Nanos", percentile(uploadSamples, 0.95))
+            .put("frameSamples", frames)
+            .put("geometryUploads", uploads)
+            .put("notes", JSONArray()
+                .put("Filament CPU submission is not GPU execution time.")
+                .put("setBufferAt duration is API-call time, not completed GPU transfer time.")
+                .put("Only changed-geometry uploads are included in geometryUploads."))
+        val directory = File(filesDir, "benchmarks").apply { mkdirs() }
+        val output = File(directory, "brat-filament-baseline-${System.currentTimeMillis()}.json")
+        output.writeText(report.toString(2))
+        statusLabel.text = "FILAMENT BASELINE SAVED\nFrames: ${cpuSamples.size} • uploads: ${uploadSamples.size}\n${output.name}"
+        android.util.Log.i("BRAT_BENCHMARK", "Filament baseline saved: ${output.absolutePath}")
     }
 
     private fun scheduleFrame() {
@@ -458,5 +559,6 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
     private companion object {
         const val MAX_FRAME_DELTA_NANOS = 100_000_000L
+        const val FILAMENT_CAPTURE_DURATION_NANOS = 10_000_000_000L
     }
 }
