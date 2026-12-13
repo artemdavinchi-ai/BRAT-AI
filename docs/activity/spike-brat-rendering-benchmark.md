@@ -387,3 +387,14 @@
 > fix: register generated shader asset directory as a concrete path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:37:59+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`f474f55`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f474f55f65636cfa677304877204228650e25772)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: pass generated shader asset path as string
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
