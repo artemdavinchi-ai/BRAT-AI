@@ -860,3 +860,14 @@
 > Add immutable column-major matrix factory
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:53:26+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`6a42a74`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6a42a74278c53e185918bef2cbc0cc6ebd909e9f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix spatial camera resolver imports
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
