@@ -1,6 +1,7 @@
 package com.bratai.assistant
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Bundle
@@ -10,6 +11,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.bratai.assistant.graphics.core.AssistantVisualState
@@ -129,6 +131,19 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.CENTER_HORIZONTAL
         ))
+        val benchmarkButton = Button(this).apply {
+            text = "RENDERING BENCHMARK"
+            setOnClickListener {
+                startActivity(Intent(this@FilamentOrbPreviewActivity, BratRenderingBenchmarkActivity::class.java))
+            }
+        }
+        root.addView(benchmarkButton, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply {
+            bottomMargin = (24 * resources.displayMetrics.density).toInt()
+        })
         setContentView(root)
 
         try {
