@@ -46,6 +46,11 @@ class IndexedOrbMesh private constructor(
     internal fun withRecomputedNormals(): IndexedOrbMesh {
         val data = vertexData.copyOf()
         val accumulated = Array(vertexCount) { FloatArray(3) }
+        fun accumulate(vertex: Int, nx: Float, ny: Float, nz: Float) {
+            accumulated[vertex][0] += nx
+            accumulated[vertex][1] += ny
+            accumulated[vertex][2] += nz
+        }
         for (offset in indexData.indices step 3) {
             val ia = indexData[offset]
             val ib = indexData[offset + 1]
@@ -62,11 +67,9 @@ class IndexedOrbMesh private constructor(
             val nx = aby * acz - abz * acy
             val ny = abz * acx - abx * acz
             val nz = abx * acy - aby * acx
-            for (vertex in intArrayOf(ia, ib, ic)) {
-                accumulated[vertex][0] += nx
-                accumulated[vertex][1] += ny
-                accumulated[vertex][2] += nz
-            }
+            accumulate(ia, nx, ny, nz)
+            accumulate(ib, nx, ny, nz)
+            accumulate(ic, nx, ny, nz)
         }
 
         topology.seamPairs().forEach { (a, b) ->
