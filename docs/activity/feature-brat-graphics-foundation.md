@@ -651,3 +651,14 @@
 > feat(graphics): expose spherical shape constraints in geometry parameters
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:54:45+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`2cc0c53`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2cc0c53b90f04725134d725c429d75b8f57f691f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): verify bounded shape dynamics and layer domains
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
