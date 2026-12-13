@@ -54,13 +54,13 @@ class BratRenderingBenchmarkActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val subtitle = TextView(this).apply {
-            text = "CPU REFERENCE • GLES 3.1 COMPUTE • VULKAN NEXT"
+            text = "CPU REFERENCE • GLES 3.1 COMPUTE • VULKAN COMPUTE"
             textSize = 10f
             setTextColor(Color.rgb(150, 175, 195))
             setPadding(0, 8, 0, 18)
         }
         runButton = Button(this).apply {
-            text = "RUN CPU + GLES COMPUTE COMPARISON"
+            text = "RUN ALL BACKEND COMPARISON"
             setOnClickListener { runBenchmark() }
         }
         val copyButton = Button(this).apply {
@@ -86,13 +86,13 @@ class BratRenderingBenchmarkActivity : Activity() {
         root.addView(ScrollView(this).apply { addView(report) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
-        report.text = "Ready. The test compares the same 24,513-value transform on CPU and GLES 3.1 compute. GLES timing includes dispatch, barrier and glFinish; it is not presented as a GPU-only timer."
+        report.text = "Ready. The test compares the same 24,513-value transform on CPU, GLES 3.1 compute and Vulkan compute. GPU backend timings include command submission and completion waits; they are not presented as GPU-only timers."
         runBenchmark()
     }
 
     private fun runBenchmark() {
         runButton.isEnabled = false
-        report.text = "Inspecting device and running CPU/GLES compute workloads…"
+        report.text = "Inspecting device and running CPU, GLES and Vulkan compute workloads…"
         worker.execute {
             val capability = BenchmarkCapabilityProbe.inspect(this)
             val valueCount = 24_513
