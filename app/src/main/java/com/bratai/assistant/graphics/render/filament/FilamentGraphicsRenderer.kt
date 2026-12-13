@@ -50,6 +50,8 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
     private var attachedSurface: AndroidFilamentSurface? = null
     private var viewport: ViewportSize? = null
     private var frameIndex = 0L
+    private var lastAppliedCamera: CameraModel? = null
+    private var lastAppliedViewport: ViewportSize? = null
     private var orbSceneBinding: FilamentOrbSceneBinding? = null
 
     override fun initialize(request: RendererInitialization): GraphicsRendererCapabilities {
@@ -129,7 +131,11 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
 
         val startNanos = System.nanoTime()
         return try {
-            applyFrameCamera(frame.camera, frame.viewport)
+            if (frame.camera != lastAppliedCamera || frame.viewport != lastAppliedViewport) {
+                applyFrameCamera(frame.camera, frame.viewport)
+                lastAppliedCamera = frame.camera
+                lastAppliedViewport = frame.viewport
+            }
             if (!localRenderer.beginFrame(localSwapChain, startNanos)) {
                 RendererFrameResult(
                     status = RendererFrameStatus.SKIPPED_SURFACE_UNAVAILABLE,
@@ -328,6 +334,8 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
         runCatching { localEngine.flushAndWait() }
         runCatching { localEngine.destroy() }
         runCatching { MaterialBuilder.shutdown() }
+        lastAppliedCamera = null
+        lastAppliedViewport = null
         engine = null
         filamentRenderer = null
         scene = null
