@@ -1289,3 +1289,14 @@
 > Test geodesic contact deformation and recovery
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:22:50+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`8645851`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8645851d716cee32ebc9971b5d48afd26c906ce9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add volume-redistributing contact deformation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
