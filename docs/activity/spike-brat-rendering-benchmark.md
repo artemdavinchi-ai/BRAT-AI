@@ -24,3 +24,14 @@
 > docs: map rendering benchmark to existing graphics source
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:11:00+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`9a9ccb5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a9ccb5135039d2f041d61656946310882ebd373)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add benchmark core models and runner
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
