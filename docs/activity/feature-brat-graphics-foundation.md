@@ -640,3 +640,14 @@
 > docs(graphics): align engine sequence with shape and layer domains
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:54:25+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`2be745b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2be745bbf29d52b540f87eaec4be684e0301ce08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): expose spherical shape constraints in geometry parameters
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
