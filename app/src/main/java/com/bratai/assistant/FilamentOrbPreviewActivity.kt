@@ -40,6 +40,7 @@ import com.bratai.assistant.graphics.core.GraphicsRendererState
 import com.bratai.assistant.graphics.core.RendererInitialization
 import com.bratai.assistant.graphics.render.filament.AndroidFilamentSurface
 import com.bratai.assistant.graphics.render.filament.FilamentGraphicsRenderer
+import com.bratai.assistant.graphics.render.gpu.GpuCapabilityProbe
 
 /**
  * Evaluation host for the BRAT-owned mesh -> frame packet -> Filament renderer path.
@@ -51,6 +52,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private lateinit var surfaceView: SurfaceView
     private lateinit var statusLabel: TextView
     private val renderer = FilamentGraphicsRenderer()
+    @Volatile private var gpuCapabilitySummary = "GPU CAPABILITY PROBE RUNNING"
     private val graphicsRuntime = GraphicsRuntime()
     private val orbId = SceneObjectId("brat-organic-orb-preview")
     private val orbGeometry = OrbGeometryParameters(
@@ -113,6 +115,18 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
         statusLabel = TextView(this).apply {
             text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nBRAT INDEXED MESH"
+            Thread({
+                val report = GpuCapabilityProbe.run(packageManager)
+                gpuCapabilitySummary = report.displayText()
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\\n$gpuCapabilitySummary"
+                    }
+                }
+            }, "BRAT-GPU-Capability-Probe").apply {
+                isDaemon = true
+                start()
+            }
             setTextColor(Color.rgb(166, 218, 235))
             textSize = 11f
             letterSpacing = 0.12f
@@ -137,7 +151,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 applicationName = "BRAT Graphics Lab",
                 requireTransparentOutput = true
             ))
-            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nLIVE ORGANIC GEOMETRY • 24 HZ • DRAG TO ORBIT"
+            statusLabel.text = "BRAT GRAPHICS LAB\\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE\\n$gpuCapabilitySummary"
         } catch (error: Throwable) {
             statusLabel.text = "RENDERER INIT FAILED\n${error.javaClass.simpleName}: ${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Renderer initialization failed", error)
