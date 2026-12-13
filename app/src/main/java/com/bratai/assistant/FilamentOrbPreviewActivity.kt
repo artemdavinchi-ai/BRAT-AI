@@ -68,7 +68,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private val inputArbitrator = InputInteractionArbitrator()
 
     // Non-zero on purpose: prove the observer tracks the orb away from world origin.
-    private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)\n    private val orbWorldTransform = Matrix4x4.fromTransform(Transform3D(position = orbWorldPosition))
+    private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)
+    private val orbWorldTransform = Matrix4x4.fromTransform(Transform3D(position = orbWorldPosition))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
