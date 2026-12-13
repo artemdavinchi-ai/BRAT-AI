@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs/publications/posts/foundation-telegram-bridge-2026-12-01.txt'
+      - 'docs/publications/posts/brat-orb-concept-2026-12-14.txt'
   workflow_dispatch:
     inputs:
       topic_id:
         description: "Forum topic ID (14 = Ideas and prospects, 13 = Technical log, 12 = Development progress)"
         required: true
-        default: "14"
+        default: "15"
         type: string
       text_path:
         description: "Path to a plain-text post in docs/publications/posts/"
@@ -39,16 +39,16 @@ jobs:
 
       - name: Validate publication
         env:
-          TOPIC_ID: ${{ github.event.inputs.topic_id || '14' }}
-          TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/foundation-telegram-bridge-2026-12-01.txt' }}
-          IMAGE_PATH: ${{ github.event.inputs.image_path || 'docs/assets/publications/telegram-bridge-foundation-2026-12-01.png' }}
+          TOPIC_ID: ${{ github.event.inputs.topic_id || '15' }}
+          TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/brat-orb-concept-2026-12-14.txt' }}
+          IMAGE_PATH: ${{ github.event.inputs.image_path || 'scrin/file_00000000c57481f49522c38eb8b8d2cc.png' }}
         run: |
           set -euo pipefail
           [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Topic ID must be numeric"; exit 1; }
           [[ "$TEXT_PATH" =~ ^docs/publications/posts/[A-Za-z0-9._/-]+\.txt$ ]] || { echo "::error::Post text must be a TXT file inside docs/publications/posts/"; exit 1; }
           [[ "$TEXT_PATH" != *".."* ]] || { echo "::error::Parent-directory segments are not allowed"; exit 1; }
           [[ -f "$TEXT_PATH" ]] || { echo "::error::Post text file does not exist in the repository"; exit 1; }
-          [[ "$IMAGE_PATH" =~ ^docs/assets/publications/[A-Za-z0-9._/-]+\.(jpg|jpeg|png)$ ]] || { echo "::error::Image must be a JPG or PNG inside docs/assets/publications/"; exit 1; }
+          [[ "$IMAGE_PATH" =~ ^(docs/assets/publications|scrin)/[A-Za-z0-9._/-]+\.(jpg|jpeg|png)$ ]] || { echo "::error::Image must be a JPG or PNG inside docs/assets/publications/"; exit 1; }
           [[ "$IMAGE_PATH" != *".."* ]] || { echo "::error::Parent-directory segments are not allowed"; exit 1; }
           [[ -f "$IMAGE_PATH" ]] || { echo "::error::Image file does not exist in the repository"; exit 1; }
           file --mime-type "$IMAGE_PATH" | grep -Eq 'image/(jpeg|png)' || { echo "::error::Unsupported image file type"; exit 1; }
