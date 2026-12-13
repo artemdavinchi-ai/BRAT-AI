@@ -22,6 +22,11 @@
             android:label="BRAT Graphics Lab" />
 
         <activity
+            android:name=".BratRenderingBenchmarkActivity"
+            android:exported="false"
+            android:label="BRAT Rendering Benchmark" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true">
 
