@@ -18,6 +18,7 @@ import com.bratai.assistant.graphics.benchmark.BenchmarkRunResult
 import com.bratai.assistant.graphics.benchmark.BenchmarkRunner
 import com.bratai.assistant.graphics.benchmark.BenchmarkScenario
 import com.bratai.assistant.graphics.benchmark.GlesComputeBenchmark
+import com.bratai.assistant.graphics.benchmark.VulkanNativeProbe
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -114,6 +115,7 @@ class BratRenderingBenchmarkActivity : Activity() {
                 measurementMillis = 1_000,
                 repetitions = 3
             )
+            val vulkanNativeReport = VulkanNativeProbe.inspect()
             val deviceNotes = listOf(
                 "device=${capability.manufacturer} ${capability.model} (${capability.device})",
                 "android=${capability.androidRelease}; sdk=${capability.sdkInt}",
@@ -146,7 +148,7 @@ class BratRenderingBenchmarkActivity : Activity() {
             } else {
                 "{\"available\":false,\"diagnostic\":\"GLES compute backend unavailable; inspect report text.\"}"
             }
-            val combinedJson = "{\n  \"cpuBaseline\": $cpuJson,\n  \"glesCompute\": $glesJson\n}\n"
+            val combinedJson = "{\n  \"cpuBaseline\": $cpuJson,\n  \"glesCompute\": $glesJson,\n  \"vulkanNative\": $vulkanNativeReport\n}\n"
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val outputDirectory = File(filesDir, "benchmarks").apply { mkdirs() }
             val outputFile = File(outputDirectory, "brat-benchmark-$stamp.json")
@@ -170,6 +172,8 @@ class BratRenderingBenchmarkActivity : Activity() {
                 appendLine("Version: ${capability.vulkan.decodedVersion ?: "unavailable"}")
                 appendLine("Compute feature declared: ${capability.vulkan.computeFeaturePresent}")
                 appendLine(capability.vulkan.note)
+                appendLine("Native Vulkan device/queue probe:")
+                appendLine(vulkanNativeReport)
                 appendLine()
                 appendLine("CPU BASELINE — 32 sine iterations × $valueCount values")
                 cpuResult.repetitions.forEach { repetition ->
