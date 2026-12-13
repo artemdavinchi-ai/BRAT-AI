@@ -299,3 +299,14 @@
 > perf: include geometry worker stages in Filament report
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:29:57+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`986a98d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/986a98df2389585af6faad08661002ba0624a923)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: format Filament baseline report and show geometry counters
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
