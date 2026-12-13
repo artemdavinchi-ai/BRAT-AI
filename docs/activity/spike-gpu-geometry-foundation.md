@@ -178,3 +178,14 @@
 > perf: precompute contact influence per solver step
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:48:51+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`98e08e8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/98e08e8538be3dabada374b5e52b32aeddfb7ab3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: compact prepared contact footprints
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
