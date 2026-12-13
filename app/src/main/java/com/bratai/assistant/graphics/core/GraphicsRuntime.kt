@@ -41,6 +41,7 @@ class GraphicsRuntime(
 ) : AutoCloseable {
     private val monitor = Any()
     private var lifecycle = GraphicsRuntimeLifecycle.NEW
+    private val organicOrbRuntimes = LinkedHashMap<SceneObjectId, OrganicOrbGeometryRuntime>()
     private val transition = GraphicsStateTransition(
         initialState = dataHub.currentSnapshot().visualState.state,
         durationSeconds = transitionDurationSeconds
@@ -58,6 +59,53 @@ class GraphicsRuntime(
     fun lifecycle(): GraphicsRuntimeLifecycle = synchronized(monitor) { lifecycle }
 
     fun currentData(): GraphicsDataSnapshot = dataHub.currentSnapshot()
+
+    /** Creates and registers backend-neutral geometry state for one scene object. */
+    fun initializeOrganicOrb(
+        id: SceneObjectId,
+        elapsedSeconds: Double,
+        geometry: OrbGeometryParameters,
+        latitudeSegments: Int = 128,
+        longitudeSegments: Int = 192
+    ) = synchronized(monitor) {
+        check(lifecycle != GraphicsRuntimeLifecycle.STOPPED) {
+            "A stopped graphics runtime cannot register organic geometry"
+        }
+        require(id !in organicOrbRuntimes) { "Organic geometry is already registered for ${id.value}" }
+        val organicRuntime = OrganicOrbGeometryRuntime(latitudeSegments, longitudeSegments)
+        try {
+            organicRuntime.initialize(elapsedSeconds, geometry)
+            organicOrbRuntimes[id] = organicRuntime
+        } catch (error: Throwable) {
+            organicRuntime.close()
+            throw error
+        }
+    }
+
+    /** Sends contact/time input to the registered orb simulation. */
+    fun submitOrganicOrbFrame(
+        id: SceneObjectId,
+        elapsedSeconds: Double,
+        deltaSeconds: Float,
+        geometry: OrbGeometryParameters,
+        contact: SurfaceContact?
+    ) = synchronized(monitor) {
+        organicOrbRuntimes[id]?.submitFrame(elapsedSeconds, deltaSeconds, geometry, contact)
+            ?: error("No organic geometry runtime registered for ${id.value}")
+    }
+
+    /** Consumes the newest completed CPU mesh for renderer hand-off. */
+    fun currentOrganicOrbMesh(id: SceneObjectId): IndexedOrbMesh? = synchronized(monitor) {
+        organicOrbRuntimes[id]?.consumeCompleted()
+    }
+
+    /** Stable undeformed surface for hit testing and contact anchoring. */
+    fun currentOrganicOrbRestSurface(id: SceneObjectId): SurfaceGeometrySnapshot? =
+        synchronized(monitor) { organicOrbRuntimes[id]?.currentRestSurface }
+
+    fun removeOrganicOrb(id: SceneObjectId) = synchronized(monitor) {
+        organicOrbRuntimes.remove(id)?.close()
+    }
 
     /** Starts a new run without resetting accumulated simulation time. */
     fun start(nowNanos: Long): GraphicsFrameTime = synchronized(monitor) {
@@ -145,6 +193,10 @@ class GraphicsRuntime(
 
     override fun close() {
         stop()
+        synchronized(monitor) {
+            organicOrbRuntimes.values.forEach(OrganicOrbGeometryRuntime::close)
+            organicOrbRuntimes.clear()
+        }
         subscription.close()
     }
 }
