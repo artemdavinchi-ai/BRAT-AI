@@ -115,13 +115,13 @@ class BratRenderingBenchmarkActivity : Activity() {
                 repetitions = 3
             )
             val deviceNotes = listOf(
-                "device=\${capability.manufacturer} \${capability.model} (\${capability.device})",
-                "android=\${capability.androidRelease}; sdk=\${capability.sdkInt}",
-                "gles=\${capability.gles.version}; renderer=\${capability.gles.renderer}",
-                "thermal=\${capability.thermal.statusLabel}"
+                "device=${capability.manufacturer} ${capability.model} (${capability.device})",
+                "android=${capability.androidRelease}; sdk=${capability.sdkInt}",
+                "gles=${capability.gles.version}; renderer=${capability.gles.renderer}",
+                "thermal=${capability.thermal.statusLabel}"
             )
             val cpuJson = BenchmarkJsonEncoder.encode(cpuResult.copy(
-                notes = deviceNotes + "CPU: 32 sine iterations per value; \${valueCount} values."
+                notes = deviceNotes + "CPU: 32 sine iterations per value; ${valueCount} values."
             ))
             val glesJson = if (glesResult.available) {
                 BenchmarkJsonEncoder.encode(BenchmarkRunResult(
@@ -138,8 +138,8 @@ class BratRenderingBenchmarkActivity : Activity() {
                     repetitions = glesResult.repetitions,
                     instrumentation = "GLES31 dispatch + memory barrier + glFinish wall time",
                     notes = deviceNotes + listOf(
-                        "validationPassed=\${glesResult.validationPassed}",
-                        "validationValue=\${glesResult.validationValue}",
+                        "validationPassed=${glesResult.validationPassed}",
+                        "validationValue=${glesResult.validationValue}",
                         "GPU-only execution time is not claimed."
                     )
                 ))
@@ -154,42 +154,42 @@ class BratRenderingBenchmarkActivity : Activity() {
 
             val text = buildString {
                 appendLine("DEVICE")
-                appendLine("\${capability.manufacturer} \${capability.model} (\${capability.device})")
-                appendLine("Android \${capability.androidRelease} / API \${capability.sdkInt}")
-                appendLine("ABIs: \${capability.supportedAbis.joinToString()}")
+                appendLine("${capability.manufacturer} ${capability.model} (${capability.device})")
+                appendLine("Android ${capability.androidRelease} / API ${capability.sdkInt}")
+                appendLine("ABIs: ${capability.supportedAbis.joinToString()}")
                 appendLine()
                 appendLine("OPENGL ES")
-                appendLine("Available: \${capability.gles.available}")
-                appendLine("Version: \${capability.gles.version ?: "unavailable"}")
-                appendLine("GPU: \${capability.gles.renderer ?: "unavailable"}")
-                appendLine("Compute shaders: \${capability.gles.supportsComputeShaders}")
+                appendLine("Available: ${capability.gles.available}")
+                appendLine("Version: ${capability.gles.version ?: "unavailable"}")
+                appendLine("GPU: ${capability.gles.renderer ?: "unavailable"}")
+                appendLine("Compute shaders: ${capability.gles.supportsComputeShaders}")
                 capability.gles.error?.let { appendLine("Probe error: $it") }
                 appendLine()
                 appendLine("VULKAN DECLARATION")
-                appendLine("Feature present: \${capability.vulkan.featurePresent}")
-                appendLine("Version: \${capability.vulkan.decodedVersion ?: "unavailable"}")
-                appendLine("Compute feature declared: \${capability.vulkan.computeFeaturePresent}")
+                appendLine("Feature present: ${capability.vulkan.featurePresent}")
+                appendLine("Version: ${capability.vulkan.decodedVersion ?: "unavailable"}")
+                appendLine("Compute feature declared: ${capability.vulkan.computeFeaturePresent}")
                 appendLine(capability.vulkan.note)
                 appendLine()
                 appendLine("CPU BASELINE — 32 sine iterations × $valueCount values")
                 cpuResult.repetitions.forEach { repetition ->
                     val stats = repetition.statistics
-                    appendLine("Run \${repetition.index + 1}: n=\${stats.sampleCount}, median=\${stats.medianNanos / 1_000.0} µs, p95=\${stats.p95Nanos / 1_000.0} µs, p99=\${stats.p99Nanos / 1_000.0} µs")
+                    appendLine("Run ${repetition.index + 1}: n=${stats.sampleCount}, median=${stats.medianNanos / 1_000.0} µs, p95=${stats.p95Nanos / 1_000.0} µs, p99=${stats.p99Nanos / 1_000.0} µs")
                 }
                 appendLine()
                 appendLine("GLES 3.1 COMPUTE")
-                appendLine("Available: \${glesResult.available}")
-                appendLine("Renderer: \${glesResult.renderer ?: "unavailable"}")
-                appendLine("Validation: \${glesResult.validationPassed} (\${glesResult.validationValue ?: "n/a"})")
+                appendLine("Available: ${glesResult.available}")
+                appendLine("Renderer: ${glesResult.renderer ?: "unavailable"}")
+                appendLine("Validation: ${glesResult.validationPassed} (${glesResult.validationValue ?: "n/a"})")
                 glesResult.diagnostic?.let { appendLine("Diagnostic: $it") }
                 glesResult.repetitions.forEach { repetition ->
                     val stats = repetition.statistics
-                    appendLine("Run \${repetition.index + 1}: n=\${stats.sampleCount}, dispatch+finish median=\${stats.medianNanos / 1_000.0} µs, p95=\${stats.p95Nanos / 1_000.0} µs")
+                    appendLine("Run ${repetition.index + 1}: n=${stats.sampleCount}, dispatch+finish median=${stats.medianNanos / 1_000.0} µs, p95=${stats.p95Nanos / 1_000.0} µs")
                 }
                 appendLine()
                 appendLine("Vulkan compute backend: next integration step.")
                 appendLine("GLES samples include glFinish wall time; no GPU-only timing is claimed.")
-                appendLine("JSON: \${outputFile.absolutePath}")
+                appendLine("JSON: ${outputFile.absolutePath}")
             }
             runOnUiThread {
                 latestReport = text + "\n\n" + combinedJson
