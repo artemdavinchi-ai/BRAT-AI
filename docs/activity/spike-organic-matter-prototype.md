@@ -178,3 +178,14 @@
 > Fix comparison fixture contact normal orientation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:43:02+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`568b48c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/568b48c73d22adb023faa2d1d6877cc834f44280)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Improve matter comparison diagnostics and asymmetric contacts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
