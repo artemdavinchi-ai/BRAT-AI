@@ -46,3 +46,14 @@
 > feat: add benchmark core models and runner
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:11:27+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`ef0bb31`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ef0bb3195ef10b2ec90e8215da61f1fb16d88df2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add Android graphics capability probe
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
