@@ -871,3 +871,14 @@
 > Fix spatial camera resolver imports
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:01:20+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`ec2d867`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ec2d867fd204ece2312dad35450b00ab80cc2c9d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep orbit camera aimed at scene origin
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
