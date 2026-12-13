@@ -195,22 +195,30 @@ class SurfaceFieldMatterSolver(
         for (contact in contacts) {
             val radiusSquared = contact.radius * contact.radius
             val cutoffSquared = radiusSquared * 9f
-            val indices = IntArray(rest.positions.size)
-            val weights = FloatArray(rest.positions.size)
-            var size = 0
+            // Count first so sparse contact footprints allocate only their actual
+            // affected vertices instead of two full-surface arrays per contact.
+            var affectedCount = 0
+            for (i in rest.positions.indices) {
+                val distanceSquared =
+                    (rest.positions[i] - contact.position).lengthSquared()
+                if (distanceSquared <= cutoffSquared) affectedCount++
+            }
+            val indices = IntArray(affectedCount)
+            val weights = FloatArray(affectedCount)
+            var cursor = 0
             for (i in rest.positions.indices) {
                 val distanceSquared =
                     (rest.positions[i] - contact.position).lengthSquared()
                 if (distanceSquared > cutoffSquared) continue
-                indices[size] = i
-                weights[size] = exp(
+                indices[cursor] = i
+                weights[cursor] = exp(
                     (-0.5f * distanceSquared / radiusSquared).toDouble()
                 ).toFloat()
-                size++
+                cursor++
             }
             prepared += PreparedContact(
-                vertexIndices = indices.copyOf(size),
-                gaussianWeights = weights.copyOf(size),
+                vertexIndices = indices,
+                gaussianWeights = weights,
                 pressure = contact.pressure
             )
         }
