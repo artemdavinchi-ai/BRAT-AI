@@ -1586,3 +1586,14 @@
 > fix(graphics): align queued contact samples with simulation ticks
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T21:25:10+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`d7765a7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d7765a78dcb543bd8c32bd8fe6c7ea668c14e354)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> refactor(graphics): keep contact sample API internal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
