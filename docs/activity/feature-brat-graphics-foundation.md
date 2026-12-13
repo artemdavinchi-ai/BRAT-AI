@@ -486,3 +486,14 @@
 > docs: define BRAT orb surface architecture v2
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:13:05+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`3a952a1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3a952a122e2f3ce0ae848e5d96f07dc3d228d6c8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define shared surface sampling and camera contracts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
