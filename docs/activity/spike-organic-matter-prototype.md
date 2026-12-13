@@ -68,3 +68,14 @@
 > docs(graphics): record initial matter solver implementation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T19:59:39+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`d2b14fd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d2b14fd2d4e17d20f3220163c36ff987f39b2a28)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add isolated tetrahedral volumetric matter candidate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
