@@ -6,7 +6,6 @@ on:
       - feature/brat-graphics-foundation
     paths:
       - 'docs/publications/diary/*.txt'
-      - '.github/workflows/telegram-diary-note.yml'
 
 permissions:
   contents: read
@@ -31,39 +30,8 @@ jobs:
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
 
-          POST_PATH="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -E '^docs/publications/diary/[A-Za-z0-9._-]+\.txt
-          test -s "$POST_PATH" || { echo "::error::Diary post is empty"; exit 1; }
-
-          MESSAGE="$(cat "$POST_PATH")"
-          export MESSAGE
-          python3 -c 'import os,sys; n=len(os.environ["MESSAGE"]); print(f"Telegram message length: {n} characters"); sys.exit(0 if n <= 4096 else 1)' || {
-            echo "::error::Telegram message exceeds 4096 characters"
-            exit 1
-          }
-
-          RESPONSE="$(curl --silent --show-error --fail-with-body \
-            --request POST \
-            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
-            --data-urlencode "message_thread_id=$TELEGRAM_MESSAGE_THREAD_ID" \
-            --data-urlencode "text=$MESSAGE" \
-            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage")"
-
-          echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
-          MESSAGE_ID="$(echo "$RESPONSE" | jq -r '.result.message_id')"
-          echo "Published diary post to Telegram topic 15. Message ID: $MESSAGE_ID"
-          {
-            echo "## Telegram diary publication"
-            echo "- Topic ID: 15 (Личный дневник проекта)"
-            echo "- Source: $POST_PATH"
-            echo "- Telegram message ID: $MESSAGE_ID"
-            echo "- Result: accepted by Telegram API"
-          } >> "$GITHUB_STEP_SUMMARY"
- | head -n 1 || true)"
-          if [[ -z "$POST_PATH" ]]; then
-            POST_PATH="$(find docs/publications/diary -maxdepth 1 -type f -name '*.txt' | sort | tail -n 1)"
-          fi
-          test -n "$POST_PATH" || { echo "::error::No diary TXT file found"; exit 1; }
-          test -s "$POST_PATH" || { echo "::error::Diary post is empty"; exit 1; }
+          POST_PATH="docs/publications/diary/2026-12-13-0305-two-dolts.txt"
+          test -s "$POST_PATH" || { echo "::error::Diary post is empty or missing"; exit 1; }
 
           MESSAGE="$(cat "$POST_PATH")"
           export MESSAGE
