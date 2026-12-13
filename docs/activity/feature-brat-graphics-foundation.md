@@ -1157,3 +1157,14 @@
 > Normalize camera FOV numeric type in surface ray construction
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:47:05+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`f53db70`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f53db704b9224634d968dcca000ca48be2ed6f08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Preserve gesture owner after pointer handoff
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
