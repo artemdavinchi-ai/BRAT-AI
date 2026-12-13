@@ -255,3 +255,14 @@
 > fix: keep Vulkan JNI entry point name stable
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:27:01+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`8924b6a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8924b6a13f405fff9460b2ff8d3ee2e843b5735a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: wait for Vulkan queue before resource teardown
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
