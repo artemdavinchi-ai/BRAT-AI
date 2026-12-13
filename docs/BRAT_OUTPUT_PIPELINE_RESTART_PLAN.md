@@ -88,46 +88,60 @@ Avoid a fence wait after every dispatch. Use per-frame resources and fences/sema
 - Start with the existing 24,513-vertex render topology to preserve visual behavior. Test reduced simulation resolution or a derived render surface only as a measured follow-up.
 - Keep Surface Data backend-neutral. If CPU hit-testing needs geometry, evaluate a small low-rate collision proxy or a separately validated GPU picking path. Do not read back the full render mesh every frame.
 
-## 4. Staged implementation
+## 4. Unified implementation cycle
 
-### Stage 0 — freeze and instrument current baseline
-- Save current CPU/Filament baseline and device report.
-- Add explicit CPU stage timings and allocation/byte counters.
-- Add Filament upload completion callback timing where supported, distinguishing API-call time from completion.
-- Capture actual GPU frame traces on POCO with Android Performance Analyzer / Android GPU Inspector as available.
-- Record display refresh, presented frame cadence, geometry update cadence, dropped/busy updates, mesh age, power and thermal state.
-- Capture rest, active deformation, recovery, and idle cases separately.
+The first architecture cycle is accepted as one result, even though its implementation remains split into reviewable modules and commits.
 
-### Stage 1 — Vulkan graphics shell
-- Implement Android Surface + Vulkan swapchain lifecycle and a minimal render-only sphere.
-- Validate presentation, resize, pause/resume, surface destruction/recreation, alpha behavior if required, and device-loss handling.
-- No matter solver port in this stage.
+### Cycle A — Vulkan backend + GPU geometry + GPU matter
 
-### Stage 2 — GPU-resident geometry proof
-- Create persistent GPU vertex/state buffers and static index buffers.
-- Add a compute shader that updates a known test surface and writes directly into a render-consumed buffer on the same VkDevice.
-- Add precise compute-write to vertex-input/shader-read dependency.
-- Demonstrate no full per-frame CPU vertex readback or re-upload.
-- Compare output against CPU reference positions and normals.
+#### A1. Vulkan graphics shell
+- Create a persistent Vulkan graphics backend on one VkDevice, not a second isolated compute-only device.
+- Own Android Surface/ANativeWindow, surface/swapchain lifecycle, graphics+compute queue selection, image views, render pass/pipeline, command resources, synchronization, and recovery.
+- First prove a minimal render-only surface path on the POCO: create, present, resize, pause/resume, destroy/recreate.
+- Keep Vulkan types and handles inside the backend adapter; preserve the backend-neutral GraphicsRenderer and RendererSurfaceHandle contracts.
 
-### Stage 3 — matter solver port
-- Port solver stages incrementally: rest field, edge forces, shape memory, volume/gradient, contacts, integration, constraints.
-- Preserve deterministic CPU reference tests for representative cases.
-- Validate each stage and numerical stability; avoid a monolithic shader rewrite.
-- Keep state persistent between frames.
+#### A2. GPU-resident geometry proof
+- Create persistent GPU vertex/state buffers and immutable index/topology buffers.
+- Add a compute pass that updates a known test surface and writes to a buffer consumed directly by the graphics pipeline on the same VkDevice.
+- Add a precise compute-write to vertex-input dependency; do not use a device-wide idle or per-dispatch CPU fence wait in the steady-state frame loop.
+- Demonstrate that steady-state frames require neither full vertex readback nor full CPU vertex re-upload.
+- Compare a bounded diagnostic sample against the CPU reference and verify positions, normals, bounds, and finite values.
+- Preserve the backend-neutral Surface Data Contract; GPU handles never leak into Logic Layer or public surface data.
 
-### Stage 4 — production ORB integration
-- Integrate behind BRAT graphics contracts without exposing Vulkan types to Logic Layer or public Surface Data.
-- Keep Graphics Lab diagnostics and backend selection.
-- Compare CPU/Filament, CPU/Vulkan-render, and GPU-compute/Vulkan-render full pipelines.
-- Promote only after POCO validation and regression checks.
+#### A3. GPU matter engine
+- Port the existing matter model incrementally: rest state, edge coupling, shape memory, volume/gradient, contacts, integration, and recovery.
+- Keep persistent positions, velocities, forces, topology, and mutable fields on GPU.
+- Preserve the current CPU solver as a golden reference until representative cases pass numerical and behavioral comparisons.
+- Validate volume behavior, contact response, recovery, bounded motion, numerical stability, and sustained frame pacing.
+- Do not replace the accepted physical model with a simpler solver merely to make the port easier.
 
-### Stage 5 — visual quality stack
-- Add optical layers only after the base compute-to-render pipeline is stable.
-- Profile each layer separately: main body, inner structures, outer optical skin, reflections, glow/volume, and post-processing.
-- Drive quality tiers from measured GPU time, memory, thermals, and sustained frame pacing.
+**Cycle A acceptance:** the Vulkan graphics shell and compute-to-render geometry proof build successfully; the matter stages are integrated and pass automated parity/stability tests. This is a build-and-engine validation milestone, not yet proof of sustained phone performance.
 
-## 5. Acceptance metrics
+## 5. Device integration and optimization cycle
+
+### Cycle B — BRAT Runtime integration + rendering optimization
+- Integrate the completed Vulkan backend behind existing BRAT GraphicsRenderer and lifecycle contracts.
+- Preserve GraphicsRuntime, GraphicsDataHub, Logic/Visual separation, input/contact events, and Graphics Lab.
+- Keep Filament available as a comparison/reference backend; do not assume direct Filament/Vulkan buffer interop.
+- Compare complete paths, not isolated compute microbenchmarks.
+- Profile CPU submission, GPU stages, synchronization waits, presentation cadence, geometry age, allocations, memory, power, and thermals on POCO X7 Pro.
+- Optimize resource layout, dispatch sizes, frames in flight, synchronization scope, and workload distribution only from measured traces.
+- Retain a low-rate/small CPU interaction proxy if hit-testing requires it; do not read back the full render mesh every frame.
+
+**Cycle B acceptance:** the integrated engine runs on the phone through rest, deformation, and recovery, with measured end-to-end frame pacing, no unbounded resource growth, correct surface recreation, and validated thermal behavior.
+
+## 6. Separate global ORB development roadmap
+
+The following work is deliberately outside the current engine-construction cycle and must not block it:
+- further development of organic geometry and the primary mesh;
+- new matter behavior and higher-level physical phenomena beyond porting the accepted reference model;
+- inner structures, membranes, outer optical skin, reflections, volumetric glow, and atmospheric depth;
+- richer autonomous organic behavior and visual reactions;
+- Graphics Lab authoring improvements and the future user-facing Orb Studio.
+
+These belong to the global ORB construction roadmap, at the same conceptual level as the original primary mesh and first matter mathematics. They resume after the graphics engine and rendering pipeline are stable.
+
+## 7. Acceptance metrics
 
 Do not accept a backend based on a compute microbenchmark alone.
 
@@ -135,40 +149,20 @@ Required: end-to-end frame time and pacing; GPU frame/stage timing; CPU submissi
 
 No FPS target is declared until the baseline and sustained device profile are captured.
 
-## 6. Voice audit — separate repair track
-
-MainActivity still uses platform SpeechRecognizer and TextToSpeech; it is not yet a unified BRAT voice runtime.
-
-The current manifest declares RECORD_AUDIO and package visibility for selected apps, but omits the service visibility queries documented for android.speech.RecognitionService and android.intent.action.TTS_SERVICE. This is a concrete compatibility defect candidate on modern Android and must be fixed and device-tested.
-
-Additional weaknesses:
-- SpeechRecognizer.onError discards the numeric error code and always shows one generic message.
-- TextToSpeech.onInit handles missing/unsupported Russian only after successful initialization, but does not report initialization failure.
-- speak() can be called before TTS initialization finishes and ignores the return status.
-- There is no UtteranceProgressListener to distinguish synthesis failure from audio-output failure.
-- Recognition busy, network, language, and permission errors are not distinguished.
-- SpeechRecognizer is destroyed in onDestroy, which is correct; all SpeechRecognizer operations must remain on the main thread.
-
-Voice repair should add the two service queries, expose initialization/recognition/synthesis/playback states, map recognition errors, queue speech until TTS initialization completes, verify language support, add utterance progress callbacks, and test microphone capture and TTS output independently on POCO, including Bluetooth routing and system TTS engine/language availability.
-
-Do not treat the manifest query omission as the proven sole cause until device testing confirms it.
-
-## 7. External references
+## 8. External references
 
 - Android GPU Inspector frame profiling: https://developer.android.com/agi/frame-trace/frame-profiler
 - Android GPU Inspector quickstart: https://developer.android.com/agi/start
 - Android Performance Analyzer announcement: https://developer.android.com/blog/posts/introducing-android-performance-analyzer-the-next-evolution-for-android
 - Filament VertexBuffer API: https://github.com/google/filament/blob/main/android/filament-android/src/main/java/com/google/android/filament/VertexBuffer.java
 - Vulkan synchronization and memory dependencies: https://github.khronos.org/Vulkan-Site/tutorial/latest/Synchronization/Anatomy_of_a_Dependency/02_execution_vs_memory.html
-- Android SpeechRecognizer API: https://developer.android.com/reference/android/speech/SpeechRecognizer
-- Android TextToSpeech API: https://developer.android.com/reference/android/speech/tts/TextToSpeech
 
-## 8. Safeguards
+## 9. Safeguards
 
-- No changes to the primary production branch as part of this audit.
+- No changes to the primary production branch as part of this audit or spike.
 - No replacement of the accepted organic matter model for convenience.
 - No claim that Filament and the benchmark Vulkan device share GPU memory.
 - No full-resolution GPU-to-CPU readback in the target steady-state path.
 - No assumption that fewer draw calls, lower vertex count, or more complex shaders are automatically faster.
-- No final optical stack before profiling the base pipeline.
-- Voice and graphics remain independently testable.
+- No final optical stack before the base compute-to-render pipeline is stable.
+- Voice and graphics are separate concerns; voice work is not part of this graphics restart.

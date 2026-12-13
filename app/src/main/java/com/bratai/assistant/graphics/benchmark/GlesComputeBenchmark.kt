@@ -86,7 +86,13 @@ object GlesComputeBenchmark {
 
             val shader = GLES31.glCreateShader(GLES31.GL_COMPUTE_SHADER)
             check(shader != 0) { "glCreateShader returned zero" }
-            GLES31.glShaderSource(shader, COMPUTE_SHADER)
+            // GLSL ES requires #version to be the first directive in the source.
+            // Kotlin's raw multiline literal starts with a newline unless normalized.
+            val shaderSource = COMPUTE_SHADER.trimIndent().trimStart()
+            check(shaderSource.startsWith("#version 310 es")) {
+                "Compute shader source must begin with #version 310 es"
+            }
+            GLES31.glShaderSource(shader, shaderSource)
             GLES31.glCompileShader(shader)
             val compileStatus = IntArray(1)
             GLES31.glGetShaderiv(shader, GLES31.GL_COMPILE_STATUS, compileStatus, 0)
