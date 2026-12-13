@@ -442,3 +442,14 @@
 > Add entry point for BRAT graphics lab
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T03:21:12+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`42f6029`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/42f6029eef081b541387f39fc60003aa241dc194)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Filament unlit emissive shader output type
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
