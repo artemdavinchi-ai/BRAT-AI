@@ -547,7 +547,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             }
         }
         val lastGeometry = graphicsRuntime.currentOrganicOrbPerformance(orbId)
-        val report = JSONObject()            .put("schemaVersion", 1)
+        val report = JSONObject()
+            .put("schemaVersion", 1)
             .put("backend", "filament")
             .put("backendVersion", "1.75.1")
             .put("durationNanos", durationNanos)
@@ -576,7 +577,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         val directory = File(filesDir, "benchmarks").apply { mkdirs() }
         val output = File(directory, "brat-filament-baseline-${System.currentTimeMillis()}.json")
         output.writeText(report.toString(2))
-        statusLabel.text = "FILAMENT BASELINE SAVED\nFrames: ${cpuSamples.size} • uploads: ${uploadSamples.size}\n${output.name}"
+        statusLabel.text = "FILAMENT BASELINE SAVED\nFrames: ${cpuSamples.size} • uploads: ${uploadSamples.size}\nGeometry jobs: ${lastGeometry?.completedJobs ?: 0L} • busy skips: ${lastGeometry?.busySkippedFrames ?: 0L}\n${output.name}"
         android.util.Log.i("BRAT_BENCHMARK", "Filament baseline saved: ${output.absolutePath}")
     }
 
