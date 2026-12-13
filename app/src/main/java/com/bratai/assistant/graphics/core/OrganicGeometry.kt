@@ -137,10 +137,14 @@ object OrganicGeometryEvaluator {
         // Stability suppresses deformation without erasing the organic character.
         val organicScale = 0.35f + 0.65f * parameters.organicity
         val stabilityScale = 1f - 0.45f * parameters.silhouetteStability
-        val displacement = (
-            primary * parameters.primaryDeformation +
-                secondary * parameters.secondaryDeformation
-            ) * organicScale * stabilityScale
+        val primaryContribution =
+            primary * parameters.primaryDeformation * organicScale * stabilityScale
+        val secondaryContribution =
+            secondary * parameters.secondaryDeformation * organicScale * stabilityScale
+        val displacement = ShapeDynamicsEvaluator.combineRadialContributions(
+            contributions = listOf(primaryContribution, secondaryContribution),
+            constraints = parameters.shapeConstraints
+        )
 
         val radius = baseRadius * (1f + displacement)
         return multiply(direction, radius)
