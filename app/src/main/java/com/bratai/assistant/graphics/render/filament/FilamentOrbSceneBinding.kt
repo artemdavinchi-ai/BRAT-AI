@@ -33,7 +33,8 @@ data class FilamentUploadMetrics(
     val totalNanos: Long = 0L,
     val uploadedBytes: Long = 0L,
     val vertexCount: Int = 0,
-    val indexCount: Int = 0
+    val indexCount: Int = 0,
+    val sequence: Long = 0L
 )
 
 internal class FilamentOrbSceneBinding(
@@ -59,6 +60,7 @@ internal class FilamentOrbSceneBinding(
     private var reusableVertexBytes: ByteBuffer? = null
     @Volatile var lastUploadMetrics: FilamentUploadMetrics = FilamentUploadMetrics()
         private set
+    private var uploadSequence = 0L
     private val orbs = LinkedHashMap<SceneObjectId, BoundOrb>()
 
 
@@ -154,6 +156,7 @@ internal class FilamentOrbSceneBinding(
         stageStart = System.nanoTime()
         publishSurfaceGeometry(mesh, elapsedSeconds)
         val publishNanos = System.nanoTime() - stageStart
+        uploadSequence += 1L
         lastUploadMetrics = FilamentUploadMetrics(
             meshCopyNanos = copyNanos,
             byteBufferFillNanos = fillNanos,
@@ -162,7 +165,8 @@ internal class FilamentOrbSceneBinding(
             totalNanos = System.nanoTime() - totalStart,
             uploadedBytes = vertices.size.toLong() * Float.SIZE_BYTES,
             vertexCount = mesh.vertexCount,
-            indexCount = mesh.indexCount
+            indexCount = mesh.indexCount,
+            sequence = uploadSequence
         )
     }
 
