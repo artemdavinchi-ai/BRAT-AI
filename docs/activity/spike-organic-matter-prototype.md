@@ -134,3 +134,14 @@
 > Restrict contact pressure to actual volume boundary nodes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:27:54+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`0c973b0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0c973b089d1336acf1b5b66c1a6c2ec917cca6ac)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): compare matter solvers on shared contact trajectories
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
