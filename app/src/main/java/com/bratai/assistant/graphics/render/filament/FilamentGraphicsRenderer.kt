@@ -42,6 +42,9 @@ class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvid
     override val state: GraphicsRendererState
         get() = rendererState
 
+    override val currentSurfaceGeometry: SurfaceGeometrySnapshot?
+        get() = orbSceneBinding?.currentSurfaceGeometry
+
     private var initialization: RendererInitialization? = null
     private var capabilities: GraphicsRendererCapabilities? = null
     private var engine: Engine? = null
