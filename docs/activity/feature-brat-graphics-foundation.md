@@ -1443,3 +1443,14 @@
 > Test runtime contact-to-mesh integration
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:51:24+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`0f849e8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0f849e8b4f9945374cd17cdd1a5c579ac8872c3d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Anchor user deformation to stable triangle barycentrics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
