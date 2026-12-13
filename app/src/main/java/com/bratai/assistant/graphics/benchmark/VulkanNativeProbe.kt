@@ -16,7 +16,7 @@ object VulkanNativeProbe {
 
     private external fun nativeInspect(): String
 
-    internal external fun nativeRunCompute(
+    external fun nativeRunCompute(
         shaderSpirV: ByteArray,
         valueCount: Int,
         warmupIterations: Int,
