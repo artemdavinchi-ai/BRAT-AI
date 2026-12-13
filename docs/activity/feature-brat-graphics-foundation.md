@@ -1322,3 +1322,14 @@
 > Finalize viscous contact recovery contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:36:12+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`23b1045`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/23b10455d7c8aae3fcb3e886a092527790ca3351)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add user deformation command layer
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
