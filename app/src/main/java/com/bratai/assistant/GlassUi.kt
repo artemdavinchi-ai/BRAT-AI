@@ -2,6 +2,7 @@ package com.bratai.assistant
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -298,6 +299,11 @@ internal class GlassUi(private val activity: Activity) {
             setPadding(0, dp(6), 0, dp(30))
         }
         panel.addView(subtitle)
+
+        addDrawerItem(panel, "Графическая лаборатория") {
+            closeDrawer(root)
+            activity.startActivity(Intent(activity, FilamentOrbPreviewActivity::class.java))
+        }
 
         addDrawerItem(panel, "О приложении") {
             AlertDialog.Builder(activity)
