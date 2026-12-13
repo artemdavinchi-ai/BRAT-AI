@@ -739,3 +739,14 @@
 > test(graphics): increase orb mesh tessellation for pole inspection
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:18:12+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`1b31a33`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1b31a33227ea6655c696f57a16eb2724f35a182f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add independent smooth camera distance controller
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
