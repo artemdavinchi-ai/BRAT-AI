@@ -893,3 +893,14 @@
 > Clean up obsolete orbit math imports
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:08:39+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`3f4d09b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3f4d09b8f92f0b884d73e03d07023bd23c5c71c9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Resolve orb viewport in immutable frame packet
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
