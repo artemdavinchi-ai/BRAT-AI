@@ -53,6 +53,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private lateinit var statusLabel: TextView
     private val renderer = FilamentGraphicsRenderer()
     @Volatile private var gpuCapabilitySummary = "GPU CAPABILITY PROBE RUNNING"
+    private var lastDiagnosticsRefreshNanos = 0L
     private val graphicsRuntime = GraphicsRuntime()
     private val orbId = SceneObjectId("brat-organic-orb-preview")
     private val orbGeometry = OrbGeometryParameters(
@@ -150,7 +151,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private fun startGpuCapabilityProbe() {
         Thread({
             val report = GpuCapabilityProbe.run(packageManager)
-            gpuCapabilitySummary = report.displayText()
+            gpuCapabilitySummary = report.compactText()
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
                     statusLabel.text = "BRAT GRAPHICS LAB\\n$gpuCapabilitySummary"
@@ -326,7 +327,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             )
             surfaceAttached = true
             runtimeLifecycle.onSurfaceReady()
-            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
+            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM\n$gpuCapabilitySummary"
             scheduleFrame()
         } catch (error: Throwable) {
             statusLabel.text = "SURFACE ATTACH FAILED\n${error.message}"
@@ -420,6 +421,20 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 )
             )
             val result = renderer.render(frame)
+            if (frameTimeNanos - lastDiagnosticsRefreshNanos >= 500_000_000L) {
+                lastDiagnosticsRefreshNanos = frameTimeNanos
+                val metrics = graphicsRuntime.organicOrbDiagnostics(orbId)
+                if (metrics != null) {
+                    statusLabel.text = buildString {
+                        appendLine("BRAT GRAPHICS LAB")
+                        appendLine(gpuCapabilitySummary)
+                        appendLine("Rest ${metrics.lastRestGenerationNanos / 1_000_000}ms • Matter ${metrics.lastMatterAdvanceNanos / 1_000_000}ms")
+                        appendLine("Worker ${metrics.lastWorkerTotalNanos / 1_000_000}ms • Upload ${renderer.lastGeometryUploadSubmissionNanos / 1_000_000}ms")
+                        appendLine("Render ${result.cpuSubmissionNanos / 1_000_000}ms • Mesh age ${metrics.meshAgeNanos / 1_000_000}ms")
+                        appendLine("Jobs ${metrics.completedFrameCount} • Busy skips ${metrics.workerBusySkipCount} • Running ${metrics.workerRunning}")
+                    }
+                }
+            }
             if (result.status == RendererFrameStatus.RECOVERY_REQUIRED) {
                 statusLabel.text = "RENDER RECOVERY REQUIRED\n${result.diagnostic}"
                 android.util.Log.e("BRAT_FILAMENT", "Frame failed: ${result.diagnostic}")
