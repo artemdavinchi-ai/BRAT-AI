@@ -1091,3 +1091,14 @@
 > Keep the rendered mesh and published surface snapshot on the same geometry revision
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:28:40+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`ebee545`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ebee545a7a3aa1507b91a98860c733f1028493df)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Test exact deformed mesh bounds and ray-triangle surface intersections
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
