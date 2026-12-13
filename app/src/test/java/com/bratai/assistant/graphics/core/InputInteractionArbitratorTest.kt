@@ -133,9 +133,11 @@ class InputInteractionArbitratorTest {
         arbiter.onPointerDown(2, 120f, 100f, 5L, hitEntity = false)
 
         assertEquals(GestureOwner.MULTI_POINTER, arbiter.currentOwner())
+        assertTrue(arbiter.isEntityGestureCaptured())
         arbiter.onPointerHandoff(1, 108f, 100f, 50L)
 
         assertEquals(GestureOwner.ENTITY_CONTACT, arbiter.currentOwner())
+        assertTrue(arbiter.isEntityGestureCaptured())
         assertTrue(arbiter.onPointerMove(1, 300f, 100f).isEmpty())
         assertEquals(GestureOwner.ENTITY_CONTACT, arbiter.currentOwner())
         assertTrue(arbiter.onPointerUp(1, 300f, 100f, 100L).isEmpty())
@@ -153,6 +155,7 @@ class InputInteractionArbitratorTest {
 
         arbiter.onPointerHandoff(1, 35f, 10f, 50L)
         assertEquals(GestureOwner.CAMERA_ORBIT, arbiter.currentOwner())
+        assertTrue(!arbiter.isEntityGestureCaptured())
         assertEquals(
             listOf(InputInteractionIntent.CameraOrbitDelta(5f, 0f)),
             arbiter.onPointerMove(1, 40f, 10f)
@@ -166,6 +169,7 @@ class InputInteractionArbitratorTest {
         arbiter.onCancel()
 
         assertEquals(GestureOwner.NONE, arbiter.currentOwner())
+        assertTrue(!arbiter.isEntityGestureCaptured())
         assertTrue(arbiter.onPointerMove(9, 50f, 50f).isEmpty())
         assertTrue(arbiter.onPointerUp(9, 50f, 50f, 100L).isEmpty())
     }
