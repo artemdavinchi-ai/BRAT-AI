@@ -161,10 +161,10 @@ class TetrahedralMatterSolver(
                 val id = mesh.tetrahedra[offset + 3]
                 val a = predicted[ia]; val b = predicted[ib]
                 val c = predicted[ic]; val d = predicted[id]
-                val ga = (c - d).cross(b - d) / 6f
                 val gb = (c - a).cross(d - a) / 6f
-                val gc = (d - b).cross(a - b) / 6f
-                val gd = (a - c).cross(b - c) / 6f
+                val gc = (d - a).cross(b - a) / 6f
+                val gd = (b - a).cross(c - a) / 6f
+                val ga = (gb + gc + gd) * -1f
                 val constraint = MatterTetrahedralMesh.signedTetVolume(a, b, c, d) -
                     mesh.restVolume(t)
                 val denominator = inverseMass[ia] * ga.lengthSquared() +
