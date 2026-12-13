@@ -783,3 +783,14 @@
 > perf(graphics): make geometric normal sampling optional
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:31:12+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`2458286`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2458286db339f2d8b83b659924ce8902189d0b61)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(graphics): avoid redundant camera updates
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
