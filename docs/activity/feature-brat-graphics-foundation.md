@@ -794,3 +794,14 @@
 > perf(graphics): avoid redundant camera updates
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:31:31+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`257a385`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/257a38589a7b24bee5bcf1e291dba23d9f2065b4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): verify unlit geometry fast path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
