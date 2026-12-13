@@ -71,6 +71,49 @@ class SurfaceContactDeformationTest {
     }
 
     @Test
+    fun contactCreatesRaisedShoulderAroundTheCompressedCore() {
+        val elapsed = 2.0
+        val base = OrganicOrbMeshGenerator.generate(
+            latitudeSegments = 48,
+            longitudeSegments = 64,
+            elapsedSeconds = elapsed,
+            parameters = parameters,
+            calculateNormals = false
+        )
+        val hit = OrbHitTester.intersectSurface(
+            50f, 50f, ViewportSize(100, 100),
+            CameraOrbitResolver.resolve(0.0, 0.0, 3f),
+            Matrix4x4.IDENTITY,
+            SurfaceGeometrySnapshot.fromMesh(base, 1L, elapsed)
+        )!!
+        val contact = SurfaceContact(
+            hit.triangleIndex, hit.barycentricA, hit.barycentricB, hit.barycentricC,
+            hit.localPosition
+        )
+        val pressed = OrganicOrbMeshGenerator.generate(
+            latitudeSegments = 48,
+            longitudeSegments = 64,
+            elapsedSeconds = elapsed,
+            parameters = parameters,
+            calculateNormals = false,
+            surfaceContact = contact
+        )
+
+        val raisedShoulderExists = (0 until base.vertexCount).any { vertex ->
+            val before = base.positionAt(vertex)
+            val after = pressed.positionAt(vertex)
+            val dx = before.x - hit.localPosition.x
+            val dy = before.y - hit.localPosition.y
+            val dz = before.z - hit.localPosition.z
+            val distance = sqrt(dx * dx + dy * dy + dz * dz)
+            val beforeRadius = sqrt(before.x * before.x + before.y * before.y + before.z * before.z)
+            val afterRadius = sqrt(after.x * after.x + after.y * after.y + after.z * after.z)
+            distance in 0.245f..0.30f && afterRadius > beforeRadius + 0.0001f
+        }
+        assertTrue("Compressed material should form a raised shoulder", raisedShoulderExists)
+    }
+
+    @Test
     fun contactInfluenceDoesNotDeformDistantOppositePole() {
         val elapsed = 1.0
         val base = OrganicOrbMeshGenerator.generate(
@@ -162,6 +205,6 @@ class SurfaceContactDeformationTest {
 
         assertEquals(1f, contact.strengthAt(1.0), 0.0001f)
         assertTrue(contact.strengthAt(1.1) < contact.strengthAt(1.0))
-        assertEquals(0f, contact.strengthAt(1.3), 0.0001f)
+        assertEquals(0f, contact.strengthAt(1.95), 0.0001f)
     }
 }
