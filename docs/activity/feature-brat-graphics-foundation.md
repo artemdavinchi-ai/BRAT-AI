@@ -706,3 +706,14 @@
 > fix(graphics): coordinate render lifecycle and pause simulation time
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T14:50:11+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`50fdef6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/50fdef67bb75e8fc4e9adfef8e4ad3b7e27a211f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): cover runtime lifecycle and frame scheduling gate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
