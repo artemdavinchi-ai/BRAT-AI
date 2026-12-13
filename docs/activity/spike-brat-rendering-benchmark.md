@@ -211,3 +211,14 @@
 > feat: add shared Vulkan compute benchmark shader
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:25:34+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`0ce1125`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0ce1125f98bca5cfff3024101091ebc214f049ac)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: compile Vulkan GLSL shader to SPIR-V
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
