@@ -189,3 +189,14 @@
 > feat: include native Vulkan device and queue report
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:25:04+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`8b02394`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8b02394cd502bd5cc80e721f33290dd1dc15b6b9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: pass Vulkan device name as native character array
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
