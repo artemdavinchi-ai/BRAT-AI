@@ -167,3 +167,14 @@
 > perf: sequence Filament upload samples
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:22:14+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`45c4f80`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/45c4f801eca3cde11150c550077b6b59eff9763b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: capture live Filament baseline metrics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
