@@ -42,6 +42,9 @@ internal class FilamentOrbSceneBinding(
     private var boundMesh: IndexedOrbMesh? = null
     private var surfaceGeometryRevision = 0L
     @Volatile private var publishedSurfaceGeometry: SurfaceGeometrySnapshot? = null
+    @Volatile private var lastUploadSubmissionNanos = 0L
+    val lastGeometryUploadSubmissionNanos: Long
+        get() = lastUploadSubmissionNanos
 
     val currentSurfaceGeometry: SurfaceGeometrySnapshot?
         get() = publishedSurfaceGeometry
@@ -119,6 +122,7 @@ internal class FilamentOrbSceneBinding(
 
     /** Uploads a completed CPU mesh; no geometry or physics is evaluated in Filament. */
     private fun uploadGeometry(mesh: IndexedOrbMesh, elapsedSeconds: Double) {
+        val uploadStartNanos = System.nanoTime()
         val vertices = mesh.copyInterleavedVertices()
         val bytes = reusableVertexBytes ?: ByteBuffer.allocateDirect(
             vertices.size * Float.SIZE_BYTES
@@ -128,6 +132,7 @@ internal class FilamentOrbSceneBinding(
         bytes.flip()
         val localVertexBuffer = vertexBuffer ?: error("Orb vertex buffer is unavailable")
         localVertexBuffer.setBufferAt(engine, 0, bytes)
+        lastUploadSubmissionNanos = System.nanoTime() - uploadStartNanos
         publishSurfaceGeometry(mesh, elapsedSeconds)
     }
 
