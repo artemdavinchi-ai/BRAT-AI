@@ -5,6 +5,7 @@ import com.bratai.assistant.graphics.core.IndexedOrbMesh
 import com.bratai.assistant.graphics.core.OrganicOrbMeshGenerator
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneObjectId
+import com.bratai.assistant.graphics.core.SurfaceGeometrySnapshot
 import com.google.android.filament.Box
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -19,6 +20,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Bridges BRAT's backend-neutral indexed organic mesh into Filament renderables.
@@ -50,6 +52,11 @@ internal class FilamentOrbSceneBinding(
     }
     private val geometryTaskRunning = AtomicBoolean(false)
     private val completedGeometry = AtomicReference<CompletedGeometry?>(null)
+    private val surfaceGeometryRevision = AtomicLong(0L)
+    private val publishedSurfaceGeometry = AtomicReference<SurfaceGeometrySnapshot?>(null)
+
+    val currentSurfaceGeometry: SurfaceGeometrySnapshot?
+        get() = publishedSurfaceGeometry.get()
     private var reusableVertexBytes: ByteBuffer? = null
     private val orbs = LinkedHashMap<SceneObjectId, BoundOrb>()
 
@@ -178,7 +185,7 @@ internal class FilamentOrbSceneBinding(
         lastGeometryUpdateSeconds = completed.elapsedSeconds
     }
 
-    private fun createSharedResources(mesh: IndexedOrbMesh) {
+    private fun publishSurfaceGeometry(mesh: IndexedOrbMesh, elapsedSeconds: Double) {\n        val revision = surfaceGeometryRevision.incrementAndGet()\n        publishedSurfaceGeometry.set(\n            SurfaceGeometrySnapshot.fromMesh(mesh, revision, elapsedSeconds)\n        )\n    }\n\n    private fun createSharedResources(mesh: IndexedOrbMesh) {
         require(mesh.vertexCount <= 65_535) {
             "Filament USHORT index path supports at most 65,535 vertices"
         }
