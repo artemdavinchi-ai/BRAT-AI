@@ -398,3 +398,14 @@
 > fix: pass generated shader asset path as string
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:41:49+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`d5a51ed`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d5a51edd47fcaa81d2419b8107df1639bed3a4df)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: declare shader task dependency for lint model
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
