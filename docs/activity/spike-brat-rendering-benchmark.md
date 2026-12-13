@@ -409,3 +409,14 @@
 > fix: declare shader task dependency for lint model
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T01:00:58+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`9c727d2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9c727d2c663416cda16f3ef73aa9682c20beff36)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Place plugin block before custom shader task declaration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
