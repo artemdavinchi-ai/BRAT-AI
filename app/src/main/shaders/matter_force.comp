@@ -1,0 +1,44 @@
+#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer RP{float rp[];};
+layout(set=0,binding=1,std430) readonly buffer RN{float rn[];};
+layout(set=0,binding=2,std430) readonly buffer EI{int ei[];};
+layout(set=0,binding=3,std430) readonly buffer EW{float ew[];};
+layout(set=0,binding=4,std430) readonly buffer EO{int eo[];};
+layout(set=0,binding=5,std430) readonly buffer ER{int er[];};
+layout(set=0,binding=6,std430) readonly buffer TI{int ti[];};
+layout(set=0,binding=7,std430) readonly buffer TO{int toff[];};
+layout(set=0,binding=8,std430) readonly buffer TR{int tr[];};
+layout(set=0,binding=9,std430) readonly buffer P{float p[];};
+layout(set=0,binding=10,std430) readonly buffer V{float v[];};
+layout(set=0,binding=11,std430) readonly buffer C{float c[];};
+layout(set=0,binding=12,std430) readonly buffer CP{float cp[];};
+layout(set=0,binding=13,std430) readonly buffer M{float m[];};
+layout(set=0,binding=14,std430) readonly buffer VOL{float vol[];};
+layout(set=0,binding=15,std430) writeonly buffer F{float f[];};
+layout(push_constant) uniform Params{uint nodes;uint contacts;float restVolume;} q;
+void main(){
+ uint n=gl_GlobalInvocationID.x;if(n>=q.nodes)return;uint k=n*3u;
+ vec3 r=vec3(rp[k],rp[k+1],rp[k+2]),x=vec3(p[k],p[k+1],p[k+2]);
+ vec3 vel=vec3(v[k],v[k+1],v[k+2]),d=x-r,force=vec3(0);
+ for(int z=eo[n];z<eo[n+1];++z){uint e=uint(er[z]),o=e*2u;
+ uint a=uint(ei[o]),b=uint(ei[o+1u]),other=a==n?b:a,t=other*3u;
+ vec3 od=vec3(p[t],p[t+1],p[t+2])-vec3(rp[t],rp[t+1],rp[t+2]);
+ vec3 ov=vec3(v[t],v[t+1],v[t+2]);
+ vec3 ef=(m[0]*(od-d)+m[1]*0.15*(ov-vel))*ew[e];
+ force+=(a==n)?ef:-ef;}
+ force-=d*m[2];
+ if(abs(q.restVolume)>1e-7&&m[3]>0){
+ float ps=-m[3]*(vol[0]-q.restVolume)/abs(q.restVolume);
+ for(int z=toff[n];z<toff[n+1];++z){uint face=uint(tr[z]),o=face*3u;
+ uint ia=uint(ti[o]),ib=uint(ti[o+1u]),ic=uint(ti[o+2u]);
+ uint a=ia*3u,b=ib*3u,cc=ic*3u;
+ vec3 A=vec3(p[a],p[a+1],p[a+2]),B=vec3(p[b],p[b+1],p[b+2]),C0=vec3(p[cc],p[cc+1],p[cc+2]);
+ vec3 g=n==ia?cross(B,C0)/6.0:n==ib?cross(C0,A)/6.0:cross(A,B)/6.0;
+ force+=g*ps;}}
+ vec3 normal=vec3(rn[k],rn[k+1],rn[k+2]);
+ for(uint z=0;z<q.contacts;++z){uint t=z*4u;vec3 cp0=vec3(c[t],c[t+1],c[t+2]);float rad=c[t+3];
+ vec3 delta=r-cp0;float ds=dot(delta,delta),r2=rad*rad;if(ds>r2*9)continue;
+ force+=normal*(-cp[z]*exp(-0.5*ds/r2));}
+ f[k]=force.x;f[k+1]=force.y;f[k+2]=force.z;
+}

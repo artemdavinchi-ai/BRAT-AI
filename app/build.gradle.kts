@@ -146,7 +146,10 @@ androidComponents {
                 layout.projectDirectory.file("src/main/shaders/compute_transform.comp"),
                 layout.projectDirectory.file("src/main/shaders/orb.vert"),
                 layout.projectDirectory.file("src/main/shaders/orb.frag"),
-                layout.projectDirectory.file("src/main/shaders/orb_geometry.comp")
+                layout.projectDirectory.file("src/main/shaders/orb_geometry.comp"),
+                layout.projectDirectory.file("src/main/shaders/matter_volume.comp"),
+                layout.projectDirectory.file("src/main/shaders/matter_force.comp"),
+                layout.projectDirectory.file("src/main/shaders/matter_integrate.comp")
             )
             glslcExecutable.set(
                 sdkComponents.ndkDirectory.map { ndkDirectory ->
