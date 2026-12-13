@@ -13,3 +13,14 @@
 > docs: define BRAT rendering benchmark architecture
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:07:57+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`14c0ec2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/14c0ec2953afe20ad8231c7a1009bdbd776079ad)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: map rendering benchmark to existing graphics source
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
