@@ -1597,3 +1597,14 @@
 > refactor(graphics): keep contact sample API internal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T21:25:16+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`0b7606b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0b7606be5546a1e149f65bb7f28e5ac1846aa793)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(graphics): call internal buffered dynamics entry point
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
