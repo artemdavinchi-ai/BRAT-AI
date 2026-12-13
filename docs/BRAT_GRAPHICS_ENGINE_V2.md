@@ -28,6 +28,25 @@ These systems define what an object is and how it looks.
 
 The established seven graphics mechanisms remain unchanged: the five primary mechanisms are Organic Geometry, Liquid Material, Dynamic Reflections, Volumetric Glow and Living Motion; the two auxiliary mechanisms are Atmospheric Depth and Reactive Dynamics. Orb Object System is infrastructure, not an eighth visual mechanism.
 
+### A.1 Shape formation and perceived-volume contract
+
+Organic Geometry includes a bounded Shape Dynamics subsystem. It combines authored shape contributions and procedural deformation fields, then validates the combined result against Spherical Shape Constraints before publishing geometry. This is part of the existing Organic Geometry mechanism, not an additional visual mechanism.
+
+The base sphere remains the identity anchor. Small breathing motion may be sufficient for geometry in ordinary states; richer perceived motion and volume can come from independent material, optical, volumetric and atmospheric systems.
+
+Visual components declare their coupling domain:
+
+- Surface-bound: consumes the authoritative Surface Frame Stream revision.
+- Geometry-reactive: consumes versioned derived geometry signals.
+- Volume-bound: simulates within explicit orb-local volume coordinates.
+- World-space / ambient: exists around the orb in scene space.
+- View-dependent / screen-space: intentionally responds to camera or image coordinates.
+- State-coupled / independent: reacts to orb state or runs its own simulation while sharing the Graphics Clock.
+
+The Surface Frame Stream is required only for consumers that need actual surface samples. It is not a universal event bus for particles, inner nebulae, atmosphere or all visual effects. Every component still receives a coherent frame/time context, and every derived geometry signal identifies the source surface revision.
+
+Shape contributions are bounded individually and as a combined result. Radial deviation limits alone are not sufficient: final validation must also consider smoothness/curvature and invalid or inverted surface regions, with self-intersection checks applied where supported by the selected quality tier. Conventional vertex-indexed blend shapes are topology-bound; topology-independent shape reuse requires stable spatial/surface-domain representations or explicit remapping.
+
 ### B. Scene and spatial systems
 
 These systems define where objects exist and how they are presented.
@@ -160,14 +179,15 @@ Avoid one giant renderer class and avoid seven isolated engines that duplicate c
 1. Architecture and data contracts.
 2. Spatial model, transform hierarchy and viewport layout.
 3. Scene graph and immutable frame packet.
-4. Geometry foundation and deformed-surface normals.
-5. Material/transmission and cavity preservation.
-6. Lighting, reflections and volumetric approximations.
-7. Motion and reactive state mapping.
-8. Atmosphere, particles and interaction intents.
-9. Quality governor, diagnostics and renderer decision gate.
-10. Device validation and only then production integration.
-
+4. Geometry foundation, Shape Dynamics and Spherical Shape Constraints.
+5. Surface Frame Stream and topology-aware synchronization.
+6. Independent visual-layer domains and geometry-coupling contracts.
+7. Material/transmission and cavity preservation.
+8. Lighting, reflections and volumetric approximations.
+9. Motion and reactive state mapping.
+10. Atmosphere, particles and interaction intents.
+11. Quality governor, diagnostics and renderer decision gate.
+12. Device validation and only then production integration.
 ## 13. Acceptance gates
 
 - **Architecture:** no backend or Android UI types in core contracts; no circular ownership.
