@@ -87,6 +87,63 @@ Use explicit names and conversions:
 
 A layer must state its input space. Object-space procedural patterns should remain stable when the camera moves. View-space effects may intentionally respond to camera position. UV-space sampling is allowed only for layers that explicitly require a UV texture or mapping.
 
+### 3.3.1 One authoritative surface sample (no layer drift)
+
+All surface-bound layers must evaluate the same logical surface sample. A color pattern, texture lookup, reflection/highlight calculation and transparency contribution must not each invent their own sphere radius, center, scale, deformation or coordinate origin.
+
+The authoritative sample is produced from the geometry/runtime state and carries, as applicable:
+
+- Current local-space surface position.
+- Rest local-space surface position.
+- Current geometric normal.
+- Object-to-world and normal-space transforms.
+- Explicit object identity and sample/time context.
+- Optional mapping attributes, each with a declared mapping domain.
+
+The material pipeline consumes this sample. It may transform coordinates into a layer's declared space, but it may not independently reconstruct or approximate the orb geometry.
+
+Scale and frequency are different concepts:
+
+- Geometry scale changes the object's transform/size in scene space.
+- Pattern frequency/tiling controls how quickly a material pattern varies over a declared coordinate domain.
+- Texture resolution controls sampling detail, not the physical size or position of the surface.
+- Reflection/highlight position is derived from the same surface point, normal, view direction and lighting/environment inputs; it is not positioned by a separate decorative sphere or unrelated UV animation.
+
+Every layer must declare its domain and units. For example, an object-space pattern frequency is measured relative to object-local units; a world-space pattern is measured in world units. Conversions must be explicit and tested. A layer may intentionally use a different scale for artistic reasons, but that scale must be a named material parameter—not an accidental mismatch between independently generated coordinate systems.
+
+For a given surface sample, all enabled layers must agree on the same point on the orb. If the geometry deforms, the current position and normal update together; rest-position-anchored patterns may remain attached to the undeformed reference coordinates by design.
+
+### 3.3.2 Camera and projection system
+
+Camera is a first-class scene subsystem, separate from geometry and material configuration.
+
+It owns:
+
+- Camera pose (position and orientation).
+- Projection parameters (perspective/orthographic mode, field of view or orthographic bounds, aspect ratio, near/far clipping planes).
+- View and projection matrices.
+- Input/orbit controls, target point, distance limits and damping/inertia where applicable.
+- Framing policy for the preview viewport.
+
+It does not own:
+
+- Orb radius or mesh topology.
+- Material coordinate scales.
+- Geometry deformation parameters.
+- Persistent visual-layer configuration.
+
+The transform chain must be explicit and consistently applied:
+
+`local position -> world position -> view position -> clip position -> screen position`
+
+Normals use the appropriate normal transform; they must not be transformed as ordinary positions. Reflection and other view-dependent shading receive a view direction derived from the same camera and surface sample used by the renderer.
+
+Camera movement must not cause object-space patterns to slide across the orb. View-dependent effects may change with camera movement by definition, but their behavior must be explicit and isolated from object-space material layers.
+
+Camera framing is a scene-composition decision. The base geometry radius remains a geometry parameter; moving the camera to frame the orb is valid and must not be used to conceal a geometry/material coordinate mismatch.
+
+Preview camera controls require their own tests: drag-axis direction, orbit sensitivity, pitch limits, zoom limits, target stability, and preservation of full-object framing. The known inverted X-axis orbit behavior must be corrected and verified in a device build before the preview camera controls are accepted.
+
 ### 3.4 Material and Optical Layers
 
 Each layer is an independent shading contribution with:
@@ -228,6 +285,27 @@ No layer may use the mesh's UV pole/seam behavior as an undocumented coordinate 
 - Rest position remains unchanged during deformation.
 - Current position and normal update consistently.
 - No layer can silently read an undeclared attribute.
+
+### 7.3.1 Cross-layer surface consistency tests
+
+- Given one surface sample, base color, procedural texture, reflection/highlight and transparency layers receive the same current surface position and compatible normal.
+- No layer independently hardcodes or reconstructs the orb center, radius, deformation or object transform.
+- Changing geometry scale updates all surface-bound layers consistently.
+- Changing material pattern frequency changes pattern density without changing geometry size.
+- Changing texture resolution changes sampling quality, not the physical placement/scale of the surface.
+- Moving the camera leaves object-space patterns fixed on the orb.
+- View-dependent highlights/reflections change only according to camera, normal and lighting inputs.
+- CPU reference evaluation and shader evaluation agree within documented numeric tolerance for shared test samples.
+
+### 7.3.2 Camera tests
+
+- Local-to-world-to-view-to-clip transform order is correct.
+- Aspect-ratio changes do not distort the orb.
+- Perspective and orthographic framing behave as specified.
+- Camera movement does not mutate geometry buffers or object-space material coordinates.
+- Zoom and orbit limits prevent losing the orb unexpectedly.
+- Horizontal orbit direction matches the touch gesture convention; specifically, the known X-axis inversion is covered by a regression test.
+- Camera target and full-object framing remain stable during interaction.
 
 ### 7.3 Layer/composition tests
 
