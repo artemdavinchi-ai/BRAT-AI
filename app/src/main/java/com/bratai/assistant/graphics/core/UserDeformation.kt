@@ -99,10 +99,12 @@ internal object UserDeformationEvaluator {
 }
 
 /** Adapter from the existing pointer hit result to the user-level command. */
-fun SurfaceContact.toUserDeformationInput(strength: Float = 1f): UserDeformationInput =
-    UserDeformationInput(
+fun SurfaceContact.toUserDeformationInput(strength: Float = 1f): UserDeformationInput {
+    require(strength.isFinite()) { "Contact strength must be finite" }
+    return UserDeformationInput(
         localPosition = localPosition,
         radius = radius,
         indentation = maximumIndentation * strength.coerceIn(0f, 1f),
         shoulderExpansion = shoulderExpansion
     )
+}
