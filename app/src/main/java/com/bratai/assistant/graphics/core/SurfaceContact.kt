@@ -3,9 +3,9 @@ package com.bratai.assistant.graphics.core
 /**
  * Runtime contact stimulus anchored to a triangle of the sampled surface.
  *
- * Barycentric coordinates keep the contact attached to the same material point as
- * the mesh deforms. Radius and indentation are local-space physical distances/fractions,
- * not triangle counts. A released contact fades out over a short interval.
+ * Barycentric coordinates keep the contact attached to the sampled material point.
+ * Radius and indentation are local-space distances/fractions, not triangle counts.
+ * Release uses a smooth, deliberately slower recovery envelope.
  */
 data class SurfaceContact(
     val triangleIndex: Int,
@@ -13,10 +13,11 @@ data class SurfaceContact(
     val barycentricB: Float,
     val barycentricC: Float,
     val localPosition: Vector3,
-    val radius: Float = 0.24f,
-    val maximumIndentation: Float = 0.075f,
+    val radius: Float = 0.32f,
+    val maximumIndentation: Float = 0.14f,
+    val shoulderExpansion: Float = 0.42f,
     val releasedAtSeconds: Double? = null,
-    val releaseDurationSeconds: Double = 0.22
+    val releaseDurationSeconds: Double = 0.95
 ) {
     init {
         require(triangleIndex >= 0)
@@ -25,6 +26,7 @@ data class SurfaceContact(
         require(kotlin.math.abs(barycentricA + barycentricB + barycentricC - 1f) <= 0.002f)
         require(radius.isFinite() && radius > 0f)
         require(maximumIndentation.isFinite() && maximumIndentation in 0f..0.25f)
+        require(shoulderExpansion.isFinite() && shoulderExpansion in 0f..1f)
         require(releasedAtSeconds == null || (releasedAtSeconds.isFinite() && releasedAtSeconds >= 0.0))
         require(releaseDurationSeconds.isFinite() && releaseDurationSeconds > 0.0)
     }
