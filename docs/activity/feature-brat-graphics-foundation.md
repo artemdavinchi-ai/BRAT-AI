@@ -1135,3 +1135,14 @@
 > Document the rendered surface geometry snapshot contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:31:17+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`46f1cae`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/46f1caebaf2ef67720ebc4f20790f58edffbf93f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose the current renderer surface snapshot through the provider contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
