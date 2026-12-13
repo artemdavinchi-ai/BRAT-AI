@@ -25,6 +25,17 @@ import java.nio.ByteOrder
  * a time-driven baseline material. Dynamic vertex deformation and final optics
  * remain separate follow-up milestones.
  */
+data class FilamentUploadMetrics(
+    val meshCopyNanos: Long = 0L,
+    val byteBufferFillNanos: Long = 0L,
+    val setBufferCallNanos: Long = 0L,
+    val surfacePublishNanos: Long = 0L,
+    val totalNanos: Long = 0L,
+    val uploadedBytes: Long = 0L,
+    val vertexCount: Int = 0,
+    val indexCount: Int = 0
+)
+
 internal class FilamentOrbSceneBinding(
     private val engine: Engine,
     private val scene: Scene
@@ -46,6 +57,8 @@ internal class FilamentOrbSceneBinding(
     val currentSurfaceGeometry: SurfaceGeometrySnapshot?
         get() = publishedSurfaceGeometry
     private var reusableVertexBytes: ByteBuffer? = null
+    @Volatile var lastUploadMetrics: FilamentUploadMetrics = FilamentUploadMetrics()
+        private set
     private val orbs = LinkedHashMap<SceneObjectId, BoundOrb>()
 
 
@@ -119,16 +132,38 @@ internal class FilamentOrbSceneBinding(
 
     /** Uploads a completed CPU mesh; no geometry or physics is evaluated in Filament. */
     private fun uploadGeometry(mesh: IndexedOrbMesh, elapsedSeconds: Double) {
+        val totalStart = System.nanoTime()
+        var stageStart = totalStart
         val vertices = mesh.copyInterleavedVertices()
+        val copyNanos = System.nanoTime() - stageStart
+
+        stageStart = System.nanoTime()
         val bytes = reusableVertexBytes ?: ByteBuffer.allocateDirect(
             vertices.size * Float.SIZE_BYTES
         ).order(ByteOrder.nativeOrder()).also { reusableVertexBytes = it }
         bytes.clear()
         vertices.forEach(bytes::putFloat)
         bytes.flip()
+        val fillNanos = System.nanoTime() - stageStart
+
+        stageStart = System.nanoTime()
         val localVertexBuffer = vertexBuffer ?: error("Orb vertex buffer is unavailable")
         localVertexBuffer.setBufferAt(engine, 0, bytes)
+        val setBufferNanos = System.nanoTime() - stageStart
+
+        stageStart = System.nanoTime()
         publishSurfaceGeometry(mesh, elapsedSeconds)
+        val publishNanos = System.nanoTime() - stageStart
+        lastUploadMetrics = FilamentUploadMetrics(
+            meshCopyNanos = copyNanos,
+            byteBufferFillNanos = fillNanos,
+            setBufferCallNanos = setBufferNanos,
+            surfacePublishNanos = publishNanos,
+            totalNanos = System.nanoTime() - totalStart,
+            uploadedBytes = vertices.size.toLong() * Float.SIZE_BYTES,
+            vertexCount = mesh.vertexCount,
+            indexCount = mesh.indexCount
+        )
     }
 
     private fun publishSurfaceGeometry(mesh: IndexedOrbMesh, elapsedSeconds: Double) {
