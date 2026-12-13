@@ -1256,3 +1256,14 @@
 > Apply geodesic contact field through Shape Dynamics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:02:02+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`f3465bc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f3465bc1482e88bdb7f735ffb553dccf24a79a2b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose stable topology and barycentric surface hits
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
