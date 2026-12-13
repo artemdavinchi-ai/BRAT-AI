@@ -16,7 +16,7 @@ android {
     ndkVersion = "27.2.12479018"
 
     sourceSets.getByName("main").assets.directories.add(
-        layout.buildDirectory.dir("generated/vulkan-shaders").get().asFile
+        layout.buildDirectory.dir("generated/vulkan-shaders").get().asFile.absolutePath
     )
 
     defaultConfig {
