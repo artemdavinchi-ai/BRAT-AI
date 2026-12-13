@@ -71,6 +71,37 @@ class OrganicGeometryEvaluatorTest {
     }
 
     @Test
+    fun unlitFastPathSkipsNormalSamplingWithoutChangingSurfacePosition() {
+        val direction = Vector3(0.37f, 0.81f, -0.44f)
+        val parameters = OrbGeometryParameters(
+            organicity = 0.9f,
+            primaryDeformation = 0.12f,
+            secondaryDeformation = 0.06f,
+            silhouetteStability = 0.2f
+        )
+        val full = OrganicGeometryEvaluator.evaluate(
+            direction = direction,
+            elapsedSeconds = 3.25,
+            parameters = parameters,
+            calculateNormal = true
+        )
+        val fast = OrganicGeometryEvaluator.evaluate(
+            direction = direction,
+            elapsedSeconds = 3.25,
+            parameters = parameters,
+            calculateNormal = false
+        )
+
+        assertEquals(full.position, fast.position)
+        assertEquals(full.displacement, fast.displacement, 0f)
+        assertEquals(1f, sqrt(
+            fast.normal.x * fast.normal.x +
+                fast.normal.y * fast.normal.y +
+                fast.normal.z * fast.normal.z
+        ), 0.001f)
+    }
+
+    @Test
     fun surfaceSampleExposesBackendNeutralLocalSpaceContract() {
         val sample = OrganicGeometryEvaluator.evaluate(
             direction = Vector3(3f, 4f, 0f),
