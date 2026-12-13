@@ -61,7 +61,7 @@ internal class FilamentOrbSceneBinding(
     private val orbs = LinkedHashMap<SceneObjectId, BoundOrb>()
 
     private data class CompletedGeometry(
-        val vertices: FloatArray,
+        val mesh: IndexedOrbMesh,
         val elapsedSeconds: Double,
         val parameters: com.bratai.assistant.graphics.core.OrbGeometryParameters
     )
@@ -86,6 +86,7 @@ internal class FilamentOrbSceneBinding(
                 val mesh = generateMesh(frame.time.elapsedSeconds, geometry, calculateNormals = false)
                 createSharedResources(mesh)
                 boundMesh = mesh
+                publishSurfaceGeometry(mesh, frame.time.elapsedSeconds)
                 lastGeometryParameters = geometry
                 lastGeometryUpdateSeconds = frame.time.elapsedSeconds
             } else {
@@ -155,7 +156,7 @@ internal class FilamentOrbSceneBinding(
                     val mesh = generateMesh(elapsedSeconds, geometry, calculateNormals = false)
                     completedGeometry.set(
                         CompletedGeometry(
-                            vertices = mesh.copyInterleavedVertices(),
+                            mesh = mesh,
                             elapsedSeconds = elapsedSeconds,
                             parameters = geometry
                         )
@@ -173,19 +174,28 @@ internal class FilamentOrbSceneBinding(
     /** Must be called on the Filament renderer thread at a frame boundary. */
     private fun uploadCompletedGeometry() {
         val completed = completedGeometry.getAndSet(null) ?: return
+        val vertices = completed.mesh.copyInterleavedVertices()
         val bytes = reusableVertexBytes ?: ByteBuffer.allocateDirect(
-            completed.vertices.size * Float.SIZE_BYTES
+            vertices.size * Float.SIZE_BYTES
         ).order(ByteOrder.nativeOrder()).also { reusableVertexBytes = it }
         bytes.clear()
-        completed.vertices.forEach(bytes::putFloat)
+        vertices.forEach(bytes::putFloat)
         bytes.flip()
         val localVertexBuffer = vertexBuffer ?: error("Orb vertex buffer is unavailable")
         localVertexBuffer.setBufferAt(engine, 0, bytes)
+        publishSurfaceGeometry(completed.mesh, completed.elapsedSeconds)
         lastGeometryParameters = completed.parameters
         lastGeometryUpdateSeconds = completed.elapsedSeconds
     }
 
-    private fun publishSurfaceGeometry(mesh: IndexedOrbMesh, elapsedSeconds: Double) {\n        val revision = surfaceGeometryRevision.incrementAndGet()\n        publishedSurfaceGeometry.set(\n            SurfaceGeometrySnapshot.fromMesh(mesh, revision, elapsedSeconds)\n        )\n    }\n\n    private fun createSharedResources(mesh: IndexedOrbMesh) {
+    private fun publishSurfaceGeometry(mesh: IndexedOrbMesh, elapsedSeconds: Double) {
+        val revision = surfaceGeometryRevision.incrementAndGet()
+        publishedSurfaceGeometry.set(
+            SurfaceGeometrySnapshot.fromMesh(mesh, revision, elapsedSeconds)
+        )
+    }
+
+    private fun createSharedResources(mesh: IndexedOrbMesh) {
         require(mesh.vertexCount <= 65_535) {
             "Filament USHORT index path supports at most 65,535 vertices"
         }
@@ -304,6 +314,7 @@ internal class FilamentOrbSceneBinding(
         orbs.clear()
         geometryExecutor.shutdownNow()
         completedGeometry.set(null)
+        publishedSurfaceGeometry.set(null)
         reusableVertexBytes = null
         vertexBuffer?.let(engine::destroyVertexBuffer)
         indexBuffer?.let(engine::destroyIndexBuffer)
