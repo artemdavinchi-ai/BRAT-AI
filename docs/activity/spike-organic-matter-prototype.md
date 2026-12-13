@@ -35,3 +35,14 @@
 > test(graphics): cover coupled matter response invariants
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T19:55:08+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`5e793f2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5e793f2762a8cf3b22bf3e450ced9c903d69ebf8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): allow viscous relaxation to settle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
