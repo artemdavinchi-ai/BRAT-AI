@@ -21,7 +21,8 @@ data class OrbGeometryParameters(
     val organicity: Float = 0.18f,
     val primaryDeformation: Float = 0.035f,
     val secondaryDeformation: Float = 0.012f,
-    val silhouetteStability: Float = 0.82f
+    val silhouetteStability: Float = 0.82f,
+    val shapeConstraints: SphericalShapeConstraints = SphericalShapeConstraints()
 ) {
     init {
         requireUnit(organicity, "organicity")
