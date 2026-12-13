@@ -816,3 +816,14 @@
 > perf(graphics): cache camera state and smooth touch handoff
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:32:28+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`10a48e5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/10a48e5a85bc4d4d3be22725c15c407105cd7b52)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): clarify camera dirty-state ownership
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
