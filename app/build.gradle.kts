@@ -145,7 +145,8 @@ androidComponents {
             shaderSources.from(
                 layout.projectDirectory.file("src/main/shaders/compute_transform.comp"),
                 layout.projectDirectory.file("src/main/shaders/orb.vert"),
-                layout.projectDirectory.file("src/main/shaders/orb.frag")
+                layout.projectDirectory.file("src/main/shaders/orb.frag"),
+                layout.projectDirectory.file("src/main/shaders/orb_geometry.comp")
             )
             glslcExecutable.set(
                 sdkComponents.ndkDirectory.map { ndkDirectory ->

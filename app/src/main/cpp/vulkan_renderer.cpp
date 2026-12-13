@@ -56,6 +56,14 @@ struct VulkanOrbRenderer {
 
     VkBuffer vertexBuffer = VK_NULL_HANDLE;
     VkDeviceMemory vertexMemory = VK_NULL_HANDLE;
+    VkBuffer restBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory restMemory = VK_NULL_HANDLE;
+    VkDescriptorSetLayout computeDescriptorLayout = VK_NULL_HANDLE;
+    VkPipelineLayout computePipelineLayout = VK_NULL_HANDLE;
+    VkPipeline computePipeline = VK_NULL_HANDLE;
+    VkDescriptorPool computeDescriptorPool = VK_NULL_HANDLE;
+    VkDescriptorSet computeDescriptorSet = VK_NULL_HANDLE;
+    uint32_t vertexCount = 0;
     VkBuffer indexBuffer = VK_NULL_HANDLE;
     VkDeviceMemory indexMemory = VK_NULL_HANDLE;
     uint32_t indexCount = 0;
@@ -112,7 +120,7 @@ struct VulkanOrbRenderer {
         constexpr uint32_t latitude = 32;
         constexpr uint32_t longitude = 64;
         std::vector<float> vertices;
-        vertices.reserve((latitude + 1) * (longitude + 1) * 3);
+        vertices.reserve((latitude + 1) * (longitude + 1) * 4);
         for (uint32_t y = 0; y <= latitude; ++y) {
             const float v = static_cast<float>(y) / static_cast<float>(latitude);
             const float theta = v * 3.14159265358979323846f;
@@ -125,6 +133,7 @@ struct VulkanOrbRenderer {
                 vertices.push_back(sx * 0.72f);
                 vertices.push_back(sy * 0.72f);
                 vertices.push_back(sz * 0.72f);
+                vertices.push_back(1.0f);
             }
         }
 
@@ -142,11 +151,98 @@ struct VulkanOrbRenderer {
                 indices.push_back(b + 1);
             }
         }
+        vertexCount = static_cast<uint32_t>(vertices.size() / 4);
         indexCount = static_cast<uint32_t>(indices.size());
-        createHostBuffer(vertices.size() * sizeof(float), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+        createHostBuffer(vertices.size() * sizeof(float),
+                         VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                          vertices.data(), vertexBuffer, vertexMemory);
+        createHostBuffer(vertices.size() * sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                         vertices.data(), restBuffer, restMemory);
         createHostBuffer(indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
                          indices.data(), indexBuffer, indexMemory);
+    }
+
+
+    void createComputePipeline(const std::vector<uint32_t>& computeCode) {
+        VkDescriptorSetLayoutBinding bindings[2]{};
+        for (uint32_t i = 0; i < 2; ++i) {
+            bindings[i].binding = i;
+            bindings[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+            bindings[i].descriptorCount = 1;
+            bindings[i].stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        }
+        VkDescriptorSetLayoutCreateInfo descriptorLayoutInfo{};
+        descriptorLayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        descriptorLayoutInfo.bindingCount = 2;
+        descriptorLayoutInfo.pBindings = bindings;
+        requireVk(vkCreateDescriptorSetLayout(device, &descriptorLayoutInfo, nullptr,
+                                              &computeDescriptorLayout),
+                  "vkCreateDescriptorSetLayout(compute)");
+
+        VkPushConstantRange pushRange{};
+        pushRange.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        pushRange.offset = 0;
+        pushRange.size = 8;
+        VkPipelineLayoutCreateInfo layoutInfo{};
+        layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+        layoutInfo.setLayoutCount = 1;
+        layoutInfo.pSetLayouts = &computeDescriptorLayout;
+        layoutInfo.pushConstantRangeCount = 1;
+        layoutInfo.pPushConstantRanges = &pushRange;
+        requireVk(vkCreatePipelineLayout(device, &layoutInfo, nullptr, &computePipelineLayout),
+                  "vkCreatePipelineLayout(compute)");
+
+        VkShaderModule shader = createShader(computeCode);
+        VkPipelineShaderStageCreateInfo stage{};
+        stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+        stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+        stage.module = shader;
+        stage.pName = "main";
+        VkComputePipelineCreateInfo pipelineInfo{};
+        pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+        pipelineInfo.stage = stage;
+        pipelineInfo.layout = computePipelineLayout;
+        const VkResult pipelineResult = vkCreateComputePipelines(
+            device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &computePipeline);
+        vkDestroyShaderModule(device, shader, nullptr);
+        requireVk(pipelineResult, "vkCreateComputePipelines");
+
+        VkDescriptorPoolSize poolSize{};
+        poolSize.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        poolSize.descriptorCount = 2;
+        VkDescriptorPoolCreateInfo poolInfo{};
+        poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        poolInfo.maxSets = 1;
+        poolInfo.poolSizeCount = 1;
+        poolInfo.pPoolSizes = &poolSize;
+        requireVk(vkCreateDescriptorPool(device, &poolInfo, nullptr, &computeDescriptorPool),
+                  "vkCreateDescriptorPool(compute)");
+
+        VkDescriptorSetAllocateInfo allocateInfo{};
+        allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+        allocateInfo.descriptorPool = computeDescriptorPool;
+        allocateInfo.descriptorSetCount = 1;
+        allocateInfo.pSetLayouts = &computeDescriptorLayout;
+        requireVk(vkAllocateDescriptorSets(device, &allocateInfo, &computeDescriptorSet),
+                  "vkAllocateDescriptorSets(compute)");
+
+        const VkDeviceSize bufferBytes = static_cast<VkDeviceSize>(vertexCount) * sizeof(float) * 4;
+        VkDescriptorBufferInfo restInfo{restBuffer, 0, bufferBytes};
+        VkDescriptorBufferInfo currentInfo{vertexBuffer, 0, bufferBytes};
+        VkWriteDescriptorSet writes[2]{};
+        writes[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        writes[0].dstSet = computeDescriptorSet;
+        writes[0].dstBinding = 0;
+        writes[0].descriptorCount = 1;
+        writes[0].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        writes[0].pBufferInfo = &restInfo;
+        writes[1].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        writes[1].dstSet = computeDescriptorSet;
+        writes[1].dstBinding = 1;
+        writes[1].descriptorCount = 1;
+        writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        writes[1].pBufferInfo = &currentInfo;
+        vkUpdateDescriptorSets(device, 2, writes, 0, nullptr);
     }
 
     void createInstanceAndSurface() {
@@ -192,7 +288,8 @@ struct VulkanOrbRenderer {
             vkGetPhysicalDeviceQueueFamilyProperties(candidate, &familyCount, families.data());
             for (uint32_t family = 0; family < familyCount; ++family) {
                 if (families[family].queueCount == 0 ||
-                    (families[family].queueFlags & VK_QUEUE_GRAPHICS_BIT) == 0) continue;
+                    (families[family].queueFlags & VK_QUEUE_GRAPHICS_BIT) == 0 ||
+                    (families[family].queueFlags & VK_QUEUE_COMPUTE_BIT) == 0) continue;
                 VkBool32 present = VK_FALSE;
                 requireVk(vkGetPhysicalDeviceSurfaceSupportKHR(candidate, family, surface, &present),
                           "vkGetPhysicalDeviceSurfaceSupportKHR");
@@ -381,7 +478,7 @@ struct VulkanOrbRenderer {
 
             VkVertexInputBindingDescription binding{};
             binding.binding = 0;
-            binding.stride = sizeof(float) * 3;
+            binding.stride = sizeof(float) * 4;
             binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
             VkVertexInputAttributeDescription attribute{};
             attribute.location = 0;
@@ -491,10 +588,12 @@ struct VulkanOrbRenderer {
 
     void initialize(uint32_t width, uint32_t height,
                     const std::vector<uint32_t>& vertexCode,
-                    const std::vector<uint32_t>& fragmentCode) {
+                    const std::vector<uint32_t>& fragmentCode,
+                    const std::vector<uint32_t>& computeCode) {
         createInstanceAndSurface();
         createDevice();
         createStaticSphere();
+        createComputePipeline(computeCode);
         VkCommandPoolCreateInfo poolInfo{};
         poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
         poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
@@ -528,7 +627,7 @@ struct VulkanOrbRenderer {
         createSwapchain(width, height, vertexCode, fragmentCode);
     }
 
-    bool render() {
+    bool render(float phase) {
         if (!initialized || swapchain == VK_NULL_HANDLE) return false;
         requireVk(vkWaitForFences(device, 1, &inFlight, VK_TRUE, UINT64_MAX), "vkWaitForFences");
         uint32_t imageIndex = 0;
@@ -542,6 +641,29 @@ struct VulkanOrbRenderer {
         begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
         begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         requireVk(vkBeginCommandBuffer(commandBuffer, &begin), "vkBeginCommandBuffer");
+
+        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, computePipeline);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE,
+                                computePipelineLayout, 0, 1, &computeDescriptorSet, 0, nullptr);
+        struct ComputeParameters { uint32_t count; float phase; };
+        const ComputeParameters parameters{vertexCount, phase};
+        vkCmdPushConstants(commandBuffer, computePipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT,
+                           0, sizeof(ComputeParameters), &parameters);
+        vkCmdDispatch(commandBuffer, (vertexCount + 63) / 64, 1, 1);
+
+        VkBufferMemoryBarrier geometryBarrier{};
+        geometryBarrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+        geometryBarrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+        geometryBarrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
+        geometryBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        geometryBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        geometryBarrier.buffer = vertexBuffer;
+        geometryBarrier.offset = 0;
+        geometryBarrier.size = VK_WHOLE_SIZE;
+        vkCmdPipelineBarrier(commandBuffer,
+                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                             VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
+                             0, 0, nullptr, 1, &geometryBarrier, 0, nullptr);
 
         VkClearValue clear{};
         clear.color = {{0.012f, 0.020f, 0.038f, 1.0f}};
@@ -591,6 +713,12 @@ struct VulkanOrbRenderer {
         if (device != VK_NULL_HANDLE) vkDeviceWaitIdle(device);
         destroySwapchain();
         if (device != VK_NULL_HANDLE) {
+            if (computePipeline != VK_NULL_HANDLE) vkDestroyPipeline(device, computePipeline, nullptr);
+            if (computeDescriptorPool != VK_NULL_HANDLE) vkDestroyDescriptorPool(device, computeDescriptorPool, nullptr);
+            if (computePipelineLayout != VK_NULL_HANDLE) vkDestroyPipelineLayout(device, computePipelineLayout, nullptr);
+            if (computeDescriptorLayout != VK_NULL_HANDLE) vkDestroyDescriptorSetLayout(device, computeDescriptorLayout, nullptr);
+            if (restBuffer != VK_NULL_HANDLE) vkDestroyBuffer(device, restBuffer, nullptr);
+            if (restMemory != VK_NULL_HANDLE) vkFreeMemory(device, restMemory, nullptr);
             if (inFlight != VK_NULL_HANDLE) vkDestroyFence(device, inFlight, nullptr);
             if (imageAvailable != VK_NULL_HANDLE) vkDestroySemaphore(device, imageAvailable, nullptr);
             if (commandPool != VK_NULL_HANDLE) vkDestroyCommandPool(device, commandPool, nullptr);
@@ -625,7 +753,7 @@ void throwJava(JNIEnv* env, const std::string& message) {
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_bratai_assistant_graphics_render_vulkan_VulkanGraphicsRenderer_nativeCreate(
     JNIEnv* env, jobject, jobject surfaceObject, jbyteArray vertexBytes, jbyteArray fragmentBytes,
-    jint width, jint height) {
+    jbyteArray computeBytes, jint width, jint height) {
     ANativeWindow* window = ANativeWindow_fromSurface(env, surfaceObject);
     if (window == nullptr) {
         throwJava(env, "ANativeWindow_fromSurface returned null");
@@ -635,8 +763,9 @@ Java_com_bratai_assistant_graphics_render_vulkan_VulkanGraphicsRenderer_nativeCr
     try {
         const auto vertexCode = readSpirv(env, vertexBytes, "vertex");
         const auto fragmentCode = readSpirv(env, fragmentBytes, "fragment");
+        const auto computeCode = readSpirv(env, computeBytes, "geometry compute");
         renderer->initialize(static_cast<uint32_t>(width), static_cast<uint32_t>(height),
-                             vertexCode, fragmentCode);
+                             vertexCode, fragmentCode, computeCode);
         return reinterpret_cast<jlong>(renderer);
     } catch (const std::exception& error) {
         renderer->destroy();
@@ -648,11 +777,11 @@ Java_com_bratai_assistant_graphics_render_vulkan_VulkanGraphicsRenderer_nativeCr
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_bratai_assistant_graphics_render_vulkan_VulkanGraphicsRenderer_nativeRender(
-    JNIEnv* env, jobject, jlong handle) {
+    JNIEnv* env, jobject, jlong handle, jfloat phase) {
     auto* renderer = reinterpret_cast<VulkanOrbRenderer*>(handle);
     if (renderer == nullptr) return JNI_FALSE;
     try {
-        return renderer->render() ? JNI_TRUE : JNI_FALSE;
+        return renderer->render(phase) ? JNI_TRUE : JNI_FALSE;
     } catch (const std::exception& error) {
         throwJava(env, error.what());
         return JNI_FALSE;

@@ -33,6 +33,7 @@ class VulkanGraphicsRenderer(
     private var viewport: ViewportSize? = null
     private var vertexShader: ByteArray? = null
     private var fragmentShader: ByteArray? = null
+    private var computeShader: ByteArray? = null
     private var frameIndex = 0L
 
     override fun initialize(request: RendererInitialization): GraphicsRendererCapabilities {
@@ -44,6 +45,7 @@ class VulkanGraphicsRenderer(
         }
         vertexShader = appContext.assets.open("shaders/orb.vert.spv").use { it.readBytes() }
         fragmentShader = appContext.assets.open("shaders/orb.frag.spv").use { it.readBytes() }
+        computeShader = appContext.assets.open("shaders/orb_geometry.comp.spv").use { it.readBytes() }
         rendererState = GraphicsRendererState.READY
         return GraphicsRendererCapabilities(
             backendId = "vulkan-native",
@@ -69,6 +71,7 @@ class VulkanGraphicsRenderer(
             androidSurface.surface,
             vertex,
             fragment,
+            checkNotNull(computeShader),
             viewport.widthPx,
             viewport.heightPx
         )
@@ -106,7 +109,7 @@ class VulkanGraphicsRenderer(
             )
         }
         val started = System.nanoTime()
-        val presented = nativeRender(nativeHandle)
+        val presented = nativeRender(nativeHandle, frame.time.elapsedSeconds.toFloat())
         val elapsed = (System.nanoTime() - started).coerceAtLeast(0L)
         if (!presented) {
             return RendererFrameResult(
@@ -147,6 +150,7 @@ class VulkanGraphicsRenderer(
         detachSurface()
         vertexShader = null
         fragmentShader = null
+        computeShader = null
         rendererState = GraphicsRendererState.SHUTDOWN
     }
 
@@ -154,11 +158,12 @@ class VulkanGraphicsRenderer(
         surface: android.view.Surface,
         vertexShader: ByteArray,
         fragmentShader: ByteArray,
+        computeShader: ByteArray,
         width: Int,
         height: Int
     ): Long
 
-    private external fun nativeRender(handle: Long): Boolean
+    private external fun nativeRender(handle: Long, phase: Float): Boolean
 
     private external fun nativeResize(
         handle: Long,
