@@ -332,3 +332,14 @@
 > fix: probe the highest available GLES context version
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:30:43+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`2637c7b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2637c7b9a6b36ffd05d4758923e5d5c40c597fba)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: request GLES 3.1 context for compute backend
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
