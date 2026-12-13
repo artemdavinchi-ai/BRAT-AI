@@ -15,7 +15,7 @@ android {
     compileSdk = 36
     ndkVersion = "27.2.12479018"
 
-    sourceSets.getByName("main").assets.srcDir(
+    sourceSets.getByName("main").assets.directories.add(
         layout.buildDirectory.dir("generated/vulkan-shaders")
     )
 
@@ -65,7 +65,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-val compileVulkanComputeShader by tasks.registering {
+val compileVulkanComputeShader = tasks.register("compileVulkanComputeShader") {
     val shaderSource = layout.projectDirectory.file("src/main/shaders/compute_transform.comp")
     val generatedAssets = layout.buildDirectory.dir("generated/vulkan-shaders")
     inputs.file(shaderSource)
