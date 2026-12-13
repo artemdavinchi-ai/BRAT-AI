@@ -11,9 +11,11 @@ class SurfaceTopology private constructor(
     val triangleCount: Int,
     val topologyRevision: Long,
     private val indices: IntArray,
-    private val vertexNeighbors: Array<IntArray>
+    private val vertexNeighbors: Array<IntArray>,
+    private val seamVertexPairs: List<Pair<Int, Int>>
 ) {
     internal fun triangleIndices(): IntArray = indices
+    internal fun seamPairs(): List<Pair<Int, Int>> = seamVertexPairs
     internal fun neighborsAt(vertexIndex: Int): IntArray {
         require(vertexIndex in 0 until vertexCount)
         return vertexNeighbors[vertexIndex]
@@ -52,7 +54,8 @@ class SurfaceTopology private constructor(
                 triangleCount = indices.size / 3,
                 topologyRevision = topologyRevision,
                 indices = indices.copyOf(),
-                vertexNeighbors = Array(vertexCount) { adjacency[it].toIntArray() }
+                vertexNeighbors = Array(vertexCount) { adjacency[it].toIntArray() },
+                seamVertexPairs = seamPairs.toList()
             )
         }
     }
