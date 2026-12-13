@@ -108,7 +108,7 @@ class OrganicOrbGeometryRuntime(
                     } else {
                         deltaSeconds
                     }
-                    val deformed = dynamics.advance(rest, input, dt, trailSamples)
+                    val deformed = dynamics.advanceWithTrailSamples(rest, input, dt, trailSamples)
                     completed.set(
                         CompletedFrame(rest, deformed, elapsedSeconds, geometry)
                     )
