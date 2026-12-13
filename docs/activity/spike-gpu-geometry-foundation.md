@@ -35,3 +35,14 @@
 > Run GPU capability probe after Graphics Lab initialization
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:16:53+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`6f60101`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6f601016b6f67e993dee48f993e458d80df934e1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Measure Filament geometry upload submission time
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
