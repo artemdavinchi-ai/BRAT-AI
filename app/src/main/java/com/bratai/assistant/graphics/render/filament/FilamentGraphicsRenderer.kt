@@ -1,6 +1,8 @@
 package com.bratai.assistant.graphics.render.filament
 
 import com.bratai.assistant.graphics.core.CameraModel
+import com.bratai.assistant.graphics.core.CameraSpatialResolver
+import com.bratai.assistant.graphics.core.Vector3
 import com.bratai.assistant.graphics.core.GraphicsFramePacket
 import com.bratai.assistant.graphics.core.GraphicsRenderer
 import com.bratai.assistant.graphics.core.GraphicsRendererCapabilities
