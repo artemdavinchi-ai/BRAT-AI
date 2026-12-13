@@ -1531,3 +1531,14 @@
 > Optimize geometric normal rebuild for mobile runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T21:22:54+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`206d384`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/206d38423af1717840ba39d763123dbdb381d87b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add bounded residual contact memory
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
