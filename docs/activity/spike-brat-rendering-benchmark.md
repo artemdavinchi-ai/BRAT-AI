@@ -178,3 +178,14 @@
 > feat: capture live Filament baseline metrics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:24:32+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`f3c976e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f3c976e496d79fa0725951173fc367ecc8f74446)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: include native Vulkan device and queue report
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
