@@ -1,4 +1,62 @@
- 
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+
+abstract class CompileVulkanComputeShader : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val shaderSource: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val glslcExecutable: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun compileShader() {
+        val source = shaderSource.get().asFile
+        val compiler = glslcExecutable.get().asFile
+        check(source.isFile) { "Vulkan compute shader source not found: $source" }
+        check(compiler.isFile) { "NDK glslc compiler not found: $compiler" }
+
+        val output = outputDirectory.file("shaders/compute_transform.comp.spv").get().asFile
+        output.parentFile.mkdirs()
+
+        val process = ProcessBuilder(
+            compiler.absolutePath,
+            "-O",
+            source.absolutePath,
+            "-o",
+            output.absolutePath
+        ).redirectErrorStream(true).start()
+
+        val compilerOutput = process.inputStream.bufferedReader().use { it.readText() }
+        val exitCode = process.waitFor()
+        check(exitCode == 0) {
+            "glslc failed with exit code $exitCode: $compilerOutput"
+        }
+
+        check(output.isFile && output.length() >= 20L) {
+            "glslc completed but produced an invalid or empty SPIR-V file: $output"
+        }
+        val magic = output.inputStream().use { stream ->
+            ByteArray(4).also { bytes ->
+                check(stream.read(bytes) == 4) { "SPIR-V output is too short: $output" }
+            }
+        }
+        check(magic.contentEquals(byteArrayOf(0x03, 0x02, 0x23, 0x07))) {
+            "Generated shader does not contain the SPIR-V magic number: $output"
+        }
+    }
+}
+
 plugins {
     id("com.android.application")
 }
@@ -14,10 +72,6 @@ android {
     namespace = "com.bratai.assistant"
     compileSdk = 36
     ndkVersion = "27.2.12479018"
-
-    sourceSets.getByName("main").assets.directories.add(
-        layout.buildDirectory.dir("generated/vulkan-shaders").get().asFile.absolutePath
-    )
 
     defaultConfig {
         applicationId = "com.bratai.assistant"
@@ -65,48 +119,38 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-val compileVulkanComputeShader = tasks.register("compileVulkanComputeShader") {
-    val shaderSource = layout.projectDirectory.file("src/main/shaders/compute_transform.comp")
-    val generatedAssets = layout.buildDirectory.dir("generated/vulkan-shaders")
-    inputs.file(shaderSource)
-    outputs.dir(generatedAssets)
-
-    doLast {
-        val sdkRoot = System.getenv("ANDROID_HOME")
-            ?: System.getenv("ANDROID_SDK_ROOT")
-            ?: error("ANDROID_HOME/ANDROID_SDK_ROOT is required to compile Vulkan shaders")
-        val ndkRoot = file("${sdkRoot}/ndk/27.2.12479018")
-        val osName = System.getProperty("os.name").lowercase()
-        val osArch = System.getProperty("os.arch").lowercase()
-        val hostTag = when {
-            osName.contains("win") -> "windows-x86_64"
-            osName.contains("mac") && (osArch.contains("aarch64") || osArch.contains("arm64")) -> "darwin-arm64"
-            osName.contains("mac") -> "darwin-x86_64"
-            else -> "linux-x86_64"
-        }
-        val executableName = if (osName.contains("win")) "glslc.exe" else "glslc"
-        val glslc = file("${ndkRoot}/shader-tools/${hostTag}/${executableName}")
-        check(glslc.isFile) { "NDK glslc compiler not found: ${glslc}" }
-
-        val outputFile = generatedAssets.get().file("shaders/compute_transform.comp.spv").asFile
-        outputFile.parentFile.mkdirs()
-        val compilerProcess = ProcessBuilder(
-            glslc.absolutePath,
-            "-O",
-            shaderSource.asFile.absolutePath,
-            "-o",
-            outputFile.absolutePath
-        ).redirectErrorStream(true).start()
-        val compilerOutput = compilerProcess.inputStream.bufferedReader().use { it.readText() }
-        val compilerExitCode = compilerProcess.waitFor()
-        check(compilerExitCode == 0) {
-            "glslc failed with exit code $compilerExitCode: $compilerOutput"
-        }
-    }
+// Register generated SPIR-V as a variant asset source. AGP now owns the
+// producer/consumer dependency graph for packaging, lint and other asset tasks.
+val hostOs = System.getProperty("os.name").lowercase()
+val hostArch = System.getProperty("os.arch").lowercase()
+val ndkHostTag = when {
+    hostOs.contains("win") -> "windows-x86_64"
+    hostOs.contains("mac") && (hostArch.contains("aarch64") || hostArch.contains("arm64")) -> "darwin-arm64"
+    hostOs.contains("mac") -> "darwin-x86_64"
+    else -> "linux-x86_64"
 }
+val glslcFileName = if (hostOs.contains("win")) "glslc.exe" else "glslc"
 
-tasks.configureEach {
-    if ((name.startsWith("merge") && name.endsWith("Assets")) || name.contains("LintVitalReportModel")) {
-        dependsOn(compileVulkanComputeShader)
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        val variantTaskName = variant.name.replaceFirstChar { it.uppercase() }
+        val compileShader = tasks.register<CompileVulkanComputeShader>(
+            "compile${variantTaskName}VulkanComputeShader"
+        ) {
+            shaderSource.set(layout.projectDirectory.file("src/main/shaders/compute_transform.comp"))
+            glslcExecutable.set(
+                sdkComponents.ndkDirectory.map { ndkDirectory ->
+                    ndkDirectory.file("shader-tools/${ndkHostTag}/${glslcFileName}")
+                }
+            )
+            outputDirectory.set(
+                layout.buildDirectory.dir("generated/vulkan-shaders/${variant.name}")
+            )
+        }
+
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            compileShader,
+            CompileVulkanComputeShader::outputDirectory
+        )
     }
 }
