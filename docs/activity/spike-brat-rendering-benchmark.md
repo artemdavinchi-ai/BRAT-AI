@@ -90,3 +90,14 @@
 > ci: run Android validation for rendering benchmark spike
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:13:16+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`11eba5c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/11eba5c7f33d2bd31f3af9eed9c2efe9d6c6b13b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add Graphics Lab entry to rendering benchmark
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
