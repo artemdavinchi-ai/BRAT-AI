@@ -49,6 +49,36 @@ Must not:
 - Know about Filament material instances.
 - Implement reflection, refraction, glow, atmosphere or user profile logic.
 
+### 3.1.1 Shape Dynamics and spherical shape constraints
+
+Organic Geometry owns the actual surface. Shape Dynamics is a geometry sub-system that describes and combines bounded shape changes; it is not a renderer feature and is not a separate visual mechanism.
+
+The base sphere establishes the orb's identity and reference shape. The runtime may combine multiple deformation contributions (for example breathing, pulse, broad asymmetry and traveling surface waves), but their combined result must remain within an explicit spherical-shape envelope.
+
+The architecture supports two complementary deformation descriptions:
+
+- **Shape-key / blend-shape contributions:** authored target shapes or displacement deltas with bounded weights. These are useful for deliberate, art-directed shape vocabulary.
+- **Procedural deformation fields:** continuous functions evaluated from stable object-local or rest-surface coordinates. These support arbitrary mesh resolutions and topology changes without relying on vertex indices.
+
+Neither technique is mandatory for every deformation. They may coexist and contribute to one geometry evaluation.
+
+Shape-key compatibility rule: conventional vertex-indexed morph targets require matching topology and vertex correspondence. They may be used only while that compatibility is valid. For topology-independent reuse, authored shapes must be represented or resampled through a stable spatial/surface domain; raw vertex indices are not persistent surface identity.
+
+**Spherical Shape Constraints** validate and bound the *combined final deformation*, not merely each input contribution in isolation. Constraint families may include:
+
+- Maximum radial deviation from the reference sphere, with separate inward and outward limits.
+- Bounded deformation amplitude, velocity and acceleration to prevent abrupt motion.
+- Smoothness / curvature limits to discourage spikes, pinches and sharp folds.
+- Orientation and local fold checks, including prevention of inverted or degenerate surface regions.
+- Self-intersection and minimum-separation checks where the selected topology and quality tier can support them.
+- Optional volume or mean-radius preservation targets, treated as artistic constraints rather than universal physical laws.
+
+A radial bound alone is insufficient: it does not prevent self-intersection, high curvature or inverted triangles. Constraint enforcement must be deterministic and quality-aware. If a candidate deformation violates the configured envelope, the evaluator must apply a documented correction, clamp or reject policy; it must never silently publish invalid geometry.
+
+Constraint parameters are bounded configuration, separate from runtime state and renderer resources. The exact numerical limits are selected through geometry tests and device/art-direction review, not guessed into the architecture.
+
+The output of Shape Dynamics is a deformation description/input to Geometry Evaluation. Geometry remains responsible for evaluating the actual positions and geometric normals, then publishing the result through the Surface Frame Stream.
+
 ### 3.2 Surface Data Interface
 
 The interface is the boundary between geometry and surface shading. It must be defined semantically, not as a promise that every backend or mesh always supplies every attribute.
@@ -201,6 +231,35 @@ Candidate layer families (not an implementation commitment):
 - Particles or detached scene effects (these may belong to a separate effect system rather than the surface material stack).
 
 A layer must not secretly depend on UV, a particular vertex ordering, pole indices, triangle layout, or a specific renderer API.
+
+### 3.4.1 Visual layer domains and geometry coupling
+
+The orb's perceived volume and form are produced by the combined visual system, not by mesh deformation alone. Geometry defines the actual outer surface and its geometric attributes; color, material response, optics, internal volume and surrounding effects contribute additional depth and shape cues.
+
+Visual components declare one or more domains. These domains describe how a component relates to the orb; they are not mandatory separate meshes or render passes.
+
+| Domain | Meaning | Typical consumers |
+| --- | --- | --- |
+| Surface-bound | Evaluated at or attached to the authoritative surface sample | Surface color fields, masks, roughness, reflection and refraction response |
+| Geometry-reactive | Not attached vertex-by-vertex, but responds to geometry or deformation summaries | Internal structures, near-surface particles, thickness-aware effects |
+| Volume-bound | Exists in the orb's interior volume and uses explicit object/local or volume coordinates | Cavity, nebulae, internal light masses, volumetric density |
+| World-space / ambient | Exists around the orb in scene space and may react to orb state | Detached particles, haze, external filaments and atmosphere |
+| View-dependent / screen-space | Depends on camera/view or final image coordinates by design | Fresnel-like response, view-dependent reflection, selected post effects |
+
+A component may consume only the data it needs. For example, a surface reflection requires a coherent surface position and normal plus view/lighting inputs; an interior volume may need object transforms, a volume coordinate system and a geometry-derived boundary or thickness field; detached particles may need only an orb state snapshot and world transform.
+
+Geometry coupling must be explicit and graded:
+
+- **Direct coupling:** the effect must follow the current surface and consume the same surface-frame identity/revisions.
+- **Derived coupling:** the effect consumes a derived, versioned geometry signal (such as deformation envelope, local displacement, curvature or thickness) and declares its update policy.
+- **State coupling:** the effect reacts to orb behavior/state but does not require per-vertex surface data.
+- **Independent:** the effect has its own simulation and only shares the Graphics Clock / scene composition contract.
+
+A layer must never claim direct surface coupling while using stale or independently reconstructed geometry. Derived geometry signals must identify the source surface/frame revision from which they were produced. State-coupled and independent components must not be forced through the per-vertex Surface Frame Stream.
+
+The composed result should reinforce a single perceived object. Optical and volumetric effects may amplify curvature, thickness and depth cues while geometry remains nearly spherical. They must not be used to conceal invalid geometry, and geometry must not be needlessly over-deformed to simulate effects better handled by light, material or volume.
+
+The Surface Frame Stream is therefore the synchronization contract for surface consumers, not a universal transport for every visual subsystem. Other domains use their own typed snapshots and share a common frame/time context through the Graphics Runtime.
 
 ### 3.5 Material Composition
 
@@ -401,6 +460,17 @@ A visual feature is not accepted until the user has installed and inspected the 
 11. Wire geometric normals into the renderer and establish a real lit-material baseline before describing any effect as a reflection.
 12. Add further optical layers only after the composition and frame-stream contracts are tested.
 13. Keep Orb Studio itself deferred; implement only the configuration/profile foundation needed to support it later.
+
+### Shape and perceived-volume acceptance
+
+- The base sphere remains the recognizable identity of the orb under all approved deformation combinations.
+- The combined deformation result is constrained; individually valid contributions cannot sum into an invalid shape.
+- Shape-key data is never applied across incompatible vertex topology without an explicit remapping/resampling step.
+- Surface-bound layers consume the same frame and topology/geometry revisions.
+- Volume-bound, world-space, view-dependent and state-coupled effects do not require per-vertex surface data unless their declared contract says so.
+- Geometry can remain subtly animated while material, optical and volumetric layers provide most of the perceived motion/depth.
+- No visual layer silently invents a second sphere, radius, center or deformation state.
+- Quality degradation is coherent and documented for each domain.
 
 ## 9. Definition of done for this architecture stage
 
