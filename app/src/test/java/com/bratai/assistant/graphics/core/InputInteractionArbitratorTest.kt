@@ -69,7 +69,7 @@ class InputInteractionArbitratorTest {
         assertTrue(arbiter.onPointerMove(3, 7f, 8f).isEmpty())
         assertEquals(GestureOwner.UNDECIDED, arbiter.currentOwner())
         assertEquals(
-            0L,
+            10L,
             (arbiter.onPointerUp(3, 7f, 8f, 10L).single() as
                 InputInteractionIntent.EntityContactTap).durationMillis
         )
