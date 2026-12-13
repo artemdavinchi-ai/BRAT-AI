@@ -552,3 +552,14 @@
 > Add Vulkan matter force and integration kernels
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:20:05+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`d2f073e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d2f073e64834e7d6561ee14be507f8a449b8b2c8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix CSR offset validation for primitive arrays
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
