@@ -156,3 +156,14 @@
 > feat: show detailed matter profiler in graphics lab
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:35:57+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`20d601b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/20d601bae114ee81b775360be54db180721d360f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: declare matter pipeline performance snapshot
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
