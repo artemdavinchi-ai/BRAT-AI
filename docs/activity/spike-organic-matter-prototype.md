@@ -145,3 +145,14 @@
 > test(graphics): compare matter solvers on shared contact trajectories
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:34:18+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`15f6249`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/15f6249d49accbc9fca083b959423997ac53352f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Define explicit tetrahedral boundary node set
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
