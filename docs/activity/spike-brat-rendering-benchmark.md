@@ -35,3 +35,14 @@
 > feat: add benchmark core models and runner
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:11:05+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`dd10b8c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dd10b8c6d8d2b5b4b1f21c84bc64fbd483659fd1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add benchmark core models and runner
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
