@@ -45,25 +45,29 @@ class IndexedOrbMesh private constructor(
      */
     internal fun withRecomputedNormals(): IndexedOrbMesh {
         val data = vertexData.copyOf()
-        val accumulated = Array(vertexCount) { FloatArray(3) }
+        val normalX = FloatArray(vertexCount)
+        val normalY = FloatArray(vertexCount)
+        val normalZ = FloatArray(vertexCount)
+
         fun accumulate(vertex: Int, nx: Float, ny: Float, nz: Float) {
-            accumulated[vertex][0] += nx
-            accumulated[vertex][1] += ny
-            accumulated[vertex][2] += nz
+            normalX[vertex] += nx
+            normalY[vertex] += ny
+            normalZ[vertex] += nz
         }
+
         for (offset in indexData.indices step 3) {
             val ia = indexData[offset]
             val ib = indexData[offset + 1]
             val ic = indexData[offset + 2]
-            val a = positionAt(ia)
-            val b = positionAt(ib)
-            val c = positionAt(ic)
-            val abx = b.x - a.x
-            val aby = b.y - a.y
-            val abz = b.z - a.z
-            val acx = c.x - a.x
-            val acy = c.y - a.y
-            val acz = c.z - a.z
+            val a = ia * FLOATS_PER_VERTEX + POSITION_OFFSET
+            val b = ib * FLOATS_PER_VERTEX + POSITION_OFFSET
+            val c = ic * FLOATS_PER_VERTEX + POSITION_OFFSET
+            val abx = data[b] - data[a]
+            val aby = data[b + 1] - data[a + 1]
+            val abz = data[b + 2] - data[a + 2]
+            val acx = data[c] - data[a]
+            val acy = data[c + 1] - data[a + 1]
+            val acz = data[c + 2] - data[a + 2]
             val nx = aby * acz - abz * acy
             val ny = abz * acx - abx * acz
             val nz = abx * acy - aby * acx
@@ -73,30 +77,30 @@ class IndexedOrbMesh private constructor(
         }
 
         topology.seamPairs().forEach { (a, b) ->
-            val x = accumulated[a][0] + accumulated[b][0]
-            val y = accumulated[a][1] + accumulated[b][1]
-            val z = accumulated[a][2] + accumulated[b][2]
-            accumulated[a][0] = x
-            accumulated[a][1] = y
-            accumulated[a][2] = z
-            accumulated[b][0] = x
-            accumulated[b][1] = y
-            accumulated[b][2] = z
+            val x = normalX[a] + normalX[b]
+            val y = normalY[a] + normalY[b]
+            val z = normalZ[a] + normalZ[b]
+            normalX[a] = x
+            normalY[a] = y
+            normalZ[a] = z
+            normalX[b] = x
+            normalY[b] = y
+            normalZ[b] = z
         }
 
         for (vertex in 0 until vertexCount) {
-            val normal = accumulated[vertex]
             val length = kotlin.math.sqrt(
-                normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]
+                normalX[vertex] * normalX[vertex] +
+                    normalY[vertex] * normalY[vertex] +
+                    normalZ[vertex] * normalZ[vertex]
             )
-            val fallback = normalAt(vertex)
-            val nx = if (length > 1e-8f) normal[0] / length else fallback.x
-            val ny = if (length > 1e-8f) normal[1] / length else fallback.y
-            val nz = if (length > 1e-8f) normal[2] / length else fallback.z
             val target = vertex * FLOATS_PER_VERTEX + NORMAL_OFFSET
-            data[target] = nx
-            data[target + 1] = ny
-            data[target + 2] = nz
+            if (length > 1e-8f) {
+                data[target] = normalX[vertex] / length
+                data[target + 1] = normalY[vertex] / length
+                data[target + 2] = normalZ[vertex] / length
+            }
+            // If a degenerate neighborhood is encountered, retain the sampled fallback normal.
         }
 
         return create(data, indexData, latitudeSegments, longitudeSegments, topology)
