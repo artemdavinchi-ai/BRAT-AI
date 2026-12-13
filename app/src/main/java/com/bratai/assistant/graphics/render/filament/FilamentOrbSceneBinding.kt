@@ -151,7 +151,7 @@ internal class FilamentOrbSceneBinding(
                 float3 color = mix(deep, blue, ridge);
                 color = mix(color, cyan, smoothstep(0.62, 0.94, ridge));
                 material.baseColor = float4(color, 1.0);
-                material.emissive = color * (0.035 + ridge * 0.12);
+                material.emissive = float4(color * (0.035 + ridge * 0.12), 1.0);
             }
         """.trimIndent()
 
