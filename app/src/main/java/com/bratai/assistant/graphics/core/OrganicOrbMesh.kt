@@ -81,7 +81,8 @@ object OrganicOrbMeshGenerator {
         longitudeSegments: Int = 64,
         elapsedSeconds: Double = 0.0,
         parameters: OrbGeometryParameters = OrbGeometryParameters(),
-        baseRadius: Float = 1f
+        baseRadius: Float = 1f,
+        calculateNormals: Boolean = true
     ): IndexedOrbMesh {
         require(latitudeSegments in MIN_SEGMENTS..MAX_SEGMENTS) {
             "Latitude segments must be in $MIN_SEGMENTS..$MAX_SEGMENTS"
@@ -104,7 +105,8 @@ object OrganicOrbMeshGenerator {
                 direction = direction,
                 elapsedSeconds = elapsedSeconds,
                 parameters = parameters,
-                baseRadius = baseRadius
+                baseRadius = baseRadius,
+                calculateNormal = calculateNormals
             )
             vertices[vertexCursor++] = sample.position.x
             vertices[vertexCursor++] = sample.position.y
