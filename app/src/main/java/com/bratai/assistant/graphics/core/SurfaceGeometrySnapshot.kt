@@ -12,11 +12,12 @@ class SurfaceGeometrySnapshot private constructor(
     val geometryRevision: Long,
     val simulationTimeSeconds: Double,
     private val positions: FloatArray,
-    private val indices: IntArray,
+    val topology: SurfaceTopology,
     val bounds: SurfaceBounds
 ) {
     val vertexCount: Int get() = positions.size / 3
-    val triangleCount: Int get() = indices.size / 3
+    val triangleCount: Int get() = topology.triangleCount
+    val topologyRevision: Long get() = topology.topologyRevision
 
     fun positionAt(index: Int): Vector3 {
         require(index in 0 until vertexCount)
@@ -24,7 +25,7 @@ class SurfaceGeometrySnapshot private constructor(
         return Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
     }
 
-    fun copyIndices(): IntArray = indices.copyOf()
+    fun copyIndices(): IntArray = topology.triangleIndices().copyOf()
 
     companion object {
         fun fromMesh(
@@ -54,7 +55,7 @@ class SurfaceGeometrySnapshot private constructor(
                 geometryRevision,
                 simulationTimeSeconds,
                 positions,
-                mesh.copyIndices(),
+                mesh.topology,
                 SurfaceBounds(
                     Vector3(minX, minY, minZ),
                     Vector3(maxX, maxY, maxZ)
@@ -63,7 +64,7 @@ class SurfaceGeometrySnapshot private constructor(
         }
     }
 
-    internal fun triangleIndices(): IntArray = indices
+    internal fun triangleIndices(): IntArray = topology.triangleIndices()
 }
 
 /** Exact axis-aligned bounds of the sampled mesh vertices in object-local space. */
@@ -76,12 +77,18 @@ data class SurfaceBounds(val minimum: Vector3, val maximum: Vector3) {
 /** A ray/surface intersection expressed in the surface's local coordinate space. */
 data class SurfaceRayHit(
     val localPosition: Vector3,
+    val localNormal: Vector3,
     val triangleIndex: Int,
-    val distanceLocal: Float
+    val distanceLocal: Float,
+    val barycentricA: Float,
+    val barycentricB: Float,
+    val barycentricC: Float
 ) {
     init {
         require(triangleIndex >= 0)
         require(distanceLocal.isFinite() && distanceLocal >= 0f)
+        require(barycentricA.isFinite() && barycentricB.isFinite() && barycentricC.isFinite())
+        require(kotlin.math.abs(barycentricA + barycentricB + barycentricC - 1f) <= 0.002f)
     }
 }
 
