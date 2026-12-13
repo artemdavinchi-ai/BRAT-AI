@@ -959,3 +959,14 @@
 > Make orbit camera target-relative
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:43:18+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`bb9a2fd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bb9a2fda82605f9ce6f51be8e17ec6cf31dbc212)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Test target-relative camera orbit
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
