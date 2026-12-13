@@ -574,3 +574,14 @@
 > Include rest volume and solver substep limits in GPU frame
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:21:13+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`bdde1f4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bdde1f4c337d0856dafaee5f08f0e6ce911288d5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add Kotlin Vulkan matter compute adapter
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
