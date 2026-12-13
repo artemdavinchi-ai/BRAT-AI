@@ -1036,3 +1036,14 @@
 > test: cover orb ray hit testing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:09:49+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`29894d0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/29894d076fc62f6df55f5feae3d4b2c5f501e43b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: route graphics lab gestures through arbitration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
