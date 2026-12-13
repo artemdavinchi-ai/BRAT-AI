@@ -85,9 +85,22 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private val inputArbitrator = InputInteractionArbitrator()
     private var activeSurfaceContact: SurfaceContact? = null
     private data class FilamentFrameSample(val elapsedNanos: Long, val cpuSubmissionNanos: Long)
+    private data class GeometryFrameSample(
+        val elapsedNanos: Long,
+        val submittedFrames: Long,
+        val cadenceSkippedFrames: Long,
+        val busySkippedFrames: Long,
+        val completedJobs: Long,
+        val restMeshNanos: Long,
+        val matterPipelineNanos: Long,
+        val jobTotalNanos: Long,
+        val completedMeshAgeNanos: Long,
+        val workerRunning: Boolean
+    )
     private var filamentCaptureStartedNanos: Long? = null
     private var lastCapturedUploadSequence = 0L
     private val filamentFrameSamples = ArrayList<FilamentFrameSample>()
+    private val geometryFrameSamples = ArrayList<GeometryFrameSample>()
     private val filamentUploadSamples = ArrayList<FilamentUploadMetrics>()
 
     // Non-zero on purpose: prove the observer tracks the orb away from world origin.
@@ -449,6 +462,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
     private fun startFilamentBaselineCapture() {
         filamentFrameSamples.clear()
+        geometryFrameSamples.clear()
         filamentUploadSamples.clear()
         lastCapturedUploadSequence = renderer.lastUploadMetrics.sequence
         filamentCaptureStartedNanos = System.nanoTime()
@@ -462,6 +476,20 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             elapsedNanos = (now - started).coerceAtLeast(0L),
             cpuSubmissionNanos = renderer.lastCpuSubmissionNanos
         )
+        graphicsRuntime.currentOrganicOrbPerformance(orbId)?.let { geometry ->
+            geometryFrameSamples += GeometryFrameSample(
+                elapsedNanos = (now - started).coerceAtLeast(0L),
+                submittedFrames = geometry.submittedFrames,
+                cadenceSkippedFrames = geometry.cadenceSkippedFrames,
+                busySkippedFrames = geometry.busySkippedFrames,
+                completedJobs = geometry.completedJobs,
+                restMeshNanos = geometry.lastRestMeshNanos,
+                matterPipelineNanos = geometry.lastMatterPipelineNanos,
+                jobTotalNanos = geometry.lastJobTotalNanos,
+                completedMeshAgeNanos = geometry.lastCompletedMeshAgeNanos,
+                workerRunning = geometry.workerRunning
+            )
+        }
         val upload = renderer.lastUploadMetrics
         if (upload.sequence > lastCapturedUploadSequence) {
             filamentUploadSamples += upload
