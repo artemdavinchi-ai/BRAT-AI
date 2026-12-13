@@ -1058,3 +1058,14 @@
 > test: cover all camera drag directions over orb
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:27:03+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`f44e94c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f44e94cc8a1e11667e64b6b3b334a557feeb103a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add immutable geometry bounds and surface snapshot contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
