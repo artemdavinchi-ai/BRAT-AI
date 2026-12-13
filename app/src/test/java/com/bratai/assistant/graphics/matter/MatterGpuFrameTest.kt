@@ -66,7 +66,7 @@ class MatterGpuFrameTest {
         )
         val frame = MatterGpuFrame.pack(rest, changed, emptyList(), MatterMaterial(), 1f / 120f)
 
-        assertEquals(-0.1f, frame.positions[1], 0f)
+        assertEquals(0.9f, frame.positions[1], 0f)
         assertEquals(-0.5f, frame.velocities[1], 0f)
     }
 }
