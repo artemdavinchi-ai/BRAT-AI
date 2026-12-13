@@ -508,3 +508,14 @@
 > feat(graphics): define backend-neutral surface data contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:18:05+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`dd6ec08`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dd6ec0821220e8c02ee970699f1e669f8501e8c2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): expose rest and frame context in surface samples
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
