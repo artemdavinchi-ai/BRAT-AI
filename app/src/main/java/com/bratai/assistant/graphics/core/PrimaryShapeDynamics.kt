@@ -153,15 +153,17 @@ class PrimaryShapeDynamics(
     ): List<MatterContact> {
         if (samples.isEmpty() || deltaSeconds <= 0f) return emptyList()
 
-        // Bound work during a delayed geometry worker while retaining the whole swipe path.
-        val maximumContacts = 12
-        val stride = ceil(samples.size.toFloat() / maximumContacts).toInt().coerceAtLeast(1)
+        // Bound work during a delayed geometry worker while preserving both swipe endpoints.
+        val selectedCount = minOf(samples.size, 12)
+        val selectedIndices = (0 until selectedCount).map { slot ->
+            if (selectedCount == 1) 0 else slot * (samples.size - 1) / (selectedCount - 1)
+        }
+        val representedDurations = selectedIndices.map { samples[it].deltaSeconds.coerceAtLeast(0f) }
+        val totalRepresentedDuration = representedDurations.sum().coerceAtLeast(1e-6f)
         return buildList {
-            var index = 0
-            while (index < samples.size) {
-                val sample = samples[index]
-                val representedSeconds = sample.deltaSeconds * stride
-                val timeWeight = (representedSeconds / deltaSeconds).coerceIn(0f, 1f)
+            selectedIndices.forEachIndexed { selectedIndex, sampleIndex ->
+                val sample = samples[sampleIndex]
+                val timeWeight = representedDurations[selectedIndex] / totalRepresentedDuration
                 val pressure = sample.input.indentation * CONTACT_ACCELERATION * timeWeight
                 if (pressure > 0f) {
                     add(
@@ -172,7 +174,6 @@ class PrimaryShapeDynamics(
                         )
                     )
                 }
-                index += stride
             }
         }
     }

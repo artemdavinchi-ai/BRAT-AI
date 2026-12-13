@@ -98,10 +98,18 @@ class SurfaceFieldMatterSolver(
         for (i in 0 until count) {
             val acceleration = forces[i] / rest.masses[i]
             val velocity = (state.velocities[i] + acceleration * dt) * damping
-            val offset = (displacement[i] + velocity * dt)
-                .clampedLength(material.maximumDisplacement)
+            val rawOffset = displacement[i] + velocity * dt
+            val offsetLength = rawOffset.length()
+            val offset = rawOffset.clampedLength(material.maximumDisplacement)
+            // Prevent outward momentum from accumulating while a node is clamped.
+            val boundedVelocity = if (offsetLength > material.maximumDisplacement) {
+                val direction = rawOffset.normalized()
+                velocity - direction * velocity.dot(direction).coerceAtLeast(0f)
+            } else {
+                velocity
+            }
             nextPositions += rest.positions[i] + offset
-            nextVelocities += velocity
+            nextVelocities += boundedVelocity
         }
         return MatterState(nextPositions, nextVelocities)
     }
