@@ -84,9 +84,9 @@ object BenchmarkCapabilityProbe {
                 decodedVersion = vulkanVersion?.let(::decodeVulkanVersion),
                 computeFeaturePresent = vulkanCompute != null,
                 computeFeatureLevel = vulkanCompute,
-                supportsCompute = vulkanCompute != null,
+                supportsCompute = vulkanVersion != null,
                 note = if (vulkanVersion != null) {
-                    "Android package feature declaration only; physical-device queue families and runtime compute limits are not queried."
+                    "Vulkan hardware/version is declared by Android; compute is part of the Vulkan baseline. The optional compute feature level is separate, and physical-device queues/limits are not queried."
                 } else {
                     "Vulkan hardware feature was not declared by PackageManager."
                 }
