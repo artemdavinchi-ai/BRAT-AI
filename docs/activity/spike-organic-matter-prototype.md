@@ -46,3 +46,14 @@
 > test(graphics): allow viscous relaxation to settle
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T19:55:14+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`b1c481a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b1c481a5655b478d88a5d4aac037b5b2c12f2987)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: run validation for organic matter prototype branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
