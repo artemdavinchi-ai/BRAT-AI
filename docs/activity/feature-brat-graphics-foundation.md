@@ -1399,3 +1399,14 @@
 > Fix Kotlin line breaks in geometry runtime host
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:49:04+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`3feb810`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3feb810c55c1dfba82c7e7e844fb57634ca7c330)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Restore escaped newline literals in preview labels
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
