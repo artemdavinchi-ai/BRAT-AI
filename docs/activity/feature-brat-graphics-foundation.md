@@ -1146,3 +1146,14 @@
 > Expose the current renderer surface snapshot through the provider contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:31:54+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`b69818b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b69818ba0490f4a875ba50b792e1492ce7d534fa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Normalize camera FOV numeric type in surface ray construction
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
