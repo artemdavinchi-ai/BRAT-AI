@@ -508,3 +508,14 @@
 > Fix tetrahedron GPU frame edge index expectation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:16:53+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`c4e0ead`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c4e0ead8325e18a01a86693c348b3814f5fbe701)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add CSR incidence data for GPU matter force gathering
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
