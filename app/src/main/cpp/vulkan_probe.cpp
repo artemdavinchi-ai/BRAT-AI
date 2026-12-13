@@ -404,6 +404,7 @@ Java_com_bratai_assistant_graphics_benchmark_VulkanNativeProbe_nativeRunCompute(
         struct PushParameters { uint32_t count; float phase; };
         uint64_t iteration = 0;
         auto executeDispatch = [&](bool captureTime) -> bool {
+            const auto start = std::chrono::steady_clock::now();
             if (!checkVk(vkResetCommandBuffer(commandBuffer, 0), "vkResetCommandBuffer")) return false;
             VkCommandBufferBeginInfo beginInfo{};
             beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -441,7 +442,6 @@ Java_com_bratai_assistant_graphics_benchmark_VulkanNativeProbe_nativeRunCompute(
             submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
             submitInfo.commandBufferCount = 1;
             submitInfo.pCommandBuffers = &commandBuffer;
-            const auto start = std::chrono::steady_clock::now();
             if (!checkVk(vkQueueSubmit(queue, 1, &submitInfo, fence), "vkQueueSubmit")) return false;
             if (!checkVk(vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_MAX),
                          "vkWaitForFences")) return false;
