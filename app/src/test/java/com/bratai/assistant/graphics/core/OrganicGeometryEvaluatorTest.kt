@@ -89,6 +89,27 @@ class OrganicGeometryEvaluatorTest {
         assertEquals(6.5, sample.elapsedSeconds, 0.0)
         assertTrue(sample is SurfaceData)
         assertEquals(null, sample.tangentFrameLocal)
+        assertTrue(sample.capabilities.supports(SurfaceAttribute.POSITION_LOCAL))
+        assertTrue(sample.capabilities.supports(SurfaceAttribute.REST_POSITION_LOCAL))
+        assertTrue(sample.capabilities.supports(SurfaceAttribute.GEOMETRIC_NORMAL_LOCAL))
+        assertTrue(sample.capabilities.supports(SurfaceAttribute.DISPLACEMENT))
+        assertTrue(sample.capabilities.supports(SurfaceAttribute.ELAPSED_SECONDS))
+        assertTrue(!sample.capabilities.supports(SurfaceAttribute.TANGENT_FRAME_LOCAL))
+    }
+
+    @Test
+    fun surfaceCapabilitiesReportMissingOptionalAttributesExplicitly() {
+        val sample = OrganicGeometryEvaluator.evaluate(Vector3(0f, 1f, 0f), 1.0)
+        val requested = setOf(
+            SurfaceAttribute.POSITION_LOCAL,
+            SurfaceAttribute.TANGENT_FRAME_LOCAL
+        )
+
+        assertTrue(sample.capabilities.supportsAll(setOf(SurfaceAttribute.POSITION_LOCAL)))
+        assertEquals(
+            setOf(SurfaceAttribute.TANGENT_FRAME_LOCAL),
+            sample.capabilities.missing(requested)
+        )
     }
 
     @Test
