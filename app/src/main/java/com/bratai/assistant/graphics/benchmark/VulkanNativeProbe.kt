@@ -15,4 +15,12 @@ object VulkanNativeProbe {
     }
 
     private external fun nativeInspect(): String
+
+    internal external fun nativeRunCompute(
+        shaderSpirV: ByteArray,
+        valueCount: Int,
+        warmupIterations: Int,
+        samplesPerRepetition: Int,
+        repetitions: Int
+    ): LongArray
 }
