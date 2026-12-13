@@ -49,6 +49,59 @@ class InputInteractionArbitratorTest {
     }
 
     @Test
+    fun anyMovementDirectionInsideEntityBoundsResolvesToCameraOrbit() {
+        val movements = listOf(
+            20f to 0f,   // center toward right edge
+            -20f to 0f,  // center toward left edge
+            0f to 20f,   // center toward bottom edge
+            0f to -20f,  // center toward top edge
+            14f to 14f,  // diagonal
+            20f to 2f   // approximately edge-parallel
+        )
+
+        movements.forEachIndexed { index, (dx, dy) ->
+            val arbiter = InputInteractionArbitrator(dragThresholdPx = 8f)
+            // The test represents all starts as hit-tested inside the orb.
+            arbiter.onPointerDown(
+                pointerId = index,
+                x = 100f,
+                y = 100f,
+                eventTimeMillis = 0L,
+                hitEntity = true
+            )
+
+            val intents = arbiter.onPointerMove(
+                pointerId = index,
+                x = 100f + dx,
+                y = 100f + dy
+            )
+
+            assertEquals(
+                "Movement $index should be camera navigation",
+                listOf(InputInteractionIntent.CameraOrbitDelta(dx, dy)),
+                intents
+            )
+            assertEquals(GestureOwner.CAMERA_ORBIT, arbiter.currentOwner())
+        }
+    }
+
+    @Test
+    fun cameraOwnershipPersistsAfterPointerLeavesOrbBounds() {
+        val arbiter = InputInteractionArbitrator(dragThresholdPx = 8f)
+        arbiter.onPointerDown(21, 100f, 100f, 0L, hitEntity = true)
+
+        assertEquals(
+            listOf(InputInteractionIntent.CameraOrbitDelta(12f, 0f)),
+            arbiter.onPointerMove(21, 112f, 100f)
+        )
+        assertEquals(
+            listOf(InputInteractionIntent.CameraOrbitDelta(80f, 0f)),
+            arbiter.onPointerMove(21, 192f, 100f)
+        )
+        assertEquals(GestureOwner.CAMERA_ORBIT, arbiter.currentOwner())
+    }
+
+    @Test
     fun dragOutsideEntityAlsoResolvesToCameraOrbit() {
         val arbiter = InputInteractionArbitrator()
         arbiter.onPointerDown(2, 20f, 20f, 0L, hitEntity = false)
