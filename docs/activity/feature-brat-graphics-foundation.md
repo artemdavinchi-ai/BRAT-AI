@@ -992,3 +992,14 @@
 > docs: define input and interaction arbitration
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:07:44+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`ef3955e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ef3955e5ce7c55df619b2565798c8fdaff0638d9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add backend-neutral input gesture arbitration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
