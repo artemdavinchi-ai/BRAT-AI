@@ -387,3 +387,14 @@
 > Fix Filament vertex attribute contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T03:04:34+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`0f4bf81`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0f4bf81643e1422395df908cd1a1743b49e63112)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Route graphics lab through BRAT mesh renderer
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
