@@ -30,7 +30,7 @@ object OrbHitTester {
         val right = cross(forward, up).normalized()
         val ndcX = (2f * screenX / viewport.widthPx) - 1f
         val ndcY = 1f - (2f * screenY / viewport.heightPx)
-        val tanHalfFov = tan(Math.toRadians(camera.verticalFovDegrees / 2.0)).toFloat()
+        val tanHalfFov = tan(Math.toRadians(camera.verticalFovDegrees.toDouble() / 2.0)).toFloat()
         val worldDirection = add(
             forward,
             add(
