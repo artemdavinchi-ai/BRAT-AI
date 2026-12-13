@@ -3,12 +3,12 @@ package com.bratai.assistant.graphics.core
 /**
  * Bounds the final radial deformation relative to the reference sphere.
  *
- * Values are fractions of the base radius. This is a first safety envelope, not
- * a complete proof against self-intersection or excessive curvature.
+ * Values are fractions of the base radius. This is a safety envelope, not a proof
+ * against self-intersection or excessive curvature.
  */
 data class SphericalShapeConstraints(
-    val maximumInwardDeviation: Float = 0.08f,
-    val maximumOutwardDeviation: Float = 0.08f
+    val maximumInwardDeviation: Float = 0.18f,
+    val maximumOutwardDeviation: Float = 0.12f
 ) {
     init {
         require(maximumInwardDeviation.isFinite() && maximumInwardDeviation in 0f..0.95f) {
@@ -29,8 +29,7 @@ data class SphericalShapeConstraints(
  * Pure shape-combination boundary for the Organic Geometry mechanism.
  *
  * Inputs are normalized radial contributions (fractions of the base radius).
- * The final combined result is constrained after summation: individually bounded
- * contributions must not be allowed to exceed the shape envelope when combined.
+ * The final combined result is constrained after summation.
  */
 object ShapeDynamicsEvaluator {
     fun combineRadialContributions(
@@ -45,12 +44,17 @@ object ShapeDynamicsEvaluator {
         require(combined.isFinite()) { "Combined shape contribution overflowed" }
         return constraints.constrainRadialDisplacement(combined)
     }
+
     /**
-     * Applies a localized inward contact field over the actual surface topology.
+     * Applies a localized, volume-redistributing contact field over the actual surface.
      *
-     * Distances are propagated along mesh edges (a discrete geodesic approximation),
-     * beginning at the hit triangle's barycentric point. UV seam duplicates are joined
-     * by SurfaceTopology, so the influence field remains continuous across the seam.
+     * The central contact footprint moves inward. A smooth annular shoulder moves
+     * outward around it, approximating displaced material without treating vertices
+     * or triangles as independent pieces. Distances are measured along mesh edges;
+     * UV seam duplicates are connected by SurfaceTopology.
+     *
+     * This is a deterministic quasi-static deformation field, not a full continuum
+     * mechanics solver. Its parameters are bounded by the shape safety envelope.
      */
     fun applySurfaceContact(
         mesh: IndexedOrbMesh,
@@ -81,21 +85,32 @@ object ShapeDynamicsEvaluator {
             contact.barycentricB,
             contact.barycentricC
         )
-        val distances = geodesicDistances(mesh, contactPoint, aIndex, bIndex, cIndex, contact.radius)
+        val distances = geodesicDistances(
+            mesh, contactPoint, aIndex, bIndex, cIndex, contact.radius
+        )
         val vertexData = mesh.copyVertexData()
 
         for (vertex in 0 until mesh.vertexCount) {
             val distance = distances[vertex]
             if (!distance.isFinite() || distance >= contact.radius) continue
             val normalizedDistance = (distance / contact.radius).coerceIn(0f, 1f)
-            val influence = 1f - smoothStep(normalizedDistance)
-            if (influence <= 0f) continue
+
+            // Broad, smooth compression core plus a raised shoulder. The shoulder
+            // peaks outside the central 40% and fades before the contact boundary.
+            val coreInfluence = 1f - smoothStep(normalizedDistance)
+            val shoulderRise = smoothStep(((normalizedDistance - 0.38f) / 0.22f).coerceIn(0f, 1f))
+            val shoulderFall = 1f - smoothStep(((normalizedDistance - 0.78f) / 0.22f).coerceIn(0f, 1f))
+            val shoulderInfluence = shoulderRise * shoulderFall
+            val contactContribution = (
+                -contact.maximumIndentation * coreInfluence +
+                    contact.maximumIndentation * contact.shoulderExpansion * shoulderInfluence
+                ) * strength
+            if (kotlin.math.abs(contactContribution) <= 1e-7f) continue
 
             val position = mesh.positionAt(vertex)
             val length = vectorLength(position)
             if (length <= 1e-8f) continue
             val baseDisplacement = length / baseRadius - 1f
-            val contactContribution = -contact.maximumIndentation * influence * strength
             val finalDisplacement = constraints.constrainRadialDisplacement(
                 baseDisplacement + contactContribution
             )
@@ -106,8 +121,8 @@ object ShapeDynamicsEvaluator {
             vertexData[vertexOffset + IndexedOrbMesh.POSITION_OFFSET + 1] = position.y * scale
             vertexData[vertexOffset + IndexedOrbMesh.POSITION_OFFSET + 2] = position.z * scale
 
-            // The current preview material is unlit. Keep a finite radial fallback normal;
-            // a geometry-derived normal rebuild will be required before lit shading.
+            // The preview material is unlit. A geometry-derived normal rebuild is
+            // required before introducing lit surface shading.
             vertexData[vertexOffset + IndexedOrbMesh.NORMAL_OFFSET] = position.x / length
             vertexData[vertexOffset + IndexedOrbMesh.NORMAL_OFFSET + 1] = position.y / length
             vertexData[vertexOffset + IndexedOrbMesh.NORMAL_OFFSET + 2] = position.z / length
@@ -187,7 +202,6 @@ object ShapeDynamicsEvaluator {
     private fun vectorDistance(a: Vector3, b: Vector3): Float = vectorLength(
         Vector3(a.x - b.x, a.y - b.y, a.z - b.z)
     )
-
 }
 
 /**
