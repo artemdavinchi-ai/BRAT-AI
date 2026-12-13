@@ -106,7 +106,7 @@ val compileVulkanComputeShader = tasks.register("compileVulkanComputeShader") {
 }
 
 tasks.configureEach {
-    if (name.startsWith("merge") && name.endsWith("Assets")) {
+    if ((name.startsWith("merge") && name.endsWith("Assets")) || name.contains("LintVitalReportModel")) {
         dependsOn(compileVulkanComputeShader)
     }
 }
