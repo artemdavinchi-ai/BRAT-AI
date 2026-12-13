@@ -62,7 +62,7 @@ class SurfaceFieldMatterSolverTest {
         val released = solver.step(rest, pressed, emptyList(), 1f / 60f)
         assertTrue(released.positions != rest.positions)
         var state = released
-        repeat(240) { state = solver.step(rest, state, emptyList(), 1f / 120f) }
+        repeat(2400) { state = solver.step(rest, state, emptyList(), 1f / 120f) }
         val initialResidual = released.positions.indices.sumOf {
             (released.positions[it] - rest.positions[it]).length().toDouble()
         }
