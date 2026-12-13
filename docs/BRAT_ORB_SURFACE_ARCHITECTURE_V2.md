@@ -144,6 +144,40 @@ Camera framing is a scene-composition decision. The base geometry radius remains
 
 Preview camera controls require their own tests: drag-axis direction, orbit sensitivity, pitch limits, zoom limits, target stability, and preservation of full-object framing. The known inverted X-axis orbit behavior must be corrected and verified in a device build before the preview camera controls are accepted.
 
+
+### 3.3.3 Surface Frame Stream — synchronized live surface contract
+
+The organic surface is a live, potentially topology-changing data source. A fixed vertex count, fixed index buffer, or fixed update cadence is an implementation choice of a particular quality tier—not a permanent architectural assumption.
+
+The Geometry System publishes an immutable, versioned surface frame (the Surface Frame Stream). Every surface-bound material, optical layer and renderer adapter consuming a given rendered frame must use the same published surface revision.
+
+A surface frame must identify, at minimum:
+
+- Stable object identity.
+- Monotonic frame/sequence identity and simulation timestamp.
+- Topology revision, distinct from the per-frame geometry revision.
+- Vertex and index counts, index format and attribute layout/capabilities.
+- Current positions and required geometric attributes for that revision.
+- Topology/index data when the topology revision changes.
+- The coordinate-space and semantic meaning of every supplied attribute.
+
+The stream distinguishes two kinds of change:
+
+1. **Surface deformation/update:** positions, normals and other dynamic attributes change while topology remains compatible. The renderer may update the existing allocation when its capacity and layout remain valid.
+2. **Topology/layout change:** vertex or index counts, connectivity, index format, or attribute layout changes. The renderer must prepare compatible resources and switch them atomically at a frame boundary; it must not write beyond an old allocation or combine new vertices with stale indices.
+
+Synchronization invariants:
+
+- All surface-bound layers in one composed frame consume the same object ID, frame identity, topology revision and geometry revision.
+- Positions, normals, tangents/frames, mapping data and indices must never be mixed across incompatible revisions.
+- A layer that derives data from vertices must declare how that data is refreshed or remapped when topology changes. Vertex indices alone are not stable surface identities.
+- If a consumer cannot process the newest revision, the frame must be deferred, degraded coherently, or skipped according to an explicit policy. Silently combining stale and current data is forbidden.
+- GPU resource creation, upload and retirement are renderer responsibilities. Resource replacement must be safe while prior frames may still be in flight.
+- The Graphics Clock remains the common simulation timeline. Geometry and all time-dependent layers sample that timeline; render cadence and simulation/update cadence may differ, but interpolation or frame selection must preserve a coherent surface state.
+- Update cadence is quality-governed and measurable. The current 24 Hz CPU mesh update is a temporary implementation limit, not a contract for all devices or future GPU paths.
+
+A dynamic topology is not required to change on every frame. The requirement is that the architecture permits topology and mesh resolution to change at runtime, and that every dependent layer follows each published change correctly.
+
 ### 3.4 Material and Optical Layers
 
 Each layer is an independent shading contribution with:
@@ -285,6 +319,21 @@ No layer may use the mesh's UV pole/seam behavior as an undocumented coordinate 
 - Rest position remains unchanged during deformation.
 - Current position and normal update consistently.
 - No layer can silently read an undeclared attribute.
+
+
+### 7.2.1 Surface Frame Stream and topology synchronization tests
+
+- Every published surface frame has a unique monotonic frame identity and explicit geometry/topology revisions.
+- Deformation-only updates preserve topology revision while advancing geometry/frame revision.
+- Topology changes update vertex/index counts and topology revision together.
+- All dependent layer inputs for one composed frame reference the same surface revisions.
+- No consumer can combine positions, normals, indices or derived attributes from incompatible revisions.
+- A topology change that increases or decreases vertex/index counts triggers safe renderer resource replacement; no stale-capacity writes or out-of-range indices occur.
+- Attribute-layout changes are detected and unsupported consumers fail/degrade explicitly.
+- Vertex-index changes do not silently detach surface-bound patterns/effects; stable parameterization or an explicit remapping policy is required.
+- Resource replacement and retirement are safe with frames in flight.
+- Simulation-time sampling remains coherent when geometry update cadence differs from render cadence.
+- Tests cover both frequent deformation with stable topology and runtime topology/resolution changes.
 
 ### 7.3.1 Cross-layer surface consistency tests
 
