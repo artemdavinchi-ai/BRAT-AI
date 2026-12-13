@@ -992,3 +992,14 @@
 > Fix Telegram publication defaults for BRAT ORB post
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:41:55+03:00
+
+- **Branch:** `main`
+- **Commit:** [`0d84fa2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0d84fa218c54407eab946d6ff3a7a2980bdfb8b6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Publish BRAT ORB concept to Telegram topic 15
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
