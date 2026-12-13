@@ -15,7 +15,8 @@ class IndexedOrbMesh private constructor(
     private val vertexData: FloatArray,
     private val indexData: IntArray,
     val latitudeSegments: Int,
-    val longitudeSegments: Int
+    val longitudeSegments: Int,
+    internal val topology: SurfaceTopology
 ) {
     val vertexCount: Int
         get() = vertexData.size / FLOATS_PER_VERTEX
@@ -28,6 +29,8 @@ class IndexedOrbMesh private constructor(
 
     /** Returns an interleaved copy: position.xyz, normal.xyz, uv.xy. */
     fun copyInterleavedVertices(): FloatArray = vertexData.copyOf()
+
+    internal fun copyVertexData(): FloatArray = vertexData.copyOf()
 
     /** Returns a defensive copy of triangle indices. */
     fun copyIndices(): IntArray = indexData.copyOf()
@@ -58,12 +61,14 @@ class IndexedOrbMesh private constructor(
             vertexData: FloatArray,
             indexData: IntArray,
             latitudeSegments: Int,
-            longitudeSegments: Int
+            longitudeSegments: Int,
+            topology: SurfaceTopology
         ) = IndexedOrbMesh(
             vertexData.copyOf(),
             indexData.copyOf(),
             latitudeSegments,
-            longitudeSegments
+            longitudeSegments,
+            topology
         )
     }
 }
@@ -75,6 +80,7 @@ class IndexedOrbMesh private constructor(
 object OrganicOrbMeshGenerator {
     private const val MIN_SEGMENTS = 3
     private const val MAX_SEGMENTS = 512
+    private val topologyCache = java.util.concurrent.ConcurrentHashMap<Long, SurfaceTopology>()
 
     fun generate(
         latitudeSegments: Int = 48,
@@ -82,7 +88,8 @@ object OrganicOrbMeshGenerator {
         elapsedSeconds: Double = 0.0,
         parameters: OrbGeometryParameters = OrbGeometryParameters(),
         baseRadius: Float = 1f,
-        calculateNormals: Boolean = true
+        calculateNormals: Boolean = true,
+        surfaceContact: SurfaceContact? = null
     ): IndexedOrbMesh {
         require(latitudeSegments in MIN_SEGMENTS..MAX_SEGMENTS) {
             "Latitude segments must be in $MIN_SEGMENTS..$MAX_SEGMENTS"
@@ -185,6 +192,30 @@ object OrganicOrbMeshGenerator {
 
         check(vertexCursor == vertices.size)
         check(indexCursor == indices.size)
-        return IndexedOrbMesh.create(vertices, indices, latitudeSegments, longitudeSegments)
+        val topologyKey = (latitudeSegments.toLong() shl 32) or (longitudeSegments.toLong() and 0xffffffffL)
+        val topology = topologyCache.computeIfAbsent(topologyKey) {
+            val seamPairs = (1 until latitudeSegments).map { latitude ->
+                val start = firstRing + (latitude - 1) * ringVertexCount
+                start to (start + longitudeSegments)
+            }
+            SurfaceTopology.create(
+                vertexCount = vertexCount,
+                indices = indices,
+                seamPairs = seamPairs,
+                topologyRevision = topologyKey
+            )
+        }
+        val baseMesh = IndexedOrbMesh.create(
+            vertices, indices, latitudeSegments, longitudeSegments, topology
+        )
+        return surfaceContact?.let { contact ->
+            ShapeDynamicsEvaluator.applySurfaceContact(
+                mesh = baseMesh,
+                contact = contact,
+                elapsedSeconds = elapsedSeconds,
+                baseRadius = baseRadius,
+                constraints = parameters.shapeConstraints
+            )
+        } ?: baseMesh
     }
 }
