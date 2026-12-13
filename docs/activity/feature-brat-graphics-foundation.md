@@ -662,3 +662,14 @@
 > test(graphics): verify bounded shape dynamics and layer domains
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:55:25+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a78d022`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a78d022e73a521e47ea97cd5ec5d54f72e263814)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): sequence bounded shape dynamics before visual layers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
