@@ -530,3 +530,14 @@
 > Test GPU matter adjacency packing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:18:54+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`c77f6b3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c77f6b367cf9f75dd5eb9020a17bd8b541438643)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add Vulkan matter volume reduction kernel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
