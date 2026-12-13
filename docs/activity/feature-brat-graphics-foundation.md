@@ -574,3 +574,14 @@
 > docs(graphics): define synchronized surface frame stream
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:32:06+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a51de4d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a51de4d37bb040dbf779f68ba426d87730971636)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): add surface synchronization milestone
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
