@@ -354,3 +354,14 @@
 > fix: interpolate NDK shader compiler paths
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:33:23+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`6dec353`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6dec353980f157520631536115c0ba73845f88b3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: invoke glslc with ProcessBuilder on Gradle 9
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
