@@ -827,3 +827,14 @@
 > docs(graphics): clarify camera dirty-state ownership
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:50:36+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`aff051f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/aff051f3c4c6a9a36e20e41be635da05086bf628)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add backend-neutral camera spatial resolver
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
