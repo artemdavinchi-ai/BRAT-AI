@@ -981,3 +981,14 @@
 > docs: add BRAT ORB future concept diary post
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:41:50+03:00
+
+- **Branch:** `main`
+- **Commit:** [`66ab3f4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/66ab3f449c224edee6dfc4286c0b4a92b4a64a4b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Telegram publication defaults for BRAT ORB post
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
