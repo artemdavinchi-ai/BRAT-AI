@@ -475,3 +475,14 @@
 > feat: add GPU-resident geometry compute-to-render path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:08:17+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`101bfe1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/101bfe1dde39ba16a736d2e8abd46a51eca9147c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add packed GPU matter frame contract and tests
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
