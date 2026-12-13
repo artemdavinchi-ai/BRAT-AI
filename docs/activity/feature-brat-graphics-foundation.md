@@ -1366,3 +1366,14 @@
 > Scale user deformation input by contact release strength
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:47:55+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`affdac1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/affdac1b0bbbc6eadbec6802cf12315363eb515a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Make Filament consume prepared geometry only
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
