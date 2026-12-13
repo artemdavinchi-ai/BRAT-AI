@@ -937,3 +937,14 @@
 > Feed Android safe insets into graphics frames
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T16:09:39+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`147a88b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/147a88bebbeaaa2cc967d5e586ee89ffc280cce2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Test resolved orb viewport in graphics frame packets
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
