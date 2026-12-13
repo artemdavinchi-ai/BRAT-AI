@@ -98,6 +98,8 @@ class GraphicsRuntime(
     fun currentOrganicOrbMesh(id: SceneObjectId): IndexedOrbMesh? = synchronized(monitor) {
         organicOrbRuntimes[id]?.consumeCompleted()
     }
+    fun organicOrbDiagnostics(id: SceneObjectId): OrganicGeometryPerformanceSnapshot? =
+        synchronized(monitor) { organicOrbRuntimes[id]?.diagnosticsSnapshot() }
 
     /** Stable undeformed surface for hit testing and contact anchoring. */
     fun currentOrganicOrbRestSurface(id: SceneObjectId): SurfaceGeometrySnapshot? =
