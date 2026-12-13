@@ -1377,3 +1377,14 @@
 > Make Filament consume prepared geometry only
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:48:16+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`50e7048`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/50e70482669ad9baa9c9c760e28e9a8946157957)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Drive preview frames from backend-neutral organic geometry runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
