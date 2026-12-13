@@ -52,7 +52,12 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private lateinit var statusLabel: TextView
     private val renderer = FilamentGraphicsRenderer()
     private val geometryRuntime = OrganicOrbGeometryRuntime()
-    private val orbGeometry = OrbGeometryParameters(\n        organicity = 0.75f,\n        primaryDeformation = 0.055f,\n        secondaryDeformation = 0.02f,\n        silhouetteStability = 0.65f\n    )
+    private val orbGeometry = OrbGeometryParameters(
+        organicity = 0.75f,
+        primaryDeformation = 0.055f,
+        secondaryDeformation = 0.02f,
+        silhouetteStability = 0.65f
+    )
 
     private var viewport: ViewportSize? = null
     private var surfaceAttached = false
@@ -106,7 +111,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         }
 
         statusLabel = TextView(this).apply {
-            text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nBRAT INDEXED MESH"
+            text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1
+BRAT INDEXED MESH"
             setTextColor(Color.rgb(166, 218, 235))
             textSize = 11f
             letterSpacing = 0.12f
@@ -131,9 +137,11 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 applicationName = "BRAT Graphics Lab",
                 requireTransparentOutput = true
             ))
-            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nLIVE ORGANIC GEOMETRY • 24 HZ • DRAG TO ORBIT"
+            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1
+LIVE ORGANIC GEOMETRY • 24 HZ • DRAG TO ORBIT"
         } catch (error: Throwable) {
-            statusLabel.text = "RENDERER INIT FAILED\n${error.javaClass.simpleName}: ${error.message}"
+            statusLabel.text = "RENDERER INIT FAILED
+${error.javaClass.simpleName}: ${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Renderer initialization failed", error)
         }
     }
@@ -302,10 +310,12 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             )
             surfaceAttached = true
             runtimeLifecycle.onSurfaceReady()
-            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
+            statusLabel.text = "BRAT GRAPHICS LAB
+LIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
             scheduleFrame()
         } catch (error: Throwable) {
-            statusLabel.text = "SURFACE ATTACH FAILED\n${error.message}"
+            statusLabel.text = "SURFACE ATTACH FAILED
+${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Surface attach failed", error)
         }
     }
@@ -321,7 +331,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         viewport = size
         if (surfaceAttached) {
             runCatching { renderer.resize(size) }.onFailure {
-                statusLabel.text = "VIEWPORT UPDATE FAILED\n${it.message}"
+                statusLabel.text = "VIEWPORT UPDATE FAILED
+${it.message}"
             }
         }
     }
@@ -352,7 +363,14 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         if (size != null) {
             val elapsed = simulationElapsedNanos / 1_000_000_000.0
             if (activeSurfaceContact?.strengthAt(elapsed) == 0f) activeSurfaceContact = null
-            geometryRuntime.submitFrame(\n                elapsedSeconds = elapsed,\n                deltaSeconds = deltaNanos / 1_000_000_000f,\n                geometry = orbGeometry,\n                contact = activeSurfaceContact\n            )\n            val preparedMesh = geometryRuntime.consumeCompleted() ?: geometryRuntime.currentMesh\n            val cameraDistance = cameraDistanceController.update(deltaNanos / 1_000_000_000.0)
+            geometryRuntime.submitFrame(
+                elapsedSeconds = elapsed,
+                deltaSeconds = deltaNanos / 1_000_000_000f,
+                geometry = orbGeometry,
+                contact = activeSurfaceContact
+            )
+            val preparedMesh = geometryRuntime.consumeCompleted() ?: geometryRuntime.currentMesh
+            val cameraDistance = cameraDistanceController.update(deltaNanos / 1_000_000_000.0)
             if (cameraDirty || cameraDistance != lastCameraDistance) {
                 // Resolve position AND orientation as one orbit pose. The camera
                 // must keep looking at the world origin while moving on a fixed-radius sphere.
@@ -390,7 +408,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             )
             val result = renderer.render(frame)
             if (result.status == RendererFrameStatus.RECOVERY_REQUIRED) {
-                statusLabel.text = "RENDER RECOVERY REQUIRED\n${result.diagnostic}"
+                statusLabel.text = "RENDER RECOVERY REQUIRED
+${result.diagnostic}"
                 android.util.Log.e("BRAT_FILAMENT", "Frame failed: ${result.diagnostic}")
                 return
             }
