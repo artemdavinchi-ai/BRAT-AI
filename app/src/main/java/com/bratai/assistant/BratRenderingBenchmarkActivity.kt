@@ -118,7 +118,17 @@ class BratRenderingBenchmarkActivity : Activity() {
                     }
                 }
             )
-            val json = BenchmarkJsonEncoder.encode(result)
+            val enrichedResult = result.copy(notes = listOf(
+                "device=${capability.manufacturer} ${capability.model} (${capability.device})",
+                "android=${capability.androidRelease}; sdk=${capability.sdkInt}",
+                "gles=${capability.gles.version}; renderer=${capability.gles.renderer}",
+                "glesComputeDeclared=${capability.gles.supportsComputeShaders}",
+                "vulkanVersion=${capability.vulkan.decodedVersion}",
+                "vulkanComputeFeatureDeclared=${capability.vulkan.computeFeaturePresent}",
+                "thermal=${capability.thermal.statusLabel}",
+                "CPU workload only; GPU execution time was not measured."
+            ))
+            val json = BenchmarkJsonEncoder.encode(enrichedResult)
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val outputDirectory = File(filesDir, "benchmarks").apply { mkdirs() }
             val outputFile = File(outputDirectory, "brat-benchmark-$stamp.json")
@@ -142,7 +152,8 @@ class BratRenderingBenchmarkActivity : Activity() {
                 appendLine("Feature present: ${capability.vulkan.featurePresent}")
                 appendLine("Hardware level: ${capability.vulkan.hardwareLevel ?: "unavailable"}")
                 appendLine("Version: ${capability.vulkan.decodedVersion ?: "unavailable"}")
-                appendLine("Compute declared: ${capability.vulkan.supportsCompute}")
+                appendLine("Compute feature declared: ${capability.vulkan.computeFeaturePresent}")
+                appendLine("Compute feature level: ${capability.vulkan.computeFeatureLevel ?: "unavailable"}")
                 appendLine(capability.vulkan.note)
                 appendLine()
                 appendLine("THERMAL")
