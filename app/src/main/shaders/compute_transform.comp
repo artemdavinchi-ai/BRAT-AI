@@ -1,0 +1,25 @@
+#version 450
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) buffer VertexValues {
+    float values[];
+};
+
+layout(push_constant) uniform Parameters {
+    uint count;
+    float phase;
+} params;
+
+void main() {
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= params.count) {
+        return;
+    }
+
+    float value = values[index];
+    for (int iteration = 0; iteration < 32; ++iteration) {
+        value = sin(value * 1.001 + params.phase) * 0.999;
+    }
+    values[index] = value;
+}
