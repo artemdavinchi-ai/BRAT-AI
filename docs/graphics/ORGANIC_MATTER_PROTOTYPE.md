@@ -1,6 +1,6 @@
 # BRAT Organic Matter Prototype
 
-Status: Stage A implemented; first surface-field candidate added for validation  
+Status: Stage A validated; surface-field and first tetrahedral candidates added for comparison  
 Base: `feature/brat-graphics-foundation`  
 Scope: isolated simulation prototype; no production Runtime replacement in this phase.
 
@@ -168,10 +168,17 @@ Numerical thresholds will be established from the baseline experiments rather th
 - Added deterministic unit tests for rest-state stability, contact response, release/relaxation, topology edges, and bounded large-delta handling.
 - Enabled the existing build-and-unit-test workflow for this isolated branch.
 
+### Stage B — first volumetric candidate added
+
+- Added `MatterTetrahedralMesh`, with coarse volume nodes, tetrahedral elements, unique element edges, rest volumes, and cached boundary normals.
+- Added `TetrahedralMatterSolver`, an isolated XPBD-style candidate with per-element volume constraints, coarse edge-length cohesion constraints, damped velocity reconstruction, bounded substeps, and boundary pressure input.
+- Added deterministic tests for rest-state stability, contact deformation, bounded displacement, volume drift, and tetrahedral edge construction.
+- The solver includes interior nodes in its state; the boundary surface is only the contact/render interface. No UV data is used.
+- This is a first numerical candidate, not yet a validated organic material model. Compliance, contact mapping, and constraint ordering still require test and trajectory-based evaluation.
+
 ### Next
 
-1. Validate compilation and tests in GitHub Actions.
-2. Inspect solver behavior and numerical stability; tune or correct only from test evidence.
-3. Add a coarse tetrahedral volumetric candidate behind a common solver interface.
-4. Compare both models using identical contact trajectories and performance measurements.
-5. Add a render-surface adapter only after a candidate is accepted.
+1. Validate the new candidate in GitHub Actions and fix any numerical or compilation failures.
+2. Measure volume error, residual motion, deformation spread, and step cost for both candidates using identical trajectories.
+3. Improve contact-to-boundary mapping and define a proper boundary-node set for nontrivial volume meshes.
+4. Add a render-surface adapter only after a candidate is accepted.
