@@ -849,3 +849,14 @@
 > Apply camera orientation in Filament adapter
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:50:48+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`9b822b6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9b822b603a4b45e387f4613c9283957298d1dfcc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add immutable column-major matrix factory
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
