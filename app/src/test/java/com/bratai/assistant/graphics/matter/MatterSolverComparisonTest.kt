@@ -40,9 +40,10 @@ class MatterSolverComparisonTest {
             MatterVector3(0f, 0f, -1f),  // -Z
             MatterVector3(0f, -1f, 0f)   // bottom
         )
+        // Outward-facing winding is required: contact pressure uses -normal.
         val triangles = intArrayOf(
-            0, 1, 2,  0, 2, 3,  0, 3, 4,  0, 4, 1,
-            5, 2, 1,  5, 3, 2,  5, 4, 3,  5, 1, 4
+            0, 2, 1,  0, 3, 2,  0, 4, 3,  0, 1, 4,
+            5, 1, 2,  5, 2, 3,  5, 3, 4,  5, 4, 1
         )
         val surfaceTopology = MatterSurfaceTopology(6, triangles)
         val surface = MatterRestSurface(boundaryPositions, surfaceTopology)
@@ -186,6 +187,23 @@ class MatterSolverComparisonTest {
             interior.count { (state.positions[it] - mesh.positions[it]).length() > 1e-3f },
             elapsed
         )
+    }
+
+    @Test
+    fun comparisonFixtureUsesOutwardFacingBoundaryNormals() {
+        val geometry = geometry()
+        geometry.surface.positions.indices.forEach { index ->
+            assertTrue(
+                "Surface normal at node $index must point away from the origin",
+                geometry.surface.normals[index].dot(geometry.surface.positions[index]) > 0f
+            )
+        }
+        geometry.volume.boundaryNodeIndices.forEach { index ->
+            assertTrue(
+                "Volume boundary normal at node $index must point away from the origin",
+                geometry.volume.boundaryNormals[index].dot(geometry.volume.positions[index]) > 0f
+            )
+        }
     }
 
     @Test
