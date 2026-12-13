@@ -184,16 +184,15 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             MotionEvent.ACTION_POINTER_UP -> {
                 val remainingPointers = event.pointerCount - 1
                 if (remainingPointers == 1) {
-                    // After pinch, the remaining finger may continue orbiting, but
-                    // must not be reinterpreted as a fresh entity tap.
-                    inputArbitrator.onCancel()
+                    // Continue the same logical gesture with the remaining finger.
+                    // In particular, an entity-origin gesture stays entity-owned
+                    // after pinch handling; it must not be reclassified as camera input.
                     val remainingIndex = if (event.actionIndex == 0) 1 else 0
-                    inputArbitrator.onPointerDown(
+                    inputArbitrator.onPointerHandoff(
                         pointerId = event.getPointerId(remainingIndex),
                         x = event.getX(remainingIndex),
                         y = event.getY(remainingIndex),
-                        eventTimeMillis = event.eventTime,
-                        hitEntity = false
+                        eventTimeMillis = event.eventTime
                     )
                 }
             }
