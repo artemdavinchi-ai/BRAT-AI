@@ -1344,3 +1344,14 @@
 > Test user-to-primary deformation hierarchy
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:40:45+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`ba939e4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ba939e4d28f4546e6eca430215e56d59921047fa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Correct release inertia assertion
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
