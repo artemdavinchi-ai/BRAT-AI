@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
 
-          POST_PATH="docs/publications/diary/2026-12-13-0305-two-dolts.txt"
+          POST_PATH="docs/publications/diary/2026-12-13-0329-first-3d-orb.txt"
           test -s "$POST_PATH" || { echo "::error::Diary post is empty or missing"; exit 1; }
 
           MESSAGE="$(cat "$POST_PATH")"
