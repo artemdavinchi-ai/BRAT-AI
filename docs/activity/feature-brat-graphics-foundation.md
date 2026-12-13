@@ -750,3 +750,14 @@
 > feat(graphics): add independent smooth camera distance controller
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:18:14+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`b158e96`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b158e960658167f67af67a12a09b1cc87ad077eb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): cover camera distance zoom bounds and smoothing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
