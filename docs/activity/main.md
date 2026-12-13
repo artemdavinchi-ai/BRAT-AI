@@ -1036,3 +1036,14 @@
 > Publish independent BRAT ORB technical note to Telegram topic 15
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:47:57+03:00
+
+- **Branch:** `main`
+- **Commit:** [`73a884e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/73a884e7446c3cefe67d3968f0d0f80d7aa68390)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add Telegram workflow for assistant reply
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
