@@ -13,6 +13,15 @@ data class GraphicsFramePacket(
     val qualityTier: GraphicsQualityTier = GraphicsQualityTier.BALANCED,
     val objects: List<ResolvedSceneObject>
 ) {
+    /**
+     * Resolved square allocation for the orb in physical screen pixels.
+     * It is derived once per immutable frame from the viewport and current system insets.
+     */
+    val orbViewport: ViewportRect = OrbViewportLayoutResolver.resolve(
+        viewport = viewport,
+        safeInsets = safeInsets
+    )
+
     init {
         require(safeInsets.left + safeInsets.right < viewport.widthPx)
         require(safeInsets.top + safeInsets.bottom < viewport.heightPx)
