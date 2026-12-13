@@ -57,6 +57,9 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private var cameraYaw = 0.0
     private var cameraPitch = 0.12
     private val cameraDistanceController = CameraDistanceController()
+    private var cameraDirty = true
+    private var lastCameraDistance = Float.NaN
+    private var cachedCameraModel: CameraModel? = null
     private lateinit var scaleGestureDetector: ScaleGestureDetector
     private var lastTouchX = 0f
     private var lastTouchY = 0f
@@ -75,6 +78,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
                     cameraDistanceController.zoomBy(detector.scaleFactor)
+                    cameraDirty = true
                     return true
                 }
             }
@@ -139,10 +143,21 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 // Horizontal drag direction is corrected: the camera follows the finger.
                 cameraYaw -= dx * 0.008
                 cameraPitch = (cameraPitch + dy * 0.008).coerceIn(-1.25, 1.25)
+                cameraDirty = true
             }
-            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                dragging = false
+            MotionEvent.ACTION_POINTER_UP -> {
+                // If a pinch ends with one finger remaining, hand control back to orbit.
+                val remainingPointers = event.pointerCount - 1
+                if (remainingPointers == 1) {
+                    val remainingIndex = if (event.actionIndex == 0) 1 else 0
+                    lastTouchX = event.getX(remainingIndex)
+                    lastTouchY = event.getY(remainingIndex)
+                    dragging = true
+                } else {
+                    dragging = false
+                }
             }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> dragging = false
         }
         return true
     }
@@ -209,11 +224,16 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         if (size != null) {
             val elapsed = simulationElapsedNanos / 1_000_000_000.0
             val cameraDistance = cameraDistanceController.update(deltaNanos / 1_000_000_000.0)
-            val cameraPosition = Vector3(
-                (sin(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat(),
-                (sin(cameraPitch) * cameraDistance).toFloat(),
-                (cos(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat()
-            )
+            if (cameraDirty || cameraDistance != lastCameraDistance) {
+                val cameraPosition = Vector3(
+                    (sin(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat(),
+                    (sin(cameraPitch) * cameraDistance).toFloat(),
+                    (cos(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat()
+                )
+                cachedCameraModel = CameraModel(position = cameraPosition)
+                lastCameraDistance = cameraDistance
+                cameraDirty = false
+            }
             val frame = GraphicsFramePacket(
                 time = GraphicsFrameTime(
                     elapsedSeconds = elapsed,
@@ -222,7 +242,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 ),
                 visualState = GraphicsStateSnapshot(AssistantVisualState.IDLE),
                 viewport = size,
-                camera = CameraModel(position = cameraPosition),
+                camera = cachedCameraModel ?: CameraModel(),
                 objects = listOf(
                     ResolvedSceneObject(
                         id = SceneObjectId("brat-organic-orb-preview"),
