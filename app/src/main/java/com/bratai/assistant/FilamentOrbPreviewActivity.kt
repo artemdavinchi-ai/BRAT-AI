@@ -83,6 +83,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         scaleGestureDetector = ScaleGestureDetector(this,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    // A pinch cannot take camera control if the primary touch began on the orb.
+                    if (inputArbitrator.isEntityGestureCaptured()) return true
                     cameraDistanceController.zoomBy(detector.scaleFactor)
                     cameraDirty = true
                     return true
