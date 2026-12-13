@@ -1201,3 +1201,14 @@
 > Block camera zoom for entity-origin gestures
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:48:38+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`3c2ef1d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3c2ef1d83cacac46bd7ace4ccfe23ca923928731)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Verify entity capture also blocks pinch zoom
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
