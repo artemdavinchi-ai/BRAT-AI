@@ -145,3 +145,14 @@
 > perf: expose detailed matter timings
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:33:09+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`66033f2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/66033f210923420e49c806db68541b9ebb2ad444)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: show detailed matter profiler in graphics lab
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
