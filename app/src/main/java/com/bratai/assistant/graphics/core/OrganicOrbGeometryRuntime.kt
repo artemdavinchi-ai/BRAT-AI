@@ -11,6 +11,19 @@ import java.util.concurrent.atomic.AtomicReference
  * Hosts submit contact/time inputs; renderers only receive the completed mesh. Geometry
  * generation and dynamics run on this subsystem's worker, never inside a renderer backend.
  */
+data class OrganicGeometryPerformanceSnapshot(
+    val requestCount: Long,
+    val cadenceSkipCount: Long,
+    val workerBusySkipCount: Long,
+    val completedFrameCount: Long,
+    val lastRestGenerationNanos: Long,
+    val lastMatterAdvanceNanos: Long,
+    val lastWorkerTotalNanos: Long,
+    val lastWorkerQueueWaitNanos: Long,
+    val meshAgeNanos: Long,
+    val workerRunning: Boolean
+)
+
 class OrganicOrbGeometryRuntime(
     private val latitudeSegments: Int = 128,
     private val longitudeSegments: Int = 192,
@@ -20,7 +33,8 @@ class OrganicOrbGeometryRuntime(
         val restMesh: IndexedOrbMesh,
         val renderMesh: IndexedOrbMesh,
         val elapsedSeconds: Double,
-        val geometry: OrbGeometryParameters
+        val geometry: OrbGeometryParameters,
+        val completedAtNanos: Long
     )
 
     private val dynamics = PrimaryShapeDynamics()
@@ -28,6 +42,15 @@ class OrganicOrbGeometryRuntime(
         Thread(runnable, "BRAT-Organic-Geometry").apply { isDaemon = true }
     }
     private val workerRunning = AtomicBoolean(false)
+    private val requestCount = java.util.concurrent.atomic.AtomicLong()
+    private val cadenceSkipCount = java.util.concurrent.atomic.AtomicLong()
+    private val workerBusySkipCount = java.util.concurrent.atomic.AtomicLong()
+    private val completedFrameCount = java.util.concurrent.atomic.AtomicLong()
+    @Volatile private var lastRestGenerationNanos = 0L
+    @Volatile private var lastMatterAdvanceNanos = 0L
+    @Volatile private var lastWorkerTotalNanos = 0L
+    @Volatile private var lastWorkerQueueWaitNanos = 0L
+    @Volatile private var lastConsumedFrameAtNanos = 0L
     private val completed = AtomicReference<CompletedFrame?>(null)
     private val pendingTrailSamples = ArrayDeque<ContactTrailSample>()
     private val pendingTrailLock = Any()
@@ -50,6 +73,21 @@ class OrganicOrbGeometryRuntime(
     /** Stable, undeformed surface used for pointer intersection and contact anchoring. */
     val currentRestSurface: SurfaceGeometrySnapshot?
         get() = restSurface
+    fun diagnosticsSnapshot(): OrganicGeometryPerformanceSnapshot {
+        val consumedAt = lastConsumedFrameAtNanos
+        return OrganicGeometryPerformanceSnapshot(
+            requestCount = requestCount.get(),
+            cadenceSkipCount = cadenceSkipCount.get(),
+            workerBusySkipCount = workerBusySkipCount.get(),
+            completedFrameCount = completedFrameCount.get(),
+            lastRestGenerationNanos = lastRestGenerationNanos,
+            lastMatterAdvanceNanos = lastMatterAdvanceNanos,
+            lastWorkerTotalNanos = lastWorkerTotalNanos,
+            lastWorkerQueueWaitNanos = lastWorkerQueueWaitNanos,
+            meshAgeNanos = if (consumedAt == 0L) 0L else (System.nanoTime() - consumedAt).coerceAtLeast(0L),
+            workerRunning = workerRunning.get()
+        )
+    }
 
     /** Synchronously creates the first rest/render pair before interaction is enabled. */
     @Synchronized
@@ -81,6 +119,7 @@ class OrganicOrbGeometryRuntime(
         check(!closed)
         require(elapsedSeconds.isFinite() && elapsedSeconds >= 0.0)
         require(deltaSeconds.isFinite() && deltaSeconds in 0f..0.25f)
+        requestCount.incrementAndGet()
         consumeCompleted()
 
         val strength = contact?.strengthAt(elapsedSeconds) ?: 0f
@@ -90,27 +129,43 @@ class OrganicOrbGeometryRuntime(
         }
 
         val changed = geometry != lastGeometry
-        if (!changed && elapsedSeconds - lastSubmittedSeconds < updateIntervalSeconds) return
-        if (!workerRunning.compareAndSet(false, true)) return
+        if (!changed && elapsedSeconds - lastSubmittedSeconds < updateIntervalSeconds) {
+            cadenceSkipCount.incrementAndGet()
+            return
+        }
+        if (!workerRunning.compareAndSet(false, true)) {
+            workerBusySkipCount.incrementAndGet()
+            return
+        }
 
+        val submittedAtNanos = System.nanoTime()
         val previousSeconds = lastSubmittedSeconds
         lastSubmittedSeconds = elapsedSeconds
         lastGeometry = geometry
         try {
             worker.execute {
                 try {
+                    val workerStartedAtNanos = System.nanoTime()
+                    lastWorkerQueueWaitNanos = (workerStartedAtNanos - submittedAtNanos).coerceAtLeast(0L)
                     // Drain at job start. Samples arriving during mesh generation belong
                     // to the next tick and must not be applied with this tick's delta.
                     val trailSamples = drainTrailSamples()
+                    val restStartNanos = System.nanoTime()
                     val rest = generateRestMesh(elapsedSeconds, geometry)
+                    lastRestGenerationNanos = System.nanoTime() - restStartNanos
                     val dt = if (previousSeconds.isFinite()) {
                         (elapsedSeconds - previousSeconds).toFloat().coerceIn(0f, 0.1f)
                     } else {
                         deltaSeconds
                     }
+                    val matterStartNanos = System.nanoTime()
                     val deformed = dynamics.advanceWithTrailSamples(rest, input, dt, trailSamples)
+                    lastMatterAdvanceNanos = System.nanoTime() - matterStartNanos
+                    val completedAtNanos = System.nanoTime()
+                    lastWorkerTotalNanos = completedAtNanos - workerStartedAtNanos
+                    completedFrameCount.incrementAndGet()
                     completed.set(
-                        CompletedFrame(rest, deformed, elapsedSeconds, geometry)
+                        CompletedFrame(rest, deformed, elapsedSeconds, geometry, completedAtNanos)
                     )
                 } finally {
                     workerRunning.set(false)
@@ -126,6 +181,7 @@ class OrganicOrbGeometryRuntime(
     @Synchronized
     fun consumeCompleted(): IndexedOrbMesh? {
         val frame = completed.getAndSet(null) ?: return renderMesh
+        lastConsumedFrameAtNanos = System.nanoTime()
         renderMesh = frame.renderMesh
         val nextRevision = (restSurface?.geometryRevision ?: 0L) + 1L
         restSurface = SurfaceGeometrySnapshot.fromMesh(
