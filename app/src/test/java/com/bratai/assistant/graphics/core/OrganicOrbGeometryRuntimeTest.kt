@@ -68,4 +68,40 @@ class OrganicOrbGeometryRuntimeTest {
             )
         }
     }
+    @Test
+    fun runtimeUsesNormalsFromTheActualOrganicSurface() {
+        val mesh = OrganicOrbMeshGenerator.generate(
+            latitudeSegments = 24,
+            longitudeSegments = 32,
+            elapsedSeconds = 0.73,
+            parameters = OrbGeometryParameters(
+                organicity = 0.85f,
+                primaryDeformation = 0.12f,
+                secondaryDeformation = 0.07f,
+                silhouetteStability = 0.25f
+            ),
+            calculateNormals = false
+        ).withRecomputedNormals()
+
+        var foundNonRadialNormal = false
+        for (vertex in 0 until mesh.vertexCount) {
+            val position = mesh.positionAt(vertex)
+            val normal = mesh.normalAt(vertex)
+            val length = kotlin.math.sqrt(
+                position.x * position.x + position.y * position.y + position.z * position.z
+            )
+            val radialDot = (
+                position.x * normal.x + position.y * normal.y + position.z * normal.z
+                ) / length
+            if (radialDot < 0.9995f) {
+                foundNonRadialNormal = true
+                break
+            }
+        }
+        assertTrue(
+            "Primary deformation must follow the actual organic surface normal, not the radius",
+            foundNonRadialNormal
+        )
+    }
+
 }
