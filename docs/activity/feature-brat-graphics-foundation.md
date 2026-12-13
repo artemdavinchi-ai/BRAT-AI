@@ -464,3 +464,14 @@
 > Publish diary: first rendered 3D orb
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T12:39:41+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`7b2b02b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7b2b02b185adde773ee46d2d191b518930f01237)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add live organic geometry deformation to graphics lab
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
