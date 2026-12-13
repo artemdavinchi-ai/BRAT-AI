@@ -39,6 +39,66 @@ class IndexedOrbMesh private constructor(
 
     fun normalAt(vertexIndex: Int): Vector3 = vectorAt(vertexIndex, NORMAL_OFFSET)
 
+    /**
+     * Rebuilds geometric vertex normals from the actual indexed surface.
+     * UV seam duplicates are welded for accumulation, then receive the same normal.
+     */
+    internal fun withRecomputedNormals(): IndexedOrbMesh {
+        val data = vertexData.copyOf()
+        val accumulated = Array(vertexCount) { FloatArray(3) }
+        for (offset in indexData.indices step 3) {
+            val ia = indexData[offset]
+            val ib = indexData[offset + 1]
+            val ic = indexData[offset + 2]
+            val a = positionAt(ia)
+            val b = positionAt(ib)
+            val c = positionAt(ic)
+            val abx = b.x - a.x
+            val aby = b.y - a.y
+            val abz = b.z - a.z
+            val acx = c.x - a.x
+            val acy = c.y - a.y
+            val acz = c.z - a.z
+            val nx = aby * acz - abz * acy
+            val ny = abz * acx - abx * acz
+            val nz = abx * acy - aby * acx
+            for (vertex in intArrayOf(ia, ib, ic)) {
+                accumulated[vertex][0] += nx
+                accumulated[vertex][1] += ny
+                accumulated[vertex][2] += nz
+            }
+        }
+
+        topology.seamPairs().forEach { (a, b) ->
+            val x = accumulated[a][0] + accumulated[b][0]
+            val y = accumulated[a][1] + accumulated[b][1]
+            val z = accumulated[a][2] + accumulated[b][2]
+            accumulated[a][0] = x
+            accumulated[a][1] = y
+            accumulated[a][2] = z
+            accumulated[b][0] = x
+            accumulated[b][1] = y
+            accumulated[b][2] = z
+        }
+
+        for (vertex in 0 until vertexCount) {
+            val normal = accumulated[vertex]
+            val length = kotlin.math.sqrt(
+                normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]
+            )
+            val fallback = normalAt(vertex)
+            val nx = if (length > 1e-8f) normal[0] / length else fallback.x
+            val ny = if (length > 1e-8f) normal[1] / length else fallback.y
+            val nz = if (length > 1e-8f) normal[2] / length else fallback.z
+            val target = vertex * FLOATS_PER_VERTEX + NORMAL_OFFSET
+            data[target] = nx
+            data[target + 1] = ny
+            data[target + 2] = nz
+        }
+
+        return create(data, indexData, latitudeSegments, longitudeSegments, topology)
+    }
+
     fun uvAt(vertexIndex: Int): Pair<Float, Float> {
         require(vertexIndex in 0 until vertexCount)
         val offset = vertexIndex * FLOATS_PER_VERTEX + UV_OFFSET
