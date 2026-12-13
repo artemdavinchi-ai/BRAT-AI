@@ -541,3 +541,14 @@
 > Add Vulkan matter volume reduction kernel
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:19:46+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`e50d96f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e50d96fae87bd183b4b5e3839c77110d65013542)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add Vulkan matter force and integration kernels
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
