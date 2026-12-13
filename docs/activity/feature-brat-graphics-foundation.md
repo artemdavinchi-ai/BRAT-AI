@@ -552,3 +552,14 @@
 > feat(graphics): declare surface data capabilities
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:27:53+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`e2bf085`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e2bf0850e1f479f9d98e3314931190622c8834d5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): verify surface capability declarations
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
