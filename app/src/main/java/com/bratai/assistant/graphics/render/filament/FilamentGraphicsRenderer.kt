@@ -45,6 +45,9 @@ class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvid
     override val currentSurfaceGeometry: SurfaceGeometrySnapshot?
         get() = orbSceneBinding?.currentSurfaceGeometry
 
+    val lastUploadMetrics: FilamentUploadMetrics
+        get() = orbSceneBinding?.lastUploadMetrics ?: FilamentUploadMetrics()
+
     private var initialization: RendererInitialization? = null
     private var capabilities: GraphicsRendererCapabilities? = null
     private var engine: Engine? = null
@@ -60,6 +63,8 @@ class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvid
     private var lastAppliedCamera: CameraModel? = null
     private var lastAppliedViewport: ViewportSize? = null
     private var orbSceneBinding: FilamentOrbSceneBinding? = null
+    @Volatile var lastCpuSubmissionNanos: Long = 0L
+        private set
 
     override fun initialize(request: RendererInitialization): GraphicsRendererCapabilities {
         check(rendererState == GraphicsRendererState.UNINITIALIZED) {
@@ -158,6 +163,7 @@ class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvid
                     localRenderer.endFrame()
                 }
                 frameIndex += 1L
+                lastCpuSubmissionNanos = System.nanoTime() - startNanos
                 RendererFrameResult(
                     status = RendererFrameStatus.RENDERED,
                     frameIndex = frameIndex,
@@ -165,6 +171,7 @@ class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvid
                 )
             }
         } catch (error: Throwable) {
+            lastCpuSubmissionNanos = System.nanoTime() - startNanos
             rendererState = GraphicsRendererState.LOST
             RendererFrameResult(
                 status = RendererFrameStatus.RECOVERY_REQUIRED,
