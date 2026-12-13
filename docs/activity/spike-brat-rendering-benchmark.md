@@ -68,3 +68,14 @@
 > feat: add isolated rendering benchmark screen
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:12:31+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`08189ab`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/08189ab229b6389f8c10ae27f25c378a7ff7d63f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: register isolated rendering benchmark activity
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
