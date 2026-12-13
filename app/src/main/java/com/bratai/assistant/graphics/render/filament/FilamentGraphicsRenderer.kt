@@ -44,6 +44,8 @@ class FilamentGraphicsRenderer : GraphicsRenderer, SurfaceGeometrySnapshotProvid
 
     override val currentSurfaceGeometry: SurfaceGeometrySnapshot?
         get() = orbSceneBinding?.currentSurfaceGeometry
+    val lastGeometryUploadSubmissionNanos: Long
+        get() = orbSceneBinding?.lastGeometryUploadSubmissionNanos ?: 0L
 
     private var initialization: RendererInitialization? = null
     private var capabilities: GraphicsRendererCapabilities? = null
