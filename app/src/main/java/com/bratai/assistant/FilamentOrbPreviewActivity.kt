@@ -531,8 +531,23 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                     .put("cpuSubmissionNanos", sample.cpuSubmissionNanos))
             }
         }
-        val report = JSONObject()
-            .put("schemaVersion", 1)
+        val geometryFrames = JSONArray().apply {
+            geometryFrameSamples.forEach { sample ->
+                put(JSONObject()
+                    .put("elapsedNanos", sample.elapsedNanos)
+                    .put("submittedFrames", sample.submittedFrames)
+                    .put("cadenceSkippedFrames", sample.cadenceSkippedFrames)
+                    .put("busySkippedFrames", sample.busySkippedFrames)
+                    .put("completedJobs", sample.completedJobs)
+                    .put("restMeshNanos", sample.restMeshNanos)
+                    .put("matterPipelineNanos", sample.matterPipelineNanos)
+                    .put("jobTotalNanos", sample.jobTotalNanos)
+                    .put("completedMeshAgeNanos", sample.completedMeshAgeNanos)
+                    .put("workerRunning", sample.workerRunning))
+            }
+        }
+        val lastGeometry = graphicsRuntime.currentOrganicOrbPerformance(orbId)
+        val report = JSONObject()            .put("schemaVersion", 1)
             .put("backend", "filament")
             .put("backendVersion", "1.75.1")
             .put("durationNanos", durationNanos)
@@ -543,6 +558,16 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             .put("uploadMedianNanos", percentile(uploadSamples, 0.50))
             .put("uploadP95Nanos", percentile(uploadSamples, 0.95))
             .put("frameSamples", frames)
+            .put("geometryRuntime", JSONObject()
+                .put("submittedFrames", lastGeometry?.submittedFrames ?: 0L)
+                .put("cadenceSkippedFrames", lastGeometry?.cadenceSkippedFrames ?: 0L)
+                .put("busySkippedFrames", lastGeometry?.busySkippedFrames ?: 0L)
+                .put("completedJobs", lastGeometry?.completedJobs ?: 0L)
+                .put("lastRestMeshNanos", lastGeometry?.lastRestMeshNanos ?: 0L)
+                .put("lastMatterPipelineNanos", lastGeometry?.lastMatterPipelineNanos ?: 0L)
+                .put("lastJobTotalNanos", lastGeometry?.lastJobTotalNanos ?: 0L)
+                .put("lastCompletedMeshAgeNanos", lastGeometry?.lastCompletedMeshAgeNanos ?: 0L)
+                .put("samples", geometryFrames))
             .put("geometryUploads", uploads)
             .put("notes", JSONArray()
                 .put("Filament CPU submission is not GPU execution time.")
