@@ -3,14 +3,12 @@ package com.bratai.assistant.graphics.core
 /**
  * Backend-neutral arbitration for a single-pointer gesture.
  *
- * The platform adapter supplies hit-test information and normalized pointer data.
- * This class decides whether the gesture resolves to an entity tap/contact or to
- * observer-camera orbit. It never mutates a camera or an entity.
+ * The initial ACTION_DOWN decides the gesture owner. A gesture that starts on
+ * an entity remains captured by that entity until ACTION_UP / ACTION_CANCEL,
+ * even when the pointer leaves the entity's rendered bounds. A gesture that
+ * starts outside an entity may become a camera orbit after the drag threshold.
  *
- * A drag that starts over the entity is intentionally allowed to become a camera
- * orbit once it crosses [dragThresholdPx]. This is the initial Graphics Lab policy:
- * stationary contact belongs to the entity; deliberate movement belongs to camera
- * navigation. Rich surface strokes will require a later interaction profile.
+ * This class only arbitrates ownership; it does not mutate a camera or entity.
  */
 class InputInteractionArbitrator(
     private val dragThresholdPx: Float = DEFAULT_DRAG_THRESHOLD_PX
@@ -28,7 +26,9 @@ class InputInteractionArbitrator(
     private var lastY = 0f
     private var startedAtMillis = 0L
     private var startedOnEntity = false
+    private var entityGestureMoved = false
     private var owner = GestureOwner.NONE
+    private var ownerBeforeMultiPointer = GestureOwner.NONE
 
     fun onPointerDown(
         pointerId: Int,
@@ -39,20 +39,55 @@ class InputInteractionArbitrator(
     ) {
         require(x.isFinite() && y.isFinite()) { "Pointer coordinates must be finite" }
         require(eventTimeMillis >= 0L) { "Event time cannot be negative" }
-        // A second pointer invalidates single-pointer arbitration. The platform's
-        // multi-pointer recognizer owns the gesture (for example, pinch-to-zoom).
+
+        // A second pointer transfers the recognizer to the platform's
+        // multi-pointer handling, but does not erase the original gesture owner.
         if (activePointerId != null) {
+            if (owner != GestureOwner.MULTI_POINTER) {
+                ownerBeforeMultiPointer = owner
+            }
             owner = GestureOwner.MULTI_POINTER
             return
         }
-        activePointerId = pointerId
-        startX = x
-        startY = y
-        lastX = x
-        lastY = y
-        startedAtMillis = eventTimeMillis
-        startedOnEntity = hitEntity
-        owner = GestureOwner.UNDECIDED
+
+        beginPointer(
+            pointerId = pointerId,
+            x = x,
+            y = y,
+            eventTimeMillis = eventTimeMillis,
+            hitEntity = hitEntity,
+            initialOwner = if (hitEntity) GestureOwner.ENTITY_CONTACT else GestureOwner.UNDECIDED
+        )
+    }
+
+    /**
+     * Continues the same logical gesture with the remaining pointer after a
+     * multi-pointer gesture loses one finger. The original owner is preserved;
+     * a gesture captured by an entity can never turn into camera navigation.
+     */
+    fun onPointerHandoff(
+        pointerId: Int,
+        x: Float,
+        y: Float,
+        eventTimeMillis: Long
+    ) {
+        if (owner != GestureOwner.MULTI_POINTER || activePointerId == null) return
+        require(x.isFinite() && y.isFinite()) { "Pointer coordinates must be finite" }
+        require(eventTimeMillis >= startedAtMillis) {
+            "Pointer event time cannot move backwards"
+        }
+
+        val preservedOwner = ownerBeforeMultiPointer
+        beginPointer(
+            pointerId = pointerId,
+            x = x,
+            y = y,
+            eventTimeMillis = eventTimeMillis,
+            hitEntity = startedOnEntity,
+            initialOwner = preservedOwner
+        )
+        // A handoff is not a fresh tap, even if the remaining pointer is still.
+        entityGestureMoved = startedOnEntity
     }
 
     fun onPointerMove(
@@ -65,6 +100,19 @@ class InputInteractionArbitrator(
         ) return emptyList()
         require(x.isFinite() && y.isFinite()) { "Pointer coordinates must be finite" }
 
+        if (owner == GestureOwner.ENTITY_CONTACT) {
+            val totalX = x - startX
+            val totalY = y - startY
+            if (totalX * totalX + totalY * totalY > dragThresholdPx * dragThresholdPx) {
+                entityGestureMoved = true
+            }
+            lastX = x
+            lastY = y
+            // Surface movement will be delivered to the entity interaction
+            // system in a later stage. It must never be reinterpreted as orbit.
+            return emptyList()
+        }
+
         if (owner == GestureOwner.UNDECIDED) {
             val totalX = x - startX
             val totalY = y - startY
@@ -76,6 +124,8 @@ class InputInteractionArbitrator(
             lastY = y
             return listOf(InputInteractionIntent.CameraOrbitDelta(totalX, totalY))
         }
+
+        if (owner != GestureOwner.CAMERA_ORBIT) return emptyList()
 
         val deltaX = x - lastX
         val deltaY = y - lastY
@@ -100,7 +150,7 @@ class InputInteractionArbitrator(
             "Pointer event time cannot move backwards"
         }
 
-        val result = if (owner == GestureOwner.UNDECIDED && startedOnEntity) {
+        val result = if (owner == GestureOwner.ENTITY_CONTACT && !entityGestureMoved) {
             listOf(
                 InputInteractionIntent.EntityContactTap(
                     screenX = x,
@@ -122,10 +172,32 @@ class InputInteractionArbitrator(
 
     fun currentOwner(): GestureOwner = owner
 
+    private fun beginPointer(
+        pointerId: Int,
+        x: Float,
+        y: Float,
+        eventTimeMillis: Long,
+        hitEntity: Boolean,
+        initialOwner: GestureOwner
+    ) {
+        activePointerId = pointerId
+        startX = x
+        startY = y
+        lastX = x
+        lastY = y
+        startedAtMillis = eventTimeMillis
+        startedOnEntity = hitEntity
+        entityGestureMoved = false
+        owner = initialOwner
+        ownerBeforeMultiPointer = initialOwner
+    }
+
     private fun reset() {
         activePointerId = null
         startedOnEntity = false
+        entityGestureMoved = false
         owner = GestureOwner.NONE
+        ownerBeforeMultiPointer = GestureOwner.NONE
     }
 
     companion object {
