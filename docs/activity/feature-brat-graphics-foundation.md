@@ -1608,3 +1608,14 @@
 > fix(graphics): call internal buffered dynamics entry point
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T21:25:22+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`de92849`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/de92849443010453802d6d48291a163202b02280)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(graphics): use internal contact sample path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
