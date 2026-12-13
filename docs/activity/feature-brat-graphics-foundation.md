@@ -563,3 +563,14 @@
 > test(graphics): verify surface capability declarations
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:32:03+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`907b157`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/907b157ca6ca7756587883f33b93db97765ad848)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(graphics): define synchronized surface frame stream
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
