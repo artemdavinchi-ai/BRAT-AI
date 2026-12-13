@@ -970,3 +970,14 @@
 > Test target-relative camera orbit
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:03:47+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`58b5895`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/58b5895dbc770b0244213b8bc7ee8a02dc80ce6a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: audit organic geometry and surface data foundation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
