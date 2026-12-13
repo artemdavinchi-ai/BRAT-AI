@@ -134,3 +134,14 @@
 > feat: add GLES 3.1 compute benchmark backend
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:20:52+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`3fb8f77`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3fb8f7789cfdb10ef984805fc8f141971ac4d3dd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: compare CPU reference and GLES compute backend
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
