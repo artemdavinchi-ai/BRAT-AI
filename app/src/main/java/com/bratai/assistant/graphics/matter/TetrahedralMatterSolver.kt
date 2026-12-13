@@ -3,7 +3,6 @@ package com.bratai.assistant.graphics.matter
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
  * Coarse tetrahedral volume mesh. Boundary triangles are used only to map
@@ -136,7 +135,7 @@ class TetrahedralMatterSolver(
                     val weight = exp((-0.5f * distanceSquared / radiusSquared).toDouble()).toFloat()
                     // Contact is a pressure stimulus on the sampled boundary. Interior
                     // nodes are not directly pushed; constraints transmit the load.
-                    if (i < mesh.boundary.nodeCount) {
+                    if (mesh.boundaryNormals[i].lengthSquared() > 1e-12f) {
                         acceleration += mesh.boundaryNormals[i] *
                             (-material.contactAcceleration * contact.pressure * weight)
                     }
