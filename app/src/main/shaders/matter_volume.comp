@@ -1,0 +1,8 @@
+#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Positions { float positions[]; };
+layout(set=0,binding=1,std430) readonly buffer Triangles { int triangleIndices[]; };
+layout(set=0,binding=2,std430) writeonly buffer VolumeResult { float currentVolume[]; };
+layout(push_constant) uniform Parameters { uint triangleCount; } params;
+shared float partialVolume[64];
+void main(){ uint lane=gl_LocalInvocationID.x; float sum=0.0; for(uint face=lane;face<params.triangleCount;face+=64u){uint o=face*3u;uint ia=uint(triangleIndices[o])*3u;uint ib=uint(triangleIndices[o+1u])*3u;uint ic=uint(triangleIndices[o+2u])*3u;vec3 a=vec3(positions[ia],positions[ia+1u],positions[ia+2u]);vec3 b=vec3(positions[ib],positions[ib+1u],positions[ib+2u]);vec3 c=vec3(positions[ic],positions[ic+1u],positions[ic+2u]);sum+=dot(a,cross(b,c))/6.0;}partialVolume[lane]=sum;barrier();for(uint stride=32u;stride>0u;stride>>=1u){if(lane<stride)partialVolume[lane]+=partialVolume[lane+stride];barrier();}if(lane==0u)currentVolume[0]=partialVolume[0];}
