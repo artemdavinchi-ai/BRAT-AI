@@ -18,6 +18,7 @@ import com.bratai.assistant.graphics.core.GraphicsFrameTime
 import com.bratai.assistant.graphics.core.GraphicsStateSnapshot
 import com.bratai.assistant.graphics.core.LivingOrbParameters
 import com.bratai.assistant.graphics.core.Matrix4x4
+import com.bratai.assistant.graphics.core.OrbGeometryParameters
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneLayer
 import com.bratai.assistant.graphics.core.SceneObjectId
@@ -51,7 +52,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
     private var cameraYaw = 0.0
     private var cameraPitch = 0.12
-    private val cameraDistance = 3.2f
+    private val cameraDistance = 4.2f
     private var lastTouchX = 0f
     private var lastTouchY = 0f
     private var dragging = false
@@ -98,7 +99,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 requireTransparentOutput = true
             ))
             startTimeNanos = System.nanoTime()
-            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nBRAT MESH PATH READY • DRAG TO ORBIT"
+            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nLIVE ORGANIC GEOMETRY • 24 HZ • DRAG TO ORBIT"
         } catch (error: Throwable) {
             statusLabel.text = "RENDERER INIT FAILED\n${error.javaClass.simpleName}: ${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Renderer initialization failed", error)
@@ -143,7 +144,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 currentViewport
             )
             surfaceAttached = true
-            statusLabel.text = "BRAT GRAPHICS LAB\nINDEXED ORGANIC MESH • DRAG TO ROTATE"
+            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE"
             scheduleFrame()
         } catch (error: Throwable) {
             statusLabel.text = "SURFACE ATTACH FAILED\n${error.message}"
@@ -201,7 +202,14 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                         worldTransform = Matrix4x4.IDENTITY,
                         visible = true,
                         renderOrder = 0,
-                        orbParameters = LivingOrbParameters()
+                        orbParameters = LivingOrbParameters(
+                            geometry = OrbGeometryParameters(
+                                organicity = 0.75f,
+                                primaryDeformation = 0.055f,
+                                secondaryDeformation = 0.02f,
+                                silhouetteStability = 0.65f
+                            )
+                        )
                     )
                 )
             )

@@ -40,23 +40,37 @@ internal class FilamentOrbSceneBinding(
     private var vertexBuffer: VertexBuffer? = null
     private var indexBuffer: IndexBuffer? = null
     private var boundMesh: IndexedOrbMesh? = null
+    private var lastGeometryParameters: com.bratai.assistant.graphics.core.OrbGeometryParameters? = null
+    private var lastGeometryUpdateSeconds = Double.NEGATIVE_INFINITY
     private val orbs = LinkedHashMap<SceneObjectId, BoundOrb>()
+
+    private companion object {
+        // Keep scene rendering at display cadence while updating CPU-deformed vertices
+        // at a measured, conservative 24 Hz until a GPU deformation path is profiled.
+        const val GEOMETRY_UPDATE_INTERVAL_SECONDS = 1.0 / 24.0
+        const val MESH_LATITUDE_SEGMENTS = 64
+        const val MESH_LONGITUDE_SEGMENTS = 96
+    }
     private var closed = false
 
     fun synchronize(frame: GraphicsFramePacket) {
         check(!closed) { "Orb scene binding is closed" }
         val visibleOrbs = frame.objects.filter { it.visible && it.orbParameters != null }
 
-        if (visibleOrbs.isNotEmpty() && boundMesh == null) {
+        if (visibleOrbs.isNotEmpty()) {
             val geometry = visibleOrbs.first().orbParameters!!.geometry
-            val mesh = OrganicOrbMeshGenerator.generate(
-                latitudeSegments = 64,
-                longitudeSegments = 96,
-                elapsedSeconds = 0.0,
-                parameters = geometry
-            )
-            createSharedResources(mesh)
-            boundMesh = mesh
+            if (boundMesh == null) {
+                val mesh = generateMesh(frame.time.elapsedSeconds, geometry)
+                createSharedResources(mesh)
+                boundMesh = mesh
+                lastGeometryParameters = geometry
+                lastGeometryUpdateSeconds = frame.time.elapsedSeconds
+            } else if (
+                geometry != lastGeometryParameters ||
+                frame.time.elapsedSeconds - lastGeometryUpdateSeconds >= GEOMETRY_UPDATE_INTERVAL_SECONDS
+            ) {
+                updateDeformedVertices(frame.time.elapsedSeconds, geometry)
+            }
         }
 
         val activeIds = visibleOrbs.mapTo(HashSet()) { it.id }
@@ -88,6 +102,37 @@ internal class FilamentOrbSceneBinding(
             engine.transformManager.setTransform(transformInstance, matrix)
             bound.materialInstance.setParameter("uTime", frame.time.elapsedSeconds.toFloat())
         }
+    }
+
+    private fun generateMesh(
+        elapsedSeconds: Double,
+        geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters
+    ): IndexedOrbMesh = OrganicOrbMeshGenerator.generate(
+        latitudeSegments = MESH_LATITUDE_SEGMENTS,
+        longitudeSegments = MESH_LONGITUDE_SEGMENTS,
+        elapsedSeconds = elapsedSeconds,
+        parameters = geometry
+    )
+
+    /**
+     * Re-samples the same indexed topology from the shared frame clock and uploads
+     * only vertex data. Index buffers and Filament renderable entities remain stable.
+     */
+    private fun updateDeformedVertices(
+        elapsedSeconds: Double,
+        geometry: com.bratai.assistant.graphics.core.OrbGeometryParameters
+    ) {
+        val mesh = generateMesh(elapsedSeconds, geometry)
+        val vertices = mesh.copyInterleavedVertices()
+        val vertexBytes = ByteBuffer.allocateDirect(vertices.size * Float.SIZE_BYTES)
+            .order(ByteOrder.nativeOrder())
+        vertices.forEach(vertexBytes::putFloat)
+        vertexBytes.flip()
+        val localVertexBuffer = vertexBuffer ?: error("Orb vertex buffer is unavailable")
+        localVertexBuffer.setBufferAt(engine, 0, vertexBytes)
+        boundMesh = mesh
+        lastGeometryParameters = geometry
+        lastGeometryUpdateSeconds = elapsedSeconds
     }
 
     private fun createSharedResources(mesh: IndexedOrbMesh) {
@@ -214,5 +259,7 @@ internal class FilamentOrbSceneBinding(
         indexBuffer = null
         material = null
         boundMesh = null
+        lastGeometryParameters = null
+        lastGeometryUpdateSeconds = Double.NEGATIVE_INFINITY
     }
 }
