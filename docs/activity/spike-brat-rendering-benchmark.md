@@ -266,3 +266,14 @@
 > fix: wait for Vulkan queue before resource teardown
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:28:33+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`30054e6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/30054e6183a2b9dc34faa1e73141b74687c0a850)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: include Vulkan command recording in sample timing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
