@@ -475,3 +475,14 @@
 > Add live organic geometry deformation to graphics lab
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T13:11:14+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`45ff622`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/45ff622f606bfa37360500e03774b19a4bb41712)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define BRAT orb surface architecture v2
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
