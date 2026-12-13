@@ -29,6 +29,8 @@ data class MatterGpuFrame(
     val contactPositionRadius: FloatArray,
     val contactPressure: FloatArray,
     val material: FloatArray,
+    val maximumSubsteps: Int,
+    val signedRestVolume: Float,
     val deltaSeconds: Float
 ) {
     init {
@@ -57,6 +59,8 @@ data class MatterGpuFrame(
         require(contactPositionRadius.size == contactCount * CONTACT_COMPONENTS)
         require(contactPressure.size == contactCount)
         require(material.size == MATERIAL_COMPONENTS)
+        require(maximumSubsteps > 0)
+        require(signedRestVolume.isFinite())
         require(deltaSeconds.isFinite() && deltaSeconds >= 0f)
         require(restPositions.all(Float::isFinite))
         require(restNormals.all(Float::isFinite))
@@ -180,6 +184,8 @@ data class MatterGpuFrame(
                     material.maximumDisplacement,
                     material.maximumSubstepSeconds
                 ),
+                maximumSubsteps = material.maximumSubsteps,
+                signedRestVolume = rest.signedRestVolume,
                 deltaSeconds = deltaSeconds
             )
         }
