@@ -15,7 +15,7 @@ import com.bratai.assistant.graphics.core.AssistantVisualState
 import com.bratai.assistant.graphics.core.CameraModel
 import com.bratai.assistant.graphics.core.GraphicsFramePacket
 import com.bratai.assistant.graphics.core.GraphicsFrameTime
-import com.bratai.assistant.graphics.core.GraphicsRuntimeLifecycle
+import com.bratai.assistant.graphics.core.GraphicsRuntimeLifecycleCoordinator
 import com.bratai.assistant.graphics.core.GraphicsStateSnapshot
 import com.bratai.assistant.graphics.core.LivingOrbParameters
 import com.bratai.assistant.graphics.core.Matrix4x4
@@ -47,7 +47,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private var viewport: ViewportSize? = null
     private var surfaceAttached = false
     private var surfaceGeneration = 0L
-    private val runtimeLifecycle = GraphicsRuntimeLifecycle()
+    private val runtimeLifecycle = GraphicsRuntimeLifecycleCoordinator()
     private var lastFrameTimeNanos: Long? = null
     private var simulationElapsedNanos = 0L
     private var frameIndex = 0L
