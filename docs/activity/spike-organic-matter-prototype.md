@@ -156,3 +156,14 @@
 > Define explicit tetrahedral boundary node set
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T20:34:22+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`de57915`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/de579152f8cdbeb9fb26fee7cedf50eff166b352)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose deterministic matter comparison metrics in CI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
