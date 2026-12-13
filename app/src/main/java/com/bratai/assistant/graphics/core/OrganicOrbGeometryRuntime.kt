@@ -21,7 +21,8 @@ data class OrganicGeometryPerformanceSnapshot(
     val lastWorkerTotalNanos: Long,
     val lastWorkerQueueWaitNanos: Long,
     val meshAgeNanos: Long,
-    val workerRunning: Boolean
+    val workerRunning: Boolean,
+    val matterPipeline: MatterPipelinePerformanceSnapshot
 )
 
 class OrganicOrbGeometryRuntime(
@@ -85,7 +86,8 @@ class OrganicOrbGeometryRuntime(
             lastWorkerTotalNanos = lastWorkerTotalNanos,
             lastWorkerQueueWaitNanos = lastWorkerQueueWaitNanos,
             meshAgeNanos = if (consumedAt == 0L) 0L else (System.nanoTime() - consumedAt).coerceAtLeast(0L),
-            workerRunning = workerRunning.get()
+            workerRunning = workerRunning.get(),
+            matterPipeline = dynamics.lastPerformanceSnapshot
         )
     }
 
