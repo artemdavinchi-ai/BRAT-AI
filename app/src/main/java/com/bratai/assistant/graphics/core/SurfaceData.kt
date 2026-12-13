@@ -13,6 +13,8 @@ package com.bratai.assistant.graphics.core
  * direction used by the current organic-sphere geometry implementation.
  */
 interface SurfaceData {
+    /** Explicit availability of the semantic attributes exposed by this sample. */
+    val capabilities: SurfaceDataCapabilities
     val positionLocal: Vector3
     val restPositionLocal: Vector3
     val geometricNormalLocal: Vector3
