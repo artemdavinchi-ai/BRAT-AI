@@ -1124,3 +1124,14 @@
 > Verify ray hits against the actual deformed mesh and its computed bounds
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:30:57+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`4b304ff`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4b304ffb3679e5760495c6a299640023f30b0c14)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document the rendered surface geometry snapshot contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
