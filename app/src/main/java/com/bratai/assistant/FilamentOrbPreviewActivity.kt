@@ -7,12 +7,14 @@ import android.os.Bundle
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.bratai.assistant.graphics.core.AssistantVisualState
 import com.bratai.assistant.graphics.core.CameraModel
+import com.bratai.assistant.graphics.core.CameraDistanceController
 import com.bratai.assistant.graphics.core.GraphicsFramePacket
 import com.bratai.assistant.graphics.core.GraphicsFrameTime
 import com.bratai.assistant.graphics.core.GraphicsRuntimeLifecycleCoordinator
@@ -54,7 +56,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
 
     private var cameraYaw = 0.0
     private var cameraPitch = 0.12
-    private val cameraDistance = 4.2f
+    private val cameraDistanceController = CameraDistanceController()
+    private lateinit var scaleGestureDetector: ScaleGestureDetector
     private var lastTouchX = 0f
     private var lastTouchY = 0f
     private var dragging = false
@@ -67,6 +70,15 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(3, 6, 18))
         }
+
+        scaleGestureDetector = ScaleGestureDetector(this,
+            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    cameraDistanceController.zoomBy(detector.scaleFactor)
+                    return true
+                }
+            }
+        )
 
         surfaceView = SurfaceView(this).apply {
             setZOrderMediaOverlay(true)
@@ -108,25 +120,28 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     }
 
     private fun handleOrbitTouch(event: MotionEvent): Boolean {
+        scaleGestureDetector.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 lastTouchX = event.x
                 lastTouchY = event.y
                 dragging = true
-                return true
             }
-            MotionEvent.ACTION_MOVE -> if (dragging) {
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                // A multi-touch gesture belongs to the distance controller, not orbit.
+                dragging = false
+            }
+            MotionEvent.ACTION_MOVE -> if (dragging && event.pointerCount == 1) {
                 val dx = event.x - lastTouchX
                 val dy = event.y - lastTouchY
                 lastTouchX = event.x
                 lastTouchY = event.y
-                cameraYaw += dx * 0.008
+                // Horizontal drag direction is corrected: the camera follows the finger.
+                cameraYaw -= dx * 0.008
                 cameraPitch = (cameraPitch + dy * 0.008).coerceIn(-1.25, 1.25)
-                return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 dragging = false
-                return true
             }
         }
         return true
@@ -146,7 +161,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             )
             surfaceAttached = true
             runtimeLifecycle.onSurfaceReady()
-            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE"
+            statusLabel.text = "BRAT GRAPHICS LAB\nLIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
             scheduleFrame()
         } catch (error: Throwable) {
             statusLabel.text = "SURFACE ATTACH FAILED\n${error.message}"
@@ -193,6 +208,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         val size = viewport
         if (size != null) {
             val elapsed = simulationElapsedNanos / 1_000_000_000.0
+            val cameraDistance = cameraDistanceController.update(deltaNanos / 1_000_000_000.0)
             val cameraPosition = Vector3(
                 (sin(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat(),
                 (sin(cameraPitch) * cameraDistance).toFloat(),
