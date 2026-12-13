@@ -13,3 +13,14 @@
 > docs(graphics): define isolated organic matter prototype
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T19:54:02+03:00
+
+- **Branch:** `spike/organic-matter-prototype`
+- **Commit:** [`447bbe7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/447bbe7f7de282f9159f5c0d6ad2d5ed7bccddfe)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add isolated organic matter model contracts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
