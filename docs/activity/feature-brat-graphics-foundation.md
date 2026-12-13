@@ -1080,3 +1080,14 @@
 > Route orb touch hit testing through the currently rendered deformed surface
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:28:20+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`c3b698c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c3b698cbbd005b94ea77d97fa4901add9f59b0a4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep the rendered mesh and published surface snapshot on the same geometry revision
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
