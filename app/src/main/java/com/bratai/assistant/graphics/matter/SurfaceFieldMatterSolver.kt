@@ -6,6 +6,18 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 
+/** Timings for the most recently completed solver step; all values are wall-clock nanoseconds. */
+data class MatterSolverPerformanceSnapshot(
+    val substepCount: Int = 0,
+    val edgesNanos: Long = 0L,
+    val shapeMemoryNanos: Long = 0L,
+    val volumeMeasureNanos: Long = 0L,
+    val volumeGradientNanos: Long = 0L,
+    val contactsNanos: Long = 0L,
+    val integrationNanos: Long = 0L,
+    val totalNanos: Long = 0L
+)
+
 /**
  * Coupled surface-field matter solver. Contact applies inward pressure; edge coupling,
  * shape memory and closed-surface volume feedback distribute the response.
@@ -15,6 +27,20 @@ import kotlin.math.min
 class SurfaceFieldMatterSolver(
     private val material: MatterMaterial = MatterMaterial()
 ) {
+    @Volatile
+    var lastPerformanceSnapshot: MatterSolverPerformanceSnapshot = MatterSolverPerformanceSnapshot()
+        private set
+
+    private class TimingAccumulator {
+        var substepCount = 0
+        var edgesNanos = 0L
+        var shapeMemoryNanos = 0L
+        var volumeMeasureNanos = 0L
+        var volumeGradientNanos = 0L
+        var contactsNanos = 0L
+        var integrationNanos = 0L
+    }
+
     fun step(
         rest: MatterRestSurface,
         state: MatterState,
@@ -24,8 +50,12 @@ class SurfaceFieldMatterSolver(
         require(state.positions.size == rest.positions.size)
         require(state.velocities.size == rest.positions.size)
         require(deltaSeconds.isFinite() && deltaSeconds >= 0f)
-        if (deltaSeconds == 0f) return state
+        if (deltaSeconds == 0f) {
+            lastPerformanceSnapshot = MatterSolverPerformanceSnapshot()
+            return state
+        }
 
+        val totalStart = System.nanoTime()
         // Keep the entire supplied frame interval; substep size remains bounded.
         val totalTime = min(
             deltaSeconds,
@@ -36,8 +66,22 @@ class SurfaceFieldMatterSolver(
             ceil(totalTime / material.maximumSubstepSeconds).toInt()
         ).coerceAtMost(material.maximumSubsteps)
         val h = totalTime / substeps
+        val timing = TimingAccumulator()
         var current = state
-        repeat(substeps) { current = stepOnce(rest, current, contacts, h) }
+        repeat(substeps) {
+            current = stepOnce(rest, current, contacts, h, timing)
+            timing.substepCount++
+        }
+        lastPerformanceSnapshot = MatterSolverPerformanceSnapshot(
+            substepCount = timing.substepCount,
+            edgesNanos = timing.edgesNanos,
+            shapeMemoryNanos = timing.shapeMemoryNanos,
+            volumeMeasureNanos = timing.volumeMeasureNanos,
+            volumeGradientNanos = timing.volumeGradientNanos,
+            contactsNanos = timing.contactsNanos,
+            integrationNanos = timing.integrationNanos,
+            totalNanos = System.nanoTime() - totalStart
+        )
         return current
     }
 
@@ -45,13 +89,15 @@ class SurfaceFieldMatterSolver(
         rest: MatterRestSurface,
         state: MatterState,
         contacts: List<MatterContact>,
-        dt: Float
+        dt: Float,
+        timing: TimingAccumulator
     ): MatterState {
         val count = rest.positions.size
         val forces = MutableList(count) { MatterVector3.ZERO }
         val displacement = List(count) { state.positions[it] - rest.positions[it] }
 
         // Equal-and-opposite coupling keeps the internal force sum balanced.
+        var phaseStart = System.nanoTime()
         for (edgeIndex in rest.topology.edges.indices) {
             val (a, b) = rest.topology.edges[edgeIndex]
             val displacementDifference = displacement[b] - displacement[a]
@@ -64,24 +110,33 @@ class SurfaceFieldMatterSolver(
             forces[a] = forces[a] + edgeForce
             forces[b] = forces[b] - edgeForce
         }
+        timing.edgesNanos += System.nanoTime() - phaseStart
 
+        phaseStart = System.nanoTime()
         for (i in 0 until count) {
             forces[i] = forces[i] - displacement[i] * material.shapeMemory
         }
+        timing.shapeMemoryNanos += System.nanoTime() - phaseStart
 
         // Closed-surface volume feedback is disabled safely for open/near-zero-volume meshes.
         if (abs(rest.signedRestVolume) > 1e-7f && material.volumeStiffness > 0f) {
+            phaseStart = System.nanoTime()
             val currentVolume = signedVolume(state.positions, rest.topology.triangles)
             val relativeError = (currentVolume - rest.signedRestVolume) /
                 abs(rest.signedRestVolume)
             val pressureScale = -material.volumeStiffness * relativeError
+            timing.volumeMeasureNanos += System.nanoTime() - phaseStart
+
+            phaseStart = System.nanoTime()
             val gradients = volumeGradients(state.positions, rest.topology.triangles)
             for (i in 0 until count) {
                 forces[i] = forces[i] + gradients[i] * pressureScale
             }
+            timing.volumeGradientNanos += System.nanoTime() - phaseStart
         }
 
         // A Gaussian pressure footprint; there is no authored positive shoulder/ring.
+        phaseStart = System.nanoTime()
         for (contact in contacts) {
             val radiusSquared = contact.radius * contact.radius
             for (i in 0 until count) {
@@ -91,7 +146,9 @@ class SurfaceFieldMatterSolver(
                 forces[i] = forces[i] + rest.normals[i] * (-contact.pressure * weight)
             }
         }
+        timing.contactsNanos += System.nanoTime() - phaseStart
 
+        phaseStart = System.nanoTime()
         val nextPositions = ArrayList<MatterVector3>(count)
         val nextVelocities = ArrayList<MatterVector3>(count)
         val damping = 1f / (1f + material.viscosity * dt)
@@ -111,6 +168,7 @@ class SurfaceFieldMatterSolver(
             nextPositions += rest.positions[i] + offset
             nextVelocities += boundedVelocity
         }
+        timing.integrationNanos += System.nanoTime() - phaseStart
         return MatterState(nextPositions, nextVelocities)
     }
 
