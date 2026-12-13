@@ -14,6 +14,8 @@ import com.bratai.assistant.graphics.core.RendererRecoveryResult
 import com.bratai.assistant.graphics.core.RendererRecoveryStatus
 import com.bratai.assistant.graphics.core.RendererSurfaceHandle
 import com.bratai.assistant.graphics.core.ViewportSize
+import com.bratai.assistant.graphics.core.ViewportRect
+import kotlin.math.roundToInt
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -54,6 +56,7 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
     private var frameIndex = 0L
     private var lastAppliedCamera: CameraModel? = null
     private var lastAppliedViewport: ViewportSize? = null
+    private var lastAppliedOrbViewport: ViewportRect? = null
     private var orbSceneBinding: FilamentOrbSceneBinding? = null
 
     override fun initialize(request: RendererInitialization): GraphicsRendererCapabilities {
@@ -133,10 +136,14 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
 
         val startNanos = System.nanoTime()
         return try {
-            if (frame.camera != lastAppliedCamera || frame.viewport != lastAppliedViewport) {
-                applyFrameCamera(frame.camera, frame.viewport)
+            if (frame.camera != lastAppliedCamera ||
+                frame.viewport != lastAppliedViewport ||
+                frame.orbViewport != lastAppliedOrbViewport
+            ) {
+                applyFrameCamera(frame.camera, frame.viewport, frame.orbViewport)
                 lastAppliedCamera = frame.camera
                 lastAppliedViewport = frame.viewport
+                lastAppliedOrbViewport = frame.orbViewport
             }
             if (!localRenderer.beginFrame(localSwapChain, startNanos)) {
                 RendererFrameResult(
@@ -281,7 +288,11 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
         camera?.setProjection(45.0, aspect, 0.05, 100.0, Camera.Fov.VERTICAL)
     }
 
-    private fun applyFrameCamera(cameraModel: CameraModel, size: ViewportSize) {
+    private fun applyFrameCamera(
+        cameraModel: CameraModel,
+        size: ViewportSize,
+        orbViewport: ViewportRect
+    ) {
         val localCamera = camera ?: error("Filament camera is unavailable")
         val spatial = CameraSpatialResolver.resolve(cameraModel, size)
         val target = Vector3(
@@ -296,14 +307,18 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
             target.x.toDouble(), target.y.toDouble(), target.z.toDouble(),
             spatial.up.x.toDouble(), spatial.up.y.toDouble(), spatial.up.z.toDouble()
         )
+        val left = orbViewport.leftPx.roundToInt().coerceIn(0, size.widthPx - 1)
+        val top = orbViewport.topPx.roundToInt().coerceIn(0, size.heightPx - 1)
+        val width = orbViewport.widthPx.roundToInt().coerceIn(1, size.widthPx - left)
+        val height = orbViewport.heightPx.roundToInt().coerceIn(1, size.heightPx - top)
         localCamera.setProjection(
             cameraModel.verticalFovDegrees.toDouble(),
-            size.widthPx.toDouble() / size.heightPx.toDouble(),
+            width.toDouble() / height.toDouble(),
             cameraModel.nearPlane.toDouble(),
             cameraModel.farPlane.toDouble(),
             Camera.Fov.VERTICAL
         )
-        filamentView?.viewport = Viewport(0, 0, size.widthPx, size.heightPx)
+        filamentView?.viewport = Viewport(left, top, width, height)
     }
 
     private fun recoveryRequired(message: String): RendererFrameResult {
@@ -344,6 +359,7 @@ class FilamentGraphicsRenderer : GraphicsRenderer {
         runCatching { MaterialBuilder.shutdown() }
         lastAppliedCamera = null
         lastAppliedViewport = null
+        lastAppliedOrbViewport = null
         engine = null
         filamentRenderer = null
         scene = null
