@@ -172,7 +172,7 @@ Avoid one giant renderer class and avoid seven isolated engines that duplicate c
 
 - **Architecture:** no backend or Android UI types in core contracts; no circular ownership.
 - **Spatial:** deterministic parent-child composition; correct safe-area fitting; independent transform and deformation.
-- **Geometry:** stable organic silhouette, coherent normals, no visible quad.
+- **Geometry:** stable organic silhouette, coherent normals, no visible quad.\n- **Surface synchronization:** all surface consumers use one frame/topology revision; deformation updates and topology reallocations are atomic and safe; no stale or mixed-revision attributes.
 - **Optics:** depth-separated membranes, readable cavity, controlled reflections and restrained bloom.
 - **Motion:** one continuous clock; retargeting without phase resets or discontinuities.
 - **Interaction:** intents reach Runtime; graphics never starts platform services directly.
@@ -181,4 +181,4 @@ Avoid one giant renderer class and avoid seven isolated engines that duplicate c
 
 ## 14. Current baseline and known gaps
 
-P1 is a shader-backed optical-volume workbench, not the final engine. Its current renderer uses a radial normal approximation, procedural reflection approximations and bounded shell integration. It does not yet provide the complete spatial hierarchy, viewport layout, particle system, quality governor, live microphone RMS integration or final optical transport. Successful CI compilation is not visual or performance acceptance.
+P1 is a shader-backed optical-volume workbench, not the final engine. Its current renderer uses a radial normal approximation, procedural reflection approximations and bounded shell integration. It does not yet provide the complete spatial hierarchy, viewport layout, particle system, quality governor, live microphone RMS integration, final optical transport or the topology-aware Surface Frame Stream. Successful CI compilation is not visual or performance acceptance.
