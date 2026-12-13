@@ -106,3 +106,10 @@
 - **Base branch:** main
 - **Merged:** false
 - **Repository:** artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13 19:29 UTC — issues/opened #2
+
+- **Title:** Research BRAT Matter: compare soft-body simulation methods
+- **Actor:** @artemdavinchi-ai
+- **URL:** https://github.com/artemdavinchi-ai/BRAT-AI/issues/2
+- **Repository:** artemdavinchi-ai/BRAT-AI
