@@ -1,0 +1,39 @@
+name: Telegram assistant note
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/publications/posts/assistant-note-2026-12-14.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publication text
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Publish note to Telegram topic 15
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
+          MESSAGE="$(cat docs/publications/posts/assistant-note-2026-12-14.txt)"
+          test -n "$MESSAGE" || { echo "::error::Message is empty"; exit 1; }
+          RESPONSE=$(curl -fsS --request POST \
+            --data-urlencode "chat_id=-1006083043372" \
+            --data-urlencode "message_thread_id=15" \
+            --data-urlencode "text=$MESSAGE" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage")
+          echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
+          MESSAGE_ID=$(echo "$RESPONSE" | jq -r '.result.message_id')
+          echo "Telegram note published to topic 15. Message ID: $MESSAGE_ID"
+          echo "## Telegram publication" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Topic ID: 15" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Message ID: $MESSAGE_ID" >> "$GITHUB_STEP_SUMMARY"
