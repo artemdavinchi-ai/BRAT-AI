@@ -761,3 +761,14 @@
 > test(graphics): cover camera distance zoom bounds and smoothing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T15:18:57+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`cc341dd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cc341ddb192214089ce6958d154d4a25e0026fdc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): add pinch camera zoom and correct horizontal orbit
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
