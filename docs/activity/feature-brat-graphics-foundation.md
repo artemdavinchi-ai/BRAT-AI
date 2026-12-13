@@ -1355,3 +1355,14 @@
 > Correct release inertia assertion
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:47:26+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`dfe3f77`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dfe3f77b877174090c80dab529a8879a3417a1fc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Scale user deformation input by contact release strength
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
