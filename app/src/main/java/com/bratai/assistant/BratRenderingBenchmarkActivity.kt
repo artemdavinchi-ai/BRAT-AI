@@ -19,6 +19,9 @@ import com.bratai.assistant.graphics.benchmark.BenchmarkRunner
 import com.bratai.assistant.graphics.benchmark.BenchmarkScenario
 import com.bratai.assistant.graphics.benchmark.GlesComputeBenchmark
 import com.bratai.assistant.graphics.benchmark.VulkanNativeProbe
+import com.bratai.assistant.graphics.benchmark.VulkanComputeBenchmark
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -116,6 +119,7 @@ class BratRenderingBenchmarkActivity : Activity() {
                 repetitions = 3
             )
             val vulkanNativeReport = VulkanNativeProbe.inspect()
+            val vulkanComputeResult = VulkanComputeBenchmark.run(this, valueCount)
             val deviceNotes = listOf(
                 "device=${capability.manufacturer} ${capability.model} (${capability.device})",
                 "android=${capability.androidRelease}; sdk=${capability.sdkInt}",
@@ -148,7 +152,25 @@ class BratRenderingBenchmarkActivity : Activity() {
             } else {
                 "{\"available\":false,\"diagnostic\":\"GLES compute backend unavailable; inspect report text.\"}"
             }
-            val combinedJson = "{\n  \"cpuBaseline\": $cpuJson,\n  \"glesCompute\": $glesJson,\n  \"vulkanNative\": $vulkanNativeReport\n}\n"
+            val vulkanComputeJson = JSONObject()
+                .put("available", vulkanComputeResult.available)
+                .put("valueCount", vulkanComputeResult.valueCount)
+                .put("validationValue", vulkanComputeResult.validationValue)
+                .put("diagnostic", vulkanComputeResult.diagnostic)
+                .put("instrumentation", "Vulkan queue submit + fence wait wall time")
+                .put("repetitions", JSONArray().apply {
+                    vulkanComputeResult.repetitions.forEach { repetition ->
+                        put(JSONObject()
+                            .put("index", repetition.index)
+                            .put("statistics", JSONObject()
+                                .put("sampleCount", repetition.statistics.sampleCount)
+                                .put("medianNanos", repetition.statistics.medianNanos)
+                                .put("p95Nanos", repetition.statistics.p95Nanos)
+                                .put("p99Nanos", repetition.statistics.p99Nanos))
+                            .put("samplesNanos", JSONArray(repetition.samplesNanos)))
+                    }
+                }).toString()
+            val combinedJson = "{\n  \"cpuBaseline\": $cpuJson,\n  \"glesCompute\": $glesJson,\n  \"vulkanNative\": $vulkanNativeReport,\n  \"vulkanCompute\": $vulkanComputeJson\n}\n"
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val outputDirectory = File(filesDir, "benchmarks").apply { mkdirs() }
             val outputFile = File(outputDirectory, "brat-benchmark-$stamp.json")
@@ -191,8 +213,16 @@ class BratRenderingBenchmarkActivity : Activity() {
                     appendLine("Run ${repetition.index + 1}: n=${stats.sampleCount}, dispatch+finish median=${stats.medianNanos / 1_000.0} µs, p95=${stats.p95Nanos / 1_000.0} µs")
                 }
                 appendLine()
-                appendLine("Vulkan compute backend: next integration step.")
-                appendLine("GLES samples include glFinish wall time; no GPU-only timing is claimed.")
+                appendLine("VULKAN COMPUTE")
+                appendLine("Available: ${vulkanComputeResult.available}")
+                appendLine("Validation: ${vulkanComputeResult.validationValue ?: "n/a"}")
+                vulkanComputeResult.diagnostic?.let { appendLine("Diagnostic: $it") }
+                vulkanComputeResult.repetitions.forEach { repetition ->
+                    val stats = repetition.statistics
+                    appendLine("Run ${repetition.index + 1}: n=${stats.sampleCount}, submit+fence median=${stats.medianNanos / 1_000.0} µs, p95=${stats.p95Nanos / 1_000.0} µs")
+                }
+                appendLine()
+                appendLine("GLES samples include glFinish wall time; Vulkan samples include queue submit + fence wait wall time. Neither is presented as GPU-only execution time.")
                 appendLine("JSON: ${outputFile.absolutePath}")
             }
             runOnUiThread {
