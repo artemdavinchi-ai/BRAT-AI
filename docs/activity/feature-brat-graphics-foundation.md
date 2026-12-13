@@ -1421,3 +1421,14 @@
 > Add prepared mesh to resolved scene objects
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:49:42+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`032699e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/032699ea48cc0797d733409f971977275354920c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Repair remaining escaped status-label newlines
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
