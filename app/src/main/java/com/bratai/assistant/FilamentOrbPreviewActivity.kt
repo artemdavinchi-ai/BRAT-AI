@@ -20,9 +20,12 @@ import com.bratai.assistant.graphics.core.GraphicsFramePacket
 import com.bratai.assistant.graphics.core.GraphicsFrameTime
 import com.bratai.assistant.graphics.core.GraphicsRuntimeLifecycleCoordinator
 import com.bratai.assistant.graphics.core.GraphicsStateSnapshot
+import com.bratai.assistant.graphics.core.InputInteractionArbitrator
+import com.bratai.assistant.graphics.core.InputInteractionIntent
 import com.bratai.assistant.graphics.core.LivingOrbParameters
 import com.bratai.assistant.graphics.core.Matrix4x4
 import com.bratai.assistant.graphics.core.OrbGeometryParameters
+import com.bratai.assistant.graphics.core.OrbHitTester
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneLayer
 import com.bratai.assistant.graphics.core.SceneObjectId
@@ -62,9 +65,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private var lastCameraDistance = Float.NaN
     private var cachedCameraModel: CameraModel? = null
     private lateinit var scaleGestureDetector: ScaleGestureDetector
-    private var lastTouchX = 0f
-    private var lastTouchY = 0f
-    private var dragging = false
+    private val inputArbitrator = InputInteractionArbitrator()
 
     // Non-zero on purpose: prove the observer tracks the orb away from world origin.
     private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)
@@ -92,7 +93,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             setZOrderMediaOverlay(true)
             holder.setFormat(PixelFormat.TRANSLUCENT)
             holder.addCallback(this@FilamentOrbPreviewActivity)
-            setOnTouchListener { _, event -> handleOrbitTouch(event) }
+            setOnTouchListener { _, event -> handleInteractionTouch(event) }
         }
 
         statusLabel = TextView(this).apply {
@@ -127,43 +128,104 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         }
     }
 
-    private fun handleOrbitTouch(event: MotionEvent): Boolean {
+    private fun handleInteractionTouch(event: MotionEvent): Boolean {
         scaleGestureDetector.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                lastTouchX = event.x
-                lastTouchY = event.y
-                dragging = true
+                val size = viewport ?: ViewportSize(
+                    surfaceView.width.coerceAtLeast(1),
+                    surfaceView.height.coerceAtLeast(1),
+                    resources.displayMetrics.density
+                )
+                val camera = cachedCameraModel ?: CameraOrbitResolver.resolve(
+                    yawRadians = cameraYaw,
+                    pitchRadians = cameraPitch,
+                    distance = cameraDistanceController.currentDistance,
+                    targetPosition = orbWorldPosition
+                )
+                val hitEntity = OrbHitTester.hitsSphere(
+                    screenX = event.x,
+                    screenY = event.y,
+                    viewport = size,
+                    camera = camera,
+                    centerWorld = orbWorldPosition,
+                    radius = 1.1f
+                )
+                inputArbitrator.onPointerDown(
+                    pointerId = event.getPointerId(0),
+                    x = event.x,
+                    y = event.y,
+                    eventTimeMillis = event.eventTime,
+                    hitEntity = hitEntity
+                )
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                // A multi-touch gesture belongs to the distance controller, not orbit.
-                dragging = false
+                val index = event.actionIndex
+                inputArbitrator.onPointerDown(
+                    pointerId = event.getPointerId(index),
+                    x = event.getX(index),
+                    y = event.getY(index),
+                    eventTimeMillis = event.eventTime,
+                    hitEntity = false
+                )
             }
-            MotionEvent.ACTION_MOVE -> if (dragging && event.pointerCount == 1) {
-                val dx = event.x - lastTouchX
-                val dy = event.y - lastTouchY
-                lastTouchX = event.x
-                lastTouchY = event.y
-                // Horizontal drag direction is corrected: the camera follows the finger.
-                cameraYaw -= dx * 0.008
-                cameraPitch = (cameraPitch + dy * 0.008).coerceIn(-1.25, 1.25)
-                cameraDirty = true
+            MotionEvent.ACTION_MOVE -> if (event.pointerCount == 1) {
+                val intents = inputArbitrator.onPointerMove(
+                    pointerId = event.getPointerId(0),
+                    x = event.x,
+                    y = event.y
+                )
+                applyInteractionIntents(intents)
             }
             MotionEvent.ACTION_POINTER_UP -> {
-                // If a pinch ends with one finger remaining, hand control back to orbit.
                 val remainingPointers = event.pointerCount - 1
                 if (remainingPointers == 1) {
+                    // After pinch, the remaining finger may continue orbiting, but
+                    // must not be reinterpreted as a fresh entity tap.
+                    inputArbitrator.onCancel()
                     val remainingIndex = if (event.actionIndex == 0) 1 else 0
-                    lastTouchX = event.getX(remainingIndex)
-                    lastTouchY = event.getY(remainingIndex)
-                    dragging = true
-                } else {
-                    dragging = false
+                    inputArbitrator.onPointerDown(
+                        pointerId = event.getPointerId(remainingIndex),
+                        x = event.getX(remainingIndex),
+                        y = event.getY(remainingIndex),
+                        eventTimeMillis = event.eventTime,
+                        hitEntity = false
+                    )
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> dragging = false
+            MotionEvent.ACTION_UP -> {
+                val intents = inputArbitrator.onPointerUp(
+                    pointerId = event.getPointerId(0),
+                    x = event.x,
+                    y = event.y,
+                    eventTimeMillis = event.eventTime
+                )
+                applyInteractionIntents(intents)
+            }
+            MotionEvent.ACTION_CANCEL -> inputArbitrator.onCancel()
         }
         return true
+    }
+
+    private fun applyInteractionIntents(intents: List<InputInteractionIntent>) {
+        intents.forEach { intent ->
+            when (intent) {
+                is InputInteractionIntent.CameraOrbitDelta -> {
+                    // Camera navigation begins only after arbitration recognizes a drag.
+                    cameraYaw -= intent.deltaX * 0.008
+                    cameraPitch = (cameraPitch + intent.deltaY * 0.008).coerceIn(-1.25, 1.25)
+                    cameraDirty = true
+                }
+                is InputInteractionIntent.EntityContactTap -> {
+                    // Event-only for now: Organic Interaction / behavior is a later stage.
+                    android.util.Log.d(
+                        "BRAT_INTERACTION",
+                        "Orb contact tap at ${intent.screenX},${intent.screenY}; " +
+                            "duration=${intent.durationMillis}ms"
+                    )
+                }
+            }
+        }
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -205,6 +267,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        inputArbitrator.onCancel()
         runtimeLifecycle.onSurfaceUnavailable()
         Choreographer.getInstance().removeFrameCallback(this)
         lastFrameTimeNanos = null
@@ -292,6 +355,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     }
 
     override fun onPause() {
+        inputArbitrator.onCancel()
         runtimeLifecycle.onActivityPaused()
         Choreographer.getInstance().removeFrameCallback(this)
         lastFrameTimeNanos = null
