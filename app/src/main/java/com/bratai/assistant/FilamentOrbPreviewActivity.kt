@@ -15,6 +15,7 @@ import android.widget.TextView
 import com.bratai.assistant.graphics.core.AssistantVisualState
 import com.bratai.assistant.graphics.core.CameraModel
 import com.bratai.assistant.graphics.core.CameraDistanceController
+import com.bratai.assistant.graphics.core.CameraOrbitResolver
 import com.bratai.assistant.graphics.core.GraphicsFramePacket
 import com.bratai.assistant.graphics.core.GraphicsFrameTime
 import com.bratai.assistant.graphics.core.GraphicsRuntimeLifecycleCoordinator
@@ -226,12 +227,13 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
             val elapsed = simulationElapsedNanos / 1_000_000_000.0
             val cameraDistance = cameraDistanceController.update(deltaNanos / 1_000_000_000.0)
             if (cameraDirty || cameraDistance != lastCameraDistance) {
-                val cameraPosition = Vector3(
-                    (sin(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat(),
-                    (sin(cameraPitch) * cameraDistance).toFloat(),
-                    (cos(cameraYaw) * cos(cameraPitch) * cameraDistance).toFloat()
+                // Resolve position AND orientation as one orbit pose. The camera
+                // must keep looking at the world origin while moving on a fixed-radius sphere.
+                cachedCameraModel = CameraOrbitResolver.resolve(
+                    yawRadians = cameraYaw,
+                    pitchRadians = cameraPitch,
+                    distance = cameraDistance
                 )
-                cachedCameraModel = CameraModel(position = cameraPosition)
                 lastCameraDistance = cameraDistance
                 cameraDirty = false
             }
