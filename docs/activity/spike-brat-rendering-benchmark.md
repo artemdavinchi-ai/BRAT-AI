@@ -112,3 +112,14 @@
 > fix: distinguish Vulkan baseline compute from optional features
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:19:07+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`50ccb8c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/50ccb8c59ed0f826b68a12001dca4758136b887b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: expose Filament frame and upload timings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
