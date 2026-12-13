@@ -101,3 +101,14 @@
 > feat: add Graphics Lab entry to rendering benchmark
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:13:48+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`9b62cb4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9b62cb4860e82a4f84f1d4ed54c8da4c6eb1004d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: distinguish Vulkan baseline compute from optional features
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
