@@ -1179,3 +1179,14 @@
 > Test stable entity gesture capture and pointer handoff
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T17:48:23+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a1689ec`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a1689ecbf4713158ed8e3750981834e75dc49d11)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose entity gesture capture to platform input
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
