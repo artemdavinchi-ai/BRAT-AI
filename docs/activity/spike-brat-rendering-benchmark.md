@@ -464,3 +464,14 @@
 > fix: remove obsolete Vulkan presentation semaphore
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T01:59:18+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`bfae5a2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bfae5a28edf0cb4a1d6e2f029d7c473531b6b011)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add GPU-resident geometry compute-to-render path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
