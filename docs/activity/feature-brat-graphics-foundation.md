@@ -1333,3 +1333,14 @@
 > Add user deformation command layer
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:36:31+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`3200e60`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3200e60baf2c3a9a0d06b7529bac14672c088d6b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Test user-to-primary deformation hierarchy
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
