@@ -4,10 +4,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class GraphicsRuntimeLifecycleTest {
+class GraphicsRuntimeLifecycleCoordinatorTest {
     @Test
     fun renderingRequiresResumedActivityAndReadySurface() {
-        val lifecycle = GraphicsRuntimeLifecycle()
+        val lifecycle = GraphicsRuntimeLifecycleCoordinator()
 
         assertFalse(lifecycle.canRender)
         lifecycle.onActivityResumed()
@@ -18,7 +18,7 @@ class GraphicsRuntimeLifecycleTest {
 
     @Test
     fun repeatedResumeAndSurfaceReadyEventsDoNotCreateMultiplePendingFrames() {
-        val lifecycle = GraphicsRuntimeLifecycle()
+        val lifecycle = GraphicsRuntimeLifecycleCoordinator()
         lifecycle.onActivityResumed()
         lifecycle.onSurfaceReady()
 
@@ -33,7 +33,7 @@ class GraphicsRuntimeLifecycleTest {
 
     @Test
     fun pauseCancelsPendingFrameAndPreventsRendering() {
-        val lifecycle = GraphicsRuntimeLifecycle()
+        val lifecycle = GraphicsRuntimeLifecycleCoordinator()
         lifecycle.onActivityResumed()
         lifecycle.onSurfaceReady()
         assertTrue(lifecycle.tryScheduleFrame())
@@ -48,7 +48,7 @@ class GraphicsRuntimeLifecycleTest {
 
     @Test
     fun surfaceLossStopsRenderingUntilSurfaceIsReadyAgain() {
-        val lifecycle = GraphicsRuntimeLifecycle()
+        val lifecycle = GraphicsRuntimeLifecycleCoordinator()
         lifecycle.onActivityResumed()
         lifecycle.onSurfaceReady()
         assertTrue(lifecycle.tryScheduleFrame())
@@ -65,7 +65,7 @@ class GraphicsRuntimeLifecycleTest {
 
     @Test
     fun shutdownIsTerminalAndCancelsPendingFrame() {
-        val lifecycle = GraphicsRuntimeLifecycle()
+        val lifecycle = GraphicsRuntimeLifecycleCoordinator()
         lifecycle.onActivityResumed()
         lifecycle.onSurfaceReady()
         assertTrue(lifecycle.tryScheduleFrame())
@@ -80,7 +80,7 @@ class GraphicsRuntimeLifecycleTest {
 
     @Test
     fun deliveredCallbackReleasesSchedulingGateBeforeNextFrame() {
-        val lifecycle = GraphicsRuntimeLifecycle()
+        val lifecycle = GraphicsRuntimeLifecycleCoordinator()
         lifecycle.onActivityResumed()
         lifecycle.onSurfaceReady()
 
