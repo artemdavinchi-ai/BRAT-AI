@@ -1498,3 +1498,14 @@
 > Verify primary deformation follows geometric normals
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T18:53:56+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`b6de065`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b6de0657e925e698f0cce08b2c9add60749619f6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Make GraphicsRuntime own per-orb geometry simulation state
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
