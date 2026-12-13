@@ -1542,3 +1542,14 @@
 > feat(graphics): add bounded residual contact memory
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T21:23:19+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`0759d78`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0759d787f31097bb5feea94218ee2be32f3da8ce)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(graphics): preserve pointer samples for contact trail
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
