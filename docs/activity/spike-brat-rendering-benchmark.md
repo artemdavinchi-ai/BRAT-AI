@@ -310,3 +310,14 @@
 > fix: format Filament baseline report and show geometry counters
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:30:03+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`45a3c41`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/45a3c41a1f3990f5fb11d2bb42aaf21a8f03a7e0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ui: reflect complete CPU GLES and Vulkan benchmark suite
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
