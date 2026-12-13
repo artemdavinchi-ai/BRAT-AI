@@ -695,3 +695,14 @@
 > feat(graphics): add coordinated runtime lifecycle gate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T14:49:59+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`d1f0123`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d1f01233b09b81b92530a8bd2bc08cebbf09f208)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(graphics): coordinate render lifecycle and pause simulation time
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
