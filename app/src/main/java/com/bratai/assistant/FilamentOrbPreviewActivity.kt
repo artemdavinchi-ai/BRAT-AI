@@ -26,6 +26,8 @@ import com.bratai.assistant.graphics.core.OrbGeometryParameters
 import com.bratai.assistant.graphics.core.ResolvedSceneObject
 import com.bratai.assistant.graphics.core.SceneLayer
 import com.bratai.assistant.graphics.core.SceneObjectId
+import com.bratai.assistant.graphics.core.Transform3D
+import com.bratai.assistant.graphics.core.Vector3
 import com.bratai.assistant.graphics.core.ViewportSize
 import com.bratai.assistant.graphics.core.RendererFrameStatus
 import com.bratai.assistant.graphics.core.GraphicsRendererState
@@ -63,6 +65,9 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private var lastTouchX = 0f
     private var lastTouchY = 0f
     private var dragging = false
+
+    // Non-zero on purpose: prove the observer tracks the orb away from world origin.
+    private val orbWorldPosition = Vector3(1.25f, -0.5f, -0.75f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -229,7 +234,8 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 cachedCameraModel = CameraOrbitResolver.resolve(
                     yawRadians = cameraYaw,
                     pitchRadians = cameraPitch,
-                    distance = cameraDistance
+                    distance = cameraDistance,
+                    targetPosition = orbWorldPosition
                 )
                 lastCameraDistance = cameraDistance
                 cameraDirty = false
@@ -248,7 +254,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                     ResolvedSceneObject(
                         id = SceneObjectId("brat-organic-orb-preview"),
                         sceneLayer = SceneLayer.MIDGROUND,
-                        worldTransform = Matrix4x4.IDENTITY,
+                        worldTransform = Matrix4x4.fromTransform(Transform3D(position = orbWorldPosition)),
                         visible = true,
                         renderOrder = 0,
                         orbParameters = LivingOrbParameters(
