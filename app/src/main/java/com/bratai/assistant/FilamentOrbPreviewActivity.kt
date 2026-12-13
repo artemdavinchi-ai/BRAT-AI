@@ -57,6 +57,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
     private var cameraYaw = 0.0
     private var cameraPitch = 0.12
     private val cameraDistanceController = CameraDistanceController()
+    // Camera transforms are recomputed only after input or a zoom-distance change.
     private var cameraDirty = true
     private var lastCameraDistance = Float.NaN
     private var cachedCameraModel: CameraModel? = null
