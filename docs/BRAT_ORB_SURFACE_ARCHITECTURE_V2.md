@@ -451,15 +451,17 @@ A visual feature is not accepted until the user has installed and inspected the 
 2. Add this architecture contract and tests for the existing behavior before refactoring.
 3. Introduce the backend-neutral surface attribute layout and capability declarations.
 4. Refactor current geometry output to satisfy the contract without changing the visible preview unnecessarily.
-5. Introduce the Surface Frame Stream with immutable frame identity, geometry/topology revisions and explicit attribute layout.
-6. Make renderer uploads topology-aware, including safe buffer/index replacement and frame-boundary synchronization.
-7. Require every surface-bound layer to consume the same coherent surface revision; define stale-frame and remapping policies.
-8. Add topology prototypes and compare them using the same evaluator, stream contract and metrics.
-9. Select a topology based on test and device evidence.
-10. Implement one UV-independent material layer as a proof of decoupling.
-11. Wire geometric normals into the renderer and establish a real lit-material baseline before describing any effect as a reflection.
-12. Add further optical layers only after the composition and frame-stream contracts are tested.
-13. Keep Orb Studio itself deferred; implement only the configuration/profile foundation needed to support it later.
+5. Introduce bounded Shape Dynamics and Spherical Shape Constraints; verify the combined deformation envelope before expanding the shape vocabulary.
+6. Introduce the Surface Frame Stream with immutable frame identity, geometry/topology revisions and explicit attribute layout.
+7. Make renderer uploads topology-aware, including safe buffer/index replacement and frame-boundary synchronization.
+8. Require every surface-bound layer to consume the same coherent surface revision; define stale-frame and remapping policies.
+9. Define independent visual-layer domains and geometry-coupling declarations; keep volume/world/state-driven systems outside the per-vertex stream unless they need it.
+10. Add topology prototypes and compare them using the same evaluator, stream contract and metrics.
+11. Select a topology based on test and device evidence.
+12. Implement one UV-independent material layer as a proof of decoupling.
+13. Wire geometric normals into the renderer and establish a real lit-material baseline before describing any effect as a reflection.
+14. Add further optical and volumetric layers only after composition and frame-stream contracts are tested.
+15. Keep Orb Studio itself deferred; implement only the configuration/profile foundation needed to support it later.
 
 ### Shape and perceived-volume acceptance
 
