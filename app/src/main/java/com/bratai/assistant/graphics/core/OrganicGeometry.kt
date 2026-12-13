@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 data class OrbSurfaceSample(
     val position: Vector3,
     val normal: Vector3,
-    val displacement: Float,
+    override val displacement: Float,
     override val restPositionLocal: Vector3,
     override val surfaceDirectionLocal: Vector3,
     override val elapsedSeconds: Double,
