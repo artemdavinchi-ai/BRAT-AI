@@ -1,7 +1,9 @@
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -11,10 +13,10 @@ plugins {
     id("com.android.application")
 }
 
-abstract class CompileVulkanComputeShader : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val shaderSource: RegularFileProperty
+abstract class CompileVulkanShaderSet : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val shaderSources: ConfigurableFileCollection
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -24,39 +26,42 @@ abstract class CompileVulkanComputeShader : DefaultTask() {
     abstract val outputDirectory: DirectoryProperty
 
     @TaskAction
-    fun compileShader() {
-        val source = shaderSource.get().asFile
+    fun compileShaders() {
         val compiler = glslcExecutable.get().asFile
-        check(source.isFile) { "Vulkan compute shader source not found: $source" }
         check(compiler.isFile) { "NDK glslc compiler not found: $compiler" }
+        val sources = shaderSources.files.sortedBy { it.name }
+        check(sources.isNotEmpty()) { "No Vulkan shader sources were configured" }
 
-        val output = outputDirectory.file("shaders/compute_transform.comp.spv").get().asFile
-        output.parentFile.mkdirs()
+        sources.forEach { source ->
+            check(source.isFile) { "Vulkan shader source not found: $source" }
+            val output = outputDirectory.file("shaders/${source.name}.spv").get().asFile
+            output.parentFile.mkdirs()
 
-        val process = ProcessBuilder(
-            compiler.absolutePath,
-            "-O",
-            source.absolutePath,
-            "-o",
-            output.absolutePath
-        ).redirectErrorStream(true).start()
+            val process = ProcessBuilder(
+                compiler.absolutePath,
+                "-O",
+                source.absolutePath,
+                "-o",
+                output.absolutePath
+            ).redirectErrorStream(true).start()
 
-        val compilerOutput = process.inputStream.bufferedReader().use { it.readText() }
-        val exitCode = process.waitFor()
-        check(exitCode == 0) {
-            "glslc failed with exit code $exitCode: $compilerOutput"
-        }
-
-        check(output.isFile && output.length() >= 20L) {
-            "glslc completed but produced an invalid or empty SPIR-V file: $output"
-        }
-        val magic = output.inputStream().use { stream ->
-            ByteArray(4).also { bytes ->
-                check(stream.read(bytes) == 4) { "SPIR-V output is too short: $output" }
+            val compilerOutput = process.inputStream.bufferedReader().use { it.readText() }
+            val exitCode = process.waitFor()
+            check(exitCode == 0) {
+                "glslc failed for ${source.name} with exit code $exitCode: $compilerOutput"
             }
-        }
-        check(magic.contentEquals(byteArrayOf(0x03, 0x02, 0x23, 0x07))) {
-            "Generated shader does not contain the SPIR-V magic number: $output"
+
+            check(output.isFile && output.length() >= 20L) {
+                "glslc produced an invalid or empty SPIR-V file: $output"
+            }
+            val magic = output.inputStream().use { stream ->
+                ByteArray(4).also { bytes ->
+                    check(stream.read(bytes) == 4) { "SPIR-V output is too short: $output" }
+                }
+            }
+            check(magic.contentEquals(byteArrayOf(0x03, 0x02, 0x23, 0x07))) {
+                "Generated shader does not contain the SPIR-V magic number: $output"
+            }
         }
     }
 }
@@ -134,10 +139,14 @@ val glslcFileName = if (hostOs.contains("win")) "glslc.exe" else "glslc"
 androidComponents {
     onVariants(selector().all()) { variant ->
         val variantTaskName = variant.name.replaceFirstChar { it.uppercase() }
-        val compileShader = tasks.register<CompileVulkanComputeShader>(
-            "compile${variantTaskName}VulkanComputeShader"
+        val compileShader = tasks.register<CompileVulkanShaderSet>(
+            "compile${variantTaskName}VulkanShaders"
         ) {
-            shaderSource.set(layout.projectDirectory.file("src/main/shaders/compute_transform.comp"))
+            shaderSources.from(
+                layout.projectDirectory.file("src/main/shaders/compute_transform.comp"),
+                layout.projectDirectory.file("src/main/shaders/orb.vert"),
+                layout.projectDirectory.file("src/main/shaders/orb.frag")
+            )
             glslcExecutable.set(
                 sdkComponents.ndkDirectory.map { ndkDirectory ->
                     ndkDirectory.file("shader-tools/${ndkHostTag}/${glslcFileName}")
@@ -150,7 +159,7 @@ androidComponents {
 
         variant.sources.assets?.addGeneratedSourceDirectory(
             compileShader,
-            CompileVulkanComputeShader::outputDirectory
+            CompileVulkanShaderSet::outputDirectory
         )
     }
 }
