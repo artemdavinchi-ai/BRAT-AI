@@ -1564,3 +1564,14 @@
 > test(graphics): verify residual contact path and recovery
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T21:24:26+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`f993d4a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f993d4ad70cd439ab3246ca5158e8eba6b7e873c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(graphics): keep residual decay numeric precision stable
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
