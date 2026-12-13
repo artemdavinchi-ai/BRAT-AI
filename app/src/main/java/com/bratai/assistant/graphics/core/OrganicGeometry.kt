@@ -14,8 +14,18 @@ import kotlin.math.sqrt
 data class OrbSurfaceSample(
     val position: Vector3,
     val normal: Vector3,
-    val displacement: Float
-)
+    val displacement: Float,
+    override val restPositionLocal: Vector3,
+    override val surfaceDirectionLocal: Vector3,
+    override val elapsedSeconds: Double,
+    override val tangentFrameLocal: SurfaceTangentFrame? = null
+) : SurfaceData {
+    override val positionLocal: Vector3
+        get() = position
+
+    override val geometricNormalLocal: Vector3
+        get() = normal
+}
 
 /**
  * Deterministic CPU reference implementation for the Organic Geometry mechanism.
@@ -51,6 +61,7 @@ object OrganicGeometryEvaluator {
         val unitDirection = normalize(direction)
         val time = elapsedSeconds.toFloat()
         val position = surfacePosition(unitDirection, time, parameters, baseRadius)
+        val restPosition = multiply(unitDirection, baseRadius)
 
         // Build a stable tangent frame, including directions close to the Y axis.
         val reference = if (abs(unitDirection.y) < 0.9f) {
@@ -88,7 +99,14 @@ object OrganicGeometryEvaluator {
         if (dot(normal, unitDirection) < 0f) normal = multiply(normal, -1f)
 
         val displacement = positionLength(position) / baseRadius - 1f
-        return OrbSurfaceSample(position, normal, displacement)
+        return OrbSurfaceSample(
+            position = position,
+            normal = normal,
+            displacement = displacement,
+            restPositionLocal = restPosition,
+            surfaceDirectionLocal = unitDirection,
+            elapsedSeconds = elapsedSeconds
+        )
     }
 
     private fun surfacePosition(
