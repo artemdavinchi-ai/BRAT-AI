@@ -244,3 +244,14 @@
 > feat: integrate Vulkan compute into backend comparison
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:26:56+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`154b99f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/154b99fb911ccd748eba51e276419d072b203604)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: keep Vulkan JNI entry point name stable
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
