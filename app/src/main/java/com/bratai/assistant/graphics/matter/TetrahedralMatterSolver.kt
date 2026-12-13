@@ -20,6 +20,7 @@ class MatterTetrahedralMesh(
     val masses: FloatArray = masses.copyOf()
     val edges: List<Pair<Int, Int>>
     internal val boundaryNormals: List<MatterVector3>
+    internal val boundaryNodeIndices: Set<Int>
     private val restVolumes: FloatArray
 
     init {
@@ -59,6 +60,8 @@ class MatterTetrahedralMesh(
             normalSums[c] = normalSums[c] + face
         }
         boundaryNormals = normalSums.map { it.normalized() }
+        boundaryNodeIndices = boundary.triangles.toSet()
+        require(boundaryNodeIndices.isNotEmpty()) { "The boundary must contain surface nodes" }
         edges = uniqueEdges.map { (it ushr 32).toInt() to it.toInt() }
     }
 
@@ -135,7 +138,7 @@ class TetrahedralMatterSolver(
                     val weight = exp((-0.5f * distanceSquared / radiusSquared).toDouble()).toFloat()
                     // Contact is a pressure stimulus on the sampled boundary. Interior
                     // nodes are not directly pushed; constraints transmit the load.
-                    if (mesh.boundaryNormals[i].lengthSquared() > 1e-12f) {
+                    if (i in mesh.boundaryNodeIndices) {
                         acceleration += mesh.boundaryNormals[i] *
                             (-material.contactAcceleration * contact.pressure * weight)
                     }
