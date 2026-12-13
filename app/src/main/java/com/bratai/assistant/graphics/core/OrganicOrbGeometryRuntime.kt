@@ -99,8 +99,10 @@ class OrganicOrbGeometryRuntime(
         try {
             worker.execute {
                 try {
-                    val rest = generateRestMesh(elapsedSeconds, geometry)
+                    // Drain at job start. Samples arriving during mesh generation belong
+                    // to the next tick and must not be applied with this tick's delta.
                     val trailSamples = drainTrailSamples()
+                    val rest = generateRestMesh(elapsedSeconds, geometry)
                     val dt = if (previousSeconds.isFinite()) {
                         (elapsedSeconds - previousSeconds).toFloat().coerceIn(0f, 0.1f)
                     } else {
