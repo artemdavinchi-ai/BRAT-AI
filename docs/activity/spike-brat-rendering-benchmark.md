@@ -222,3 +222,14 @@
 > build: compile Vulkan GLSL shader to SPIR-V
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:25:59+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`83b7fe5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/83b7fe5deb77a6e046344d8191433f3cc1f00748)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: implement native Vulkan compute dispatch benchmark
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
