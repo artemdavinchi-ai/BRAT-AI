@@ -57,8 +57,18 @@ class PrimaryShapeDynamics(
     fun advance(
         restMesh: IndexedOrbMesh,
         userInput: UserDeformationInput?,
+        deltaSeconds: Float
+    ): IndexedOrbMesh = advanceWithTrailSamples(
+        restMesh, userInput, deltaSeconds, emptyList()
+    )
+
+    /** Internal entry point for the geometry runtime's buffered pointer path. */
+    @Synchronized
+    internal fun advanceWithTrailSamples(
+        restMesh: IndexedOrbMesh,
+        userInput: UserDeformationInput?,
         deltaSeconds: Float,
-        trailSamples: List<ContactTrailSample> = emptyList()
+        trailSamples: List<ContactTrailSample>
     ): IndexedOrbMesh {
         require(deltaSeconds.isFinite() && deltaSeconds >= 0f)
         require(deltaSeconds <= 0.25f) {
@@ -90,7 +100,6 @@ class PrimaryShapeDynamics(
         }
         return applyState(restMesh)
     }
-
     /** Clears momentum and deformation when the owning orb/runtime is destroyed. */
     @Synchronized
     fun reset() {
