@@ -111,8 +111,7 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
         }
 
         statusLabel = TextView(this).apply {
-            text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1
-BRAT INDEXED MESH"
+            text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nBRAT INDEXED MESH"
             setTextColor(Color.rgb(166, 218, 235))
             textSize = 11f
             letterSpacing = 0.12f
@@ -137,11 +136,9 @@ BRAT INDEXED MESH"
                 applicationName = "BRAT Graphics Lab",
                 requireTransparentOutput = true
             ))
-            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1
-LIVE ORGANIC GEOMETRY • 24 HZ • DRAG TO ORBIT"
+            statusLabel.text = "BRAT GRAPHICS LAB  •  FILAMENT 1.75.1\nLIVE ORGANIC GEOMETRY • 24 HZ • DRAG TO ORBIT"
         } catch (error: Throwable) {
-            statusLabel.text = "RENDERER INIT FAILED
-${error.javaClass.simpleName}: ${error.message}"
+            statusLabel.text = "RENDERER INIT FAILED\n${error.javaClass.simpleName}: ${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Renderer initialization failed", error)
         }
     }
@@ -314,8 +311,7 @@ ${error.javaClass.simpleName}: ${error.message}"
 LIVE ORGANIC GEOMETRY • DRAG TO ROTATE • PINCH TO ZOOM"
             scheduleFrame()
         } catch (error: Throwable) {
-            statusLabel.text = "SURFACE ATTACH FAILED
-${error.message}"
+            statusLabel.text = "SURFACE ATTACH FAILED\n${error.message}"
             android.util.Log.e("BRAT_FILAMENT", "Surface attach failed", error)
         }
     }
