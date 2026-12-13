@@ -376,3 +376,14 @@
 > Destroy Filament orb bindings before scene resources
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T03:01:37+03:00
+
+- **Branch:** `feature/brat-graphics-foundation`
+- **Commit:** [`a0fdf96`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a0fdf962984da4339f55182a8d86130164fe6b43)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Filament vertex attribute contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
