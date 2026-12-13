@@ -57,3 +57,14 @@
 > Expose Filament geometry upload timing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-13T23:17:10+03:00
+
+- **Branch:** `spike/gpu-geometry-foundation`
+- **Commit:** [`bc47ef0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bc47ef0206fffb3e61e1f456aa7c6d73a70c650c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Display live geometry and renderer timing diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
