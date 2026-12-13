@@ -431,3 +431,14 @@
 > docs: define BRAT output pipeline restart architecture
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T01:47:08+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`c3a2067`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c3a206759c01b2ddfc311370877499f170d4d344)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: correct GLES shader source and unify ORB engine roadmap
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
