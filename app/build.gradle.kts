@@ -75,7 +75,7 @@ val compileVulkanComputeShader by tasks.registering {
         val sdkRoot = System.getenv("ANDROID_HOME")
             ?: System.getenv("ANDROID_SDK_ROOT")
             ?: error("ANDROID_HOME/ANDROID_SDK_ROOT is required to compile Vulkan shaders")
-        val ndkRoot = file("\${sdkRoot}/ndk/27.2.12479018")
+        val ndkRoot = file("${sdkRoot}/ndk/27.2.12479018")
         val osName = System.getProperty("os.name").lowercase()
         val osArch = System.getProperty("os.arch").lowercase()
         val hostTag = when {
@@ -85,8 +85,8 @@ val compileVulkanComputeShader by tasks.registering {
             else -> "linux-x86_64"
         }
         val executableName = if (osName.contains("win")) "glslc.exe" else "glslc"
-        val glslc = file("\${ndkRoot}/shader-tools/\${hostTag}/\${executableName}")
-        check(glslc.isFile) { "NDK glslc compiler not found: \${glslc}" }
+        val glslc = file("${ndkRoot}/shader-tools/${hostTag}/${executableName}")
+        check(glslc.isFile) { "NDK glslc compiler not found: ${glslc}" }
 
         val outputFile = generatedAssets.get().file("shaders/compute_transform.comp.spv").asFile
         outputFile.parentFile.mkdirs()
