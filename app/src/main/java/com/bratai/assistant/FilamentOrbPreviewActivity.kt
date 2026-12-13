@@ -425,12 +425,22 @@ class FilamentOrbPreviewActivity : Activity(), SurfaceHolder.Callback,
                 lastDiagnosticsRefreshNanos = frameTimeNanos
                 val metrics = graphicsRuntime.organicOrbDiagnostics(orbId)
                 if (metrics != null) {
+                    val p = metrics.matterPipeline
+                    val s = p.solver
+                    fun ms(nanos: Long) = nanos / 1_000_000.0
                     statusLabel.text = buildString {
                         appendLine("BRAT GRAPHICS LAB")
                         appendLine(gpuCapabilitySummary)
-                        appendLine("Rest ${metrics.lastRestGenerationNanos / 1_000_000}ms • Matter ${metrics.lastMatterAdvanceNanos / 1_000_000}ms")
-                        appendLine("Worker ${metrics.lastWorkerTotalNanos / 1_000_000}ms • Upload ${renderer.lastGeometryUploadSubmissionNanos / 1_000_000}ms")
-                        appendLine("Render ${result.cpuSubmissionNanos / 1_000_000}ms • Mesh age ${metrics.meshAgeNanos / 1_000_000}ms")
+                        appendLine("Rest mesh ${ms(metrics.lastRestGenerationNanos)}ms • Matter ${ms(metrics.lastMatterAdvanceNanos)}ms")
+                        appendLine("Worker ${ms(metrics.lastWorkerTotalNanos)}ms • Upload ${ms(renderer.lastGeometryUploadSubmissionNanos)}ms")
+                        appendLine("Render CPU ${ms(result.cpuSubmissionNanos)}ms • Mesh age ${ms(metrics.meshAgeNanos)}ms")
+                        appendLine("PREP: topology ${ms(p.topologyBuildNanos)} | positions ${ms(p.restConversionNanos)} | rest ${ms(p.restSurfaceBuildNanos)}ms")
+                        appendLine("STATE: rebase ${ms(p.stateRebaseNanos)} | contacts ${ms(p.contactBuildNanos)}ms")
+                        appendLine("SOLVER ${ms(p.solverNanos)}ms • ${s.substepCount} substeps")
+                        appendLine("  edges ${ms(s.edgesNanos)} | memory ${ms(s.shapeMemoryNanos)}ms")
+                        appendLine("  volume ${ms(s.volumeMeasureNanos)} + ${ms(s.volumeGradientNanos)}ms")
+                        appendLine("  contacts ${ms(s.contactsNanos)} | integrate ${ms(s.integrationNanos)}ms")
+                        appendLine("OUTPUT: apply ${ms(p.stateApplyNanos)} | normals ${ms(p.normalRebuildNanos)}ms")
                         appendLine("Jobs ${metrics.completedFrameCount} • Busy skips ${metrics.workerBusySkipCount} • Running ${metrics.workerRunning}")
                     }
                 }
