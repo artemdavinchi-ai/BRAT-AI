@@ -563,3 +563,14 @@
 > Fix CSR offset validation for primitive arrays
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T02:20:52+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`a99b82a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a99b82a1d0ba9c6d8a021fa3baf8a0c9ad6be1a4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Include rest volume and solver substep limits in GPU frame
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
