@@ -57,3 +57,14 @@
 > feat: add Android graphics capability probe
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T00:11:51+03:00
+
+- **Branch:** `spike/brat-rendering-benchmark`
+- **Commit:** [`3d9feca`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3d9fecae0dfd9146b1ce45c5562e4f21a9598ac2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add isolated rendering benchmark screen
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
