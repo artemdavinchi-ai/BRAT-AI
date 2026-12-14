@@ -1135,3 +1135,14 @@
 > Add relationship-specific behavioral model for Gleb v0.4
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T21:24:05+03:00
+
+- **Branch:** `main`
+- **Commit:** [`df8e0f1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/df8e0f14b4aa8cbe9999c17376d99bbe7fea88f1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add reciprocity and reassurance analysis for Gleb v0.5
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
