@@ -1124,3 +1124,14 @@
 > Add deep psychological layers profile for Gleb v0.3
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T21:22:27+03:00
+
+- **Branch:** `main`
+- **Commit:** [`682f6bd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/682f6bdfd7bc45667b69d58f74c144e1922b3242)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add relationship-specific behavioral model for Gleb v0.4
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
