@@ -1146,3 +1146,14 @@
 > Add reciprocity and reassurance analysis for Gleb v0.5
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T21:28:56+03:00
+
+- **Branch:** `main`
+- **Commit:** [`e365776`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e365776aba9cc870b51b9d4f5a89c2bee9c42f08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add boundaries, trust and repair analysis for Gleb v0.6
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
