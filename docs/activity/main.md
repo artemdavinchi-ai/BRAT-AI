@@ -1113,3 +1113,14 @@
 > Add deep behavioral profile of Gleb from text corpus
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T21:19:46+03:00
+
+- **Branch:** `main`
+- **Commit:** [`ccd7529`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ccd752912b6a3c7f54bb6b4b713bd20d234e1ec3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add deep psychological layers profile for Gleb v0.3
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
