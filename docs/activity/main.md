@@ -1091,3 +1091,14 @@
 > Add files via upload
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T20:57:57+03:00
+
+- **Branch:** `main`
+- **Commit:** [`f2dd149`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f2dd1495ac050cf6277a41338b5b63075206f62c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add initial evidence-based Gleb behavior profile
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
