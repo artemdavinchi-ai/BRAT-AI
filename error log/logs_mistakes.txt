@@ -1,0 +1,191 @@
+2026-12-12 00:44:12
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-12 01:05:37
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-13 00:31:48
+
+java.lang.OutOfMemoryError: Failed to allocate a 63399320 byte allocation with 39718368 free bytes and 37MB until OOM, target footprint 268435456, growth limit 268435456
+	at java.util.Arrays.copyOf(Arrays.java:4396)
+	at yfr0.a(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at yfr0.k(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:56)
+	at mqr.j(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:3)
+	at l881.G(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:3)
+	at r8f.x(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:4)
+	at pft.serialize(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:27)
+	at l881.u(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:203)
+	at r8f.y(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:4)
+	at tkm0.n(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:213)
+	at pkm0.serialize(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:9)
+	at l881.u(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:203)
+	at ih21.l(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:33)
+	at aad1.z(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:8)
+	at g6r.m(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:278)
+	at g6r.j(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:545)
+	at z5r.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:403)
+	at z5r.invoke(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:13)
+	at g791.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:159)
+	at yc41.m(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:3)
+	at a6r.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:44)
+	at a6r.invoke(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:13)
+	at g6r.o(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:79)
+	at b6r.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:71)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at j8j0.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:4)
+	at vn91.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:3)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:83)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ConversationCoordinator/streamConversation), hn71{Cancelling}@3bfd7cf, Dispatchers.Default]
+
+2026-12-13 00:56:43
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-13 00:57:50
+
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-13 01:05:12
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-13 20:23:55
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+
+2026-12-13 21:05:11
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-13 21:10:33
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-13 21:47:50
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-13 21:56:41
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+
+2026-12-13 23:58:41
+
+java.lang.OutOfMemoryError: Failed to allocate a 30331168 byte allocation with 13164080 free bytes and 12MB until OOM, target footprint 268435456, growth limit 268435456
+	at yc41.i(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:80)
+	at vcb.V(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:81)
+	at g0d0.c(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:114)
+	at e0d0.invokeSuspend(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:12)
+	at l1a.resumeWith(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:5)
+	at jx10.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	at vrw.run(r8-map-id-acb76831b655a527cf5933254a6c327bce6ea0568be126e49a7ef064af3e4833:112)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineName(ViewModel:igw), hn71{Cancelling}@e64f443, Dispatchers.Main.immediate]
+
+2026-12-14 21:00:29
+
+java.lang.OutOfMemoryError: OutOfMemoryError thrown while trying to throw an exception; no stack trace available
+
+
+2026-12-14 21:13:04
+
+java.lang.OutOfMemoryError: OutOfMemoryError thrown while trying to throw an exception; no stack trace available
+
+2026-12-14 21:23:46
+
+java.lang.OutOfMemoryError: OutOfMemoryError thrown while trying to throw an exception; no stack trace available
+
+2026-12-14 21:30:25
+
+java.lang.OutOfMemoryError: OutOfMemoryError thrown while trying to throw an exception; no stack trace available
+
+2026-12-14 21:34:00
+
+java.lang.OutOfMemoryError: OutOfMemoryError thrown while trying to throw an exception; no stack trace available
+
+2026-12-14 21:36:03
+
+java.lang.OutOfMemoryError: OutOfMemoryError thrown while trying to throw an exception; no stack trace available
+
