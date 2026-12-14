@@ -1102,3 +1102,14 @@
 > Add initial evidence-based Gleb behavior profile
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T21:02:10+03:00
+
+- **Branch:** `main`
+- **Commit:** [`799c799`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/799c799d3cdb652a40e488e4f0213eb1e9bf9548)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add deep behavioral profile of Gleb from text corpus
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
