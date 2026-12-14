@@ -1069,3 +1069,14 @@
 > Add files via upload
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-14T20:50:52+03:00
+
+- **Branch:** `main`
+- **Commit:** [`f972610`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f972610577e4dc62ae254f0484bc34a7fe51210c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Create BRAT Behavior model directory
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
