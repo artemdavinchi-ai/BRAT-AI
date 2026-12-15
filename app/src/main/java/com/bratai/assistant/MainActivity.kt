@@ -33,6 +33,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var status: TextView
     private lateinit var result: TextView
 
+    private lateinit var glassUi: GlassUi
+
     private var lastPhrase = ""
 
     private val requestCode = 100
@@ -48,53 +50,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         musicController = MusicController(this)
 
-        window.statusBarColor = Color.rgb(15, 15, 15)
-        window.navigationBarColor = Color.rgb(15, 15, 15)
+        window.statusBarColor = Color.rgb(8, 12, 20)
+        window.navigationBarColor = Color.rgb(8, 12, 20)
 
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(28, 28, 28, 28)
-            setBackgroundColor(Color.rgb(15, 15, 15))
-        }
-
-        val title = TextView(this).apply {
-            text = "БРАТ AI"
-            textSize = 36f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-        }
-
-        status = TextView(this).apply {
-            text = "Готов к работе"
-            textSize = 18f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-            setPadding(0, 30, 0, 20)
-        }
-
-        result = TextView(this).apply {
-            text = "Слушаю твои команды"
-            textSize = 17f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, 20, 0, 30)
-        }
-
-        val micButton = Button(this).apply {
-            text = "🎙 ГОВОРИТЬ"
-            textSize = 18f
-            setOnClickListener {
-                startListening()
-            }
-        }
-
-        layout.addView(title)
-        layout.addView(status)
-        layout.addView(result)
-        layout.addView(micButton)
-
-        setContentView(layout)
+        glassUi = GlassUi(this)
+        setContentView(glassUi.create {
+            startListening()
+        })
+        status = glassUi.status
+        result = glassUi.result
 
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
@@ -115,7 +79,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                 override fun onBeginningOfSpeech() {}
 
-                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (::glassUi.isInitialized) glassUi.setAudioLevel(rmsdB)
+                }
 
                 override fun onBufferReceived(buffer: ByteArray?) {}
 
@@ -491,6 +457,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             conversationMemory.addAssistantMessage(text)
         }
 
+        status.text = "Отвечаю..."
         tts?.speak(
             text,
             TextToSpeech.QUEUE_FLUSH,
