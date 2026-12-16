@@ -1198,3 +1198,22 @@
 > - удалён мёртвый .github/workflows/android.yml. (лишняя точка, не исполнялся)
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-16T06:16:47+03:00
+
+- **Branch:** `main`
+- **Commit:** [`5dc6fa6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5dc6fa65caff6ac8cb3d0163bc3cc904c6b3eefc)
+- **Author:** Муся (AI)
+- **Change:**
+
+> Кусок 8: локальное распознавание и синтез
+> 
+> - speech/SpeechEngine: интерфейсы SpeechEngine/TtsEngine, RecognitionMode (авто/облако/офлайн), VoiceMode, EngineSelector (чистая логика выбора)
+> - speech/AndroidRecognizerEngine: облачный путь (бывший код Activity), AndroidTtsEngine/LocalTtsEngine с честной проверкой русского
+> - speech/VoskRecognizerEngine: vosk-android 0.3.47, модель из ModelManager, партиалы и финалы через JsonCodec.parseObject
+> - speech/ModelManager: скачивание vosk-model-small-ru-0.22 (~45 МБ) в filesDir с прогрессом, SHA-256 961d5ff9…c99a46d4, zip-slip protection, удаление, размер
+> - MainActivity: движки вместо прямых SpeechRecognizer/TextToSpeech, кнопки «⚙ Голос и распознавание», «⬇ Модель офлайн», «🎧 Проверить офлайн»
+> - манифест: INTERNET; build.gradle: vosk-android
+> - тесты: 81/81 локально (включая EngineSelector и разбор ответов Vosk)
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
