@@ -34,6 +34,9 @@ import com.bratai.assistant.notifications.NotificationStore
 import com.bratai.assistant.scenario.ScenarioParser
 import com.bratai.assistant.scenario.ScenarioRunner
 import com.bratai.assistant.scenario.ScenarioStep
+import com.bratai.assistant.wake.WakeMode
+import com.bratai.assistant.wake.WakeWordDetector
+import com.bratai.assistant.wake.WakeWordService
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
@@ -61,6 +64,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var pendingScenarioLogId: Long? = null
 
     private val requestCode = 100
+
+    private var wakeMode = WakeMode.OFF
+    private var continuousListening = false
+    private var consecutiveErrors = 0
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private lateinit var wakeButton: Button
 
     private companion object {
         const val KEY_NOTIFICATION_EXPLAINED = "notification_explained"
@@ -177,6 +188,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
+        wakeMode = WakeMode.fromNumber(
+            getSharedPreferences("brat_settings", MODE_PRIVATE)
+                .getInt("wake_mode", WakeMode.DEFAULT)
+        )
+
+        wakeButton = Button(this).apply {
+            text = "👂 Прослушивание: " + wakeLabel(wakeMode)
+            textSize = 15f
+            setOnClickListener { showWakeModeDialog() }
+        }
+
         val notificationsButton = Button(this).apply {
             text = "🔔 Уведомления"
             textSize = 15f
@@ -187,6 +209,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         layout.addView(status)
         layout.addView(result)
         layout.addView(micButton)
+        layout.addView(wakeButton)
         layout.addView(memoryButton)
         layout.addView(journalButton)
         layout.addView(notificationsButton)
@@ -196,6 +219,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         // Уведомления: объяснение при первом запуске после обновления.
         maybeShowNotificationExplanation()
+
+        // Wake-word: команда, пришедшая из службы, или старт прослушивания.
+        intent?.let { extras ->
+
+            val wakeCommand = extras.getStringExtra("wake_command")
+
+            when {
+                !wakeCommand.isNullOrBlank() -> {
+                    previousPhrase = lastPhrase
+                    lastPhrase = wakeCommand
+                    handlePhrase(wakeCommand)
+                }
+
+                extras.getBooleanExtra("wake_start_listening", false) -> {
+                    startListening()
+                }
+            }
+        }
 
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
@@ -225,6 +266,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
 
                 override fun onError(error: Int) {
+
+                    if (continuousListening) {
+
+                        consecutiveErrors++
+
+                        if (consecutiveErrors >= WakeWordService.MAX_CONSECUTIVE_ERRORS) {
+                            continuousListening = false
+                            status.text = "Прослушивание остановлено после ошибок"
+                            return
+                        }
+
+                        status.text = "Не расслышал. Слушаю дальше..."
+                        scheduleNextListening()
+                        return
+                    }
+
                     status.text = "Не расслышал. Попробуй ещё раз."
                 }
 
@@ -236,7 +293,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                     val phrase = matches?.firstOrNull()
 
+                    consecutiveErrors = 0
+
                     if (!phrase.isNullOrBlank()) {
+
+                        // В режиме «только на экране» ждем активатор.
+                        if (wakeMode == WakeMode.SCREEN) {
+
+                            when (WakeWordDetector.detect(phrase)) {
+
+                                WakeWordDetector.Detection.NONE -> {
+                                    status.text = "Жду слова «Брат»"
+                                    scheduleNextListening()
+                                    return
+                                }
+
+                                WakeWordDetector.Detection.WAKE_ONLY -> {
+                                    vibrate()
+                                    status.text = "Слушаю тебя..."
+                                    scheduleNextListening()
+                                    return
+                                }
+
+                                WakeWordDetector.Detection.COMMAND -> {
+                                    vibrate()
+                                    handleWakeCommand(phrase)
+                                    return
+                                }
+                            }
+                        }
 
                         conversationMemory.addUserMessage(phrase)
 
@@ -250,6 +335,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                     } else {
                         status.text = "Не удалось распознать речь"
+                    }
+
+                    if (continuousListening) {
+                        scheduleNextListening()
                     }
                 }
 
@@ -729,12 +818,141 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(
+                RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
+                800L
+            )
         }
 
         try {
             recognizer?.startListening(intent)
         } catch (e: Exception) {
             status.text = "Ошибка запуска микрофона"
+        }
+    }
+
+    // Цикл «только на экране»: перезапуск распознавания с паузой.
+    private fun scheduleNextListening() {
+        mainHandler.postDelayed({ startListening() }, 400)
+    }
+
+    private fun vibrate() {
+
+        @Suppress("DEPRECATION")
+        val vibrator = getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator
+
+        vibrator.vibrate(
+            android.os.VibrationEffect.createOneShot(
+                120,
+                android.os.VibrationEffect.DEFAULT_AMPLITUDE
+            )
+        )
+    }
+
+    // Команда с активатором: убираем «брат» и ведём как обычную фразу.
+    private fun handleWakeCommand(phrase: String) {
+
+        val command = WakeWordDetector.stripActivator(phrase)
+
+        result.text = "Ты сказал: $phrase"
+        status.text = "Команда распознана"
+
+        previousPhrase = lastPhrase
+        lastPhrase = command
+
+        conversationMemory.addUserMessage(command)
+
+        handlePhrase(command)
+
+        if (continuousListening) {
+            scheduleNextListening()
+        }
+    }
+
+    // Настройка прослушивания: три состояния.
+    private fun showWakeModeDialog() {
+
+        val labels = arrayOf(
+            wakeLabel(WakeMode.OFF),
+            wakeLabel(WakeMode.SCREEN),
+            wakeLabel(WakeMode.ALWAYS)
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle("Прослушивание")
+            .setSingleChoiceItems(
+                labels,
+                wakeMode.ordinal
+            ) { dialog, which ->
+
+                applyWakeMode(WakeMode.entries[which])
+
+                dialog.dismiss()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun wakeLabel(mode: WakeMode): String {
+
+        return when (mode) {
+            WakeMode.OFF -> "Выключено"
+            WakeMode.SCREEN -> "Только на экране"
+            WakeMode.ALWAYS -> "Постоянно"
+        }
+    }
+
+    private fun applyWakeMode(mode: WakeMode) {
+
+        wakeMode = mode
+
+        getSharedPreferences("brat_settings", MODE_PRIVATE)
+            .edit()
+            .putInt("wake_mode", WakeMode.toNumber(mode))
+            .apply()
+
+        wakeButton.text = "👂 Прослушивание: " + wakeLabel(mode)
+
+        when (mode) {
+
+            WakeMode.OFF -> {
+                continuousListening = false
+                stopService(Intent(this, WakeWordService::class.java))
+                status.text = "Готов к работе"
+            }
+
+            WakeMode.SCREEN -> {
+                continuousListening = false
+                stopService(Intent(this, WakeWordService::class.java))
+
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    continuousListening = true
+                    consecutiveErrors = 0
+                    startListening()
+                    status.text = "Слушаю, пока приложение на экране"
+                } else {
+                    status.text = "Нужен доступ к микрофону"
+                }
+            }
+
+            WakeMode.ALWAYS -> {
+                continuousListening = false
+
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    startForegroundService(
+                        Intent(this, WakeWordService::class.java).apply {
+                            action = WakeWordService.ACTION_START
+                        }
+                    )
+                    status.text = "БРАТ слушает в фоне"
+                } else {
+                    status.text = "Нужен доступ к микрофону"
+                }
+            }
         }
     }
 
