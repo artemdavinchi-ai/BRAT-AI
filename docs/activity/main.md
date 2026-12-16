@@ -1179,3 +1179,22 @@
 > Add files via upload
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-16T05:17:10+03:00
+
+- **Branch:** `main`
+- **Commit:** [`87d3a77`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/87d3a77dc7a33eddfa488315ebd26f55de0754ce)
+- **Author:** Муся (AI)
+- **Change:**
+
+> Память с происхождением: source, confidence, журнал изменений (кусок 1)
+> 
+> - LongTermMemory без android-импортов: логика покрыта unit-тестами через FactStorage
+> - SharedPreferencesFactStorage — тот же файл brat_long_term_memory, старые факты читаются
+> - MemoryFact: + source, confidence (миграция старого JSON: '' и 1f)
+> - remember(): журнал при смене значения, лимит 200 записей, factHistory(key)
+> - MainActivity: передаёт фразу как source
+> - тесты: 12 штук на фейковом хранилище (запись, журнал, миграция, битый JSON, лимит)
+> - удалён мёртвый .github/workflows/android.yml. (лишняя точка, не исполнялся)
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
