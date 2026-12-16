@@ -40,6 +40,14 @@
             android:name=".UnderstandingLogScreen"
             android:exported="false" />
 
+        <activity
+            android:name=".SpeechScreen"
+            android:exported="false" />
+
+        <activity
+            android:name=".NotificationsScreen"
+            android:exported="false" />
+
         <service
             android:name=".notifications.BratNotificationListener"
             android:exported="true"

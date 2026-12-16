@@ -40,6 +40,10 @@ class WakeWordService : Service(), RecognitionListener {
         const val BATTERY_LIMIT = 15
 
         private const val KEY_BATTERY_NOTIFIED = "battery_notified"
+
+        // Живой флаг для UI: сфера и пилюля знают, что служба слушает.
+        @Volatile
+        var isRunning = false
     }
 
     private var recognizer: SpeechRecognizer? = null
@@ -88,6 +92,7 @@ class WakeWordService : Service(), RecognitionListener {
             }
 
             else -> {
+                isRunning = true
                 startForegroundWithNotification()
                 checkBattery()
                 startLoop()
@@ -311,6 +316,8 @@ class WakeWordService : Service(), RecognitionListener {
 
     // Перезапуск после смерти службы — не чаще раза в минуту.
     override fun onDestroy() {
+
+        isRunning = false
 
         recognizer?.destroy()
         recognizer = null

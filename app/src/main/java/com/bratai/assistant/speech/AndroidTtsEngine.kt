@@ -8,7 +8,8 @@ import java.util.Locale
 // Колбэк готовности пробрасывается в Activity для статусов.
 class AndroidTtsEngine(
     activity: Activity,
-    private val onInitResult: (Boolean) -> Unit = {}
+    private val onInitResult: (Boolean) -> Unit = {},
+    private val onSpeakDone: () -> Unit = {}
 ) : TtsEngine {
 
     private var tts: TextToSpeech? = null
@@ -28,6 +29,22 @@ class AndroidTtsEngine(
                 ) {
                     ready = false
                 }
+
+                tts?.setOnUtteranceProgressListener(
+                    object : android.speech.tts.UtteranceProgressListener() {
+
+                        override fun onStart(utteranceId: String?) {}
+
+                        override fun onDone(utteranceId: String?) {
+                            onSpeakDone()
+                        }
+
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            onSpeakDone()
+                        }
+                    }
+                )
             }
 
             onInitResult(ready)
@@ -70,7 +87,8 @@ class AndroidTtsEngine(
 // сообщает, что локальный голос недоступен.
 class LocalTtsEngine(
     activity: Activity,
-    private val onInitResult: (Boolean) -> Unit = {}
+    private val onInitResult: (Boolean) -> Unit = {},
+    private val onSpeakDone: () -> Unit = {}
 ) : TtsEngine {
 
     private var tts: TextToSpeech? = null
@@ -89,6 +107,22 @@ class LocalTtsEngine(
                     languageResult == TextToSpeech.LANG_AVAILABLE
 
                 ready = available
+
+                tts?.setOnUtteranceProgressListener(
+                    object : android.speech.tts.UtteranceProgressListener() {
+
+                        override fun onStart(utteranceId: String?) {}
+
+                        override fun onDone(utteranceId: String?) {
+                            onSpeakDone()
+                        }
+
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            onSpeakDone()
+                        }
+                    }
+                )
             }
 
             onInitResult(ready)

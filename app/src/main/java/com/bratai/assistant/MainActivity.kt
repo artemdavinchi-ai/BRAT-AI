@@ -38,6 +38,13 @@ import com.bratai.assistant.speech.VoskRecognizerEngine
 import com.bratai.assistant.scenario.ScenarioParser
 import com.bratai.assistant.scenario.ScenarioRunner
 import com.bratai.assistant.scenario.ScenarioStep
+import com.bratai.assistant.notifications.NotificationParser
+import com.bratai.assistant.ui.HintFormatter
+import com.bratai.assistant.ui.MainScreen
+import com.bratai.assistant.ui.OrbState
+import com.bratai.assistant.ui.PillState
+import com.bratai.assistant.ui.NetworkLabel
+import com.bratai.assistant.ui.theme.Theme
 import com.bratai.assistant.wake.WakeMode
 import com.bratai.assistant.wake.WakeWordDetector
 import com.bratai.assistant.wake.WakeWordService
@@ -50,8 +57,7 @@ class MainActivity : Activity() {
     private lateinit var localTts: LocalTtsEngine
     private lateinit var modelManager: ModelManager
 
-    private var recognitionMode = RecognitionMode.AUTO
-    private var voiceMode = VoiceMode.SYSTEM
+
 
     private lateinit var musicController: MusicController
     private lateinit var executorRegistry: ExecutorRegistry
@@ -63,9 +69,13 @@ class MainActivity : Activity() {
     private lateinit var conversationMemory: ConversationMemory
     private lateinit var longTermMemory: LongTermMemory
 
+    private lateinit var mainScreen: MainScreen
+
+    // Прямые ссылки на вид главного экрана — чтобы старая логика
+    // продолжала писать статус и текст.
     private lateinit var status: TextView
     private lateinit var result: TextView
-    private lateinit var notThisButton: Button
+    private lateinit var notThisButton: TextView
 
     private var lastPhrase = ""
     private var previousPhrase = ""
@@ -78,6 +88,7 @@ class MainActivity : Activity() {
     private var wakeMode = WakeMode.OFF
     private var continuousListening = false
     private var consecutiveErrors = 0
+    private var listeningActive = false
 
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -101,26 +112,20 @@ class MainActivity : Activity() {
         modelManager = ModelManager(this)
         androidEngine = AndroidRecognizerEngine(this)
         voskEngine = VoskRecognizerEngine(this)
-        androidTts = AndroidTtsEngine(this) { ready ->
+        androidTts = AndroidTtsEngine(this, { ready ->
             if (!ready) {
                 status.text = "Русский голос недоступен"
             }
-        }
-        localTts = LocalTtsEngine(this) { ready ->
-            if (!ready && voiceMode == VoiceMode.LOCAL) {
+        }, { onSpeechDone() })
+
+        localTts = LocalTtsEngine(this, { ready ->
+            if (!ready) {
                 status.text = "Локальный голос недоступен, включу системный"
             }
-        }
+        }, { onSpeechDone() })
         musicController = MusicController(this)
 
-        recognitionMode = RecognitionMode.fromNumber(
-            getSharedPreferences("brat_settings", MODE_PRIVATE)
-                .getInt("recognition_mode", RecognitionMode.DEFAULT)
-        )
-        voiceMode = VoiceMode.fromNumber(
-            getSharedPreferences("brat_settings", MODE_PRIVATE)
-                .getInt("voice_mode", VoiceMode.DEFAULT)
-        )
+
 
         executorRegistry = ExecutorRegistry(
             listOf(
@@ -149,125 +154,86 @@ class MainActivity : Activity() {
 
         scenarioRunner = ScenarioRunner(executorRegistry)
 
-        window.statusBarColor = Color.rgb(15, 15, 15)
-        window.navigationBarColor = Color.rgb(15, 15, 15)
+        mainScreen = MainScreen(
+            this,
+            object : MainScreen.Callbacks {
 
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(28, 28, 28, 28)
-            setBackgroundColor(Color.rgb(15, 15, 15))
-        }
+                override fun onMicTap() {
+                    if (listeningActive) {
+                        stopListening()
+                    } else {
+                        startListening()
+                    }
+                }
 
-        val title = TextView(this).apply {
-            text = "БРАТ AI"
-            textSize = 36f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-        }
+                override fun onMemory() {
+                    startActivity(
+                        Intent(this@MainActivity, MemoryScreen::class.java)
+                    )
+                }
 
-        status = TextView(this).apply {
-            text = "Готов к работе"
-            textSize = 18f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-            setPadding(0, 30, 0, 20)
-        }
+                override fun onJournal() {
+                    startActivity(
+                        Intent(this@MainActivity, UnderstandingLogScreen::class.java)
+                    )
+                }
 
-        result = TextView(this).apply {
-            text = "Слушаю твои команды"
-            textSize = 17f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, 20, 0, 30)
-        }
+                override fun onEvents() {
+                    startActivity(
+                        Intent(this@MainActivity, NotificationsScreen::class.java)
+                    )
+                }
 
-        val micButton = Button(this).apply {
-            text = "🎙 ГОВОРИТЬ"
-            textSize = 18f
-            setOnClickListener {
-                startListening()
+                override fun onOffline() {
+                    startActivity(
+                        Intent(this@MainActivity, SpeechScreen::class.java)
+                    )
+                }
+
+                override fun onSettings() {
+                    startActivity(
+                        Intent(this@MainActivity, SpeechScreen::class.java)
+                    )
+                }
+
+                override fun onWakeToggle(on: Boolean) {
+                    applyWakeMode(if (on) WakeMode.ALWAYS else WakeMode.OFF)
+                }
+
+                override fun onWakeRowTap() {
+                    showWakeModeDialog()
+                }
+
+                override fun onRecognitionSelected(modeOrdinal: Int) {
+
+                    val mode = RecognitionMode.fromNumber(modeOrdinal)
+
+                    getSharedPreferences("brat_settings", MODE_PRIVATE)
+                        .edit()
+                        .putInt("recognition_mode", RecognitionMode.toNumber(mode))
+                        .apply()
+
+                    mainScreen.setNetworkLabel(networkLabel())
+                }
+
+                override fun onModelAction() {
+                    showModelDialog()
+                }
+
+                override fun onNotThis() {
+                    currentLogId?.let { logId -> showCorrectionDialog(logId) }
+                }
             }
-        }
-
-        val memoryButton = Button(this).apply {
-            text = "🧠 Память"
-            textSize = 15f
-            setOnClickListener {
-                startActivity(
-                    Intent(this@MainActivity, MemoryScreen::class.java)
-                )
-            }
-        }
-
-        val journalButton = Button(this).apply {
-            text = "🔍 Журнал"
-            textSize = 15f
-            setOnClickListener {
-                startActivity(
-                    Intent(this@MainActivity, UnderstandingLogScreen::class.java)
-                )
-            }
-        }
-
-        notThisButton = Button(this).apply {
-            text = "🤔 Не то"
-            textSize = 15f
-            visibility = View.GONE
-            setOnClickListener {
-                currentLogId?.let { logId -> showCorrectionDialog(logId) }
-            }
-        }
-
-        wakeMode = WakeMode.fromNumber(
-            getSharedPreferences("brat_settings", MODE_PRIVATE)
-                .getInt("wake_mode", WakeMode.DEFAULT)
         )
 
-        wakeButton = Button(this).apply {
-            text = "👂 Прослушивание: " + wakeLabel(wakeMode)
-            textSize = 15f
-            setOnClickListener { showWakeModeDialog() }
-        }
+        status = mainScreen.statusLine
+        result = mainScreen.hintView
+        notThisButton = mainScreen.notThisButton
 
-        val notificationsButton = Button(this).apply {
-            text = "🔔 Уведомления"
-            textSize = 15f
-            setOnClickListener { showNotificationExplanation(force = true) }
-        }
+        window.statusBarColor = Theme.BG
+        window.navigationBarColor = Theme.BG
 
-        val speechButton = Button(this).apply {
-            text = "⚙ Голос и распознавание"
-            textSize = 15f
-            setOnClickListener { showSpeechSettingsDialog() }
-        }
-
-        val modelButton = Button(this).apply {
-            text = "⬇ Модель офлайн"
-            textSize = 15f
-            setOnClickListener { showModelDialog() }
-        }
-
-        val offlineCheckButton = Button(this).apply {
-            text = "🎧 Проверить офлайн"
-            textSize = 15f
-            setOnClickListener { checkOffline() }
-        }
-
-        layout.addView(title)
-        layout.addView(status)
-        layout.addView(result)
-        layout.addView(micButton)
-        layout.addView(wakeButton)
-        layout.addView(memoryButton)
-        layout.addView(journalButton)
-        layout.addView(notificationsButton)
-        layout.addView(speechButton)
-        layout.addView(modelButton)
-        layout.addView(offlineCheckButton)
-        layout.addView(notThisButton)
-
-        setContentView(layout)
+        setContentView(mainScreen.root)
 
         // Уведомления: объяснение при первом запуске после обновления.
         maybeShowNotificationExplanation()
@@ -300,6 +266,8 @@ class MainActivity : Activity() {
     private fun onPhraseRecognized(phrase: String) {
 
         consecutiveErrors = 0
+        listeningActive = false
+        mainScreen.setOrb(OrbState.THINKING)
 
         // В режиме «только на экране» ждем активатор.
         if (wakeMode == WakeMode.SCREEN) {
@@ -810,6 +778,8 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
         ) {
+            mainScreen.setPill(PillState.MIC_DENIED, wakeMode)
+            status.text = "Нет доступа к микрофону"
             requestPermissions(
                 arrayOf(Manifest.permission.RECORD_AUDIO),
                 requestCode
@@ -818,7 +788,7 @@ class MainActivity : Activity() {
         }
 
         val selection = EngineSelector.select(
-            recognitionMode,
+            currentRecognitionMode(),
             networkAvailable(),
             offlineReady()
         )
@@ -827,12 +797,15 @@ class MainActivity : Activity() {
 
             is EngineSelector.Selection.Error -> {
                 status.text = selection.message.replaceFirstChar { it.uppercase() }
+                mainScreen.setOrb(OrbState.IDLE)
                 return
             }
 
             EngineSelector.Selection.Offline -> {
                 voskEngine.startListening(
-                    onPartial = { },
+                    onPartial = { partial ->
+                        runOnUiThread { result.text = partial }
+                    },
                     onFinal = { phrase -> runOnUiThread { onPhraseRecognized(phrase) } },
                     onError = { message -> runOnUiThread { onErrorReceived(message) } }
                 )
@@ -840,14 +813,33 @@ class MainActivity : Activity() {
 
             EngineSelector.Selection.Cloud -> {
                 androidEngine.startListening(
-                    onPartial = { },
+                    onPartial = { partial ->
+                        runOnUiThread { result.text = partial }
+                    },
                     onFinal = { phrase -> runOnUiThread { onPhraseRecognized(phrase) } },
                     onError = { message -> runOnUiThread { onErrorReceived(message) } }
                 )
             }
         }
 
+        listeningActive = true
         status.text = "Слушаю тебя..."
+        mainScreen.setPill(PillState.LISTENING, wakeMode)
+        mainScreen.setOrb(OrbState.LISTENING)
+    }
+
+    private fun stopListening() {
+
+        androidEngine.stop()
+        voskEngine.stop()
+
+        listeningActive = false
+        continuousListening = false
+
+        status.text = "Остановил"
+        mainScreen.setPill(PillState.READY, wakeMode)
+        mainScreen.setOrb(OrbState.IDLE)
+        mainScreen.setHintIdle()
     }
 
     private fun networkAvailable(): Boolean {
@@ -873,6 +865,43 @@ class MainActivity : Activity() {
             voskEngine.loadModel()
         } else {
             false
+        }
+    }
+
+    private fun currentRecognitionMode(): RecognitionMode {
+        return RecognitionMode.fromNumber(
+            getSharedPreferences("brat_settings", MODE_PRIVATE)
+                .getInt("recognition_mode", RecognitionMode.DEFAULT)
+        )
+    }
+
+    private fun currentVoiceMode(): VoiceMode {
+        return VoiceMode.fromNumber(
+            getSharedPreferences("brat_settings", MODE_PRIVATE)
+                .getInt("voice_mode", VoiceMode.DEFAULT)
+        )
+    }
+
+    private fun networkLabel(): String {
+
+        return try {
+            val manager = getSystemService(android.net.ConnectivityManager::class.java)
+
+            val network = manager?.activeNetwork ?: return NetworkLabel.NONE
+
+            val capabilities = manager.getNetworkCapabilities(network)
+                ?: return NetworkLabel.BAD
+
+            NetworkLabel.label(
+                capabilities.hasCapability(
+                    android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
+                ),
+                capabilities.hasCapability(
+                    android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED
+                )
+            )
+        } catch (e: Exception) {
+            NetworkLabel.NONE
         }
     }
 
@@ -956,7 +985,15 @@ class MainActivity : Activity() {
             .putInt("wake_mode", WakeMode.toNumber(mode))
             .apply()
 
-        wakeButton.text = "👂 Прослушивание: " + wakeLabel(mode)
+        mainScreen.setWakeRow(
+            mode == WakeMode.ALWAYS,
+            "режим: " + when (mode) {
+                WakeMode.OFF -> "выключено"
+                WakeMode.SCREEN -> "только на экране"
+                WakeMode.ALWAYS -> "постоянно"
+            }
+        )
+        mainScreen.setPill(PillState.READY, wakeMode)
 
         when (mode) {
 
@@ -1011,65 +1048,32 @@ class MainActivity : Activity() {
             conversationMemory.addAssistantMessage(text)
         }
 
-        val engine = if (voiceMode == VoiceMode.LOCAL) localTts else androidTts
+        val engine = if (currentVoiceMode() == VoiceMode.LOCAL) localTts else androidTts
 
         if (engine.isReady()) {
+            mainScreen.setOrb(OrbState.SPEAKING)
             engine.speak(text, queueAdd)
         } else if (androidTts.isReady()) {
+            mainScreen.setOrb(OrbState.SPEAKING)
             androidTts.speak(text, queueAdd)
         } else {
             status.text = "Голос недоступен"
+            mainScreen.setOrb(OrbState.IDLE)
         }
     }
 
-    // Настройка: «Распознавание: авто/облако/офлайн» и «Голос».
-    private fun showSpeechSettingsDialog() {
+    // Голос закончился — сфера возвращается в покой, подсказка обновляется.
+    private fun onSpeechDone() {
 
-        val recognitionLabels = arrayOf("Авто", "Облако", "Офлайн")
-        val voiceLabels = arrayOf("Системный", "Локальный")
-
-        AlertDialog.Builder(this)
-            .setTitle("Распознавание")
-            .setSingleChoiceItems(
-                recognitionLabels,
-                recognitionMode.ordinal
-            ) { dialog, which ->
-
-                recognitionMode = RecognitionMode.entries[which]
-
-                getSharedPreferences("brat_settings", MODE_PRIVATE)
-                    .edit()
-                    .putInt("recognition_mode", RecognitionMode.toNumber(recognitionMode))
-                    .apply()
-
-                dialog.dismiss()
-
-                AlertDialog.Builder(this)
-                    .setTitle("Голос")
-                    .setSingleChoiceItems(
-                        voiceLabels,
-                        voiceMode.ordinal
-                    ) { second, voiceWhich ->
-
-                        voiceMode = VoiceMode.entries[voiceWhich]
-
-                        getSharedPreferences("brat_settings", MODE_PRIVATE)
-                            .edit()
-                            .putInt("voice_mode", VoiceMode.toNumber(voiceMode))
-                            .apply()
-
-                        second.dismiss()
-
-                        status.text = "Распознавание: " +
-                            recognitionLabels[recognitionMode.ordinal].lowercase() +
-                            ", голос: " +
-                            voiceLabels[voiceMode.ordinal].lowercase()
-                    }
-                    .setNegativeButton("Готово", null)
-                    .show()
+        runOnUiThread {
+            mainScreen.setOrb(OrbState.IDLE)
+            if (!listeningActive && !continuousListening) {
+                mainScreen.setPill(PillState.READY, wakeMode)
+                if (result.text == "") {
+                    mainScreen.setHintIdle()
+                }
             }
-            .setNegativeButton("Отмена", null)
-            .show()
+        }
     }
 
     // Модель офлайна: скачать с прогрессом или удалить.
@@ -1115,36 +1119,6 @@ class MainActivity : Activity() {
         )
     }
 
-    // Проверка офлайн: одна фраза через локальный движок.
-    private fun checkOffline() {
-
-        if (!offlineReady()) {
-            status.text = "Локальная модель не скачана"
-            return
-        }
-
-        status.text = "Проверка офлайн: скажи что-нибудь"
-
-        voskEngine.startListening(
-            onPartial = { partial ->
-                runOnUiThread {
-                    result.text = "Слышу: $partial"
-                }
-            },
-            onFinal = { phrase ->
-                runOnUiThread {
-                    result.text = "Офлайн распознал: $phrase"
-                    status.text = "Проверка офлайн пройдена"
-                }
-            },
-            onError = { message ->
-                runOnUiThread {
-                    status.text = "Проверка офлайн: $message"
-                }
-            }
-        )
-    }
-
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -1164,6 +1138,65 @@ class MainActivity : Activity() {
             startListening()
         } else {
             status.text = "Нужен доступ к микрофону"
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        mainScreen.onResumeAnimations()
+        refreshMainCard()
+    }
+
+    override fun onPause() {
+        mainScreen.onPauseAnimations()
+        super.onPause()
+    }
+
+    // Счётчики ярлыков и состояние карточки — из существующих хранилищ.
+    private fun refreshMainCard() {
+
+        val facts = longTermMemory.getAll().size
+        val phrases = understandingLog.size()
+
+        val store = NotificationStore(
+            SharedPreferencesLogStorage(this, NOTIFICATIONS_PREFS)
+        )
+
+        val since = System.currentTimeMillis() - SummarizeUnreadExecutor.WINDOW_MS
+
+        val events = store.recent(NotificationStore.LIMIT).count {
+            it.timestamp >= since &&
+                NotificationParser.isImportant(it, loadFavoriteContacts())
+        }
+
+        mainScreen.setCounters(facts, phrases, events)
+        mainScreen.setOfflineTile(modelManager.isModelReady())
+
+        val always = wakeMode == WakeMode.ALWAYS && WakeWordService.isRunning
+
+        mainScreen.setWakeRow(
+            always,
+            "режим: " + when (wakeMode) {
+                WakeMode.OFF -> "выключено"
+                WakeMode.SCREEN -> "только на экране"
+                WakeMode.ALWAYS -> "постоянно"
+            }
+        )
+
+        mainScreen.setRecognitionSegment(currentRecognitionMode().ordinal)
+        mainScreen.setNetworkLabel(networkLabel())
+
+        if (modelManager.isModelReady()) {
+            mainScreen.setModelRow("Скачана: " + modelManager.sizeText(), "Удалить")
+        } else {
+            mainScreen.setModelRow(
+                "~" + ModelManager.MODEL_SIZE_BYTES / 1024 / 1024 + " МБ · не скачана",
+                "Скачать"
+            )
+        }
+
+        if (!listeningActive && !continuousListening) {
+            mainScreen.setPill(PillState.READY, wakeMode)
         }
     }
 
