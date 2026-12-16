@@ -6,10 +6,6 @@ import android.os.Bundle
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -31,6 +27,14 @@ import com.bratai.assistant.action.SummarizeUnreadExecutor
 import com.bratai.assistant.action.TimeExecutor
 import com.bratai.assistant.action.UnknownExecutor
 import com.bratai.assistant.notifications.NotificationStore
+import com.bratai.assistant.speech.AndroidRecognizerEngine
+import com.bratai.assistant.speech.AndroidTtsEngine
+import com.bratai.assistant.speech.EngineSelector
+import com.bratai.assistant.speech.LocalTtsEngine
+import com.bratai.assistant.speech.ModelManager
+import com.bratai.assistant.speech.RecognitionMode
+import com.bratai.assistant.speech.VoiceMode
+import com.bratai.assistant.speech.VoskRecognizerEngine
 import com.bratai.assistant.scenario.ScenarioParser
 import com.bratai.assistant.scenario.ScenarioRunner
 import com.bratai.assistant.scenario.ScenarioStep
@@ -38,10 +42,16 @@ import com.bratai.assistant.wake.WakeMode
 import com.bratai.assistant.wake.WakeWordDetector
 import com.bratai.assistant.wake.WakeWordService
 
-class MainActivity : Activity(), TextToSpeech.OnInitListener {
+class MainActivity : Activity() {
 
-    private var recognizer: SpeechRecognizer? = null
-    private var tts: TextToSpeech? = null
+    private lateinit var androidEngine: AndroidRecognizerEngine
+    private lateinit var voskEngine: VoskRecognizerEngine
+    private lateinit var androidTts: AndroidTtsEngine
+    private lateinit var localTts: LocalTtsEngine
+    private lateinit var modelManager: ModelManager
+
+    private var recognitionMode = RecognitionMode.AUTO
+    private var voiceMode = VoiceMode.SYSTEM
 
     private lateinit var musicController: MusicController
     private lateinit var executorRegistry: ExecutorRegistry
@@ -88,8 +98,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         longTermMemory = LongTermMemory(SharedPreferencesFactStorage(this))
         understandingLog = UnderstandingLog(SharedPreferencesLogStorage(this))
 
-        tts = TextToSpeech(this, this)
+        modelManager = ModelManager(this)
+        androidEngine = AndroidRecognizerEngine(this)
+        voskEngine = VoskRecognizerEngine(this)
+        androidTts = AndroidTtsEngine(this) { ready ->
+            if (!ready) {
+                status.text = "Русский голос недоступен"
+            }
+        }
+        localTts = LocalTtsEngine(this) { ready ->
+            if (!ready && voiceMode == VoiceMode.LOCAL) {
+                status.text = "Локальный голос недоступен, включу системный"
+            }
+        }
         musicController = MusicController(this)
+
+        recognitionMode = RecognitionMode.fromNumber(
+            getSharedPreferences("brat_settings", MODE_PRIVATE)
+                .getInt("recognition_mode", RecognitionMode.DEFAULT)
+        )
+        voiceMode = VoiceMode.fromNumber(
+            getSharedPreferences("brat_settings", MODE_PRIVATE)
+                .getInt("voice_mode", VoiceMode.DEFAULT)
+        )
 
         executorRegistry = ExecutorRegistry(
             listOf(
@@ -205,6 +236,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { showNotificationExplanation(force = true) }
         }
 
+        val speechButton = Button(this).apply {
+            text = "⚙ Голос и распознавание"
+            textSize = 15f
+            setOnClickListener { showSpeechSettingsDialog() }
+        }
+
+        val modelButton = Button(this).apply {
+            text = "⬇ Модель офлайн"
+            textSize = 15f
+            setOnClickListener { showModelDialog() }
+        }
+
+        val offlineCheckButton = Button(this).apply {
+            text = "🎧 Проверить офлайн"
+            textSize = 15f
+            setOnClickListener { checkOffline() }
+        }
+
         layout.addView(title)
         layout.addView(status)
         layout.addView(result)
@@ -213,6 +262,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         layout.addView(memoryButton)
         layout.addView(journalButton)
         layout.addView(notificationsButton)
+        layout.addView(speechButton)
+        layout.addView(modelButton)
+        layout.addView(offlineCheckButton)
         layout.addView(notThisButton)
 
         setContentView(layout)
@@ -238,115 +290,76 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
-        if (SpeechRecognizer.isRecognitionAvailable(this)) {
-            recognizer = SpeechRecognizer.createSpeechRecognizer(this)
-            setupRecognizer()
-        } else {
-            status.text = "Распознавание недоступно"
+        // Если офлайн-модель уже скачана и режим локальный — подключаем.
+        if (modelManager.isModelReady()) {
+            voskEngine.loadModel()
         }
     }
 
-    private fun setupRecognizer() {
+    // Приём фразы от любого движка: облачный или локальный.
+    private fun onPhraseRecognized(phrase: String) {
 
-        recognizer?.setRecognitionListener(
-            object : RecognitionListener {
+        consecutiveErrors = 0
 
-                override fun onReadyForSpeech(params: Bundle?) {
+        // В режиме «только на экране» ждем активатор.
+        if (wakeMode == WakeMode.SCREEN) {
+
+            when (WakeWordDetector.detect(phrase)) {
+
+                WakeWordDetector.Detection.NONE -> {
+                    status.text = "Жду слова «Брат»"
+                    scheduleNextListening()
+                    return
+                }
+
+                WakeWordDetector.Detection.WAKE_ONLY -> {
+                    vibrate()
                     status.text = "Слушаю тебя..."
+                    scheduleNextListening()
+                    return
                 }
 
-                override fun onBeginningOfSpeech() {}
-
-                override fun onRmsChanged(rmsdB: Float) {}
-
-                override fun onBufferReceived(buffer: ByteArray?) {}
-
-                override fun onEndOfSpeech() {
-                    status.text = "Обрабатываю команду..."
+                WakeWordDetector.Detection.COMMAND -> {
+                    vibrate()
+                    handleWakeCommand(phrase)
+                    return
                 }
-
-                override fun onError(error: Int) {
-
-                    if (continuousListening) {
-
-                        consecutiveErrors++
-
-                        if (consecutiveErrors >= WakeWordService.MAX_CONSECUTIVE_ERRORS) {
-                            continuousListening = false
-                            status.text = "Прослушивание остановлено после ошибок"
-                            return
-                        }
-
-                        status.text = "Не расслышал. Слушаю дальше..."
-                        scheduleNextListening()
-                        return
-                    }
-
-                    status.text = "Не расслышал. Попробуй ещё раз."
-                }
-
-                override fun onResults(results: Bundle?) {
-
-                    val matches = results?.getStringArrayList(
-                        SpeechRecognizer.RESULTS_RECOGNITION
-                    )
-
-                    val phrase = matches?.firstOrNull()
-
-                    consecutiveErrors = 0
-
-                    if (!phrase.isNullOrBlank()) {
-
-                        // В режиме «только на экране» ждем активатор.
-                        if (wakeMode == WakeMode.SCREEN) {
-
-                            when (WakeWordDetector.detect(phrase)) {
-
-                                WakeWordDetector.Detection.NONE -> {
-                                    status.text = "Жду слова «Брат»"
-                                    scheduleNextListening()
-                                    return
-                                }
-
-                                WakeWordDetector.Detection.WAKE_ONLY -> {
-                                    vibrate()
-                                    status.text = "Слушаю тебя..."
-                                    scheduleNextListening()
-                                    return
-                                }
-
-                                WakeWordDetector.Detection.COMMAND -> {
-                                    vibrate()
-                                    handleWakeCommand(phrase)
-                                    return
-                                }
-                            }
-                        }
-
-                        conversationMemory.addUserMessage(phrase)
-
-                        result.text = "Ты сказал: $phrase"
-                        status.text = "Команда распознана"
-
-                        previousPhrase = lastPhrase
-                        lastPhrase = phrase
-
-                        handlePhrase(phrase)
-
-                    } else {
-                        status.text = "Не удалось распознать речь"
-                    }
-
-                    if (continuousListening) {
-                        scheduleNextListening()
-                    }
-                }
-
-                override fun onPartialResults(partialResults: Bundle?) {}
-
-                override fun onEvent(eventType: Int, params: Bundle?) {}
             }
-        )
+        }
+
+        conversationMemory.addUserMessage(phrase)
+
+        result.text = "Ты сказал: $phrase"
+        status.text = "Команда распознана"
+
+        previousPhrase = lastPhrase
+        lastPhrase = phrase
+
+        handlePhrase(phrase)
+
+        if (continuousListening) {
+            scheduleNextListening()
+        }
+    }
+
+    private fun onErrorReceived(message: String) {
+
+        if (continuousListening) {
+
+            consecutiveErrors++
+
+            if (consecutiveErrors >= WakeWordService.MAX_CONSECUTIVE_ERRORS) {
+                continuousListening = false
+                status.text = "Прослушивание остановлено после ошибок"
+                return
+            }
+
+            status.text = "Не расслышал. Слушаю дальше..."
+            scheduleNextListening()
+            return
+        }
+
+        status.text = "Не расслышал. Попробуй ещё раз."
     }
 
     // Проверяем, спрашивает ли пользователь о прошлых разговорах.
@@ -706,7 +719,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     understandingLog.setCorrection(logId, correction)
 
                     // Отменяем текущий ответ, чтобы не задвоить озвучку.
-                    tts?.stop()
+                    androidTts.stop()
+                    localTts.stop()
 
                     conversationMemory.addUserMessage(correction)
                     result.text = "Ты сказал: $correction"
@@ -803,31 +817,62 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
 
-        if (recognizer == null) {
-            status.text = "Распознавание недоступно"
-            return
+        val selection = EngineSelector.select(
+            recognitionMode,
+            networkAvailable(),
+            offlineReady()
+        )
+
+        when (selection) {
+
+            is EngineSelector.Selection.Error -> {
+                status.text = selection.message.replaceFirstChar { it.uppercase() }
+                return
+            }
+
+            EngineSelector.Selection.Offline -> {
+                voskEngine.startListening(
+                    onPartial = { },
+                    onFinal = { phrase -> runOnUiThread { onPhraseRecognized(phrase) } },
+                    onError = { message -> runOnUiThread { onErrorReceived(message) } }
+                )
+            }
+
+            EngineSelector.Selection.Cloud -> {
+                androidEngine.startListening(
+                    onPartial = { },
+                    onFinal = { phrase -> runOnUiThread { onPhraseRecognized(phrase) } },
+                    onError = { message -> runOnUiThread { onErrorReceived(message) } }
+                )
+            }
         }
 
-        val intent = Intent(
-            RecognizerIntent.ACTION_RECOGNIZE_SPEECH
-        ).apply {
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-            )
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            putExtra(
-                RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
-                800L
-            )
-        }
+        status.text = "Слушаю тебя..."
+    }
 
-        try {
-            recognizer?.startListening(intent)
+    private fun networkAvailable(): Boolean {
+
+        return try {
+            val manager = getSystemService(android.net.ConnectivityManager::class.java)
+
+            val network = manager.activeNetwork ?: return false
+
+            val capabilities = manager.getNetworkCapabilities(network) ?: return false
+
+            capabilities.hasCapability(
+                android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
+            )
         } catch (e: Exception) {
-            status.text = "Ошибка запуска микрофона"
+            false
+        }
+    }
+
+    private fun offlineReady(): Boolean {
+
+        return if (modelManager.isModelReady()) {
+            voskEngine.loadModel()
+        } else {
+            false
         }
     }
 
@@ -966,34 +1011,138 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             conversationMemory.addAssistantMessage(text)
         }
 
-        val queueMode = if (queueAdd) {
-            TextToSpeech.QUEUE_ADD
+        val engine = if (voiceMode == VoiceMode.LOCAL) localTts else androidTts
+
+        if (engine.isReady()) {
+            engine.speak(text, queueAdd)
+        } else if (androidTts.isReady()) {
+            androidTts.speak(text, queueAdd)
         } else {
-            TextToSpeech.QUEUE_FLUSH
+            status.text = "Голос недоступен"
+        }
+    }
+
+    // Настройка: «Распознавание: авто/облако/офлайн» и «Голос».
+    private fun showSpeechSettingsDialog() {
+
+        val recognitionLabels = arrayOf("Авто", "Облако", "Офлайн")
+        val voiceLabels = arrayOf("Системный", "Локальный")
+
+        AlertDialog.Builder(this)
+            .setTitle("Распознавание")
+            .setSingleChoiceItems(
+                recognitionLabels,
+                recognitionMode.ordinal
+            ) { dialog, which ->
+
+                recognitionMode = RecognitionMode.entries[which]
+
+                getSharedPreferences("brat_settings", MODE_PRIVATE)
+                    .edit()
+                    .putInt("recognition_mode", RecognitionMode.toNumber(recognitionMode))
+                    .apply()
+
+                dialog.dismiss()
+
+                AlertDialog.Builder(this)
+                    .setTitle("Голос")
+                    .setSingleChoiceItems(
+                        voiceLabels,
+                        voiceMode.ordinal
+                    ) { second, voiceWhich ->
+
+                        voiceMode = VoiceMode.entries[voiceWhich]
+
+                        getSharedPreferences("brat_settings", MODE_PRIVATE)
+                            .edit()
+                            .putInt("voice_mode", VoiceMode.toNumber(voiceMode))
+                            .apply()
+
+                        second.dismiss()
+
+                        status.text = "Распознавание: " +
+                            recognitionLabels[recognitionMode.ordinal].lowercase() +
+                            ", голос: " +
+                            voiceLabels[voiceMode.ordinal].lowercase()
+                    }
+                    .setNegativeButton("Готово", null)
+                    .show()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    // Модель офлайна: скачать с прогрессом или удалить.
+    private fun showModelDialog() {
+
+        if (modelManager.isModelReady()) {
+
+            AlertDialog.Builder(this)
+                .setTitle("Офлайн-модель")
+                .setMessage(
+                    "Модель скачана: " + modelManager.sizeText() + ". " +
+                    "Удалить, чтобы освободить место?"
+                )
+                .setPositiveButton("Удалить") { _, _ ->
+
+                    modelManager.deleteModel()
+                    voskEngine.releaseModel()
+                    status.text = "Модель удалена"
+                }
+                .setNegativeButton("Оставить", null)
+                .show()
+
+            return
         }
 
-        tts?.speak(
-            text,
-            queueMode,
-            null,
-            "BRAT_REPLY"
+        status.text = "Скачиваю модель (~" +
+            ModelManager.MODEL_SIZE_BYTES / 1024 / 1024 + " МБ)..."
+
+        modelManager.download(
+            onProgress = { percent ->
+                runOnUiThread {
+                    status.text = "Скачиваю модель: $percent%"
+                }
+            },
+            onDone = { ok, message ->
+                runOnUiThread {
+                    if (ok) {
+                        voskEngine.loadModel()
+                    }
+                    status.text = message
+                }
+            }
         )
     }
 
-    override fun onInit(statusCode: Int) {
+    // Проверка офлайн: одна фраза через локальный движок.
+    private fun checkOffline() {
 
-        if (statusCode == TextToSpeech.SUCCESS) {
-
-            val languageResult =
-                tts?.setLanguage(Locale("ru", "RU"))
-
-            if (
-                languageResult == TextToSpeech.LANG_MISSING_DATA ||
-                languageResult == TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                status.text = "Русский голос недоступен"
-            }
+        if (!offlineReady()) {
+            status.text = "Локальная модель не скачана"
+            return
         }
+
+        status.text = "Проверка офлайн: скажи что-нибудь"
+
+        voskEngine.startListening(
+            onPartial = { partial ->
+                runOnUiThread {
+                    result.text = "Слышу: $partial"
+                }
+            },
+            onFinal = { phrase ->
+                runOnUiThread {
+                    result.text = "Офлайн распознал: $phrase"
+                    status.text = "Проверка офлайн пройдена"
+                }
+            },
+            onError = { message ->
+                runOnUiThread {
+                    status.text = "Проверка офлайн: $message"
+                }
+            }
+        )
     }
 
     override fun onRequestPermissionsResult(
@@ -1019,8 +1168,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
-        recognizer?.destroy()
-        tts?.shutdown()
+        androidEngine.destroy()
+        voskEngine.releaseModel()
+        androidTts.shutdown()
+        localTts.shutdown()
         super.onDestroy()
     }
 }

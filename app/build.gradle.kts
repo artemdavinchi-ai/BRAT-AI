@@ -42,4 +42,8 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+
+    // Локальное распознавание (кусок 8): модель скачивается отдельно,
+    // в APK попадают только JNI-библиотеки движка.
+    implementation("com.alphacephei:vosk-android:0.3.47")
 }

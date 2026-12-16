@@ -15,6 +15,11 @@ internal object JsonCodec {
         return JsonParser(json).parseTop()
     }
 
+    // Разбор одиночного объекта (ответы Vosk: {"text": "..."}).
+    fun parseObject(json: String): Map<String, Any?> {
+        return JsonParser(json).parseSingleObject()
+    }
+
     fun writeArray(items: List<Map<String, Field>>): String {
 
         return items.joinToString(
@@ -105,6 +110,16 @@ internal object JsonCodec {
                 if (char == ']') return items
                 if (char != ',') fail("ожидается , или ]")
             }
+        }
+
+        fun parseSingleObject(): Map<String, Any?> {
+
+            skipWhitespace()
+
+            val item = parseObject()
+            skipWhitespace()
+
+            return item
         }
 
         private fun parseObject(): Map<String, Any?> {
