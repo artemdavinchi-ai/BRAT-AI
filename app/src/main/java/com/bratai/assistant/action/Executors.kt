@@ -4,6 +4,9 @@ import android.content.Context
 import com.bratai.assistant.AppTarget
 import com.bratai.assistant.MusicAction
 import com.bratai.assistant.MusicController
+import com.bratai.assistant.notifications.NotificationParser
+import com.bratai.assistant.notifications.NotificationStore
+import com.bratai.assistant.notifications.PhoneNotification
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -359,5 +362,148 @@ class SetTimerExecutor(
             count % 10L in 2..4 && count % 100L !in 12..14 -> "минуты"
             else -> "минут"
         }
+    }
+}
+
+// Исполнитель «что мне пришло»: последние 5 уведомлений,
+// с фильтром по приложению если задан.
+class ReadNotificationsExecutor(
+    private val store: NotificationStore,
+    private val hasAccess: () -> Boolean
+) : ActionExecutor {
+
+    override val id = "read_notifications"
+
+    override fun canExecute(action: Action): Boolean {
+        return action is Action.ReadNotifications
+    }
+
+    override fun execute(action: Action): ExecutionResult {
+
+        if (action !is Action.ReadNotifications) return ExecutionResult.NOT_HANDLED
+
+        if (!hasAccess()) {
+            return ExecutionResult(
+                spoken = "Я не вижу уведомлений — дай доступ в настройках",
+                status = "Нет доступа к уведомлениям",
+                handled = true
+            )
+        }
+
+        val items = if (action.appFilter != null) {
+            store.byPackage(action.appFilter, 5)
+        } else {
+            store.recent(5)
+        }
+
+        if (items.isEmpty()) {
+            return ExecutionResult(
+                spoken = "Уведомлений пока не было",
+                status = "Уведомлений нет",
+                handled = true
+            )
+        }
+
+        val spoken = items.joinToString(". ") { item ->
+            describe(item)
+        }
+
+        val status = "Показал ${items.size} уведомлений"
+
+        return ExecutionResult(spoken, status, true)
+    }
+
+    private fun describe(item: PhoneNotification): String {
+
+        val time = java.text.SimpleDateFormat(
+            "HH:mm",
+            java.util.Locale.getDefault()
+        ).format(java.util.Date(item.timestamp))
+
+        val body = if (item.text.isBlank()) item.title else {
+            item.title + " — " + item.text
+        }
+
+        return "${item.appName}: $body, $time"
+    }
+}
+
+// Исполнитель «что важного»: важное за 12 часов, не более 5,
+// если больше — «слишком много, покажу три».
+class SummarizeUnreadExecutor(
+    private val store: NotificationStore,
+    private val hasAccess: () -> Boolean,
+    private val favoriteContacts: () -> List<String>,
+    private val nowMillis: () -> Long = { System.currentTimeMillis() }
+) : ActionExecutor {
+
+    companion object {
+        const val WINDOW_MS = 12L * 60 * 60 * 1000
+        const val MAX_SHOWN = 5
+        const val FALLBACK_SHOWN = 3
+    }
+
+    override val id = "summarize_unread"
+
+    override fun canExecute(action: Action): Boolean {
+        return action is Action.SummarizeUnread
+    }
+
+    override fun execute(action: Action): ExecutionResult {
+
+        if (!hasAccess()) {
+            return ExecutionResult(
+                spoken = "Я не вижу уведомлений — дай доступ в настройках",
+                status = "Нет доступа к уведомлениям",
+                handled = true
+            )
+        }
+
+        val since = nowMillis() - WINDOW_MS
+
+        val important = store
+            .recent(NotificationStore.LIMIT)
+            .filter {
+                it.timestamp >= since &&
+                    NotificationParser.isImportant(it, favoriteContacts())
+            }
+
+        if (important.isEmpty()) {
+            return ExecutionResult(
+                spoken = "Важного ничего не было",
+                status = "Важного нет",
+                handled = true
+            )
+        }
+
+        val tooMany = important.size > MAX_SHOWN
+
+        val shown = if (tooMany) {
+            important.take(FALLBACK_SHOWN)
+        } else {
+            important
+        }
+
+        val prefix = if (tooMany) "Слишком много, покажу три. " else ""
+
+        val spoken = prefix + shown.joinToString(". ") { item ->
+            describe(item)
+        }
+
+        return ExecutionResult(spoken, "Важных: ${important.size}", true)
+    }
+
+    private fun describe(item: PhoneNotification): String {
+
+        val time = java.text.SimpleDateFormat(
+            "HH:mm",
+            java.util.Locale.getDefault()
+        ).format(java.util.Date(item.timestamp))
+
+        val body = if (item.text.isBlank()) item.title else {
+            item.title + " — " + item.text
+        }
+
+        return "${item.appName}: $body, $time"
     }
 }

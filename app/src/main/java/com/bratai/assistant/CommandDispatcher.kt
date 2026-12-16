@@ -2,6 +2,7 @@
 package com.bratai.assistant
 
 import com.bratai.assistant.action.Action
+import com.bratai.assistant.notifications.NotificationCommands
 import com.bratai.assistant.scenario.AlarmCommandParser
 
 object CommandDispatcher {
@@ -32,6 +33,11 @@ object CommandDispatcher {
             is AssistantCommand.SetAlarm -> Action.SetAlarm(command.hour, command.minute)
 
             is AssistantCommand.SetTimer -> Action.SetTimer(command.seconds)
+
+            is AssistantCommand.ReadNotifications ->
+                Action.ReadNotifications(command.appFilter)
+
+            AssistantCommand.SummarizeUnread -> Action.SummarizeUnread
         }
     }
 
@@ -80,6 +86,17 @@ object CommandDispatcher {
                 command = alarmCommand,
                 confidence = ConfidenceLevel.HIGH,
                 resolved = alarmCommand::class.simpleName ?: "Alarm"
+            )
+        }
+
+        // Затем уведомления — тоже строгий разбор.
+        val notificationCommand = NotificationCommands.parse(phrase)
+
+        if (notificationCommand != null) {
+            return DispatchDetailed(
+                command = notificationCommand,
+                confidence = ConfidenceLevel.HIGH,
+                resolved = notificationCommand::class.simpleName ?: "Notifications"
             )
         }
 

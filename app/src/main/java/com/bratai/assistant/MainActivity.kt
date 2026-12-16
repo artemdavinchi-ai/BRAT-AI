@@ -24,10 +24,13 @@ import com.bratai.assistant.action.ClarifyExecutor
 import com.bratai.assistant.action.ExecutorRegistry
 import com.bratai.assistant.action.MusicExecutor
 import com.bratai.assistant.action.RepeatExecutor
+import com.bratai.assistant.action.ReadNotificationsExecutor
 import com.bratai.assistant.action.SetAlarmExecutor
 import com.bratai.assistant.action.SetTimerExecutor
+import com.bratai.assistant.action.SummarizeUnreadExecutor
 import com.bratai.assistant.action.TimeExecutor
 import com.bratai.assistant.action.UnknownExecutor
+import com.bratai.assistant.notifications.NotificationStore
 import com.bratai.assistant.scenario.ScenarioParser
 import com.bratai.assistant.scenario.ScenarioRunner
 import com.bratai.assistant.scenario.ScenarioStep
@@ -59,6 +62,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private val requestCode = 100
 
+    private companion object {
+        const val KEY_NOTIFICATION_EXPLAINED = "notification_explained"
+        const val KEY_FAVORITE_CONTACTS = "favorite_contacts"
+        const val NOTIFICATIONS_PREFS = "brat_notifications"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -79,6 +88,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 RepeatExecutor { previousPhrase },
                 SetAlarmExecutor(this),
                 SetTimerExecutor(this),
+                ReadNotificationsExecutor(
+                    NotificationStore(
+                        SharedPreferencesLogStorage(this, NOTIFICATIONS_PREFS)
+                    )
+                ) { hasNotificationAccess() },
+                SummarizeUnreadExecutor(
+                    NotificationStore(
+                        SharedPreferencesLogStorage(this, NOTIFICATIONS_PREFS)
+                    ),
+                    { hasNotificationAccess() },
+                    { loadFavoriteContacts() }
+                ),
                 ClarifyExecutor(),
                 UnknownExecutor()
             )
@@ -156,15 +177,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
+        val notificationsButton = Button(this).apply {
+            text = "🔔 Уведомления"
+            textSize = 15f
+            setOnClickListener { showNotificationExplanation(force = true) }
+        }
+
         layout.addView(title)
         layout.addView(status)
         layout.addView(result)
         layout.addView(micButton)
         layout.addView(memoryButton)
         layout.addView(journalButton)
+        layout.addView(notificationsButton)
         layout.addView(notThisButton)
 
         setContentView(layout)
+
+        // Уведомления: объяснение при первом запуске после обновления.
+        maybeShowNotificationExplanation()
 
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
@@ -421,6 +452,70 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showNotThis(logId: Long) {
         currentLogId = logId
         notThisButton.visibility = View.VISIBLE
+    }
+
+    // Проверка доступа к уведомлениям: сервис должен быть включён системно.
+    private fun hasNotificationAccess(): Boolean {
+
+        val enabled = android.provider.Settings.Secure.getString(
+            contentResolver,
+            "enabled_notification_listeners"
+        ) ?: return false
+
+        return enabled.contains(packageName)
+    }
+
+    // Объяснение «зачем нужен доступ к уведомлениям» при первом запуске.
+    private fun maybeShowNotificationExplanation() {
+
+        if (hasNotificationAccess()) {
+            return
+        }
+
+        val preferences = getSharedPreferences("brat_settings", MODE_PRIVATE)
+
+        if (preferences.getBoolean(KEY_NOTIFICATION_EXPLAINED, false)) {
+            return
+        }
+
+        preferences.edit()
+            .putBoolean(KEY_NOTIFICATION_EXPLAINED, true)
+            .apply()
+
+        showNotificationExplanation(force = false)
+    }
+
+    private fun showNotificationExplanation(force: Boolean) {
+
+        if (!force && hasNotificationAccess()) {
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Доступ к уведомлениям")
+            .setMessage(
+                "BRAT нужен доступ к уведомлениям, чтобы отвечать на вопрос " +
+                "«что мне пришло» и «что важного». Всё читается на телефоне, " +
+                "ничего не отправляется наружу. Без доступа приложение работает как раньше."
+            )
+            .setPositiveButton("Дать доступ") { _, _ ->
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                )
+            }
+            .setNegativeButton("Позже", null)
+            .show()
+    }
+
+    // Контакты «избранного» для важности уведомлений: имена через запятую.
+    private fun loadFavoriteContacts(): List<String> {
+
+        val raw = getSharedPreferences("brat_settings", MODE_PRIVATE)
+            .getString(KEY_FAVORITE_CONTACTS, "") ?: ""
+
+        return raw.split(",")
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
     }
 
     // Вопрос подтверждения перед действием без отмены.

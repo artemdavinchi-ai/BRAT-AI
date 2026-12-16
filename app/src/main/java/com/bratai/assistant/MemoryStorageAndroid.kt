@@ -35,21 +35,27 @@ class SharedPreferencesFactStorage(context: Context) : FactStorage {
 }
 
 // Хранилище журнала понимания: отдельный файл brat_understanding_log.
-class SharedPreferencesLogStorage(context: Context) : LogStorage {
+// Имя preferences и ключ настраиваются — тот же контракт используется
+// для хранилища уведомлений (brat_notifications).
+class SharedPreferencesLogStorage(
+    context: Context,
+    private val preferencesName: String = "brat_understanding_log",
+    private val entriesKey: String = "entries"
+) : LogStorage {
 
     private val preferences =
         context.getSharedPreferences(
-            "brat_understanding_log",
+            preferencesName,
             Context.MODE_PRIVATE
         )
 
     override fun read(): String? {
-        return preferences.getString("entries", null)
+        return preferences.getString(entriesKey, null)
     }
 
     override fun write(json: String) {
         preferences.edit()
-            .putString("entries", json)
+            .putString(entriesKey, json)
             .apply()
     }
 }

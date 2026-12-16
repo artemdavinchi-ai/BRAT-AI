@@ -39,6 +39,13 @@ sealed class Action {
     data class SetTimer(
         val seconds: Long
     ) : Action()
+
+    // Прочитать уведомления: без фильтра или по приложению.
+    data class ReadNotifications(
+        val appFilter: String? = null
+    ) : Action()
+
+    object SummarizeUnread : Action()
 }
 
 data class ExecutionResult(

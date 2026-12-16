@@ -44,6 +44,12 @@ sealed class AssistantCommand {
     data class SetTimer(
         val seconds: Long
     ) : AssistantCommand()
+
+    data class ReadNotifications(
+        val appFilter: String? = null
+    ) : AssistantCommand()
+
+    object SummarizeUnread : AssistantCommand()
 }
 
 object CommandParser {
