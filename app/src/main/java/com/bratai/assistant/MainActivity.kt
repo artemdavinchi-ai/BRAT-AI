@@ -89,10 +89,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
+        val memoryButton = Button(this).apply {
+            text = "🧠 Память"
+            textSize = 15f
+            setOnClickListener {
+                startActivity(
+                    Intent(this@MainActivity, MemoryScreen::class.java)
+                )
+            }
+        }
+
         layout.addView(title)
         layout.addView(status)
         layout.addView(result)
         layout.addView(micButton)
+        layout.addView(memoryButton)
 
         setContentView(layout)
 
