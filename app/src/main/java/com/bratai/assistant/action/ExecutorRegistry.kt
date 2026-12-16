@@ -9,7 +9,9 @@ class ExecutorRegistry(
     fun execute(action: Action): ExecutionResult {
 
         val executor = executors.firstOrNull { it.canExecute(action) }
+            ?: return ExecutionResult.NOT_HANDLED
 
-        return executor?.execute(action) ?: ExecutionResult.NOT_HANDLED
+        // Подписываем результат id исполнителя — для журнала понимания.
+        return executor.execute(action).copy(executorId = executor.id)
     }
 }

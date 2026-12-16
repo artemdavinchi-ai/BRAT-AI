@@ -43,12 +43,28 @@ object CommandDispatcher {
     }
 
     fun dispatch(phrase: String): AssistantCommand {
+        return dispatchDetailed(phrase).command
+    }
+
+    // Разбор с деталями для журнала понимания: команда, уверенность
+    // и тип того, что понял.
+    class DispatchDetailed(
+        val command: AssistantCommand,
+        val confidence: ConfidenceLevel,
+        val resolved: String
+    )
+
+    fun dispatchDetailed(phrase: String): DispatchDetailed {
 
         // Сначала проверяем конкретные команды
         val strictCommand = CommandParser.parse(phrase)
 
         if (strictCommand !is AssistantCommand.Unknown) {
-            return strictCommand
+            return DispatchDetailed(
+                command = strictCommand,
+                confidence = ConfidenceLevel.HIGH,
+                resolved = strictCommand::class.simpleName ?: "Command"
+            )
         }
 
         // Затем анализируем общее намерение
@@ -57,26 +73,46 @@ object CommandDispatcher {
         // Если система не уверена — задаём вопрос
         if (analysis.needsClarification) {
 
-            return AssistantCommand.Clarify(
-                "Ты хочешь включить музыку или сделать что-то другое?"
+            return DispatchDetailed(
+                command = AssistantCommand.Clarify(
+                    "Ты хочешь включить музыку или сделать что-то другое?"
+                ),
+                confidence = analysis.confidence,
+                resolved = "Clarify"
             )
         }
 
         // Если кандидатов нет — команда неизвестна
         val bestCandidate = analysis.candidates.firstOrNull()
-            ?: return AssistantCommand.Unknown(phrase)
+            ?: return DispatchDetailed(
+                command = AssistantCommand.Unknown(phrase),
+                confidence = analysis.confidence,
+                resolved = "Unknown"
+            )
 
         // Преобразуем намерение в исполняемую команду
         return when (val intent = bestCandidate.intent) {
 
             AssistantIntent.ListenToMusic ->
-                AssistantCommand.ListenToMusic
+                DispatchDetailed(
+                    command = AssistantCommand.ListenToMusic,
+                    confidence = analysis.confidence,
+                    resolved = "ListenToMusic"
+                )
 
             is AssistantIntent.ControlMusic ->
-                AssistantCommand.MusicControl(intent.action)
+                DispatchDetailed(
+                    command = AssistantCommand.MusicControl(intent.action),
+                    confidence = analysis.confidence,
+                    resolved = "ControlMusic"
+                )
 
             else ->
-                AssistantCommand.Unknown(phrase)
+                DispatchDetailed(
+                    command = AssistantCommand.Unknown(phrase),
+                    confidence = analysis.confidence,
+                    resolved = "Unknown"
+                )
         }
     }
 }

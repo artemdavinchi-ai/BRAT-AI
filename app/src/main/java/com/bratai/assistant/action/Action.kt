@@ -35,7 +35,8 @@ sealed class Action {
 data class ExecutionResult(
     val spoken: String,
     val status: String,
-    val handled: Boolean
+    val handled: Boolean,
+    val executorId: String? = null
 ) {
     companion object {
         val NOT_HANDLED = ExecutionResult(

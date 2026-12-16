@@ -140,18 +140,21 @@ class LongTermMemory(private val storage: FactStorage) {
 // Минимальный JSON-кодек под структуру памяти: массив плоских объектов
 // со строками и числами. Без org.json, чтобы логика тестировалась на JVM.
 // Читает и старый формат (без source/confidence) — это миграция.
+
+// Кодек памяти: строки JSON для фактов и журнала изменений.
+// Разбор и запись — общий JsonCodec; чтение старых форматов без падения.
 internal object MemoryJson {
 
     fun factsFromJson(json: String): List<MemoryFact> {
         return try {
-            JsonParser(json).parseTop().map { item ->
+            JsonCodec.parseArray(json).map { item ->
                 MemoryFact(
-                    key = item.string("key"),
-                    label = item.string("label"),
-                    value = item.string("value"),
-                    updatedAt = item.long("updatedAt"),
-                    source = item.stringOr("source", ""),
-                    confidence = item.floatOr("confidence", 1f)
+                    key = JsonCodec.string(item, "key"),
+                    label = JsonCodec.string(item, "label"),
+                    value = JsonCodec.string(item, "value"),
+                    updatedAt = JsonCodec.long(item, "updatedAt"),
+                    source = JsonCodec.stringOr(item, "source", ""),
+                    confidence = floatOr(item, "confidence")
                 )
             }
         } catch (e: Exception) {
@@ -161,13 +164,13 @@ internal object MemoryJson {
 
     fun historyFromJson(json: String): List<MemoryChange> {
         return try {
-            JsonParser(json).parseTop().map { item ->
+            JsonCodec.parseArray(json).map { item ->
                 MemoryChange(
-                    key = item.string("key"),
-                    oldValue = item.string("oldValue"),
-                    newValue = item.string("newValue"),
-                    source = item.stringOr("source", ""),
-                    at = item.long("at")
+                    key = JsonCodec.string(item, "key"),
+                    oldValue = JsonCodec.string(item, "oldValue"),
+                    newValue = JsonCodec.string(item, "newValue"),
+                    source = JsonCodec.stringOr(item, "source", ""),
+                    at = JsonCodec.long(item, "at")
                 )
             }
         } catch (e: Exception) {
@@ -176,263 +179,40 @@ internal object MemoryJson {
     }
 
     fun factsToJson(facts: Collection<MemoryFact>): String {
-        return facts.joinToString(
-            separator = ",",
-            prefix = "[",
-            postfix = "]"
-        ) { fact ->
-            "{" + listOf(
-                "\"key\":" + jsonString(fact.key),
-                "\"label\":" + jsonString(fact.label),
-                "\"value\":" + jsonString(fact.value),
-                "\"updatedAt\":" + fact.updatedAt.toString(),
-                "\"source\":" + jsonString(fact.source),
-                "\"confidence\":" + jsonFloat(fact.confidence)
-            ).joinToString(",") + "}"
-        }
+        return JsonCodec.writeArray(facts.map { fact ->
+            linkedMapOf(
+                "key" to JsonCodec.Field.Text(fact.key),
+                "label" to JsonCodec.Field.Text(fact.label),
+                "value" to JsonCodec.Field.Text(fact.value),
+                "updatedAt" to JsonCodec.Field.Whole(fact.updatedAt),
+                "source" to JsonCodec.Field.Text(fact.source),
+                "confidence" to JsonCodec.Field.Text(confidenceToText(fact.confidence))
+            )
+        })
     }
 
     fun historyToJson(history: List<MemoryChange>): String {
-        return history.joinToString(
-            separator = ",",
-            prefix = "[",
-            postfix = "]"
-        ) { change ->
-            "{" + listOf(
-                "\"key\":" + jsonString(change.key),
-                "\"oldValue\":" + jsonString(change.oldValue),
-                "\"newValue\":" + jsonString(change.newValue),
-                "\"source\":" + jsonString(change.source),
-                "\"at\":" + change.at.toString()
-            ).joinToString(",") + "}"
-        }
+        return JsonCodec.writeArray(history.map { change ->
+            linkedMapOf(
+                "key" to JsonCodec.Field.Text(change.key),
+                "oldValue" to JsonCodec.Field.Text(change.oldValue),
+                "newValue" to JsonCodec.Field.Text(change.newValue),
+                "source" to JsonCodec.Field.Text(change.source),
+                "at" to JsonCodec.Field.Whole(change.at)
+            )
+        })
     }
 
-    private fun jsonString(text: String): String {
-
-        val builder = StringBuilder(text.length + 2)
-        builder.append('"')
-
-        text.forEach { char ->
-            when (char) {
-                '"' -> builder.append("\\\"")
-                '\\' -> builder.append("\\\\")
-                '\n' -> builder.append("\\n")
-                '\r' -> builder.append("\\r")
-                '\t' -> builder.append("\\t")
-                '\b' -> builder.append("\\b")
-                '\u000C' -> builder.append("\\f")
-                else -> {
-                    if (char < ' ') {
-                        builder.append("\\u")
-                        builder.append(char.code.toString(16).padStart(4, '0'))
-                    } else {
-                        builder.append(char)
-                    }
-                }
-            }
-        }
-
-        builder.append('"')
-        return builder.toString()
+    private fun confidenceToText(value: Float): String {
+        return if (value == 1f) "1.0" else value.toString()
     }
 
-    private fun jsonFloat(value: Float): String {
-        return if (value == 1f) {
-            "1.0"
-        } else {
-            value.toString()
-        }
-    }
-
-    private fun Map<String, Any?>.string(name: String): String {
-        val value = this[name] as? String
-            ?: throw IllegalStateException("missing string field $name")
-        return value
-    }
-
-    private fun Map<String, Any?>.stringOr(name: String, fallback: String): String {
-        return (this[name] as? String) ?: fallback
-    }
-
-    private fun Map<String, Any?>.long(name: String): Long {
-        return when (val value = this[name]) {
-            is Long -> value
-            is Double -> value.toLong()
-            is String -> value.toLongOrNull() ?: 0L
-            else -> 0L
-        }
-    }
-
-    private fun Map<String, Any?>.floatOr(name: String, fallback: Float): Float {
-        return when (val value = this[name]) {
+    private fun floatOr(item: Map<String, Any?>, name: String): Float {
+        return when (val value = item[name]) {
             is Double -> value.toFloat()
             is Long -> value.toFloat()
-            is String -> value.toFloatOrNull() ?: fallback
-            else -> fallback
-        }
-    }
-
-    private class JsonParser(private val text: String) {
-
-        private var pos = 0
-
-        fun parseTop(): List<Map<String, Any?>> {
-
-            skipWhitespace()
-            expect('[')
-
-            val items = ArrayList<Map<String, Any?>>()
-            skipWhitespace()
-
-            if (peek() == ']') {
-                pos++
-                return items
-            }
-
-            while (true) {
-
-                items.add(parseObject())
-                skipWhitespace()
-
-                val char = next()
-                if (char == ']') return items
-                if (char != ',') fail("ожидается , или ]")
-            }
-        }
-
-        private fun parseObject(): Map<String, Any?> {
-
-            skipWhitespace()
-            expect('{')
-
-            val map = LinkedHashMap<String, Any?>()
-            skipWhitespace()
-
-            if (peek() == '}') {
-                pos++
-                return map
-            }
-
-            while (true) {
-
-                skipWhitespace()
-                val key = parseString()
-                skipWhitespace()
-                expect(':')
-                skipWhitespace()
-                map[key] = parseValue()
-                skipWhitespace()
-
-                val char = next()
-                if (char == '}') return map
-                if (char != ',') fail("ожидается , или }")
-            }
-        }
-
-        private fun parseValue(): Any? {
-
-            return when (peek()) {
-                '"' -> parseString()
-                't', 'f' -> parseBoolean()
-                'n' -> parseNull()
-                else -> parseNumber()
-            }
-        }
-
-        private fun parseString(): String {
-
-            expect('"')
-            val builder = StringBuilder()
-
-            while (true) {
-
-                val char = text[pos++]
-
-                when {
-                    char == '"' -> return builder.toString()
-                    char == '\\' -> appendEscape(builder)
-                    else -> builder.append(char)
-                }
-            }
-        }
-
-        private fun appendEscape(builder: StringBuilder) {
-
-            val char = text[pos++]
-
-            when (char) {
-                '"' -> builder.append('"')
-                '\\' -> builder.append('\\')
-                '/' -> builder.append('/')
-                'b' -> builder.append('\b')
-                'f' -> builder.append('\u000C')
-                'n' -> builder.append('\n')
-                'r' -> builder.append('\r')
-                't' -> builder.append('\t')
-                'u' -> {
-                    val hex = text.substring(pos, pos + 4)
-                    pos += 4
-                    builder.append(hex.toInt(16).toChar())
-                }
-                else -> fail("неизвестный escape \\$char")
-            }
-        }
-
-        private fun parseNumber(): Any {
-
-            val start = pos
-
-            while (pos < text.length && text[pos] in "-+.eE0123456789") {
-                pos++
-            }
-
-            val raw = text.substring(start, pos)
-
-            if (raw.isEmpty()) fail("ожидалось число")
-
-            return raw.toLongOrNull() ?: raw.toDoubleOrNull() ?: fail("не число: $raw")
-        }
-
-        private fun parseBoolean(): Any {
-
-            return when {
-                text.startsWith("true", pos) -> { pos += 4; true }
-                text.startsWith("false", pos) -> { pos += 5; false }
-                else -> fail("ожидалось true/false")
-            }
-        }
-
-        private fun parseNull(): Any? {
-
-            if (!text.startsWith("null", pos)) fail("ожидалось null")
-            pos += 4
-            return null
-        }
-
-        private fun skipWhitespace() {
-            while (pos < text.length && text[pos] in " \t\n\r") {
-                pos++
-            }
-        }
-
-        private fun peek(): Char {
-            if (pos >= text.length) fail("неожиданный конец")
-            return text[pos]
-        }
-
-        private fun next(): Char {
-            if (pos >= text.length) fail("неожиданный конец")
-            return text[pos++]
-        }
-
-        private fun expect(expected: Char) {
-            val char = next()
-            if (char != expected) fail("ожидался $expected, найден $char")
-        }
-
-        private fun fail(message: String): Nothing {
-            throw IllegalStateException("$message (позиция $pos)")
+            is String -> value.toFloatOrNull() ?: 1f
+            else -> 1f
         }
     }
 }

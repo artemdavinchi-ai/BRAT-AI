@@ -1,6 +1,7 @@
 package com.bratai.assistant
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.Manifest
 import android.content.Intent
@@ -11,9 +12,11 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.graphics.Color
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Button
+import android.widget.EditText
 import java.util.Locale
 import com.bratai.assistant.action.AppExecutor
 import com.bratai.assistant.action.ClarifyExecutor
@@ -30,6 +33,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var musicController: MusicController
     private lateinit var executorRegistry: ExecutorRegistry
+    private lateinit var understandingLog: UnderstandingLog
 
     private val conversationManager = ConversationManager()
     private val conversationContext = ConversationContext()
@@ -38,8 +42,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var status: TextView
     private lateinit var result: TextView
+    private lateinit var notThisButton: Button
 
     private var lastPhrase = ""
+    private var previousPhrase = ""
+    private var currentLogId: Long? = null
 
     private val requestCode = 100
 
@@ -50,6 +57,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         conversationMemory = ConversationMemory(this)
         longTermMemory = LongTermMemory(SharedPreferencesFactStorage(this))
+        understandingLog = UnderstandingLog(SharedPreferencesLogStorage(this))
 
         tts = TextToSpeech(this, this)
         musicController = MusicController(this)
@@ -59,7 +67,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 AppExecutor(this),
                 MusicExecutor(musicController),
                 TimeExecutor(),
-                RepeatExecutor { lastPhrase },
+                RepeatExecutor { previousPhrase },
                 ClarifyExecutor(),
                 UnknownExecutor()
             )
@@ -116,11 +124,32 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
+        val journalButton = Button(this).apply {
+            text = "🔍 Журнал"
+            textSize = 15f
+            setOnClickListener {
+                startActivity(
+                    Intent(this@MainActivity, UnderstandingLogScreen::class.java)
+                )
+            }
+        }
+
+        notThisButton = Button(this).apply {
+            text = "🤔 Не то"
+            textSize = 15f
+            visibility = View.GONE
+            setOnClickListener {
+                currentLogId?.let { logId -> showCorrectionDialog(logId) }
+            }
+        }
+
         layout.addView(title)
         layout.addView(status)
         layout.addView(result)
         layout.addView(micButton)
         layout.addView(memoryButton)
+        layout.addView(journalButton)
+        layout.addView(notThisButton)
 
         setContentView(layout)
 
@@ -170,101 +199,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         result.text = "Ты сказал: $phrase"
                         status.text = "Команда распознана"
 
-                        val previousPhrase = lastPhrase
+                        previousPhrase = lastPhrase
                         lastPhrase = phrase
 
-                        val conversationResponse =
-                            conversationManager.handleReply(phrase)
-
-                        if (conversationResponse != null) {
-
-                            when (conversationResponse) {
-
-                                is ConversationResponse.Resolved -> {
-                                    executeCommand(
-                                        conversationResponse.command,
-                                        previousPhrase
-                                    )
-                                }
-
-                                is ConversationResponse.AskAgain -> {
-                                    status.text = "Жду уточнения"
-                                    speak(conversationResponse.question)
-                                }
-
-                                ConversationResponse.Cancelled -> {
-                                    status.text = "Диалог отменён"
-                                    speak("Хорошо, отменяю")
-                                }
-                            }
-
-                        } else {
-
-                            // Сначала проверяем, есть ли новый факт.
-                            val extractedFact = MemoryFactExtractor.extract(
-                                phrase,
-                                conversationContext
-                            )
-
-                            if (extractedFact != null) {
-
-                                val factsToRemember =
-                                    listOf(extractedFact) + extractedFact.additionalFacts
-
-                                factsToRemember.forEach { fact ->
-                                    longTermMemory.remember(
-                                        key = fact.key,
-                                        label = fact.label,
-                                        value = fact.value,
-                                        source = phrase
-                                    )
-                                }
-
-                                status.text = "Сохранил в долгосрочную память"
-
-                                val rememberedDetails =
-                                    factsToRemember.joinToString(". ") { fact ->
-                                        "${fact.label}: ${fact.value}"
-                                    }
-
-                                speak("Запомнил. $rememberedDetails")
-
-                            } else {
-
-                                // Проверяем запрос к истории разговоров.
-                                val memoryResponse =
-                                    MemoryQueryResolver.resolve(
-                                        phrase,
-                                        longTermMemory,
-                                        conversationContext
-                                    ) ?: getMemoryResponse(phrase)
-
-                                if (memoryResponse != null) {
-
-                                    status.text = "Вспоминаю наш разговор"
-
-                                    speak(
-                                        memoryResponse,
-                                        remember = false
-                                    )
-
-                                } else {
-
-                                    // Обрабатываем обычную команду.
-                                    val command =
-                                        CommandDispatcher.dispatch(phrase)
-
-                                    if (command is AssistantCommand.Clarify) {
-                                        conversationManager.startMusicClarification()
-                                    }
-
-                                    executeCommand(
-                                        command,
-                                        previousPhrase
-                                    )
-                                }
-                            }
-                        }
+                        handlePhrase(phrase)
 
                     } else {
                         status.text = "Не удалось распознать речь"
@@ -279,6 +217,192 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     // Проверяем, спрашивает ли пользователь о прошлых разговорах.
+    // Основной конвейер обработки фразы: диалог уточнений, факты,
+    // запросы к памяти, обычные команды. Вызывается и для поправок «Не то».
+    private fun handlePhrase(phrase: String) {
+
+        notThisButton.visibility = View.GONE
+
+        val conversationResponse = conversationManager.handleReply(phrase)
+
+        if (conversationResponse != null) {
+
+            when (conversationResponse) {
+
+                is ConversationResponse.Resolved -> {
+                    executeLogged(
+                        phrase = phrase,
+                        resolved = "Диалог (уточнение)",
+                        confidence = "MEDIUM",
+                        command = conversationResponse.command
+                    )
+                }
+
+                is ConversationResponse.AskAgain -> {
+                    val logId = understandingLog.add(phrase, "Диалог (уточнение)", "MEDIUM")
+                    status.text = "Жду уточнения"
+                    speak(conversationResponse.question)
+                    showNotThis(logId)
+                }
+
+                ConversationResponse.Cancelled -> {
+                    val logId = understandingLog.add(phrase, "Диалог (отмена)", "HIGH")
+                    status.text = "Диалог отменён"
+                    speak("Хорошо, отменяю")
+                    showNotThis(logId)
+                }
+            }
+
+            return
+        }
+
+        // Сначала проверяем, есть ли новый факт.
+        val extractedFact = MemoryFactExtractor.extract(
+            phrase,
+            conversationContext
+        )
+
+        if (extractedFact != null) {
+
+            val factsToRemember =
+                listOf(extractedFact) + extractedFact.additionalFacts
+
+            factsToRemember.forEach { fact ->
+                longTermMemory.remember(
+                    key = fact.key,
+                    label = fact.label,
+                    value = fact.value,
+                    source = phrase
+                )
+            }
+
+            val logId = understandingLog.add(phrase, "Запоминание факта", "HIGH")
+
+            status.text = "Сохранил в долгосрочную память"
+
+            val rememberedDetails =
+                factsToRemember.joinToString(". ") { fact ->
+                    "${fact.label}: ${fact.value}"
+                }
+
+            speak("Запомнил. $rememberedDetails")
+
+            showNotThis(logId)
+
+            return
+        }
+
+        // Проверяем запрос к истории разговоров.
+        val memoryResponse =
+            MemoryQueryResolver.resolve(
+                phrase,
+                longTermMemory,
+                conversationContext
+            ) ?: getMemoryResponse(phrase)
+
+        if (memoryResponse != null) {
+
+            val logId = understandingLog.add(phrase, "Запрос к памяти", "HIGH")
+
+            status.text = "Вспоминаю наш разговор"
+
+            speak(
+                memoryResponse,
+                remember = false
+            )
+
+            showNotThis(logId)
+
+            return
+        }
+
+        // Обычная команда: разбор с деталями для журнала понимания.
+        val dispatched = CommandDispatcher.dispatchDetailed(phrase)
+
+        if (dispatched.command is AssistantCommand.Clarify) {
+            conversationManager.startMusicClarification()
+        }
+
+        executeLogged(
+            phrase,
+            dispatched.resolved,
+            dispatched.confidence.name,
+            dispatched.command
+        )
+    }
+
+    // Выполнение через реестр с записью в журнал понимания.
+    private fun executeLogged(
+        phrase: String,
+        resolved: String,
+        confidence: String,
+        command: AssistantCommand
+    ) {
+
+        val logId = understandingLog.add(phrase, resolved, confidence)
+
+        val actionResult = executorRegistry.execute(
+            CommandDispatcher.toAction(command)
+        )
+
+        understandingLog.update(
+            logId,
+            if (actionResult.handled) actionResult.executorId else null
+        )
+
+        status.text = actionResult.status
+
+        when {
+            actionResult.spoken.isNotBlank() -> speak(actionResult.spoken)
+
+            !actionResult.handled ->
+                speak("Пока я не умею выполнять эту команду.")
+        }
+
+        currentLogId = logId
+        notThisButton.visibility = View.VISIBLE
+    }
+
+    // Кнопка «Не то» привязывается к последней записи журнала.
+    private fun showNotThis(logId: Long) {
+        currentLogId = logId
+        notThisButton.visibility = View.VISIBLE
+    }
+
+    // Диалог поправки: сохраняем в журнал и обрабатываем как обычную фразу.
+    private fun showCorrectionDialog(logId: Long) {
+
+        val input = EditText(this).apply {
+            hint = "как ты хотел сказать?"
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Не то")
+            .setView(input)
+            .setPositiveButton("Сказать заново") { _, _ ->
+
+                val correction = input.text.toString().trim()
+
+                if (correction.isNotEmpty()) {
+
+                    understandingLog.setCorrection(logId, correction)
+
+                    // Отменяем текущий ответ, чтобы не задвоить озвучку.
+                    tts?.stop()
+
+                    conversationMemory.addUserMessage(correction)
+                    result.text = "Ты сказал: $correction"
+
+                    previousPhrase = lastPhrase
+                    lastPhrase = correction
+
+                    handlePhrase(correction)
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
     private fun getMemoryResponse(phrase: String): String? {
 
         val text = phrase
@@ -382,27 +506,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             recognizer?.startListening(intent)
         } catch (e: Exception) {
             status.text = "Ошибка запуска микрофона"
-        }
-    }
-
-    // Выполнение через реестр: исполнитель возвращает текст и статус,
-    // озвучка остаётся в Activity.
-    private fun executeCommand(
-        command: AssistantCommand,
-        previousPhrase: String
-    ) {
-
-        val result = executorRegistry.execute(
-            CommandDispatcher.toAction(command)
-        )
-
-        status.text = result.status
-
-        when {
-            result.spoken.isNotBlank() -> speak(result.spoken)
-
-            !result.handled ->
-                speak("Пока я не умею выполнять эту команду.")
         }
     }
 

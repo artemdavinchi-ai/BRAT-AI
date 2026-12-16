@@ -31,5 +31,9 @@
             android:name=".MemoryScreen"
             android:exported="false" />
 
+        <activity
+            android:name=".UnderstandingLogScreen"
+            android:exported="false" />
+
     </application>
 </manifest>

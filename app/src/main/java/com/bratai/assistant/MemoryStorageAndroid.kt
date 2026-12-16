@@ -33,3 +33,23 @@ class SharedPreferencesFactStorage(context: Context) : FactStorage {
             .apply()
     }
 }
+
+// Хранилище журнала понимания: отдельный файл brat_understanding_log.
+class SharedPreferencesLogStorage(context: Context) : LogStorage {
+
+    private val preferences =
+        context.getSharedPreferences(
+            "brat_understanding_log",
+            Context.MODE_PRIVATE
+        )
+
+    override fun read(): String? {
+        return preferences.getString("entries", null)
+    }
+
+    override fun write(json: String) {
+        preferences.edit()
+            .putString("entries", json)
+            .apply()
+    }
+}
