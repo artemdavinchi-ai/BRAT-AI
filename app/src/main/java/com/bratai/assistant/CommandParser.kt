@@ -35,6 +35,15 @@ sealed class AssistantCommand {
     data class Unknown(
         val original: String
     ) : AssistantCommand()
+
+    data class SetAlarm(
+        val hour: Int,
+        val minute: Int
+    ) : AssistantCommand()
+
+    data class SetTimer(
+        val seconds: Long
+    ) : AssistantCommand()
 }
 
 object CommandParser {

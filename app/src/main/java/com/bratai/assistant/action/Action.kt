@@ -30,6 +30,15 @@ sealed class Action {
     data class Unknown(
         val raw: String
     ) : Action()
+
+    data class SetAlarm(
+        val hour: Int,
+        val minute: Int
+    ) : Action()
+
+    data class SetTimer(
+        val seconds: Long
+    ) : Action()
 }
 
 data class ExecutionResult(

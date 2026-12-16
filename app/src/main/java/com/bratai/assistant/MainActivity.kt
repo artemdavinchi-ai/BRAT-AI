@@ -18,13 +18,19 @@ import android.widget.TextView
 import android.widget.Button
 import android.widget.EditText
 import java.util.Locale
+import com.bratai.assistant.action.Action
 import com.bratai.assistant.action.AppExecutor
 import com.bratai.assistant.action.ClarifyExecutor
 import com.bratai.assistant.action.ExecutorRegistry
 import com.bratai.assistant.action.MusicExecutor
 import com.bratai.assistant.action.RepeatExecutor
+import com.bratai.assistant.action.SetAlarmExecutor
+import com.bratai.assistant.action.SetTimerExecutor
 import com.bratai.assistant.action.TimeExecutor
 import com.bratai.assistant.action.UnknownExecutor
+import com.bratai.assistant.scenario.ScenarioParser
+import com.bratai.assistant.scenario.ScenarioRunner
+import com.bratai.assistant.scenario.ScenarioStep
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
@@ -34,6 +40,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var musicController: MusicController
     private lateinit var executorRegistry: ExecutorRegistry
     private lateinit var understandingLog: UnderstandingLog
+    private lateinit var scenarioRunner: ScenarioRunner
 
     private val conversationManager = ConversationManager()
     private val conversationContext = ConversationContext()
@@ -47,6 +54,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var lastPhrase = ""
     private var previousPhrase = ""
     private var currentLogId: Long? = null
+    private var pendingScenario: List<ScenarioStep>? = null
+    private var pendingScenarioLogId: Long? = null
 
     private val requestCode = 100
 
@@ -68,10 +77,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 MusicExecutor(musicController),
                 TimeExecutor(),
                 RepeatExecutor { previousPhrase },
+                SetAlarmExecutor(this),
+                SetTimerExecutor(this),
                 ClarifyExecutor(),
                 UnknownExecutor()
             )
         )
+
+        scenarioRunner = ScenarioRunner(executorRegistry)
 
         window.statusBarColor = Color.rgb(15, 15, 15)
         window.navigationBarColor = Color.rgb(15, 15, 15)
@@ -238,6 +251,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     )
                 }
 
+                is ConversationResponse.ConfirmationAnswer -> {
+                    handleConfirmationAnswer(conversationResponse.confirmed)
+                }
+
                 is ConversationResponse.AskAgain -> {
                     val logId = understandingLog.add(phrase, "Диалог (уточнение)", "MEDIUM")
                     status.text = "Жду уточнения"
@@ -316,6 +333,43 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
 
+        // Сценарий из нескольких действий: пускаем через раннер.
+        val steps = ScenarioParser.parse(phrase)
+
+        if (steps.size > 1) {
+
+            val logId = understandingLog.add(
+                phrase,
+                "Сценарий (${steps.size} шага)",
+                "HIGH"
+            )
+
+            currentLogId = logId
+
+            val outcome = scenarioRunner.run(
+                steps,
+                askConfirmation = { step, remaining ->
+                    askScenarioConfirmation(step, remaining, logId)
+                },
+                report = { text -> speak(text, queueAdd = true) }
+            )
+
+            val executedIds = outcome.results
+                .mapNotNull { it.executorId }
+                .joinToString(",")
+
+            understandingLog.update(
+                logId,
+                if (outcome.paused) "ожидает подтверждения" else executedIds
+            )
+
+            if (!outcome.paused) {
+                showNotThis(logId)
+            }
+
+            return
+        }
+
         // Обычная команда: разбор с деталями для журнала понимания.
         val dispatched = CommandDispatcher.dispatchDetailed(phrase)
 
@@ -367,6 +421,86 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showNotThis(logId: Long) {
         currentLogId = logId
         notThisButton.visibility = View.VISIBLE
+    }
+
+    // Вопрос подтверждения перед действием без отмены.
+    private fun askScenarioConfirmation(
+        step: ScenarioStep,
+        remaining: List<ScenarioStep>,
+        logId: Long
+    ) {
+
+        pendingScenario = remaining
+        pendingScenarioLogId = logId
+
+        val question = when (val action = step.action) {
+
+            is Action.SetAlarm ->
+                "Поставить будильник на %02d:%02d?".format(
+                    action.hour,
+                    action.minute
+                )
+
+            is Action.SetTimer ->
+                "Запустить таймер?"
+
+            else -> "Подтверждаешь?"
+        }
+
+        conversationManager.startConfirmation(question)
+
+        status.text = "Жду подтверждения"
+
+        speak(question)
+    }
+
+    // Ответ «да/нет» на подтверждение: продолжаем цепочку или отменяем.
+    private fun handleConfirmationAnswer(confirmed: Boolean) {
+
+        val remaining = pendingScenario
+        val logId = pendingScenarioLogId
+
+        pendingScenario = null
+        pendingScenarioLogId = null
+
+        if (!confirmed || remaining == null || remaining.isEmpty()) {
+
+            status.text = "Отменил"
+            speak("Хорошо, не ставлю")
+
+            logId?.let { id -> showNotThis(id) }
+
+            return
+        }
+
+        val outcome = scenarioRunner.run(
+            remaining,
+            confirmedFirst = true,
+            askConfirmation = { step, stillRemaining ->
+                askScenarioConfirmation(
+                    step,
+                    stillRemaining,
+                    logId ?: -1L
+                )
+            },
+            report = { text -> speak(text, queueAdd = true) }
+        )
+
+        logId?.let { id ->
+
+            val executedIds = outcome.results
+                .mapNotNull { it.executorId }
+                .joinToString(",")
+
+            understandingLog.update(
+                id,
+                if (outcome.paused) "ожидает подтверждения" else executedIds
+            )
+
+            if (!outcome.paused) {
+                showNotThis(id)
+            }
+        }
     }
 
     // Диалог поправки: сохраняем в журнал и обрабатываем как обычную фразу.
@@ -511,16 +645,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun speak(
         text: String,
-        remember: Boolean = true
+        remember: Boolean = true,
+        queueAdd: Boolean = false
     ) {
 
         if (remember) {
             conversationMemory.addAssistantMessage(text)
         }
 
+        val queueMode = if (queueAdd) {
+            TextToSpeech.QUEUE_ADD
+        } else {
+            TextToSpeech.QUEUE_FLUSH
+        }
+
         tts?.speak(
             text,
-            TextToSpeech.QUEUE_FLUSH,
+            queueMode,
             null,
             "BRAT_REPLY"
         )

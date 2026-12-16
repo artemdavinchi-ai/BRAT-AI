@@ -2,6 +2,7 @@
 package com.bratai.assistant
 
 import com.bratai.assistant.action.Action
+import com.bratai.assistant.scenario.AlarmCommandParser
 
 object CommandDispatcher {
 
@@ -27,6 +28,10 @@ object CommandDispatcher {
             AssistantCommand.RepeatPrevious -> Action.RepeatPrevious
 
             is AssistantCommand.Unknown -> Action.Unknown(command.original)
+
+            is AssistantCommand.SetAlarm -> Action.SetAlarm(command.hour, command.minute)
+
+            is AssistantCommand.SetTimer -> Action.SetTimer(command.seconds)
         }
     }
 
@@ -64,6 +69,17 @@ object CommandDispatcher {
                 command = strictCommand,
                 confidence = ConfidenceLevel.HIGH,
                 resolved = strictCommand::class.simpleName ?: "Command"
+            )
+        }
+
+        // Затем будильник/таймер — отдельный строгий разбор.
+        val alarmCommand = AlarmCommandParser.parse(phrase)
+
+        if (alarmCommand != null) {
+            return DispatchDetailed(
+                command = alarmCommand,
+                confidence = ConfidenceLevel.HIGH,
+                resolved = alarmCommand::class.simpleName ?: "Alarm"
             )
         }
 

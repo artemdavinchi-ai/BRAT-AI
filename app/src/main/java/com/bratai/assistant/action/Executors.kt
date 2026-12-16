@@ -262,3 +262,102 @@ class UnknownExecutor : ActionExecutor {
         )
     }
 }
+
+// Исполнитель будильника: системный интент AlarmClock, разрешений не нужно.
+// Интент открывает приложение будильника — говорим «подтверди».
+class SetAlarmExecutor(
+    private val context: Context
+) : ActionExecutor {
+
+    override val id = "set_alarm"
+
+    override fun canExecute(action: Action): Boolean {
+        return action is Action.SetAlarm
+    }
+
+    override fun execute(action: Action): ExecutionResult {
+
+        if (action !is Action.SetAlarm) return ExecutionResult.NOT_HANDLED
+
+        val intent = android.content.Intent(
+            android.provider.AlarmClock.ACTION_SET_ALARM
+        ).apply {
+            putExtra(android.provider.AlarmClock.EXTRA_HOUR, action.hour)
+            putExtra(android.provider.AlarmClock.EXTRA_MINUTES, action.minute)
+            putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+        }
+
+        val time = "%02d:%02d".format(action.hour, action.minute)
+
+        return try {
+            context.startActivity(intent)
+
+            ExecutionResult(
+                spoken = "Открыл будильник на $time, подтверди",
+                status = "Будильник открыт на $time",
+                handled = true
+            )
+        } catch (e: Exception) {
+            ExecutionResult(
+                spoken = "Не нашёл приложение будильника",
+                status = "Будильник недоступен",
+                handled = true
+            )
+        }
+    }
+}
+
+// Исполнитель таймера: системный интент AlarmClock.ACTION_SET_TIMER.
+class SetTimerExecutor(
+    private val context: Context
+) : ActionExecutor {
+
+    override val id = "set_timer"
+
+    override fun canExecute(action: Action): Boolean {
+        return action is Action.SetTimer
+    }
+
+    override fun execute(action: Action): ExecutionResult {
+
+        if (action !is Action.SetTimer) return ExecutionResult.NOT_HANDLED
+
+        val intent = android.content.Intent(
+            android.provider.AlarmClock.ACTION_SET_TIMER
+        ).apply {
+            putExtra(android.provider.AlarmClock.EXTRA_LENGTH, action.seconds.toInt())
+            putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "БРАТ AI")
+        }
+
+        val human = if (action.seconds % 60 == 0L) {
+            "${action.seconds / 60} ${pluralMinutes(action.seconds / 60)}"
+        } else {
+            "${action.seconds} секунд"
+        }
+
+        return try {
+            context.startActivity(intent)
+
+            ExecutionResult(
+                spoken = "Запустил таймер на $human, подтверди",
+                status = "Таймер на $human",
+                handled = true
+            )
+        } catch (e: Exception) {
+            ExecutionResult(
+                spoken = "Не нашёл приложение таймера",
+                status = "Таймер недоступен",
+                handled = true
+            )
+        }
+    }
+
+    private fun pluralMinutes(count: Long): String {
+
+        return when {
+            count % 10L == 1L && count % 100L != 11L -> "минуту"
+            count % 10L in 2..4 && count % 100L !in 12..14 -> "минуты"
+            else -> "минут"
+        }
+    }
+}
