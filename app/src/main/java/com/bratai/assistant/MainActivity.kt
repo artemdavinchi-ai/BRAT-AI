@@ -43,7 +43,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         conversationContext.initialize(this)
 
         conversationMemory = ConversationMemory(this)
-        longTermMemory = LongTermMemory(this)
+        longTermMemory = LongTermMemory(SharedPreferencesFactStorage(this))
 
         tts = TextToSpeech(this, this)
         musicController = MusicController(this)
@@ -187,7 +187,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                     longTermMemory.remember(
                                         key = fact.key,
                                         label = fact.label,
-                                        value = fact.value
+                                        value = fact.value,
+                                        source = phrase
                                     )
                                 }
 

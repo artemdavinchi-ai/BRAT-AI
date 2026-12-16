@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+/kotlinc/
+*.zip
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
