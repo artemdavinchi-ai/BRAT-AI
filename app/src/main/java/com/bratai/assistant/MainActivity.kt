@@ -15,8 +15,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Button
 import java.util.Locale
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import com.bratai.assistant.action.AppExecutor
+import com.bratai.assistant.action.ClarifyExecutor
+import com.bratai.assistant.action.ExecutorRegistry
+import com.bratai.assistant.action.MusicExecutor
+import com.bratai.assistant.action.RepeatExecutor
+import com.bratai.assistant.action.TimeExecutor
+import com.bratai.assistant.action.UnknownExecutor
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
@@ -24,6 +29,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
 
     private lateinit var musicController: MusicController
+    private lateinit var executorRegistry: ExecutorRegistry
 
     private val conversationManager = ConversationManager()
     private val conversationContext = ConversationContext()
@@ -47,6 +53,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         tts = TextToSpeech(this, this)
         musicController = MusicController(this)
+
+        executorRegistry = ExecutorRegistry(
+            listOf(
+                AppExecutor(this),
+                MusicExecutor(musicController),
+                TimeExecutor(),
+                RepeatExecutor { lastPhrase },
+                ClarifyExecutor(),
+                UnknownExecutor()
+            )
+        )
 
         window.statusBarColor = Color.rgb(15, 15, 15)
         window.navigationBarColor = Color.rgb(15, 15, 15)
@@ -368,130 +385,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    // Выполнение через реестр: исполнитель возвращает текст и статус,
+    // озвучка остаётся в Activity.
     private fun executeCommand(
         command: AssistantCommand,
         previousPhrase: String
     ) {
 
-        when (command) {
+        val result = executorRegistry.execute(
+            CommandDispatcher.toAction(command)
+        )
 
-            is AssistantCommand.OpenApp -> {
-                openApp(
-                    command.packages,
-                    command.appName
-                )
-            }
+        status.text = result.status
 
-            is AssistantCommand.MusicControl -> {
+        when {
+            result.spoken.isNotBlank() -> speak(result.spoken)
 
-                when (command.action) {
-
-                    MusicAction.PLAY,
-                    MusicAction.RESUME -> {
-                        musicController.play()
-                        status.text = "Команда отправлена: воспроизведение"
-                        speak("Отправляю команду воспроизведения")
-                    }
-
-                    MusicAction.PAUSE -> {
-                        musicController.pause()
-                        status.text = "Команда отправлена: пауза"
-                        speak("Отправляю команду паузы")
-                    }
-
-                    MusicAction.STOP -> {
-                        musicController.stop()
-                        status.text = "Музыка остановлена"
-                        speak("Хорошо, выключаю музыку")
-                    }
-
-                    MusicAction.NEXT -> {
-                        musicController.next()
-                        status.text = "Команда отправлена: следующий трек"
-                        speak("Переключаю на следующий трек")
-                    }
-
-                    MusicAction.PREVIOUS -> {
-                        musicController.previous()
-                        status.text = "Команда отправлена: предыдущий трек"
-                        speak("Переключаю на предыдущий трек")
-                    }
-                }
-            }
-
-            AssistantCommand.ListenToMusic -> {
-
-                musicController.play()
-
-                status.text = "Запускаю воспроизведение"
-
-                speak("Давай послушаем музыку")
-            }
-
-            is AssistantCommand.Clarify -> {
-
-                status.text = "Нужно уточнение"
-
-                speak(command.question)
-            }
-
-            AssistantCommand.TellTime -> {
-
-                val time = LocalTime.now().format(
-                    DateTimeFormatter.ofPattern("HH:mm")
-                )
-
-                status.text = "Время: $time"
-                speak("Сейчас $time")
-            }
-
-            AssistantCommand.RepeatPrevious -> {
-
-                if (previousPhrase.isNotBlank()) {
-                    speak("Ты сказал: $previousPhrase")
-                } else {
-                    speak("Пока нечего повторять")
-                }
-            }
-
-            is AssistantCommand.Unknown -> {
-
-                speak(
-                    "Пока я не умею выполнять эту команду. " +
-                    "Я услышал: ${command.original}"
-                )
-            }
+            !result.handled ->
+                speak("Пока я не умею выполнять эту команду.")
         }
-    }
-
-    private fun openApp(
-        packages: List<String>,
-        appName: String
-    ) {
-
-        for (packageName in packages) {
-
-            val launchIntent =
-                packageManager.getLaunchIntentForPackage(packageName)
-
-            if (launchIntent != null) {
-
-                try {
-                    startActivity(launchIntent)
-
-                    status.text = "Открываю $appName"
-                    speak("Открываю $appName")
-
-                    return
-
-                } catch (e: Exception) {
-                    // Проверяем следующий вариант.
-                }
-            }
-        }
-
-        status.text = "$appName не найден"
-        speak("$appName не установлен или недоступен")
     }
 
     private fun speak(

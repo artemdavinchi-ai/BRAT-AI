@@ -24,7 +24,8 @@ sealed class AssistantIntent {
 
 enum class AppTarget {
     TELEGRAM,
-    SPOTIFY
+    SPOTIFY,
+    TIKTOK
 }
 
 // Возможные уровни уверенности системы
