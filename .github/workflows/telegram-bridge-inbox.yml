@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/workflows/telegram-bridge-inbox.yml"
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "7 * * * *"
 
 permissions:
   contents: write
