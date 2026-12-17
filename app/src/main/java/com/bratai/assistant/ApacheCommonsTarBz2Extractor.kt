@@ -81,8 +81,12 @@ class ApacheCommonsTarBz2Extractor(
                                 require(entry.size <= maxSingleFileBytes) {
                                     "Archive entry exceeds the per-file size limit: ${entry.name}"
                                 }
-                                require(target.parentFile?.let { it.exists() || it.mkdirs() } == true) {
+                                val parent = target.parentFile
+                                require(parent != null && (parent.isDirectory || parent.mkdirs())) {
                                     "Cannot create parent directory for: ${entry.name}"
+                                }
+                                require(parent.isDirectory) {
+                                    "Parent path is not a directory for: ${entry.name}"
                                 }
                                 require(!target.exists()) {
                                     "Archive entry would overwrite an existing path: ${entry.name}"
