@@ -535,3 +535,14 @@ The model weights are under OpenRAIL-M, not MIT. Distribution requires passing o
 - Added JVM tests for runtime-configuration defaults, invalid speaker IDs, invalid tuning, and path traversal.
 
 The runtime and playback adapters are not connected to `MainActivity`. No model archive has been downloaded or bundled. No APK has been built or sent to a device. CI still needs a runner-backed build to validate the Android dependency and native packaging.
+
+### Follow-up implementation detail
+
+The native `OfflineTts` object is now behind an injectable `SherpaTtsFactory` / `SherpaTtsEngine` boundary. This keeps JVM tests independent of loading Sherpa's JNI library and allows the runtime's model-file validation, initialization/reuse, generation configuration, cancellation callback, and release lifecycle to be tested with a fake engine.
+
+Added three `SherpaOnnxRuntimeTest` cases:
+- prepare once and reuse the same selected model;
+- stop generation through the Sherpa callback when the cancellation signal is set;
+- refuse initialization if any required model file is missing.
+
+Added four `VoiceRuntimeConfigurationTest` cases covering defaults, speaker range, tuning validation, and path traversal. These tests are committed but remain unverified by GitHub Actions until a runner is allocated.
