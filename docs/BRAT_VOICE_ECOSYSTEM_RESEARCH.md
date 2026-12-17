@@ -316,6 +316,58 @@ This order prevents the first release from becoming a speculative real-time fram
 - Full-duplex ASR/VAD implementation and model selection.
 - Commercial redistribution and licensing approval for each voice model.
 
+## Directly reusable components and repositories
+
+This section answers a stricter question than the product survey: what can actually be integrated into BRAT as a dependency, adapted from source, or used as an implementation reference.
+
+### Candidate matrix
+
+| Component | What it provides | Android integration path | License / redistribution status | BRAT assessment |
+|---|---|---|---|---|
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Offline TTS, streaming/non-streaming ASR, VAD integrations, keyword spotting, speaker tools | Native Android libraries + Kotlin/Java APIs | Apache-2.0 runtime; every model has its own license | **Primary runtime candidate.** Integrate as a dependency behind BRAT adapters; do not copy the whole repository. |
+| [VoxSherpa TTS](https://github.com/CodeBySonu95/VoxSherpa-TTS) | Complete Android TTS app using sherpa-onnx; model catalogue/downloads/settings/playback UX | Android application source | Verify repository license and all bundled assets before reuse | **Implementation reference.** Inspect model management and UI patterns; not yet approved as code to transplant. |
+| [HayaiTTS](https://github.com/HayaiApp/HayaiTTS) | Android system TTS engine using sherpa-onnx; extensive model catalogue, model downloads, voice audition | Kotlin Android project; system TTS service | GPL-3.0 app; voice licenses vary | **High-value reference, not a drop-in BRAT dependency.** Its GPL-3.0 terms are a major constraint for copying code into a differently licensed app. Study architecture and catalogue metadata; do not transplant code without a deliberate GPL decision. |
+| [piper-kotlin](https://github.com/piper-tts-apps/piper-kotlin) | Kotlin API over Piper C++ core; sentence splitting, SSML helpers, PCM callbacks, AudioTrack player | Android/Kotlin library modules + JNI | Bundles Piper GPL-3.0-or-later core; review espeak-ng and ONNX Runtime notices too | **Technically useful but licensing-heavy.** Do not adopt blindly; compare its streaming/player implementation with direct sherpa-onnx integration. |
+| [Vosk API](https://github.com/alphacep/vosk-api) | Offline streaming ASR, Android SpeechService/SpeechStreamService, recognition callbacks | Android library and Java API | Apache-2.0 API; model license must be checked separately | **ASR fallback candidate only.** BRAT already has an input-recognition path; do not replace it in this voice-output task. |
+| [Silero VAD](https://github.com/snakers4/silero-vad) | Voice activity detection | ONNX/runtime integration; sherpa-onnx can host VAD models | MIT stated for project/model; preserve notices and verify exact model revision | **Good later candidate** for local speech-start/silence detection, not needed for first TTS milestone. |
+| [openWakeWord](https://github.com/dscripka/openWakeWord) | Wake-word/phrase detection framework | Primarily Python today; Android/native integration needs engineering | Code Apache-2.0, included pretrained models CC BY-NC-SA 4.0 | **Do not bundle its stock pretrained models** in a commercial/distributable BRAT build. Framework portability and custom-model route require separate validation. |
+| [Spokestack Android](https://github.com/spokestack/spokestack-android) | Older integrated wake word, ASR, NLU and TTS framework | Android library | Apache-2.0 | **Historical reference only.** Last meaningful repository activity is old; not a leading production candidate without maintenance/compatibility verification. |
+| Android AudioTrack / Audio Focus / Media3 | PCM output, focus handling, media playback lifecycle | Native Android SDK / AndroidX | Android SDK / AndroidX terms | **Use platform primitives.** No custom audio engine needed. |
+
+### What can be adopted immediately in principle
+
+1. **sherpa-onnx runtime** as the first TTS engine candidate, subject to ABI/build/thermal proof-of-concept and dependency notice review.
+2. **Android AudioTrack or Media3** for playback, chosen after confirming the runtime's PCM output and BRAT's playback lifecycle requirements.
+3. **A model catalogue/resource pattern** inspired by HayaiTTS and VoxSherpa, but implemented against BRAT's existing Model Registry and Resource Manager contracts.
+4. **VAD later**, potentially Silero through sherpa-onnx, after the current input-recognition behavior is separately reviewed and approved.
+
+### What should not be copied wholesale
+
+- **HayaiTTS source:** GPL-3.0. It can be studied, but copying its code into BRAT may impose source-distribution obligations on the combined derivative work.
+- **piper-kotlin:** its own Kotlin wrapper includes the GPL Piper core; it is not a license-neutral shortcut.
+- **Jarvis Android assistant:** current repository is GPL-3.0; it is a useful end-to-end reference for sherpa-onnx wake word/ASR/TTS integration, but not a safe code donor for a differently licensed BRAT without accepting GPL obligations. The repository notes older commits through 2026-12-08 were MIT; any use of those historical snapshots requires verifying the exact commit and its files/notices.
+- **openWakeWord pretrained models:** the code is Apache-2.0, but its included models are CC BY-NC-SA 4.0. Do not treat the framework license as the model license.
+- **Any voice weights:** do not redistribute based only on the engine or app license. Check exact model card, source, dataset provenance, license and hashes.
+
+### Reference app: Jarvis for Android
+
+[https://github.com/judejulius/jarvis](https://github.com/judejulius/jarvis)
+
+This is a particularly relevant end-to-end reference because it documents an Android assistant with local sherpa-onnx wake-word detection, streaming offline recognition, interruption/stop behavior and selectable local/cloud TTS. Its component list explicitly records separate licenses for the runtime, models and app. It is not a component BRAT should copy wholesale under the current license assumptions: current repository licensing is GPL-3.0-only, with an older MIT history limited to commits up to a stated cutoff. Treat it as a behavioral/architecture reference unless BRAT deliberately chooses a compatible licensing strategy.
+
+### License gate before integration
+
+For every copied source file, library, native binary, model and voice resource, record:
+- exact upstream project and immutable version/commit;
+- exact artifact/model file and SHA-256;
+- license applying to that artifact (not just repository root);
+- required copyright/NOTICE/attribution text;
+- source-offer or copyleft obligations triggered by static/dynamic linking or code copying;
+- model/dataset/voice rights and commercial-use permission;
+- whether the component can be shipped in APK, downloaded separately, or only used locally by the developer.
+
+No component is marked production-approved by this research document. "Technically integrable" and "legally redistributable" are separate gates.
+
 ## Sources and reference index
 
 - ChatGPT Voice: https://help.openai.com/en/articles/20001274-chatgpt-voice
