@@ -150,7 +150,7 @@ class VoiceController(
                 detachActiveLocked()
             }
 
-            cancelled?.let(::cancelRuntimeAndPlayback)
+            cancelled?.let { cancelRuntimeAndPlayback() }
 
             synchronized(lock) {
                 activeOperation = operation
@@ -166,7 +166,7 @@ class VoiceController(
     fun stop() {
         val cancelled = synchronized(commandLock) {
             val operation = synchronized(lock) { detachActiveLocked() }
-            operation?.let(::cancelRuntimeAndPlayback)
+            operation?.let { cancelRuntimeAndPlayback() }
             operation
         }
         cancelled?.let(::notifyCancelled)
@@ -361,22 +361,21 @@ class VoiceController(
     }
 
     fun close() {
-        var cancelled: Operation? = null
-
-        synchronized(commandLock) {
-            synchronized(lock) {
+        val cancelled = synchronized(commandLock) {
+            val operation = synchronized(lock) {
                 if (closed) return
                 closed = true
-                cancelled = detachActiveLocked()
+                detachActiveLocked()
             }
 
-            cancelled?.let(::cancelRuntimeAndPlayback)
+            operation?.let { cancelRuntimeAndPlayback() }
 
             executor.execute {
                 runCatching { runtime.release() }
                 runCatching { playback.release() }
             }
             executor.shutdown()
+            operation
         }
 
         cancelled?.let(::notifyCancelled)
