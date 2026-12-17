@@ -66,6 +66,9 @@ class ApacheCommonsTarBz2Extractor(
 
                         when {
                             entry.isDirectory -> {
+                                require(entry.size == 0L) {
+                                    "Directory entry unexpectedly contains data: ${entry.name}"
+                                }
                                 require(target.exists() || target.mkdirs()) {
                                     "Cannot create extracted directory: ${entry.name}"
                                 }
