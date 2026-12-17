@@ -3,6 +3,8 @@ package com.bratai.assistant
 import java.io.File
 import java.io.FileInputStream
 import java.security.MessageDigest
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.CancellationException
 
 /**
@@ -102,9 +104,11 @@ class FileVoiceModelResourceStorage(
         installedDirectory.parentFile?.let {
             check(it.exists() || it.mkdirs()) { "Cannot create model installation directory" }
         }
-        check(stagingDirectory.renameTo(installedDirectory)) {
-            "Cannot atomically promote the staged model directory"
-        }
+        Files.move(
+            stagingDirectory.toPath(),
+            installedDirectory.toPath(),
+            StandardCopyOption.ATOMIC_MOVE
+        )
     }
 
     override fun delete(file: File) {
@@ -174,7 +178,9 @@ class VoiceModelResourceManager(
             )
             if (registry.get(modelId) == null) registry.register(descriptor)
             else registry.update(descriptor)
-            listener.onProgress(VoiceModelInstallProgress(modelId, state))
+            runCatching {
+                listener.onProgress(VoiceModelInstallProgress(modelId, state))
+            }
             return descriptor
         }
 
@@ -189,14 +195,16 @@ class VoiceModelResourceManager(
 
             transport.download(modelPackage.downloadUrl, archive, isCancelled) { downloaded, total ->
                 checkCancelled(isCancelled)
-                listener.onProgress(
-                    VoiceModelInstallProgress(
-                        modelId,
-                        VoiceModelInstallState.DOWNLOADING,
-                        downloaded,
-                        total
+                runCatching {
+                    listener.onProgress(
+                        VoiceModelInstallProgress(
+                            modelId,
+                            VoiceModelInstallState.DOWNLOADING,
+                            downloaded,
+                            total
+                        )
                     )
-                )
+                }
             }
 
             checkCancelled(isCancelled)
@@ -208,7 +216,7 @@ class VoiceModelResourceManager(
             }
 
             publish(VoiceModelInstallState.VERIFYING)
-            val actualChecksum = sha256(archive)
+            val actualChecksum = sha256(archive, isCancelled)
             require(actualChecksum.equals(modelPackage.archiveSha256, ignoreCase = true)) {
                 "Model archive SHA-256 mismatch"
             }
@@ -251,11 +259,12 @@ class VoiceModelResourceManager(
         }
     }
 
-    private fun sha256(file: File): String {
+    private fun sha256(file: File, isCancelled: () -> Boolean): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             while (true) {
+                checkCancelled(isCancelled)
                 val count = input.read(buffer)
                 if (count < 0) break
                 digest.update(buffer, 0, count)
