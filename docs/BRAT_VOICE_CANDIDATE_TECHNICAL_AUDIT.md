@@ -476,3 +476,20 @@ For Piper models that require eSpeak phonemization, the official Android sample 
 The current BRAT repository does not yet include JitPack in dependency repositories. Do not add the dependency or AAR until the Android artifact's ABI contents, 16 KB page alignment, packaging impact, and checksum have been checked against the exact release asset. The 55.4 MB AAR is not the 28.9 MB RKNN-specific AAR; do not substitute the RKNN build for the ordinary Android AAR.
 
 Implementation implication: the current controller's full-buffer `VoiceAudio` contract is sufficient for the first isolated smoke test. The official callback also makes lower-latency chunked playback possible later, but streaming must be introduced deliberately with cancellation and playback lifecycle tests rather than silently changing the first implementation.
+
+## Russian Piper model candidates: licensing and sample availability
+
+The current Piper voice catalogue exposes Russian medium models including Denis, Dmitri, Irina, and Ruslan. The following are the most promising initial male-voice *candidates* for a local technical test, not approved profile assignments:
+
+| Candidate | ONNX size | Model-card dataset license | Notes |
+|---|---:|---|---|
+| `ru_RU-denis-medium` | about 63.2 MB | CC0 | Current model card says it is fine-tuned from the `rdh` base; model catalogue repository is MIT. |
+| `ru_RU-dmitri-medium` | about 63.2 MB | CC0 | Current model card says it is fine-tuned from the Hi-Fi TTS reader 92 base; model catalogue repository is MIT. |
+| `ru_RU-ruslan-medium` | about 63.2 MB | CC BY-NC-SA 4.0 dataset | Do not choose as the default redistributable model without resolving the non-commercial/share-alike obligations. |
+
+Sources:
+- Catalogue and Denis model card: https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/denis/medium
+- Dmitri model card and sample: https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/dmitri/medium
+- Ruslan model card: https://huggingface.co/rhasspy/piper-voices/blob/main/ru/ru_RU/ruslan/medium/MODEL_CARD
+
+Do not assign Denis or Dmitri to Leon until the actual Russian audio sample has been auditioned for timbre, pronunciation, stress, naturalness, and match to the intended baritone. A dataset license and the model repository license are separate facts; preserve both in the model's provenance record.
