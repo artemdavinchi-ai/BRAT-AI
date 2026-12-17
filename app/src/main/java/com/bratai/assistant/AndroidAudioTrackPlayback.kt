@@ -40,11 +40,18 @@ class AndroidAudioTrackPlayback : VoiceAudioPlayback {
 
         stop()
 
+        synchronized(lock) {
+            check(!closed) { "Audio playback is closed" }
+        }
+
         val track = createTrack(audio.sampleRate)
         val session = Session(sessionIds.getAndIncrement(), track)
 
         synchronized(lock) {
-            check(!closed) { "Audio playback is closed" }
+            if (closed) {
+                track.release()
+                throw IllegalStateException("Audio playback is closed")
+            }
             activeSession = session
         }
 
@@ -104,7 +111,7 @@ class AndroidAudioTrackPlayback : VoiceAudioPlayback {
                         session.track.write(
                             audio.samples,
                             offset,
-                            audio.samples.size - offset,
+                            minOf(4096, audio.samples.size - offset),
                             AudioTrack.WRITE_BLOCKING
                         )
                     }
