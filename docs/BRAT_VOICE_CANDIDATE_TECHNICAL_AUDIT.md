@@ -550,3 +550,48 @@ Added four `VoiceRuntimeConfigurationTest` cases covering defaults, speaker rang
 ### Local verification note
 
 The standalone `VoiceRuntimeConfiguration.kt` was compiled with the installed Kotlin compiler, and a small local harness passed five assertions for its defaults and rejection of invalid speaker IDs and unsafe paths. This does not substitute for the Android Gradle build or the committed JUnit suite.
+
+
+## 2026-12-18 — Model archive extraction decision
+
+### Selected adapter for the current Supertonic TAR.BZ2 package
+
+Apache Commons Compress 1.28.0 is integrated as a replaceable implementation of
+the BRAT `VoiceModelArchiveExtractor` port.
+
+Reasons:
+- official TAR and BZip2 stream APIs;
+- direct stream composition (`BZip2CompressorInputStream` →
+  `TarArchiveInputStream`);
+- Java 8+ baseline, compatible with the project's Java 17 compile target;
+- Apache-2.0 license;
+- required compile dependencies reported as Commons Codec, Commons IO and
+  Commons Lang, each Apache-2.0;
+- no new native archive library or ABI is required.
+
+The extractor applies strict path checks, rejects links and special TAR entry
+types, limits entry count and expanded bytes, checks cancellation and verifies
+actual file lengths. Model package metadata supports a nested model-root
+directory because the official Supertonic archive sample uses
+`sherpa-onnx-supertonic-3-tts-int8-2026-05-11/` as its top-level directory.
+
+### Alternatives considered
+
+- ArchiveKodec 0.2.0: Apache-2.0 and pure Kotlin, but the public API is not yet
+  frozen. Its whole-array APIs are unsuitable for large model payloads; its
+  newer streaming adapters warrant a later benchmark rather than being added
+  alongside the selected implementation.
+- libarchive-android 1.1.7: Apache-2.0 Android wrapper with streaming native
+  archive support, but adds native binaries and bundled native dependency
+  notices/ABI considerations. Retain as an alternative if the pure-Java
+  extractor proves too slow.
+- 7-Zip Android bindings: not selected; licensing and native packaging require
+  a separate audit.
+
+### Current gate
+
+The Apache adapter is integrated with bounded streaming extraction and JVM
+tests. Do not mark the archive pipeline production-ready until CI compiles and
+runs the tests, the real official Supertonic archive is extracted in a
+controlled test, and the download transport enforces HTTPS redirects, byte
+limits, timeouts and cancellation.
