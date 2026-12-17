@@ -28,32 +28,40 @@ class VoiceProfileManager(
         currentDefaultProfileId = defaultProfileId
     }
 
+    @Synchronized
     fun getProfiles(): List<VoiceProfile> = profilesById.values.toList()
 
+    @Synchronized
     fun getProfile(profileId: String): VoiceProfile? = profilesById[profileId]
 
+    @Synchronized
     fun getDefaultProfile(): VoiceProfile = profilesById.getValue(currentDefaultProfileId)
 
+    @Synchronized
     fun setDefaultProfile(profileId: String) {
         requireKnownProfile(profileId)
         currentDefaultProfileId = profileId
     }
 
+    @Synchronized
     fun assignProfile(mechanismId: String, profileId: String) {
         require(mechanismId.isNotBlank()) { "Mechanism id must not be blank" }
         requireKnownProfile(profileId)
         mechanismAssignments[mechanismId] = profileId
     }
 
+    @Synchronized
     fun clearAssignment(mechanismId: String) {
         mechanismAssignments.remove(mechanismId)
     }
 
+    @Synchronized
     fun getAssignedProfile(mechanismId: String): VoiceProfile? {
         val profileId = mechanismAssignments[mechanismId] ?: return null
         return profilesById[profileId]
     }
 
+    @Synchronized
     fun resolveProfile(mechanismId: String): VoiceProfile {
         require(mechanismId.isNotBlank()) { "Mechanism id must not be blank" }
         val profileId = mechanismAssignments[mechanismId] ?: currentDefaultProfileId
