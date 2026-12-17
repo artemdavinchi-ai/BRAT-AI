@@ -89,8 +89,9 @@ interface VoiceModelResourceStorage {
 }
 
 class FileVoiceModelResourceStorage(
-    private val rootDirectory: File
+    rootDirectory: File
 ) : VoiceModelResourceStorage {
+    private val rootDirectory = rootDirectory.canonicalFile
     override fun archiveFile(modelId: String): File =
         File(modelDirectory(modelId), "package.archive")
 
@@ -98,7 +99,7 @@ class FileVoiceModelResourceStorage(
         File(modelDirectory(modelId), "staging")
 
     override fun installedDirectory(modelId: String): File =
-        File(rootDirectory, "installed/$modelId")
+        File(rootDirectory, "installed/${safeModelId(modelId)}")
 
     override fun promote(stagingDirectory: File, installedDirectory: File) {
         require(stagingDirectory.isDirectory) { "Staging directory is missing" }
@@ -114,7 +115,7 @@ class FileVoiceModelResourceStorage(
     }
 
     override fun delete(file: File) {
-        if (file.isDirectory) {
+        if (!Files.isSymbolicLink(file.toPath()) && file.isDirectory) {
             file.listFiles()?.forEach(::delete)
         }
         if (file.exists()) {
@@ -122,11 +123,14 @@ class FileVoiceModelResourceStorage(
         }
     }
 
-    private fun modelDirectory(modelId: String): File {
+    private fun modelDirectory(modelId: String): File =
+        File(rootDirectory, "work/${safeModelId(modelId)}")
+
+    private fun safeModelId(modelId: String): String {
         require(modelId.matches(Regex("[A-Za-z0-9._-]+")) && modelId != "." && modelId != "..") {
             "Unsafe model id"
         }
-        return File(rootDirectory, "work/$modelId")
+        return modelId
     }
 }
 
