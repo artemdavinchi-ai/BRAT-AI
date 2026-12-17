@@ -165,6 +165,21 @@ Sources:
 - https://github.com/RHVoice/RHVoice
 - https://f-droid.org/en/packages/com.github.olga_yakovleva.rhvoice.android/
 
+### 7. Google AI Edge Gallery
+
+**Publicly documented product behavior**
+- Google's AI Edge Gallery provides on-device ASR and TTS examples on Android.
+- Google's announcement describes compact speech models running locally, with low latency and offline operation, alongside on-device small language models.
+- This is a technical showcase/reference app rather than a complete personal assistant product, so it is most useful for studying local model deployment and the practical UX of on-device speech features.
+
+**Architectural lessons for BRAT**
+- On-device ASR and TTS are now practical enough to evaluate as real product components, not merely research curiosities.
+- A local pipeline can combine streaming transcription, local language models and local speech synthesis without making the cloud the mandatory execution path.
+- Benchmark claims from a vendor announcement must still be verified on BRAT's target hardware and with the exact selected models.
+
+Source:
+- https://developers.googleblog.com/on-device-speech-recognition-and-text-to-speech-in-google-ai-edge-gallery/
+
 ## Runtime candidate: sherpa-onnx
 
 sherpa-onnx is a strong candidate for BRAT's local runtime layer because it supports offline TTS and ASR, Android/Wear OS, ARM64 and Kotlin/Java APIs. Its Kotlin TTS API includes configuration types for several model families. The project also publishes Android TTS samples and model-specific packages.
