@@ -595,3 +595,15 @@ tests. Do not mark the archive pipeline production-ready until CI compiles and
 runs the tests, the real official Supertonic archive is extracted in a
 controlled test, and the download transport enforces HTTPS redirects, byte
 limits, timeouts and cancellation.
+
+
+### HTTPS download transport implementation
+
+The resource manager now has a concrete `HttpURLConnection` adapter. It manually
+handles a bounded redirect chain, rejects HTTPS-to-HTTP downgrades, applies
+connect/read timeouts, disables transparent content encoding, enforces a maximum
+byte count even without Content-Length, reports progress, supports cancellation
+and removes partial downloads on failure.
+
+The unit tests cover protocol downgrade rejection and invalid limits. Real
+network redirect, timeout and server behavior still require integration testing.
