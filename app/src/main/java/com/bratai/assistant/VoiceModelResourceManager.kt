@@ -59,7 +59,7 @@ data class VoiceModelPackage(
     }
 }
 
-interface VoiceModelDownloadTransport {
+fun interface VoiceModelDownloadTransport {
     fun download(
         url: String,
         destination: File,
