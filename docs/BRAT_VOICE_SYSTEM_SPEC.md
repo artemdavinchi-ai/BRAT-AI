@@ -388,3 +388,36 @@ Intentional limitations at this checkpoint:
 These are deliberate seams, not claims that model installation is already production-ready.
 Before connecting the Supertonic archive, select and test a compatible downloader and a
 TAR.BZ2 extractor, audit their licenses, and add archive-entry path/size limits.
+
+
+## 15. TAR.BZ2 extraction adapter checkpoint (2026-12-18)
+
+Apache Commons Compress 1.28.0 is now used behind the
+`VoiceModelArchiveExtractor` port. The selected API supports streaming BZip2
+decompression and TAR entry iteration, avoiding a full archive or expanded
+model copy in heap memory.
+
+The concrete adapter:
+- accepts regular files and directories only;
+- rejects links, devices and sparse-file entry types;
+- rejects absolute paths, drive-prefixed paths, dot segments and duplicate paths;
+- validates canonical output paths before writing;
+- enforces entry-count, per-file and total expanded-size limits;
+- checks cancellation during extraction;
+- verifies each extracted file against the size declared in the TAR entry.
+
+The Supertonic 3 archive uses a top-level directory named
+`sherpa-onnx-supertonic-3-tts-int8-2026-05-11`. The package declaration therefore
+supports `modelRootPath`, allowing the registry's `modelLocation` to point to
+that nested model directory while the resource manager retains the full package
+directory for cleanup and future updates.
+
+Dependency note:
+- Apache Commons Compress 1.28.0 is Apache-2.0 and requires Java 8 or newer.
+- Its listed required compile dependencies are Commons Codec, Commons IO and
+  Commons Lang; those are also Apache-2.0.
+- No native archive ABI is introduced by this adapter.
+
+This adapter and its tests are implemented, but the complete Android Gradle test
+suite has not yet been confirmed green. The production downloader, persistent
+registry, update/removal workflow and model-specific manifest remain separate work.
