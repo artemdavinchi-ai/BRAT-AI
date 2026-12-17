@@ -546,3 +546,7 @@ Added three `SherpaOnnxRuntimeTest` cases:
 - refuse initialization if any required model file is missing.
 
 Added four `VoiceRuntimeConfigurationTest` cases covering defaults, speaker range, tuning validation, and path traversal. These tests are committed but remain unverified by GitHub Actions until a runner is allocated.
+
+### Local verification note
+
+The standalone `VoiceRuntimeConfiguration.kt` was compiled with the installed Kotlin compiler, and a small local harness passed five assertions for its defaults and rejection of invalid speaker IDs and unsafe paths. This does not substitute for the Android Gradle build or the committed JUnit suite.
