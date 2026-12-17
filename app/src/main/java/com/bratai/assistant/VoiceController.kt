@@ -22,16 +22,9 @@ interface VoiceCancellationSignal {
 
 interface VoiceSynthesisRuntime {
     val runtimeId: String
-
-    /** Prepare or reuse the concrete model selected by the registry. */
     fun prepare(model: VoiceModelDescriptor)
-
-    /** Synthesize on the controller's worker thread. */
     fun synthesize(text: String, cancellation: VoiceCancellationSignal): VoiceAudio
-
-    /** Must interrupt an active preparation or synthesis when the runtime permits it. */
     fun cancelCurrent()
-
     fun release()
 }
 
@@ -41,7 +34,6 @@ interface VoiceAudioPlayback {
         onCompleted: () -> Unit,
         onError: (Throwable) -> Unit
     )
-
     fun stop()
     fun release()
 }
@@ -97,7 +89,6 @@ class VoiceController(
     private val playback: VoiceAudioPlayback,
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
 ) {
-
     private class CancellationToken : VoiceCancellationSignal {
         private val cancelled = AtomicBoolean(false)
 
@@ -177,7 +168,7 @@ class VoiceController(
             val operation = synchronized(lock) {
                 if (activeOperation?.requestId == requestId) detachActiveLocked() else null
             }
-            operation?.let(::cancelRuntimeAndPlayback)
+            operation?.let { cancelRuntimeAndPlayback() }
             operation
         }
         cancelled?.let(::notifyCancelled)
@@ -267,7 +258,7 @@ class VoiceController(
                 fail(operation, VoiceRequestFailure.PLAYBACK_FAILED, error.message)
             }
         } catch (error: CancellationException) {
-            // Cancellation is reported by cancelActiveLocked().
+            // Cancellation is reported by the stop/cancel path.
         } catch (error: Throwable) {
             fail(operation, VoiceRequestFailure.SYNTHESIS_FAILED, error.message)
         }
@@ -333,14 +324,19 @@ class VoiceController(
         notifyListener(operation, update)
     }
 
-    private fun cancelActiveLocked() {
-        val operation = activeOperation ?: return
+    private fun detachActiveLocked(): Operation? {
+        val operation = activeOperation ?: return null
         activeOperation = null
         operation.cancellation.cancel()
+        return operation
+    }
 
+    private fun cancelRuntimeAndPlayback() {
         runCatching { runtime.cancelCurrent() }
         runCatching { playback.stop() }
+    }
 
+    private fun notifyCancelled(operation: Operation) {
         notifyListener(
             operation,
             VoiceRequestUpdate(
