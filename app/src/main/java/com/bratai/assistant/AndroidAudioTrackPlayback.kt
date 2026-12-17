@@ -74,10 +74,10 @@ class AndroidAudioTrackPlayback : VoiceAudioPlayback {
             "AudioTrack cannot create a Float32 mono stream: $minimumBuffer"
         }
 
-        return AudioTrack.Builder()
+        val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
@@ -91,6 +91,12 @@ class AndroidAudioTrackPlayback : VoiceAudioPlayback {
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setBufferSizeInBytes(maxOf(minimumBuffer, 8192))
             .build()
+
+        check(track.state == AudioTrack.STATE_INITIALIZED) {
+            track.release()
+            "AudioTrack failed to initialize"
+        }
+        return track
     }
 
     private fun stream(
