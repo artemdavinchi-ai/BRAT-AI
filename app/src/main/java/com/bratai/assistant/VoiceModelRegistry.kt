@@ -27,7 +27,8 @@ data class VoiceModelDescriptor(
     val installState: VoiceModelInstallState,
     val delivery: VoiceModelDelivery,
     val modelLocation: String? = null,
-    val checksumSha256: String? = null
+    val checksumSha256: String? = null,
+    val runtimeConfiguration: VoiceRuntimeConfiguration? = null
 ) {
     init {
         require(id.isNotBlank()) { "Voice model id must not be blank" }
