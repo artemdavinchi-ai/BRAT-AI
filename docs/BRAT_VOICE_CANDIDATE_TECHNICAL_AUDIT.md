@@ -493,3 +493,45 @@ Sources:
 - Ruslan model card: https://huggingface.co/rhasspy/piper-voices/blob/main/ru/ru_RU/ruslan/medium/MODEL_CARD
 
 Do not assign Denis or Dmitri to Leon until the actual Russian audio sample has been auditioned for timbre, pronunciation, stress, naturalness, and match to the intended baritone. A dataset license and the model repository license are separate facts; preserve both in the model's provenance record.
+
+---
+
+## Sherpa runtime implementation checkpoint (2026-12-18)
+
+### Verified Android integration API
+
+The exact v2.0.4 tag was inspected rather than relying on current `master`. The official Android Java demo declares the JitPack dependency:
+
+`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`
+
+The official Android TTS sample uses `OfflineTts`, `OfflineTtsConfig`, `OfflineTtsModelConfig`, `OfflineTtsSupertonicModelConfig`, `GenerationConfig`, and `generateWithConfigAndCallback()`. The callback returns 1 to continue and 0 to stop generation. Supertonic receives its language through `GenerationConfig.extra["lang"]`. Sources:
+- https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/android/SherpaOnnxJavaDemo/app/build.gradle
+- https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/android/SherpaOnnxTts/app/src/main/java/com/k2fsa/sherpa/onnx/MainActivity.kt
+- https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/sherpa-onnx/kotlin-api/Tts.kt
+
+### Model-family and license decision
+
+Piper's Russian medium models use `phoneme_type: espeak`. Sherpa's v2.0.4 Android sample uses the separate `piper-phonemize` dependency for that frontend. The piper-phonemize project declares GPL-3.0-or-later. Do not add it to BRAT until the project's distribution/licensing position has been explicitly reviewed:
+- https://github.com/csukuangfj/piper-phonemize/blob/v1.6.1/LICENSE.md
+- https://huggingface.co/rhasspy/piper-voices/blob/main/ru/ru_RU/denis/medium/ru_RU-denis-medium.onnx.json
+
+Supertonic 3 is an alternative with a built-in text frontend, 31 languages including Russian, and 10 speaker IDs. Its official Sherpa model archive is 128,774,318 bytes with SHA-256:
+`82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427`
+
+Archive:
+https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2
+
+The model weights are under OpenRAIL-M, not MIT. Distribution requires passing on the license and making its use restrictions enforceable for downstream users. This is a candidate for an optional technical test only; no final profile assignment has been made. Speaker ID 5 in the code is a provisional runtime default, not an approved Leon voice:
+- https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE
+- https://k2-fsa.github.io/sherpa/onnx/tts/all/Russian/supertonic-3-ru.html
+
+### Implemented on the BRAT branch
+
+- Added the exact Sherpa v2.0.4 JitPack dependency and repository.
+- Added model-owned `SherpaSupertonicRuntimeConfiguration`; runtime details are carried by a concrete model descriptor, not selected by profile-specific branches.
+- Extended `VoiceModelDescriptor` with optional runtime configuration.
+- Added `SherpaOnnxRuntime`: validates model paths, initializes/reuses the selected Supertonic model, synthesizes PCM, uses Sherpa's callback for cancellation, and explicitly releases native resources.
+- Added `AndroidAudioTrackPlayback`: streams Float32 mono PCM, tracks completion, and stops/releases playback independently of synthesis.
+- Added JVM tests for runtime-configuration defaults, invalid speaker IDs, invalid tuning, and path traversal.
+
+The runtime and playback adapters are not connected to `MainActivity`. No model archive has been downloaded or bundled. No APK has been built or sent to a device. CI still needs a runner-backed build to validate the Android dependency and native packaging.
