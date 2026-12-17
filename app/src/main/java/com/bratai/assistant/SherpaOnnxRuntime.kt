@@ -9,13 +9,61 @@ import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
+data class SherpaGeneratedAudio(
+    val samples: FloatArray,
+    val sampleRate: Int
+)
+
+interface SherpaTtsEngine {
+    fun generate(
+        text: String,
+        config: GenerationConfig,
+        callback: (FloatArray) -> Int
+    ): SherpaGeneratedAudio
+
+    fun release()
+}
+
+fun interface SherpaTtsFactory {
+    fun create(config: OfflineTtsConfig): SherpaTtsEngine
+}
+
+/** Native Sherpa binding kept behind an injectable boundary for JVM tests. */
+class NativeSherpaTtsFactory : SherpaTtsFactory {
+    override fun create(config: OfflineTtsConfig): SherpaTtsEngine =
+        NativeSherpaTtsEngine(config)
+}
+
+private class NativeSherpaTtsEngine(config: OfflineTtsConfig) : SherpaTtsEngine {
+    private val tts = OfflineTts(config = config)
+
+    override fun generate(
+        text: String,
+        config: GenerationConfig,
+        callback: (FloatArray) -> Int
+    ): SherpaGeneratedAudio {
+        val audio = tts.generateWithConfigAndCallback(
+            text = text,
+            config = config,
+            callback = callback
+        )
+        return SherpaGeneratedAudio(audio.samples, audio.sampleRate)
+    }
+
+    override fun release() {
+        tts.free()
+    }
+}
+
 /**
  * Sherpa-ONNX 2.0.4 adapter.
  *
  * Model-family details are supplied by the descriptor's runtime configuration.
  * No voice profile IDs or mechanism IDs are hard-coded in this class.
  */
-class SherpaOnnxRuntime : VoiceSynthesisRuntime {
+class SherpaOnnxRuntime(
+    private val ttsFactory: SherpaTtsFactory = NativeSherpaTtsFactory()
+) : VoiceSynthesisRuntime {
 
     override val runtimeId: String = RUNTIME_ID
 
@@ -24,7 +72,7 @@ class SherpaOnnxRuntime : VoiceSynthesisRuntime {
 
     private var activeModelId: String? = null
     private var activeConfiguration: SherpaSupertonicRuntimeConfiguration? = null
-    private var activeTts: OfflineTts? = null
+    private var activeTts: SherpaTtsEngine? = null
 
     override fun prepare(model: VoiceModelDescriptor) {
         require(model.runtimeId == runtimeId) {
@@ -51,7 +99,7 @@ class SherpaOnnxRuntime : VoiceSynthesisRuntime {
                 return
             }
 
-            activeTts?.free()
+            activeTts?.release()
             activeTts = null
             activeModelId = null
             activeConfiguration = null
@@ -94,7 +142,7 @@ class SherpaOnnxRuntime : VoiceSynthesisRuntime {
                 )
             )
 
-            activeTts = OfflineTts(config = sherpaConfiguration)
+            activeTts = ttsFactory.create(sherpaConfiguration)
             activeModelId = model.id
             activeConfiguration = runtimeConfiguration
         }
@@ -123,7 +171,7 @@ class SherpaOnnxRuntime : VoiceSynthesisRuntime {
             extra = mapOf("lang" to configuration.languageCode)
         )
 
-        val generated = tts.generateWithConfigAndCallback(
+        val generated = tts.generate(
             text = text,
             config = generationConfig,
             callback = {
@@ -148,7 +196,7 @@ class SherpaOnnxRuntime : VoiceSynthesisRuntime {
     override fun release() {
         generationCancelled.set(true)
         synchronized(lock) {
-            activeTts?.free()
+            activeTts?.release()
             activeTts = null
             activeModelId = null
             activeConfiguration = null
