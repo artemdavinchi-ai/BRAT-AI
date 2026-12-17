@@ -163,11 +163,14 @@ class VoiceModelResourceManager(
         val staging = storage.stagingDirectory(modelId)
         val installed = storage.installedDirectory(modelId)
 
+        var promoted = false
+
         fun publish(state: VoiceModelInstallState): VoiceModelDescriptor {
             val descriptor = modelPackage.descriptor.copy(
                 installState = state,
                 modelLocation = if (state == VoiceModelInstallState.READY) installed.absolutePath else null,
-                checksumSha256 = modelPackage.archiveSha256.lowercase()
+                checksumSha256 = modelPackage.archiveSha256.lowercase(),
+                license = modelPackage.license
             )
             if (registry.get(modelId) == null) registry.register(descriptor)
             else registry.update(descriptor)
@@ -218,6 +221,7 @@ class VoiceModelResourceManager(
             validateExtractedFiles(staging, modelPackage.expectedFiles)
 
             storage.promote(staging, installed)
+            promoted = true
             val ready = publish(VoiceModelInstallState.READY)
             storage.delete(archive)
             return ready
@@ -230,6 +234,7 @@ class VoiceModelResourceManager(
             runCatching { publish(state) }
             runCatching { storage.delete(archive) }
             runCatching { storage.delete(staging) }
+            if (promoted) runCatching { storage.delete(installed) }
             throw error
         }
     }
