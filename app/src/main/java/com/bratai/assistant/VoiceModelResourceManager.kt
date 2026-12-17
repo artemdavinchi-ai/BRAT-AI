@@ -4,6 +4,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.security.MessageDigest
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.CancellationException
 
@@ -115,10 +116,12 @@ class FileVoiceModelResourceStorage(
     }
 
     override fun delete(file: File) {
-        if (!Files.isSymbolicLink(file.toPath()) && file.isDirectory) {
+        val path = file.toPath()
+        val isSymbolicLink = Files.isSymbolicLink(path)
+        if (!isSymbolicLink && file.isDirectory) {
             file.listFiles()?.forEach(::delete)
         }
-        if (file.exists()) {
+        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
             check(file.delete()) { "Cannot remove temporary voice resource: ${file.path}" }
         }
     }
