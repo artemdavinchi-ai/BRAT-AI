@@ -453,3 +453,26 @@ This is a technical due-diligence checklist, not a legal opinion. Any copyleft o
 - openWakeWord: https://github.com/dscripka/openWakeWord
 - Android openWakeWord example: https://github.com/yimi74097/openwakeword_android
 - Spokestack Android: https://github.com/spokestack/spokestack-android
+
+---
+
+## Follow-up: official Android AAR and TTS callback path (2026-12-18)
+
+A fresh inspection of the official `k2-fsa/sherpa-onnx` v2.0.4 release and Android TTS sample found a direct Android integration route:
+
+- Official release asset: `sherpa-onnx-2.0.4.aar`
+- Published asset size: 55.4 MB
+- Published SHA-256: `1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc`
+- Release page: https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4
+- Official Android TTS sample: https://github.com/k2-fsa/sherpa-onnx/tree/master/android/SherpaOnnxTts
+- Official Android wrapper source: https://github.com/k2-fsa/sherpa-onnx/blob/master/android/SherpaOnnxTts/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt
+
+The official sample exposes `OfflineTts`, `OfflineTtsConfig`, `GenerationConfig`, `generateWithConfigAndCallback()`, and explicit `release()`. Its callback receives generated PCM chunks and returns an integer; returning zero stops generation. This provides a concrete cancellation hook for the BRAT runtime.
+
+For Piper models that require eSpeak phonemization, the official Android sample also declares:
+
+`com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1`
+
+The current BRAT repository does not yet include JitPack in dependency repositories. Do not add the dependency or AAR until the Android artifact's ABI contents, 16 KB page alignment, packaging impact, and checksum have been checked against the exact release asset. The 55.4 MB AAR is not the 28.9 MB RKNN-specific AAR; do not substitute the RKNN build for the ordinary Android AAR.
+
+Implementation implication: the current controller's full-buffer `VoiceAudio` contract is sufficient for the first isolated smoke test. The official callback also makes lower-latency chunked playback possible later, but streaming must be introduced deliberately with cancellation and playback lifecycle tests rather than silently changing the first implementation.
