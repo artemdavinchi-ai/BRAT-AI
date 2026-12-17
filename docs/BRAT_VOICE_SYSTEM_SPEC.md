@@ -355,3 +355,36 @@ Consequences for Voice System integration:
 - Voice output is a separate boundary: `MainActivity.speak(text, remember)` should keep its existing conversation-memory responsibility and delegate only audio generation/playback to Voice System.
 - If a later refactor introduces an explicit input adapter, it must forward the original utterance and relevant conversation metadata into this same existing route. It must not duplicate parsing, intent scoring, memory, or command execution.
 - In the currently inspected source tree, `IntentResolver` and `CommandParser` are rule-based. Memory fact extraction and memory retrieval exist, but a separate general-purpose conversational response generator was not found. Natural free-form conversation must not be falsely treated as an already implemented capability.
+
+
+## 14. Resource manager implementation checkpoint (2026-12-18)
+
+The first platform-independent resource lifecycle coordinator is implemented on
+`feature/brat-voice-system`.
+
+Current responsibilities:
+- validate downloadable package declarations (HTTPS source, SHA-256, optional exact archive size, expected relative file paths);
+- publish explicit DOWNLOADING, VERIFYING, INSTALLING, READY, FAILED and CANCELLED states;
+- delegate network transfer and archive-format handling through injected interfaces;
+- verify the downloaded archive checksum before extraction;
+- verify required model files after extraction;
+- require archive extractors to reject path traversal;
+- promote the staged directory with an atomic filesystem move;
+- clean temporary resources after success, failure or cancellation;
+- attach per-model license metadata to the registered model descriptor.
+
+The license metadata is descriptive and supports notices/auditing. It is not a substitute
+for the actual license text or for any obligations imposed by that license.
+
+Intentional limitations at this checkpoint:
+- no production HTTP downloader is selected or implemented;
+- no TAR.BZ2 extractor is selected or implemented;
+- no model URL or license acceptance policy is hard-coded;
+- model registry persistence across process restarts is not implemented;
+- model replacement/update and removal are not yet implemented;
+- the resource manager uses injected transport/extractor ports so JVM tests do not need
+  Android networking or native model dependencies.
+
+These are deliberate seams, not claims that model installation is already production-ready.
+Before connecting the Supertonic archive, select and test a compatible downloader and a
+TAR.BZ2 extractor, audit their licenses, and add archive-entry path/size limits.
