@@ -40,7 +40,7 @@ data class SherpaSupertonicRuntimeConfiguration(
             require(!fileName.startsWith("/") && !fileName.startsWith("\\")) {
                 "Model file names must be relative"
             }
-            require(fileName.replace('\\\\', '/').split('/').none { it == ".." || it.isBlank() }) {
+            require(fileName.replace("\\", "/").split('/').none { it == ".." || it.isBlank() }) {
                 "Model file names must not escape the model directory"
             }
         }
