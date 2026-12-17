@@ -44,6 +44,26 @@ class VoiceModelResourceManagerTest {
     }
 
     @Test
+    fun pointsRegistryAtNestedModelRootWhenArchiveContainsTopLevelDirectory() {
+        val root = Files.createTempDirectory("brat-voice-nested-root").toFile()
+        val archiveBytes = "nested-model-archive".toByteArray()
+        val registry = VoiceModelRegistry()
+        val manager = manager(root, registry, archiveBytes)
+        val packageSpec = packageSpec(archiveBytes, modelRootPath = "supertonic")
+
+        try {
+            val installed = manager.install(packageSpec)
+            assertEquals(
+                File(root, "installed/leon-model/supertonic").canonicalPath,
+                installed.modelLocation
+            )
+            assertTrue(File(installed.modelLocation!!, "model.onnx").isFile)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun rejectsArchiveWithWrongChecksumAndMarksModelFailed() {
         val root = Files.createTempDirectory("brat-voice-bad-checksum").toFile()
         val registry = VoiceModelRegistry()
@@ -108,12 +128,15 @@ class VoiceModelResourceManagerTest {
             if (isCancelled()) throw CancellationException()
             output.mkdirs()
             File(output, "model.onnx").writeText("verified fixture")
+            File(output, "supertonic").mkdirs()
+            File(output, "supertonic/model.onnx").writeText("nested verified fixture")
         }
     )
 
     private fun packageSpec(
         archiveBytes: ByteArray,
-        expectedFiles: Set<String> = setOf("model.onnx")
+        expectedFiles: Set<String> = setOf("model.onnx"),
+        modelRootPath: String? = null
     ) = VoiceModelPackage(
         descriptor = VoiceModelDescriptor(
             id = "leon-model",
@@ -132,7 +155,8 @@ class VoiceModelResourceManagerTest {
             displayName = "OpenRAIL-M",
             licenseUrl = "https://example.invalid/license",
             restrictionsUrl = "https://example.invalid/restrictions"
-        )
+        ),
+        modelRootPath = modelRootPath
     )
 
     private fun sha256(bytes: ByteArray): String =
