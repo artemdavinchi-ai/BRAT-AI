@@ -38,7 +38,8 @@ data class VoiceModelPackage(
     val archiveSha256: String,
     val expectedArchiveSizeBytes: Long? = null,
     val expectedFiles: Set<String>,
-    val license: VoiceModelLicense
+    val license: VoiceModelLicense,
+    val modelRootPath: String? = null
 ) {
     init {
         require(descriptor.delivery == VoiceModelDelivery.DOWNLOADABLE) {
@@ -58,6 +59,7 @@ data class VoiceModelPackage(
         }
         require(expectedFiles.isNotEmpty()) { "At least one expected model file is required" }
         expectedFiles.forEach(::validateRelativePath)
+        modelRootPath?.let(::validateRelativePath)
     }
 }
 
@@ -172,7 +174,9 @@ class VoiceModelResourceManager(
         fun publish(state: VoiceModelInstallState): VoiceModelDescriptor {
             val descriptor = modelPackage.descriptor.copy(
                 installState = state,
-                modelLocation = if (state == VoiceModelInstallState.READY) installed.absolutePath else null,
+                modelLocation = if (state == VoiceModelInstallState.READY) {
+                    File(installed, modelPackage.modelRootPath ?: "").canonicalPath
+                } else null,
                 checksumSha256 = modelPackage.archiveSha256.lowercase(),
                 license = modelPackage.license
             )
@@ -226,7 +230,11 @@ class VoiceModelResourceManager(
             publish(VoiceModelInstallState.INSTALLING)
             extractor.extract(archive, staging, isCancelled)
             checkCancelled(isCancelled)
-            validateExtractedFiles(staging, modelPackage.expectedFiles)
+            validateExtractedFiles(
+                staging,
+                modelPackage.modelRootPath,
+                modelPackage.expectedFiles
+            )
 
             storage.promote(staging, installed)
             promoted = true
@@ -248,13 +256,27 @@ class VoiceModelResourceManager(
         }
     }
 
-    private fun validateExtractedFiles(root: File, expectedFiles: Set<String>) {
-        val canonicalRoot = root.canonicalFile
+    private fun validateExtractedFiles(
+        stagingDirectory: File,
+        modelRootPath: String?,
+        expectedFiles: Set<String>
+    ) {
+        val canonicalStaging = stagingDirectory.canonicalFile
+        val canonicalModelRoot = File(
+            canonicalStaging,
+            modelRootPath ?: ""
+        ).canonicalFile
+        require(
+            canonicalModelRoot == canonicalStaging ||
+                canonicalModelRoot.path.startsWith(canonicalStaging.path + File.separator)
+        ) { "Model root escapes staging directory" }
+        require(canonicalModelRoot.isDirectory) { "Extracted model root directory is missing" }
+
         expectedFiles.forEach { relativePath ->
             validateRelativePath(relativePath)
-            val candidate = File(canonicalRoot, relativePath).canonicalFile
-            require(candidate.path.startsWith(canonicalRoot.path + File.separator)) {
-                "Expected model file escapes staging directory: $relativePath"
+            val candidate = File(canonicalModelRoot, relativePath).canonicalFile
+            require(candidate.path.startsWith(canonicalModelRoot.path + File.separator)) {
+                "Expected model file escapes model root: $relativePath"
             }
             require(candidate.isFile) { "Required model file is missing: $relativePath" }
         }
