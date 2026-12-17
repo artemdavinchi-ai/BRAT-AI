@@ -230,6 +230,7 @@ class VoiceModelResourceManager(
 
             storage.promote(staging, installed)
             promoted = true
+            checkCancelled(isCancelled)
             val ready = publish(VoiceModelInstallState.READY)
             storage.delete(archive)
             return ready
