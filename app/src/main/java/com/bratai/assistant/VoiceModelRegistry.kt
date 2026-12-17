@@ -6,7 +6,8 @@ enum class VoiceModelInstallState {
     VERIFYING,
     INSTALLING,
     READY,
-    FAILED
+    FAILED,
+    CANCELLED
 }
 
 enum class VoiceModelDelivery {
@@ -28,7 +29,8 @@ data class VoiceModelDescriptor(
     val delivery: VoiceModelDelivery,
     val modelLocation: String? = null,
     val checksumSha256: String? = null,
-    val runtimeConfiguration: VoiceRuntimeConfiguration? = null
+    val runtimeConfiguration: VoiceRuntimeConfiguration? = null,
+    val license: VoiceModelLicense? = null
 ) {
     init {
         require(id.isNotBlank()) { "Voice model id must not be blank" }
