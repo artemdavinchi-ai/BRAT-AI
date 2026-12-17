@@ -377,11 +377,11 @@ The license metadata is descriptive and supports notices/auditing. It is not a s
 for the actual license text or for any obligations imposed by that license.
 
 Intentional limitations at this checkpoint:
-- no production HTTP downloader is selected or implemented;
-- no TAR.BZ2 extractor is selected or implemented;
+- the HTTPS downloader and TAR.BZ2 extractor now have concrete implementations;
 - no model URL or license acceptance policy is hard-coded;
 - model registry persistence across process restarts is not implemented;
 - model replacement/update and removal are not yet implemented;
+- real-network redirect/timeout behavior and extraction of the official model archive have not yet been exercised in CI;
 - the resource manager uses injected transport/extractor ports so JVM tests do not need
   Android networking or native model dependencies.
 
@@ -421,3 +421,21 @@ Dependency note:
 This adapter and its tests are implemented, but the complete Android Gradle test
 suite has not yet been confirmed green. The production downloader, persistent
 registry, update/removal workflow and model-specific manifest remain separate work.
+
+
+## 16. Download transport implementation checkpoint (2026-12-18)
+
+A production-shaped `HttpUrlConnectionVoiceModelDownloadTransport` adapter is
+implemented behind the download port. It:
+- requires HTTPS for the initial URL and every redirect;
+- follows redirects manually with a bounded redirect count;
+- applies connection and read timeouts;
+- disables transparent content encoding so the received byte count remains auditable;
+- enforces a configurable maximum download size, including when Content-Length is absent;
+- checks cancellation while reading and reports byte progress;
+- verifies Content-Length when the server provides it;
+- removes partial output on failure.
+
+The implementation has unit coverage for rejecting plain HTTP and invalid limits.
+A real HTTPS transfer, redirect chain and timeout behavior still require CI/integration
+verification. The package checksum remains the final integrity authority.
