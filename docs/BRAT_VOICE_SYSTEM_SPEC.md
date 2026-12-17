@@ -331,3 +331,27 @@ A profile is not defined by a specific engine. The profile identity must survive
 ---
 
 **Change-control rule:** Any change that crosses the integration boundary into BRAT core, changes response semantics, or alters existing command/memory behavior requires explicit review and approval before implementation.
+
+---
+
+## Source audit: existing BRAT input path (2026-12-18)
+
+The current Android source already routes recognized speech into the existing BRAT memory and intent/command path. Do not add a parallel voice intent parser or a second conversational gate.
+
+Observed path in `MainActivity.onResults()`:
+
+1. `SpeechRecognizer` provides the recognized phrase.
+2. The phrase is added to the existing `ConversationMemory`.
+3. An active clarification is handled by `ConversationManager.handleReply()`.
+4. Otherwise, `MemoryFactExtractor` checks whether the phrase contains a fact to remember.
+5. `MemoryQueryResolver` and the existing memory lookup handle memory questions.
+6. Remaining phrases go to `CommandDispatcher.dispatch()`.
+7. `CommandDispatcher` first uses `CommandParser`, then delegates unresolved phrases to `IntentResolver`.
+8. Existing `executeCommand()` performs the action and returns its response through `MainActivity.speak()`.
+
+Consequences for Voice System integration:
+
+- The incoming SpeechRecognizer path is already connected to the existing command/intent mechanism. Preserve it; do not replace the recognizer.
+- Voice output is a separate boundary: `MainActivity.speak(text, remember)` should keep its existing conversation-memory responsibility and delegate only audio generation/playback to Voice System.
+- If a later refactor introduces an explicit input adapter, it must forward the original utterance and relevant conversation metadata into this same existing route. It must not duplicate parsing, intent scoring, memory, or command execution.
+- In the currently inspected source tree, `IntentResolver` and `CommandParser` are rule-based. Memory fact extraction and memory retrieval exist, but a separate general-purpose conversational response generator was not found. Natural free-form conversation must not be falsely treated as an already implemented capability.
