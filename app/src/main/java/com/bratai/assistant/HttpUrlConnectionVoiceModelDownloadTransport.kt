@@ -37,6 +37,9 @@ class HttpUrlConnectionVoiceModelDownloadTransport(
         require(currentUrl.protocol.equals("https", ignoreCase = true)) {
             "Voice model downloads must use HTTPS"
         }
+        require(currentUrl.host.isNotBlank() && currentUrl.userInfo == null) {
+            "Voice model download URL must have a host and must not contain credentials"
+        }
 
         try {
             for (redirectCount in 0..maxRedirects) {
@@ -65,6 +68,9 @@ class HttpUrlConnectionVoiceModelDownloadTransport(
                         val redirectedUrl = URL(currentUrl, location)
                         if (!redirectedUrl.protocol.equals("https", ignoreCase = true)) {
                             throw IOException("HTTPS downgrade redirect was rejected")
+                        }
+                        if (redirectedUrl.host.isBlank() || redirectedUrl.userInfo != null) {
+                            throw IOException("Unsafe model download redirect URL")
                         }
                         currentUrl = redirectedUrl
                         continue
