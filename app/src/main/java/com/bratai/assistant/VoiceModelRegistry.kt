@@ -66,6 +66,7 @@ class VoiceModelRegistry(
         initialModels.forEach { register(it) }
     }
 
+    @Synchronized
     fun register(model: VoiceModelDescriptor) {
         require(!modelsById.containsKey(model.id)) {
             "Voice model is already registered: ${model.id}"
@@ -73,6 +74,7 @@ class VoiceModelRegistry(
         modelsById[model.id] = model
     }
 
+    @Synchronized
     fun update(model: VoiceModelDescriptor) {
         require(modelsById.containsKey(model.id)) {
             "Voice model is not registered: ${model.id}"
@@ -80,15 +82,20 @@ class VoiceModelRegistry(
         modelsById[model.id] = model
     }
 
+    @Synchronized
     fun remove(modelId: String): VoiceModelDescriptor? = modelsById.remove(modelId)
 
+    @Synchronized
     fun get(modelId: String): VoiceModelDescriptor? = modelsById[modelId]
 
+    @Synchronized
     fun getAll(): List<VoiceModelDescriptor> = modelsById.values.toList()
 
+    @Synchronized
     fun getForProfile(profileId: String): List<VoiceModelDescriptor> =
         modelsById.values.filter { it.profileId == profileId }
 
+    @Synchronized
     fun resolveInstalled(profileId: String): VoiceModelLookup {
         val profileModels = getForProfile(profileId)
         if (profileModels.isEmpty()) return VoiceModelLookup.NotRegistered
