@@ -12,10 +12,10 @@ import android.os.PowerManager
  * This adapter deliberately does not poll, schedule work, or make admission
  * decisions. Sampling is synchronous and should be called sparingly.
  */
-class BratAndroidResourceMonitor(context: Context) {
+class BratAndroidResourceMonitor(context: Context) : BratResourceSnapshotProvider {
     private val appContext = context.applicationContext
 
-    fun captureSnapshot(): BratResourceSnapshot {
+    override fun captureSnapshot(): BratResourceSnapshot {
         val activityManager =
             appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memoryInfo = activityManager?.let { manager ->
