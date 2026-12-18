@@ -79,3 +79,14 @@
 > Fix cancellation callback test timing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:41:50+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`855bbdb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/855bbdbafb2a5ef9e1059d995b4c5cf0d825913b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Raise CI version code for installable voice builds
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
