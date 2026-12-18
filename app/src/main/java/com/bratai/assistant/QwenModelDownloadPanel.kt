@@ -1,6 +1,8 @@
 package com.bratai.assistant
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -20,7 +22,7 @@ class QwenModelDownloadPanel(
     context: Context,
     private val modelRoot: File
 ) {
-    private val appContext = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val cancelled = AtomicBoolean(false)
 
@@ -245,7 +247,7 @@ class QwenModelDownloadPanel(
         String.format(java.util.Locale.US, "%.1f МБ", bytes / (1024.0 * 1024.0))
 
     private fun appContextMain(action: () -> Unit) {
-        (appContext as? android.app.Activity)?.runOnUiThread(action)
+        mainHandler.post(action)
     }
 
     fun close() {
