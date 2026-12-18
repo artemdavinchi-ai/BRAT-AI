@@ -1,0 +1,436 @@
+package com.bratai.assistant
+
+import android.app.ActivityManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Color
+import android.os.Debug
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/**
+ * Isolated on-device Qwen native-runtime smoke test.
+ * It never changes the active VoiceController or the production speech route.
+ */
+class QwenRuntimeSmokeTestPanel(
+    private val context: Context,
+    private val modelRoot: File
+) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val executor = Executors.newSingleThreadExecutor()
+    private val journal = VoiceDiagnosticJournal()
+    private val registry = Qwen3TtsModelCatalog.createRegistry()
+    private val runtime = Qwen3TtsRuntime()
+    private val playback = AndroidAudioTrackPlayback()
+
+    private val statusText = TextView(context)
+    private val metadataText = TextView(context)
+    private val metricsText = TextView(context)
+    private val logText = TextView(context)
+    private val phraseInput = EditText(context)
+    private val loadButton = Button(context)
+    private val synthesizeButton = Button(context)
+    private val releaseButton = Button(context)
+    private val copyButton = Button(context)
+
+    @Volatile
+    private var modelReady = false
+
+    @Volatile
+    private var runtimeLoaded = false
+
+    val view: View = buildView()
+
+    init {
+        journal.record(
+            VoiceDiagnosticLevel.INFO,
+            "DIAGNOSTICS",
+            "SESSION_STARTED",
+            "Qwen runtime smoke-test session started",
+            mapOf("sessionId" to journal.sessionId)
+        )
+        renderLog()
+        setStatus("Проверяю установленную модель…")
+        executor.execute {
+            val installed = runCatching {
+                Qwen3TtsModelCatalog.restoreInstalledModel(modelRoot, registry)
+            }.getOrElse { error ->
+                recordError("MODEL_RESTORE_FAILED", error)
+                false
+            }
+            modelReady = installed
+            record(
+                if (installed) VoiceDiagnosticLevel.INFO else VoiceDiagnosticLevel.WARNING,
+                "MODEL_RESTORE",
+                if (installed) "MODEL_READY" else "MODEL_NOT_READY",
+                if (installed) "Оба файла модели найдены; повторная загрузка не требуется."
+                else "Установленная пара Qwen не найдена или неполна.",
+                mapOf("modelId" to Qwen3TtsModelCatalog.MODEL_ID)
+            )
+            onMain {
+                setStatus(
+                    if (installed) "Модель установлена. Runtime ещё не загружен."
+                    else "Модель не готова. Сначала проверь панель установки выше."
+                )
+                loadButton.isEnabled = installed
+                renderLog()
+            }
+        }
+    }
+
+    private fun buildView(): View {
+        val panel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18, 18, 18, 18)
+            setBackgroundColor(Color.rgb(20, 27, 38))
+        }
+        panel.addView(TextView(context).apply {
+            text = "QWEN RUNTIME SMOKE TEST"
+            textSize = 12f
+            setTextColor(Color.rgb(112, 190, 255))
+        })
+        panel.addView(TextView(context).apply {
+            text = "Нативная загрузка · синтез · PCM · освобождение RAM"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setPadding(0, 6, 0, 10)
+        })
+        statusText.textSize = 14f
+        statusText.setTextColor(Color.WHITE)
+        panel.addView(statusText)
+
+        metadataText.textSize = 12f
+        metadataText.setTextColor(Color.LTGRAY)
+        metadataText.setPadding(0, 8, 0, 4)
+        panel.addView(metadataText)
+
+        metricsText.textSize = 12f
+        metricsText.setTextColor(Color.LTGRAY)
+        metricsText.setPadding(0, 4, 0, 10)
+        panel.addView(metricsText)
+
+        phraseInput.setText("Привет! Это проверка локального голоса БРАТ.")
+        phraseInput.setTextColor(Color.WHITE)
+        phraseInput.setHintTextColor(Color.GRAY)
+        phraseInput.setHint("Текст для синтеза")
+        panel.addView(phraseInput)
+
+        loadButton.text = "Загрузить Qwen в RAM"
+        loadButton.isEnabled = false
+        loadButton.setOnClickListener { startLoad() }
+        synthesizeButton.text = "Синтезировать и воспроизвести"
+        synthesizeButton.isEnabled = false
+        synthesizeButton.setOnClickListener { startSynthesis() }
+        releaseButton.text = "Освободить модель из RAM"
+        releaseButton.isEnabled = false
+        releaseButton.setOnClickListener { startRelease() }
+        copyButton.text = "Скопировать журнал"
+        copyButton.setOnClickListener { copyJournal() }
+
+        listOf(loadButton, synthesizeButton, releaseButton, copyButton).forEach {
+            panel.addView(it)
+        }
+
+        panel.addView(TextView(context).apply {
+            text = "ЖУРНАЛ СОБЫТИЙ"
+            textSize = 12f
+            setTextColor(Color.rgb(112, 190, 255))
+            setPadding(0, 14, 0, 6)
+        })
+        logText.textSize = 10f
+        logText.typeface = android.graphics.Typeface.MONOSPACE
+        logText.setTextColor(Color.rgb(220, 226, 235))
+        logText.setBackgroundColor(Color.rgb(11, 15, 22))
+        logText.setPadding(10, 10, 10, 10)
+        val logScroll = ScrollView(context).apply {
+            addView(logText)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                260
+            )
+        }
+        panel.addView(logScroll)
+        return panel
+    }
+
+    private fun startLoad() {
+        if (!modelReady || runtimeLoaded) return
+        loadButton.isEnabled = false
+        setStatus("Загружаю модель в нативный runtime…")
+        record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "LOAD_STARTED", "Начата холодная загрузка модели.")
+        executor.execute {
+            val before = memorySnapshot()
+            val started = System.nanoTime()
+            try {
+                val model = registry.get(Qwen3TtsModelCatalog.MODEL_ID)
+                    ?: error("Qwen model descriptor is missing from registry")
+                runtime.prepare(model)
+                val durationMs = (System.nanoTime() - started) / 1_000_000L
+                val metadata = runtime.diagnosticsMetadata()
+                    ?: error("Runtime loaded but did not expose checkpoint metadata")
+                runtimeLoaded = true
+                val after = memorySnapshot()
+                record(
+                    VoiceDiagnosticLevel.INFO,
+                    "QWEN_RUNTIME",
+                    "LOAD_COMPLETED",
+                    "Нативная модель загружена и прошла проверку metadata.",
+                    mapOf(
+                        "durationMs" to durationMs.toString(),
+                        "modelType" to metadata.modelType,
+                        "languages" to metadata.languages.joinToString(","),
+                        "speakers" to metadata.speakers.joinToString(",")
+                    )
+                )
+                recordMemory("MEMORY_AFTER_LOAD", before, after)
+                onMain {
+                    metadataText.text = "Тип: ${metadata.modelType}\nЯзыки: ${metadata.languages.joinToString()}\nСпикеры: ${metadata.speakers.joinToString()}"
+                    metricsText.text = "Холодная загрузка: ${durationMs} мс\n${formatMemory(after)}"
+                    setStatus("Qwen загружен в RAM. Можно запускать тестовый синтез.")
+                    synthesizeButton.isEnabled = true
+                    releaseButton.isEnabled = true
+                    renderLog()
+                }
+            } catch (error: Throwable) {
+                runtimeLoaded = false
+                recordError("LOAD_FAILED", error)
+                onMain {
+                    setStatus("Не удалось загрузить Qwen: ${error.message}")
+                    loadButton.isEnabled = modelReady
+                    renderLog()
+                }
+            }
+        }
+    }
+
+    private fun startSynthesis() {
+        if (!runtimeLoaded) return
+        val phrase = phraseInput.text?.toString().orEmpty()
+        if (phrase.isBlank()) {
+            Toast.makeText(context, "Введи текст для синтеза", Toast.LENGTH_SHORT).show()
+            return
+        }
+        synthesizeButton.isEnabled = false
+        setStatus("Выполняется нативный синтез…")
+        record(
+            VoiceDiagnosticLevel.INFO,
+            "QWEN_SYNTHESIS",
+            "SYNTHESIS_STARTED",
+            "Начат тестовый синтез.",
+            mapOf("textLength" to phrase.length.toString())
+        )
+        executor.execute {
+            val before = memorySnapshot()
+            val started = System.nanoTime()
+            try {
+                val audio = runtime.synthesize(phrase, object : VoiceCancellationSignal {
+                    override fun isCancelled() = false
+                })
+                val durationMs = (System.nanoTime() - started) / 1_000_000L
+                val audioDurationMs = audio.samples.size * 1000L / audio.sampleRate
+                val rtf = if (audioDurationMs > 0L) durationMs.toDouble() / audioDurationMs else 0.0
+                val after = memorySnapshot()
+                record(
+                    VoiceDiagnosticLevel.INFO,
+                    "QWEN_SYNTHESIS",
+                    "SYNTHESIS_COMPLETED",
+                    "Получен непустой PCM буфер.",
+                    mapOf(
+                        "durationMs" to durationMs.toString(),
+                        "sampleRate" to audio.sampleRate.toString(),
+                        "samples" to audio.samples.size.toString(),
+                        "audioDurationMs" to audioDurationMs.toString(),
+                        "rtf" to String.format(Locale.US, "%.3f", rtf),
+                        "pcmBytes" to (audio.samples.size * 4L).toString()
+                    )
+                )
+                recordMemory("MEMORY_AFTER_SYNTHESIS", before, after)
+                onMain {
+                    metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\nRTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(audio.samples.size * 4L)}\nЧастота: ${audio.sampleRate} Гц\n${formatMemory(after)}"
+                    setStatus("Синтез завершён. Воспроизвожу PCM…")
+                    renderLog()
+                }
+                playback.play(
+                    audio = audio,
+                    onCompleted = {
+                        record(VoiceDiagnosticLevel.INFO, "AUDIO_PLAYBACK", "PLAYBACK_COMPLETED", "Воспроизведение PCM завершено.")
+                        onMain {
+                            setStatus("Тест пройден: звук воспроизведён.")
+                            synthesizeButton.isEnabled = true
+                            renderLog()
+                        }
+                    },
+                    onError = { playbackError ->
+                        recordError("PLAYBACK_FAILED", playbackError, "AUDIO_PLAYBACK")
+                        onMain {
+                            setStatus("Ошибка воспроизведения: ${playbackError.message}")
+                            synthesizeButton.isEnabled = true
+                            renderLog()
+                        }
+                    }
+                )
+            } catch (error: Throwable) {
+                recordError("SYNTHESIS_FAILED", error, "QWEN_SYNTHESIS")
+                onMain {
+                    setStatus("Ошибка синтеза: ${error.message}")
+                    synthesizeButton.isEnabled = true
+                    renderLog()
+                }
+            }
+        }
+    }
+
+    private fun startRelease() {
+        if (!runtimeLoaded) return
+        releaseButton.isEnabled = false
+        synthesizeButton.isEnabled = false
+        record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "RELEASE_STARTED", "Запрошено освобождение нативной модели.")
+        executor.execute {
+            runCatching { playback.stop() }
+            val started = System.nanoTime()
+            try {
+                runtime.release()
+                runtimeLoaded = false
+                val durationMs = (System.nanoTime() - started) / 1_000_000L
+                val memory = memorySnapshot()
+                record(
+                    VoiceDiagnosticLevel.INFO,
+                    "QWEN_RUNTIME",
+                    "RELEASE_COMPLETED",
+                    "Нативный handle освобождён.",
+                    mapOf("durationMs" to durationMs.toString())
+                )
+                onMain {
+                    metadataText.text = "Нативный runtime освобождён."
+                    metricsText.text = formatMemory(memory)
+                    setStatus("Модель выгружена из runtime.")
+                    loadButton.isEnabled = modelReady
+                    synthesizeButton.isEnabled = false
+                    releaseButton.isEnabled = false
+                    renderLog()
+                }
+            } catch (error: Throwable) {
+                recordError("RELEASE_FAILED", error)
+                onMain {
+                    setStatus("Ошибка освобождения: ${error.message}")
+                    releaseButton.isEnabled = true
+                    renderLog()
+                }
+            }
+        }
+    }
+
+    private fun memorySnapshot(): Map<String, Long> {
+        val javaRuntime = Runtime.getRuntime()
+        val native = Debug.getNativeHeapAllocatedSize()
+        val memoryInfo = Debug.MemoryInfo()
+        Debug.getMemoryInfo(memoryInfo)
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val systemMemory = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(systemMemory)
+        return mapOf(
+            "javaUsedBytes" to (javaRuntime.totalMemory() - javaRuntime.freeMemory()),
+            "javaMaxBytes" to javaRuntime.maxMemory(),
+            "nativeHeapBytes" to native,
+            "processPssBytes" to (memoryInfo.totalPss.toLong() * 1024L),
+            "systemAvailableBytes" to systemMemory.availMem,
+            "systemTotalBytes" to systemMemory.totalMem
+        )
+    }
+
+    private fun recordMemory(
+        event: String,
+        before: Map<String, Long>,
+        after: Map<String, Long>
+    ) {
+        val attributes = linkedMapOf<String, String>()
+        after.forEach { (key, value) ->
+            attributes[key] = value.toString()
+            before[key]?.let { attributes["${key}Before"] = it.toString() }
+            before[key]?.let { attributes["${key}Delta"] = (value - it).toString() }
+        }
+        record(VoiceDiagnosticLevel.INFO, "DEVICE_MEMORY", event, "Снимок памяти процесса и системы.", attributes)
+    }
+
+    private fun formatMemory(values: Map<String, Long>): String =
+        "Java heap: ${formatBytes(values["javaUsedBytes"] ?: 0L)} / ${formatBytes(values["javaMaxBytes"] ?: 0L)}\n" +
+            "Native heap: ${formatBytes(values["nativeHeapBytes"] ?: 0L)} · PSS: ${formatBytes(values["processPssBytes"] ?: 0L)}\n" +
+            "Свободно в системе: ${formatBytes(values["systemAvailableBytes"] ?: 0L)} / ${formatBytes(values["systemTotalBytes"] ?: 0L)}"
+
+    private fun formatBytes(bytes: Long): String =
+        String.format(Locale.US, "%.1f MiB", bytes / (1024.0 * 1024.0))
+
+    private fun recordError(event: String, error: Throwable, component: String = "QWEN_RUNTIME") {
+        record(
+            VoiceDiagnosticLevel.ERROR,
+            component,
+            event,
+            error.message ?: error.javaClass.simpleName,
+            mapOf("exception" to error.javaClass.name)
+        )
+    }
+
+    private fun record(
+        level: VoiceDiagnosticLevel,
+        component: String,
+        event: String,
+        message: String,
+        attributes: Map<String, String> = emptyMap()
+    ) {
+        journal.record(level, component, event, message, attributes)
+        renderLog()
+    }
+
+    private fun renderLog() {
+        onMain {
+            val text = journal.snapshot().takeLast(80).joinToString("\n") { item ->
+                String.format(
+                    Locale.US,
+                    "+%06dms  %-7s  %-16s  %s",
+                    item.elapsedMs,
+                    item.level.name,
+                    item.event,
+                    item.message
+                )
+            }
+            logText.text = text
+        }
+    }
+
+    private fun copyJournal() {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("BRAT Voice diagnostics", journal.toJsonLines()))
+        Toast.makeText(context, "JSONL-журнал скопирован в буфер обмена", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun setStatus(value: String) {
+        onMain { statusText.text = value }
+    }
+
+    private fun onMain(action: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) action()
+        else mainHandler.post(action)
+    }
+
+    fun close() {
+        runtime.cancelCurrent()
+        executor.execute {
+            runCatching { playback.release() }
+            runCatching { runtime.release() }
+            record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "SESSION_CLOSED", "Qwen diagnostic panel closed.")
+        }
+        executor.shutdown()
+    }
+}
