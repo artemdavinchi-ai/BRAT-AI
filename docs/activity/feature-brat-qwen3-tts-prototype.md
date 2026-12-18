@@ -57,3 +57,14 @@
 > fix(voice): retain active Qwen model settings
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T05:59:51+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`664cebe`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/664cebeee186448d1048dc0383f63f7dbad590a5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(native): link GGML dependencies statically
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
