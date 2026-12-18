@@ -134,3 +134,14 @@
 > Expose resource diagnostics without changing voice routing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:35:56+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`628cb83`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/628cb83912b2f3c5793511ffe4cab0869f6de4a9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: upload resource orchestrator debug APK
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
