@@ -350,9 +350,12 @@ class QwenRuntimeSmokeTestPanel(
                     audio = audio,
                     onCompleted = {
                         record(VoiceDiagnosticLevel.INFO, "AUDIO_PLAYBACK", "PLAYBACK_COMPLETED", "Воспроизведение PCM завершено.")
-                        executor.execute {
-                            val afterPlayback = memorySnapshot()
-                            recordMemory("MEMORY_AFTER_PLAYBACK", after, afterPlayback)
+                        // AudioTrackPlayback releases its native track immediately after this callback.
+                        // Delay the sample so the playback worker can finish its finally block first.
+                        mainHandler.postDelayed({
+                            executor.execute {
+                                val afterPlayback = memorySnapshot()
+                                recordMemory("MEMORY_AFTER_PLAYBACK", after, afterPlayback)
                             onMain {
                                 metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
                                     "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(audio.samples.size * 4L)}\n" +
@@ -360,20 +363,23 @@ class QwenRuntimeSmokeTestPanel(
                                 setStatus("Тест пройден: звук воспроизведён.")
                                 synthesizeButton.isEnabled = synthesisCount < 5
                                 renderLog()
+                                }
                             }
-                        }
+                        }, 150L)
                     },
                     onError = { playbackError ->
                         recordError("PLAYBACK_FAILED", playbackError, "AUDIO_PLAYBACK")
-                        executor.execute {
-                            val afterPlayback = memorySnapshot()
-                            recordMemory("MEMORY_AFTER_PLAYBACK_ERROR", after, afterPlayback)
-                            onMain {
-                                setStatus("Ошибка воспроизведения: ${playbackError.message}")
-                                synthesizeButton.isEnabled = synthesisCount < 5
-                                renderLog()
+                        mainHandler.postDelayed({
+                            executor.execute {
+                                val afterPlayback = memorySnapshot()
+                                recordMemory("MEMORY_AFTER_PLAYBACK_ERROR", after, afterPlayback)
+                                onMain {
+                                    setStatus("Ошибка воспроизведения: ${playbackError.message}")
+                                    synthesizeButton.isEnabled = synthesisCount < 5
+                                    renderLog()
+                                }
                             }
-                        }
+                        }, 150L)
                     }
                 )
             } catch (error: Throwable) {
