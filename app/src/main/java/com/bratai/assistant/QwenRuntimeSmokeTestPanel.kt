@@ -396,12 +396,7 @@ class QwenRuntimeSmokeTestPanel(
         executor.execute {
             runCatching { playback.stop() }
             val beforeRelease = memorySnapshot()
-            record(
-                VoiceDiagnosticLevel.INFO,
-                "QWEN_RUNTIME",
-                "RELEASE_STARTED",
-                "Снимок памяти непосредственно перед освобождением native handle."
-            )
+            recordMemory("MEMORY_BEFORE_RELEASE", emptyMap(), beforeRelease)
             val started = System.nanoTime()
             try {
                 runtime.release()
