@@ -57,3 +57,14 @@
 > Use Sherpa 2.0.4 Kotlin config constructors
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:32:56+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`f5597c8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f5597c8d0a1b6c0507757cef9473c92c322df24a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix nullable phoneme assertion in Piper runtime test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
