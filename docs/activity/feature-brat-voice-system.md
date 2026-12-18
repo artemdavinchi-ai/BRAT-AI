@@ -35,3 +35,14 @@
 > Fix Piper AAR verification task imports
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:25:51+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`a73ce2b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a73ce2b36932deea14c588ee7f646ecb43a307bf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Use imported File type in Piper AAR verifier
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
