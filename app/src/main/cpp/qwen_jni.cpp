@@ -158,7 +158,16 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     jstring text_value,
     jstring language_value,
     jstring speaker_value,
-    jstring instruction_value
+    jstring instruction_value,
+    jlong seed,
+    jfloat temperature,
+    jint top_k,
+    jfloat top_p,
+    jfloat repetition_penalty,
+    jfloat subtalker_temperature,
+    jint subtalker_top_k,
+    jfloat subtalker_top_p,
+    jint max_new_tokens
 ) {
     auto * handle = get_handle(env, handle_value);
     if (handle == nullptr) return nullptr;
@@ -184,6 +193,15 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     params.lang = language.c_str();
     params.speaker = speaker.c_str();
     params.instruct = instruction.empty() ? nullptr : instruction.c_str();
+    params.seed = static_cast<int64_t>(seed);
+    params.temperature = temperature;
+    params.top_k = top_k;
+    params.top_p = top_p;
+    params.repetition_penalty = repetition_penalty;
+    params.subtalker_temperature = subtalker_temperature;
+    params.subtalker_top_k = subtalker_top_k;
+    params.subtalker_top_p = subtalker_top_p;
+    params.max_new_tokens = max_new_tokens;
     params.cancel = cancellation_requested;
     params.cancel_user_data = handle;
 
