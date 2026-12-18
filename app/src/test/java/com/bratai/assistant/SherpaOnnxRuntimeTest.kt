@@ -106,6 +106,32 @@ class SherpaOnnxRuntimeTest {
     }
 
     @Test
+    fun failedReplacementKeepsPreviouslyPreparedEngineUsable() {
+        val directory = createModelDirectory()
+        val factory = FakeFactory()
+        val runtime = SherpaOnnxRuntime(factory)
+
+        try {
+            runtime.prepare(model(directory))
+            val originalEngine = factory.lastEngine!!
+            factory.failNextCreate = true
+
+            assertThrows(IllegalStateException::class.java) {
+                runtime.prepare(model(directory).copy(id = "replacement-model"))
+            }
+
+            val audio = runtime.synthesize("Продолжаем со старой моделью", NeverCancelled)
+            assertEquals(24000, audio.sampleRate)
+            assertEquals(2, factory.created)
+            assertFalse(originalEngine.released)
+            assertTrue(factory.lastEngine === originalEngine)
+        } finally {
+            runtime.release()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun reportsCancellationThroughSherpaCallback() {
         val directory = createModelDirectory()
         val factory = FakeFactory()
@@ -178,8 +204,13 @@ class SherpaOnnxRuntimeTest {
         var created = 0
         var lastConfig: OfflineTtsConfig? = null
         var lastEngine: FakeEngine? = null
+        var failNextCreate = false
 
         override fun create(config: OfflineTtsConfig): SherpaTtsEngine {
+            if (failNextCreate) {
+                failNextCreate = false
+                throw IllegalStateException("Simulated native initialization failure")
+            }
             created++
             lastConfig = config
             return FakeEngine().also { lastEngine = it }
