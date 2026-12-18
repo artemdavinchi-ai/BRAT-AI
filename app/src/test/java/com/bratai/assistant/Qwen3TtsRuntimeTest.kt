@@ -1,0 +1,126 @@
+package com.bratai.assistant
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class Qwen3TtsRuntimeTest {
+    @Test
+    fun configurationPinsTheSelectedCustomVoiceCheckpoint() {
+        val config = Qwen3TtsRuntimeConfiguration()
+
+        assertEquals("qwen-talker-0.6b-customvoice-Q4_K_M.gguf", config.talkerModelFile)
+        assertEquals("qwen-tokenizer-12hz-Q4_K_M.gguf", config.codecModelFile)
+        assertEquals("russian", config.languageCode)
+        assertEquals("ryan", config.speakerName)
+    }
+
+    @Test
+    fun rejectsBaseOrVoiceDesignTalker() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Qwen3TtsRuntimeConfiguration(
+                talkerModelFile = "qwen-talker-0.6b-base-Q4_K_M.gguf"
+            )
+        }
+    }
+
+    @Test
+    fun rejectsUnsafeModelPaths() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Qwen3TtsRuntimeConfiguration(talkerModelFile = "../outside.gguf")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Qwen3TtsRuntimeConfiguration(codecModelFile = "/outside.gguf")
+        }
+    }
+
+    @Test
+    fun prepareVerifiesModelTypeLanguageAndSpeakerBeforeAcceptingHandle() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        val model = descriptor(root)
+
+        runtime.prepare(model)
+        assertEquals("custom_voice", fake.modelType(1L))
+        assertEquals(1, fake.initializeCalls)
+        runtime.release()
+    }
+
+    @Test
+    fun prepareRejectsWrongCheckpointAndReleasesIt() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi(modelType = "base")
+        val runtime = Qwen3TtsRuntime(fake)
+
+        assertThrows(IllegalStateException::class.java) {
+            runtime.prepare(descriptor(root))
+        }
+        assertEquals(1, fake.releaseCalls)
+    }
+
+    @Test
+    fun synthesizeReturnsQwenTwentyFourKhzPcm() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        runtime.prepare(descriptor(root))
+
+        val audio = runtime.synthesize("Привет, Артём!", object : VoiceCancellationSignal {
+            override fun isCancelled() = false
+        })
+
+        assertEquals(24_000, audio.sampleRate)
+        assertEquals(3, audio.samples.size)
+        runtime.release()
+    }
+
+    private fun descriptor(directory: File) = VoiceModelDescriptor(
+        id = "qwen3-tts-0.6b-customvoice-q4",
+        profileId = "leon",
+        runtimeId = Qwen3TtsRuntime.RUNTIME_ID,
+        version = "q4_k_m",
+        installState = VoiceModelInstallState.READY,
+        delivery = VoiceModelDelivery.IMPORTED,
+        modelLocation = directory.absolutePath,
+        runtimeConfiguration = Qwen3TtsRuntimeConfiguration()
+    )
+
+    private fun createModelDirectory(): File {
+        val root = createTempDir(prefix = "brat-qwen-test")
+        File(root, "qwen-talker-0.6b-customvoice-Q4_K_M.gguf").writeBytes(byteArrayOf(1))
+        File(root, "qwen-tokenizer-12hz-Q4_K_M.gguf").writeBytes(byteArrayOf(1))
+        return root
+    }
+
+    private class FakeQwenNativeApi(
+        private val modelType: String = "custom_voice"
+    ) : QwenNativeApi {
+        var initializeCalls = 0
+        var releaseCalls = 0
+
+        override fun initialize(talkerPath: String, codecPath: String): Long {
+            initializeCalls++
+            return 1L
+        }
+
+        override fun modelType(handle: Long) = modelType
+        override fun languages(handle: Long) = listOf("russian", "english")
+        override fun speakers(handle: Long) = listOf("ryan", "vivian")
+
+        override fun synthesize(
+            handle: Long,
+            text: String,
+            language: String,
+            speaker: String,
+            instruction: String?
+        ) = floatArrayOf(0.1f, 0.2f, 0.3f)
+
+        override fun cancel(handle: Long) = Unit
+
+        override fun release(handle: Long) {
+            releaseCalls++
+        }
+    }
+}
