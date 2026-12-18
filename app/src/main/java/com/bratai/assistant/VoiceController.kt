@@ -246,6 +246,27 @@ class VoiceController(
             if (operation.cancellation.isCancelled()) return
             if (!publish(operation, VoiceRequestState.PLAYING)) return
 
+            startPlayback(operation, audio)
+        } catch (error: CancellationException) {
+            // Cancellation is reported by the stop/cancel path.
+        } catch (error: Throwable) {
+            fail(operation, VoiceRequestFailure.SYNTHESIS_FAILED, error.message)
+        }
+    }
+
+
+    /**
+     * Serializes the transition into playback with stop/cancel/new-request commands.
+     * Without this gate, a stop issued from the PLAYING callback could stop an idle
+     * player, after which this worker would still start the cancelled audio.
+     */
+    private fun startPlayback(operation: Operation, audio: VoiceAudio) {
+        synchronized(commandLock) {
+            val mayStart = synchronized(lock) {
+                activeOperation === operation && !operation.cancellation.isCancelled()
+            }
+            if (!mayStart) return
+
             try {
                 playback.play(
                     audio = audio,
@@ -257,10 +278,6 @@ class VoiceController(
             } catch (error: Throwable) {
                 fail(operation, VoiceRequestFailure.PLAYBACK_FAILED, error.message)
             }
-        } catch (error: CancellationException) {
-            // Cancellation is reported by the stop/cancel path.
-        } catch (error: Throwable) {
-            fail(operation, VoiceRequestFailure.SYNTHESIS_FAILED, error.message)
         }
     }
 
