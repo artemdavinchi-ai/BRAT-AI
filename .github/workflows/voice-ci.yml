@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/brat-voice-system
+      - feature/brat-qwen3-tts-prototype
   pull_request:
     branches:
       - main
@@ -41,7 +42,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Prepare signing key
         env:
