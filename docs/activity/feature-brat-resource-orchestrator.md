@@ -233,3 +233,14 @@
 > fix: capture Qwen sample rate before playback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:20:04+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9559e58`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9559e5869afbdb524924fb1e22f5c94bd07205bd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: map Leon and Amelia profiles to Qwen speakers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
