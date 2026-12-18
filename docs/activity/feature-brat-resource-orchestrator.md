@@ -178,3 +178,14 @@
 > test: cover resource orchestrator concurrency
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:08:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`dc9d3f0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dc9d3f0540e1289c39d3c72c05fe44b2f4c484d2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: harden resource reservation lifecycle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
