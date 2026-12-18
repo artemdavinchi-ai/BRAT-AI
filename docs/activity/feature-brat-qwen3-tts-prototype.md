@@ -266,3 +266,14 @@
 > feat(qwen): add seed speaker controls and detailed synthesis journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:07:12+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`ef20b90`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ef20b90bfadb830c390c061831620baf417cfc23)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(qwen): use explicit float tolerance for sampler assertion
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
