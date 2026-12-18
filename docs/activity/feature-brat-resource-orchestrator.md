@@ -288,3 +288,14 @@
 > test: reject unsupported Qwen profile speakers
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:28:13+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9a6a729`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a6a729349fcafb0db45d21883d42d5d51a8948b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: bump installable version to 1136
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
