@@ -45,6 +45,14 @@ class Qwen3TtsRuntime internal constructor(
 
         synchronized(lock) {
             if (nativeHandle != 0L && preparedKey == key) {
+                val metadata = loadedMetadata
+                    ?: throw IllegalStateException("Qwen runtime metadata is unavailable")
+                check(metadata.languages.any { it.equals(configuration.languageCode, ignoreCase = true) }) {
+                    "Qwen checkpoint does not expose language ${configuration.languageCode}; available: ${metadata.languages.joinToString()}"
+                }
+                check(metadata.speakers.any { it.equals(configuration.speakerName, ignoreCase = true) }) {
+                    "Qwen speaker ${configuration.speakerName} is unavailable; available: ${metadata.speakers.joinToString()}"
+                }
                 activeConfiguration = configuration
                 return
             }
@@ -124,20 +132,22 @@ class Qwen3TtsRuntime internal constructor(
     ): VoiceAudio {
         require(text.isNotBlank()) { "Qwen synthesis text must not be blank" }
         if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
-        val handle = nativeHandle
-        check(handle != 0L) { "Qwen runtime has not been prepared" }
-        val configuration = synchronized(lock) {
-            activeConfiguration ?: throw IllegalStateException("Qwen runtime configuration is unavailable")
-        }
-        val samples = nativeApi.synthesize(
-            handle = handle, text = text, language = configuration.languageCode,
-            speaker = speakerOverride ?: configuration.speakerName, instruction = configuration.instruction,
-            sampling = sampling, maxDurationMs = maxDurationMs
-        )
+        return synchronized(lock) {
+            if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
+            val handle = nativeHandle
+            check(handle != 0L) { "Qwen runtime has not been prepared" }
+            val configuration = activeConfiguration
+                ?: throw IllegalStateException("Qwen runtime configuration is unavailable")
+            val samples = nativeApi.synthesize(
+                handle = handle, text = text, language = configuration.languageCode,
+                speaker = speakerOverride ?: configuration.speakerName, instruction = configuration.instruction,
+                sampling = sampling, maxDurationMs = maxDurationMs
+            )
 
-        if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
-        check(samples.isNotEmpty()) { "Qwen returned empty audio" }
-        return VoiceAudio(samples = samples, sampleRate = OUTPUT_SAMPLE_RATE)
+            if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
+            check(samples.isNotEmpty()) { "Qwen returned empty audio" }
+            VoiceAudio(samples = samples, sampleRate = OUTPUT_SAMPLE_RATE)
+        }
     }
 
     override fun cancelCurrent() {
