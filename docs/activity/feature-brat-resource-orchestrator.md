@@ -24,3 +24,14 @@
 > feat(runtime): add platform-neutral BRAT resource policy
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:22:41+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`74ed295`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/74ed295fe7bc77e59d18df974b9a6217fc214e84)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(runtime): cover BRAT resource admission policy
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
