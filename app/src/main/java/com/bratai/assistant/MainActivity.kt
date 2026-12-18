@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Button
+import android.widget.ScrollView
 import java.util.Locale
 import java.io.File
 import java.util.concurrent.Executors
@@ -28,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var voiceModelRegistry: VoiceModelRegistry
     private lateinit var voiceModelResourceManager: VoiceModelResourceManager
     private lateinit var voiceController: VoiceController
+    private lateinit var qwenModelDownloadPanel: QwenModelDownloadPanel
 
     private val voiceSetupExecutor = Executors.newSingleThreadExecutor()
     private val voiceSetupCancelled = AtomicBoolean(false)
@@ -79,7 +81,7 @@ class MainActivity : Activity() {
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             setPadding(28, 28, 28, 28)
             setBackgroundColor(Color.rgb(15, 15, 15))
         }
@@ -137,7 +139,23 @@ class MainActivity : Activity() {
         layout.addView(micButton)
         layout.addView(voiceButton)
 
-        setContentView(layout)
+        qwenModelDownloadPanel = QwenModelDownloadPanel(
+            context = this,
+            modelRoot = File(filesDir, "voice-models")
+        )
+        layout.addView(
+            qwenModelDownloadPanel.view,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 24 }
+        )
+
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            addView(layout)
+        }
+        setContentView(scrollView)
 
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
@@ -679,6 +697,9 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         voiceSetupCancelled.set(true)
         voiceSetupExecutor.shutdownNow()
+        if (::qwenModelDownloadPanel.isInitialized) {
+            qwenModelDownloadPanel.close()
+        }
         if (::voiceController.isInitialized) {
             voiceController.close()
         }
