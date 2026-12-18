@@ -77,6 +77,7 @@ class SherpaOnnxRuntime(
 
     private data class ActiveModelKey(
         val modelId: String,
+        val modelVersion: String,
         val canonicalDirectory: String,
         val configuration: SherpaSupertonicRuntimeConfiguration
     )
@@ -107,6 +108,7 @@ class SherpaOnnxRuntime(
 
         val modelKey = ActiveModelKey(
             modelId = model.id,
+            modelVersion = model.version,
             canonicalDirectory = modelDirectory.path,
             configuration = runtimeConfiguration
         )
