@@ -96,12 +96,31 @@ class Qwen3TtsRuntime internal constructor(
                 ?: throw IllegalStateException("Qwen runtime configuration is unavailable ($configurationKey)")
         }
 
+        return synthesizeInternal(text, cancellation, QwenSamplingParameters())
+    }
+
+    fun synthesizeDiagnostic(
+        text: String,
+        cancellation: VoiceCancellationSignal,
+        sampling: QwenSamplingParameters
+    ): VoiceAudio = synthesizeInternal(text, cancellation, sampling)
+
+    private fun synthesizeInternal(
+        text: String,
+        cancellation: VoiceCancellationSignal,
+        sampling: QwenSamplingParameters
+    ): VoiceAudio {
+        require(text.isNotBlank()) { "Qwen synthesis text must not be blank" }
+        if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
+        val handle = nativeHandle
+        check(handle != 0L) { "Qwen runtime has not been prepared" }
+        val configuration = synchronized(lock) {
+            activeConfiguration ?: throw IllegalStateException("Qwen runtime configuration is unavailable")
+        }
         val samples = nativeApi.synthesize(
-            handle = handle,
-            text = text,
-            language = configuration.languageCode,
-            speaker = configuration.speakerName,
-            instruction = configuration.instruction
+            handle = handle, text = text, language = configuration.languageCode,
+            speaker = configuration.speakerName, instruction = configuration.instruction,
+            sampling = sampling
         )
 
         if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
