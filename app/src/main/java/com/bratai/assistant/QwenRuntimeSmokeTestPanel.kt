@@ -20,6 +20,7 @@ import java.io.File
 import java.util.Locale
 import java.security.SecureRandom
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeoutException
 
 /**
  * Isolated on-device Qwen native-runtime smoke test.
@@ -283,7 +284,8 @@ class QwenRuntimeSmokeTestPanel(
             Toast.makeText(context, "Укажи корректный seed (0 или больше)", Toast.LENGTH_SHORT).show()
             return
         }
-        val sampling = QwenSamplingParameters(seed = seed)
+        val sampling = QwenSamplingParameters(seed = seed).boundedForDiagnosticText(phrase)
+        val maxDurationMs = QwenSamplingParameters.diagnosticTimeoutMs(phrase)
         val selectedSeedMode = if (fixedSeedMode) "fixed" else "random"
         synthesisCount++
         val testNumber = synthesisCount
@@ -301,7 +303,8 @@ class QwenRuntimeSmokeTestPanel(
             "subtalkerTemperature" to sampling.subtalkerTemperature.toString(),
             "subtalkerTopK" to sampling.subtalkerTopK.toString(),
             "subtalkerTopP" to sampling.subtalkerTopP.toString(),
-            "maxNewTokens" to sampling.maxNewTokens.toString()
+            "maxNewTokens" to sampling.maxNewTokens.toString(),
+            "maxDurationMs" to maxDurationMs.toString()
         )
         record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes)
         executor.execute {
@@ -363,9 +366,10 @@ class QwenRuntimeSmokeTestPanel(
                     }
                 )
             } catch (error: Throwable) {
-                recordError("SYNTHESIS_FAILED", error, "QWEN_SYNTHESIS", inputAttributes)
+                val event = if (error is TimeoutException) "SYNTHESIS_TIMEOUT" else "SYNTHESIS_FAILED"
+                recordError(event, error, "QWEN_SYNTHESIS", inputAttributes)
                 onMain {
-                    setStatus("Ошибка синтеза: ${error.message}")
+                    setStatus(if (error is TimeoutException) "Синтез остановлен по тайм-ауту." else "Ошибка синтеза: ${error.message}")
                     synthesizeButton.isEnabled = synthesisCount < 5
                     renderLog()
                 }
