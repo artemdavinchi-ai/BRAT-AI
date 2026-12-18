@@ -10,7 +10,7 @@ import java.util.concurrent.CancellationException
  * engine's streaming callback can be wired after the playback contract grows
  * an incremental PCM sink.
  */
-class Qwen3TtsRuntime(
+class Qwen3TtsRuntime internal constructor(
     private val nativeApi: QwenNativeApi = JniQwenNativeApi()
 ) : VoiceSynthesisRuntime {
     override val runtimeId: String = RUNTIME_ID
