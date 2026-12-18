@@ -255,3 +255,14 @@
 > feat: route BRAT voice controller through Qwen
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:21:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a1a8cbb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a1a8cbbcb7a6f3426af6751bc1200b8bfa8af82c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: remove Piper and Sherpa runtime dependencies
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
