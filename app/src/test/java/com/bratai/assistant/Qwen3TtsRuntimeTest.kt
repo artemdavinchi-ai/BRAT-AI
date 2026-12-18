@@ -118,6 +118,29 @@ class Qwen3TtsRuntimeTest {
     }
 
     @Test
+    fun switchingToUnsupportedProfileSpeakerIsRejectedWithoutReloadingModel() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        val leon = descriptor(root)
+        runtime.prepare(leon)
+
+        assertThrows(IllegalStateException::class.java) {
+            runtime.prepare(
+                leon.copy(
+                    id = "${Qwen3TtsModelCatalog.MODEL_ID}-unsupported",
+                    profileId = "unsupported",
+                    runtimeConfiguration = Qwen3TtsRuntimeConfiguration(speakerName = "missing")
+                )
+            )
+        }
+
+        assertEquals(1, fake.initializeCalls)
+        assertEquals(0, fake.releaseCalls)
+        runtime.release()
+    }
+
+    @Test
     fun synthesizeReturnsQwenTwentyFourKhzPcm() {
         val root = createModelDirectory()
         val fake = FakeQwenNativeApi()
