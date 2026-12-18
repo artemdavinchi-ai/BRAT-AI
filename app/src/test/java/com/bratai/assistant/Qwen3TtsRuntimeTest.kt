@@ -94,6 +94,30 @@ class Qwen3TtsRuntimeTest {
     }
 
     @Test
+    fun switchingProfileOnSharedModelFilesReusesResidentNativeWeights() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        val leon = descriptor(root)
+        runtime.prepare(leon)
+        runtime.prepare(
+            leon.copy(
+                id = "${Qwen3TtsModelCatalog.MODEL_ID}-amelia",
+                profileId = "amelia",
+                runtimeConfiguration = Qwen3TtsRuntimeConfiguration(speakerName = "vivian")
+            )
+        )
+
+        runtime.synthesize("Привет!", object : VoiceCancellationSignal {
+            override fun isCancelled() = false
+        })
+
+        assertEquals(1, fake.initializeCalls)
+        assertEquals("vivian", fake.lastSpeaker)
+        runtime.release()
+    }
+
+    @Test
     fun synthesizeReturnsQwenTwentyFourKhzPcm() {
         val root = createModelDirectory()
         val fake = FakeQwenNativeApi()
