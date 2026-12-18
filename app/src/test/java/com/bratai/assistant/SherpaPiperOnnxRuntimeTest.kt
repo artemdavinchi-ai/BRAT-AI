@@ -40,7 +40,7 @@ class SherpaPiperOnnxRuntimeTest {
             assertEquals("", factory.engine!!.lastText)
             assertArrayEquals(
                 intArrayOf(42, 43, 44),
-                factory.engine!!.lastConfig!!.phonemeCodepoints[0]
+                factory.engine!!.lastConfig!!.phonemeCodepoints!![0]
             )
             assertEquals("ru", phonemizer.lastVoice)
             assertEquals(22050, audio.sampleRate)
