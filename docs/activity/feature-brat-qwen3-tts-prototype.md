@@ -321,3 +321,14 @@
 > fix(qwen): pass diagnostic deadline through native API
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:38:40+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`6ee6729`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6ee6729d2b00a74f7c86acd54e87a6e23acb4fd3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(qwen): verify diagnostic token and time bounds
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
