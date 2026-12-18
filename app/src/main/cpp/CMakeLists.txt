@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(brat_qwen_android LANGUAGES C CXX)
 
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 include(FetchContent)
 find_package(Threads REQUIRED)
 
