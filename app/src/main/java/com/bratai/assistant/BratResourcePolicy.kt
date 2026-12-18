@@ -229,3 +229,8 @@ class BratResourcePolicy(
         )
     }
 }
+
+/** Supplies one on-demand resource observation. Implementations must not poll. */
+fun interface BratResourceSnapshotProvider {
+    fun captureSnapshot(): BratResourceSnapshot
+}
