@@ -90,3 +90,14 @@
 > Raise CI version code for installable voice builds
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:41:53+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`b209211`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b2092112f0a688b0c25651facf37fbf0efef8162)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Build signed release APK for voice system CI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
