@@ -101,3 +101,14 @@
 > feat(voice): restore verified Qwen model after restart
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:02:57+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`098bd56`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/098bd56b366593836583df59933bddf2d3481c56)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): apply speaker changes without reloading Qwen
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
