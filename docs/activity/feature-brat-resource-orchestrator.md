@@ -200,3 +200,14 @@
 > feat: profile Qwen playback and release memory
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:16:56+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`41fd0cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/41fd0cbb57ea2f6ed6e94c9a8ba7525cc33396c0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: sample Qwen memory after playback teardown
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
