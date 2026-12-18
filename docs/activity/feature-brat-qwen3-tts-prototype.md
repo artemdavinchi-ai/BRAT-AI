@@ -200,3 +200,14 @@
 > ci: restore signed release APK workflow
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T21:28:18+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`6f25ddb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6f25ddb258f0cf13810add889958339a634673e4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: expose Qwen runtime diagnostics metadata
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
