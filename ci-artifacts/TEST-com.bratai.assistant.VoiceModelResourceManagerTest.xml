@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bratai.assistant.VoiceModelResourceManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-18T00:09:52.504Z" hostname="prdfree-linux-use1b-58fa603c-4ac5-4765-8378-a0a1fcabf5c5" time="0.019">
+  <properties/>
+  <testcase name="refusesPackageWithUnsafeExpectedPath" classname="com.bratai.assistant.VoiceModelResourceManagerTest" time="0.003"/>
+  <testcase name="rejectsArchiveWithWrongChecksumAndMarksModelFailed" classname="com.bratai.assistant.VoiceModelResourceManagerTest" time="0.007"/>
+  <testcase name="cancellationIsVisibleAndDoesNotLeaveAnInstalledModel" classname="com.bratai.assistant.VoiceModelResourceManagerTest" time="0.003"/>
+  <testcase name="pointsRegistryAtNestedModelRootWhenArchiveContainsTopLevelDirectory" classname="com.bratai.assistant.VoiceModelResourceManagerTest" time="0.003"/>
+  <testcase name="downloadsVerifiesInstallsAndRegistersModel" classname="com.bratai.assistant.VoiceModelResourceManagerTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
