@@ -103,7 +103,7 @@ class VoiceModelFilesInstaller(
                 ?.sum()
             var completedBeforeCurrent = 0L
 
-            modelPackage.artifacts.forEach { artifact ->
+            modelPackage.artifacts.forEachIndexed { artifactIndex, artifact ->
                 checkCancelled(isCancelled)
                 val destination = File(staging, artifact.fileName).canonicalFile
                 require(destination.toPath().startsWith(staging.canonicalFile.toPath())) {
@@ -114,16 +114,16 @@ class VoiceModelFilesInstaller(
                     url = artifact.downloadUrl,
                     destination = destination,
                     isCancelled = isCancelled
-                ) { downloaded, _ ->
+                ) { downloaded, responseTotal ->
                     checkCancelled(isCancelled)
-                    val totalDownloaded = completedBeforeCurrent + downloaded
                     runCatching {
                         listener.onProgress(
                             VoiceModelInstallProgress(
                                 modelId = modelId,
                                 state = VoiceModelInstallState.DOWNLOADING,
-                                downloadedBytes = totalDownloaded,
-                                totalBytes = expectedTotal
+                                downloadedBytes = downloaded,
+                                totalBytes = responseTotal ?: artifact.expectedSizeBytes,
+                                detail = "Файл ${artifactIndex + 1}/${modelPackage.artifacts.size}: ${artifact.fileName}"
                             )
                         )
                     }
