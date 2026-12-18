@@ -14,7 +14,8 @@ internal interface QwenNativeApi {
         text: String,
         language: String,
         speaker: String,
-        instruction: String?
+        instruction: String?,
+        sampling: QwenSamplingParameters
     ): FloatArray
     fun cancel(handle: Long)
     fun release(handle: Long)
@@ -31,7 +32,16 @@ class QwenNativeBridge {
         text: String,
         language: String,
         speaker: String,
-        instruction: String?
+        instruction: String?,
+        seed: Long,
+        temperature: Float,
+        topK: Int,
+        topP: Float,
+        repetitionPenalty: Float,
+        subtalkerTemperature: Float,
+        subtalkerTopK: Int,
+        subtalkerTopP: Float,
+        maxNewTokens: Int
     ): FloatArray
     external fun nativeCancel(handle: Long)
     external fun nativeRelease(handle: Long)
@@ -58,8 +68,14 @@ internal class JniQwenNativeApi(
         text: String,
         language: String,
         speaker: String,
-        instruction: String?
-    ): FloatArray = bridge.nativeSynthesize(handle, text, language, speaker, instruction)
+        instruction: String?,
+        sampling: QwenSamplingParameters
+    ): FloatArray = bridge.nativeSynthesize(
+        handle, text, language, speaker, instruction,
+        sampling.seed, sampling.temperature, sampling.topK, sampling.topP,
+        sampling.repetitionPenalty, sampling.subtalkerTemperature,
+        sampling.subtalkerTopK, sampling.subtalkerTopP, sampling.maxNewTokens
+    )
 
     override fun cancel(handle: Long) = bridge.nativeCancel(handle)
 
