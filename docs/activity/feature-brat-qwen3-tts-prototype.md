@@ -79,3 +79,14 @@
 > docs(voice): record native Qwen runtime and model package
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:01:29+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`b19cd9c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b19cd9c3226b412534cde485d42efbb6847317d6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(native): keep JNI bridge method names stable
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
