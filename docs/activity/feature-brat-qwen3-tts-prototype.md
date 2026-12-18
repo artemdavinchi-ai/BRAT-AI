@@ -167,3 +167,14 @@
 > Dispatch Qwen panel updates on main looper
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:17:27+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`fcfdb39`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fcfdb390fe028cc6943387c745762b6751ddee84)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Clarify installed versus loaded Qwen model state
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
