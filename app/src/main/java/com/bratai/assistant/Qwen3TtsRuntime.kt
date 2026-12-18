@@ -103,8 +103,15 @@ class Qwen3TtsRuntime internal constructor(
         text: String,
         cancellation: VoiceCancellationSignal,
         sampling: QwenSamplingParameters,
-        speakerOverride: String? = null
-    ): VoiceAudio = synthesizeInternal(text, cancellation, sampling, speakerOverride)
+        speakerOverride: String? = null,
+        maxDurationMs: Long = 0L
+    ): VoiceAudio {
+        val boundedSampling = sampling.boundedForDiagnosticText(text)
+        return synthesizeInternal(
+            text, cancellation, boundedSampling, speakerOverride,
+            QwenSamplingParameters.diagnosticTimeoutMs(text)
+        )
+    }
 
     private fun synthesizeInternal(
         text: String,
@@ -122,7 +129,7 @@ class Qwen3TtsRuntime internal constructor(
         val samples = nativeApi.synthesize(
             handle = handle, text = text, language = configuration.languageCode,
             speaker = speakerOverride ?: configuration.speakerName, instruction = configuration.instruction,
-            sampling = sampling
+            sampling = sampling, maxDurationMs = maxDurationMs
         )
 
         if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
