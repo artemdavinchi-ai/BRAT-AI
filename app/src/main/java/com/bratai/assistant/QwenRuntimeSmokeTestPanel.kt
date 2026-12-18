@@ -264,6 +264,7 @@ class QwenRuntimeSmokeTestPanel(
             return
         }
         val sampling = QwenSamplingParameters(seed = seed)
+        val selectedSeedMode = if (fixedSeedMode) "fixed" else "random"
         synthesisCount++
         val testNumber = synthesisCount
         onMain { testCounterText.text = "Синтезов в сессии: $testNumber/5" + if (testNumber >= 5) " · ПЕРЕЗАПУСТИ ПРИЛОЖЕНИЕ" else "" }
@@ -273,7 +274,7 @@ class QwenRuntimeSmokeTestPanel(
             "testNumber" to testNumber.toString(), "text" to phrase,
             "textLength" to phrase.length.toString(), "language" to "russian",
             "modelId" to Qwen3TtsModelCatalog.MODEL_ID, "speaker" to speaker,
-            "instruction" to "null", "seedMode" to if (fixedSeedMode) "fixed" else "random",
+            "instruction" to "null", "seedMode" to selectedSeedMode,
             "seed" to seed.toString(), "temperature" to sampling.temperature.toString(),
             "topK" to sampling.topK.toString(), "topP" to sampling.topP.toString(),
             "repetitionPenalty" to sampling.repetitionPenalty.toString(),
@@ -307,7 +308,7 @@ class QwenRuntimeSmokeTestPanel(
                         "rtf" to String.format(Locale.US, "%.3f", rtf),
                         "pcmBytes" to (audio.samples.size * 4L).toString(),
                         "testNumber" to testNumber.toString(), "speaker" to speaker,
-                        "seed" to seed.toString(), "seedMode" to if (fixedSeedMode) "fixed" else "random",
+                        "seed" to seed.toString(), "seedMode" to selectedSeedMode,
                         "text" to phrase, "language" to "russian", "modelId" to Qwen3TtsModelCatalog.MODEL_ID,
                         "temperature" to sampling.temperature.toString(), "topK" to sampling.topK.toString(),
                         "topP" to sampling.topP.toString(), "repetitionPenalty" to sampling.repetitionPenalty.toString(),
@@ -455,14 +456,16 @@ class QwenRuntimeSmokeTestPanel(
 
     private fun renderLog() {
         onMain {
-            val text = journal.snapshot().takeLast(80).joinToString("\n") { item ->
+            val text = journal.snapshot().takeLast(80).joinToString("\n\n") { item ->
+                val attributes = item.attributes.entries.joinToString("  ") { (key, value) -> "$key=$value" }
                 String.format(
                     Locale.US,
-                    "+%06dms  %-7s  %-16s  %s",
+                    "+%06dms  %-7s  %-16s  %s\\n%s",
                     item.elapsedMs,
                     item.level.name,
                     item.event,
-                    item.message
+                    item.message,
+                    attributes
                 )
             }
             logText.text = text
