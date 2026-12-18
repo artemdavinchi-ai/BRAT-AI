@@ -178,3 +178,14 @@
 > Clarify installed versus loaded Qwen model state
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T21:25:40+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`5cff2cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5cff2cb417aef5cbbc553bb554d79a09d1b8369b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: make Qwen voice workflow test-only
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
