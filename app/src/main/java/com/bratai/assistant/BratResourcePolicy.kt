@@ -181,8 +181,26 @@ class BratResourcePolicy(
                 pressure,
                 "Available system memory is unavailable"
             )
-        val alreadyReserved = activeReservations.sumOf { it.reservedMemoryBytes }
-        val projected = alreadyReserved + request.estimatedMemoryBytes
+        val alreadyReserved = activeReservations.fold(0L) { total, reservation ->
+            try {
+                Math.addExact(total, reservation.reservedMemoryBytes)
+            } catch (_: ArithmeticException) {
+                return BratAdmissionDecision(
+                    BratAdmissionStatus.DEFERRED,
+                    pressure,
+                    "Existing reservations exceed the representable memory budget"
+                )
+            }
+        }
+        val projected = try {
+            Math.addExact(alreadyReserved, request.estimatedMemoryBytes)
+        } catch (_: ArithmeticException) {
+            return BratAdmissionDecision(
+                BratAdmissionStatus.DEFERRED,
+                pressure,
+                "Projected memory reservation exceeds the representable budget"
+            )
+        }
         val reservationLimit = (available.toDouble() *
             config.maxReservationRatioOfAvailable).toLong()
 
