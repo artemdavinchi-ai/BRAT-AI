@@ -96,6 +96,16 @@ class BratResourcePolicyTest {
     }
 
     @Test
+    fun defersWhenReservationArithmeticWouldOverflow() {
+        val decision = policy.evaluateAdmission(
+            request(bytes = 10),
+            snapshot(Long.MAX_VALUE, Long.MAX_VALUE),
+            listOf(reservation("large", Long.MAX_VALUE - 5L))
+        )
+        assertEquals(BratAdmissionStatus.DEFERRED, decision.status)
+    }
+
+    @Test
     fun rejectsDuplicateTaskReservation() {
         val decision = policy.evaluateAdmission(
             request(taskId = "active"),
