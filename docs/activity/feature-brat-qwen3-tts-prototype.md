@@ -277,3 +277,14 @@
 > test(qwen): use explicit float tolerance for sampler assertion
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:07:48+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`9a12afc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a12afc8ffc2a18f6e1333dd41a4b3e03d1a9a32)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(qwen): cap each diagnostic session at five synthesis tests
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
