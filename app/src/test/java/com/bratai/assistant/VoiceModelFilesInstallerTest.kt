@@ -15,8 +15,8 @@ class VoiceModelFilesInstallerTest {
         val payloadA = "talker-test".toByteArray()
         val payloadB = "codec-test".toByteArray()
         val artifacts = listOf(
-            artifact("talker.gguf", payloadA),
-            artifact("codec.gguf", payloadB)
+            artifact("qwen-talker-0.6b-customvoice-Q4_K_M.gguf", payloadA),
+            artifact("qwen-tokenizer-12hz-Q4_K_M.gguf", payloadB)
         )
         val packageDefinition = VoiceModelFilesPackage(
             descriptor = descriptor(),
@@ -24,7 +24,7 @@ class VoiceModelFilesInstallerTest {
             license = license()
         )
         val transport = VoiceModelDownloadTransport { _, destination, _, onProgress ->
-            val payload = if (destination.name == "talker.gguf") payloadA else payloadB
+            val payload = if (destination.name.startsWith("qwen-talker-")) payloadA else payloadB
             destination.parentFile?.mkdirs()
             destination.writeBytes(payload)
             onProgress(payload.size.toLong(), payload.size.toLong())
@@ -34,8 +34,8 @@ class VoiceModelFilesInstallerTest {
             .install(packageDefinition)
 
         assertEquals(VoiceModelInstallState.READY, installed.installState)
-        assertTrue(File(installed.modelLocation, "talker.gguf").isFile)
-        assertTrue(File(installed.modelLocation, "codec.gguf").isFile)
+        assertTrue(File(installed.modelLocation, "qwen-talker-0.6b-customvoice-Q4_K_M.gguf").isFile)
+        assertTrue(File(installed.modelLocation, "qwen-tokenizer-12hz-Q4_K_M.gguf").isFile)
         assertEquals(installed.id, registry.get(installed.id)?.id)
     }
 
@@ -46,7 +46,7 @@ class VoiceModelFilesInstallerTest {
         val storage = FileVoiceModelResourceStorage(root)
         val payload = "wrong-payload".toByteArray()
         val artifact = VoiceModelFileArtifact(
-            fileName = "talker.gguf",
+            fileName = "qwen-talker-0.6b-customvoice-Q4_K_M.gguf",
             downloadUrl = "https://example.test/talker.gguf",
             sha256 = "0".repeat(64)
         )
@@ -83,8 +83,8 @@ class VoiceModelFilesInstallerTest {
         installState = VoiceModelInstallState.NOT_INSTALLED,
         delivery = VoiceModelDelivery.DOWNLOADABLE,
         runtimeConfiguration = Qwen3TtsRuntimeConfiguration(
-            talkerModelFile = "talker.gguf",
-            codecModelFile = "codec.gguf"
+            talkerModelFile = "qwen-talker-0.6b-customvoice-Q4_K_M.gguf",
+            codecModelFile = "qwen-tokenizer-12hz-Q4_K_M.gguf"
         )
     )
 
@@ -98,6 +98,8 @@ class VoiceModelFilesInstallerTest {
         MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }
 
-    private fun createTempDir(prefix: String) =
-        kotlin.io.path.createTempDirectory(prefix).toFile()
+    private fun createTempDir(prefix: String): File =
+        File(System.getProperty("java.io.tmpdir"), "$prefix-${System.nanoTime()}").apply {
+            check(mkdirs()) { "Cannot create test directory" }
+        }
 }
