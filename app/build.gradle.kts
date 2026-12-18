@@ -24,8 +24,10 @@ android {
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
-        versionCode = buildNumber
-        versionName = "0.2.$buildNumber"
+        // Keep voice-branch builds newer than the existing #103 installation.
+        // Reserve the 1000+ range for CI-generated installable builds.
+        versionCode = 1000 + buildNumber
+        versionName = "0.3.$buildNumber"
     }
 
     signingConfigs {
