@@ -1,4 +1,9 @@
 
+import java.io.File
+import java.net.URL
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
 plugins {
     id("com.android.application")
 }
@@ -45,7 +50,7 @@ android {
 }
 
 val piperPhonemizeAar = layout.buildDirectory.file("third-party/piper-phonemize-1.6.1.aar")
-val verifyPiperPhonemizeAar by tasks.registering {
+val verifyPiperPhonemizeAar = tasks.register("verifyPiperPhonemizeAar") {
     outputs.file(piperPhonemizeAar)
     // Always re-check the pinned digest, but avoid downloading an intact copy.
     outputs.upToDateWhen { false }
@@ -58,14 +63,14 @@ val verifyPiperPhonemizeAar by tasks.registering {
 
         val expectedSha256 = "e8cf1b31c85a199f3258144bc5c4c23b1ce942c3e5ed7fea7dd0d4227980e285"
         fun sha256(file: java.io.File): String =
-            java.security.MessageDigest.getInstance("SHA-256")
+            MessageDigest.getInstance("SHA-256")
                 .digest(file.readBytes())
                 .joinToString("") { "%02x".format(it) }
 
         if (!aarFile.isFile || sha256(aarFile) != expectedSha256) {
-            val temporaryFile = java.io.File(aarFile.parentFile, "${aarFile.name}.download")
+            val temporaryFile = File(aarFile.parentFile, "${aarFile.name}.download")
             temporaryFile.delete()
-            java.net.URL(
+            URL(
                 "https://github.com/csukuangfj/piper-phonemize/releases/download/v1.6.1/piper-phonemize-1.6.1.aar"
             ).openStream().use { input ->
                 temporaryFile.outputStream().use { output -> input.copyTo(output) }
@@ -81,7 +86,7 @@ val verifyPiperPhonemizeAar by tasks.registering {
             }
         }
 
-        java.util.zip.ZipFile(aarFile).use { archive ->
+        ZipFile(aarFile).use { archive ->
             val entries = archive.entries().asSequence().map { it.name }.toList()
             check(entries.contains("jni/arm64-v8a/libpiper-phonemize-jni.so")) {
                 "Piper Phonemize AAR does not contain the required arm64 JNI library"
