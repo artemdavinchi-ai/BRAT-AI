@@ -353,16 +353,16 @@ class QwenRuntimeSmokeTestPanel(
                         // AudioTrackPlayback releases its native track immediately after this callback.
                         // Delay the sample so the playback worker can finish its finally block first.
                         mainHandler.postDelayed({
-                            executor.execute {
+                            enqueueDiagnostic {
                                 val afterPlayback = memorySnapshot()
                                 recordMemory("MEMORY_AFTER_PLAYBACK", after, afterPlayback)
-                            onMain {
-                                metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
-                                    "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(audio.samples.size * 4L)}\n" +
-                                    "После воспроизведения:\n${formatMemory(afterPlayback)}"
-                                setStatus("Тест пройден: звук воспроизведён.")
-                                synthesizeButton.isEnabled = synthesisCount < 5
-                                renderLog()
+                                onMain {
+                                    metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
+                                        "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(audio.samples.size * 4L)}\n" +
+                                        "После воспроизведения:\n${formatMemory(afterPlayback)}"
+                                    setStatus("Тест пройден: звук воспроизведён.")
+                                    synthesizeButton.isEnabled = synthesisCount < 5
+                                    renderLog()
                                 }
                             }
                         }, 150L)
@@ -370,7 +370,7 @@ class QwenRuntimeSmokeTestPanel(
                     onError = { playbackError ->
                         recordError("PLAYBACK_FAILED", playbackError, "AUDIO_PLAYBACK")
                         mainHandler.postDelayed({
-                            executor.execute {
+                            enqueueDiagnostic {
                                 val afterPlayback = memorySnapshot()
                                 recordMemory("MEMORY_AFTER_PLAYBACK_ERROR", after, afterPlayback)
                                 onMain {
@@ -435,6 +435,11 @@ class QwenRuntimeSmokeTestPanel(
                 }
             }
         }
+    }
+
+    private fun enqueueDiagnostic(action: () -> Unit) {
+        if (executor.isShutdown) return
+        runCatching { executor.execute(action) }
     }
 
     private fun memorySnapshot(): Map<String, Long> {
