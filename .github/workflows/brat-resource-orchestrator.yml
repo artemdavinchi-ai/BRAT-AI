@@ -39,3 +39,11 @@ jobs:
 
       - name: Run resource policy tests and compile debug app
         run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: brat-resource-orchestrator-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
