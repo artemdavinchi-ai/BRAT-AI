@@ -71,7 +71,8 @@ internal class JniQwenNativeApi(
         language: String,
         speaker: String,
         instruction: String?,
-        sampling: QwenSamplingParameters
+        sampling: QwenSamplingParameters,
+        maxDurationMs: Long
     ): FloatArray = bridge.nativeSynthesize(
         handle, text, language, speaker, instruction,
         sampling.seed, sampling.temperature, sampling.topK, sampling.topP,
