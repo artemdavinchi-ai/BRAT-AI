@@ -156,3 +156,14 @@
 > fix(voice): keep Qwen native API behind internal runtime constructor
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:16:41+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`9d3ae56`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9d3ae56ea4393d5b5ac51ac15fe82c23177ba72f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Dispatch Qwen panel updates on main looper
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
