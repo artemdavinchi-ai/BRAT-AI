@@ -15,18 +15,18 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Temporary on-device Qwen model management panel.
- * It deliberately does not connect Qwen to the assistant's active speech path.
+ * On-device Qwen model installer used by the assistant's active speech path.
  */
 class QwenModelDownloadPanel(
     context: Context,
-    private val modelRoot: File
+    private val modelRoot: File,
+    private val registry: VoiceModelRegistry = Qwen3TtsModelCatalog.createRegistry(),
+    private val onModelInstalled: () -> Unit = {}
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val cancelled = AtomicBoolean(false)
 
-    private val registry = Qwen3TtsModelCatalog.createRegistry()
     private val installer = VoiceModelFilesInstaller(
         registry = registry,
         storage = FileVoiceModelResourceStorage(modelRoot),
@@ -52,7 +52,12 @@ class QwenModelDownloadPanel(
                 Qwen3TtsModelCatalog.restoreInstalledModel(modelRoot, registry)
             }.getOrDefault(false)
             appContextMain {
-                if (installed) showInstalled() else showNotInstalled()
+                if (installed) {
+                    showInstalled()
+                    onModelInstalled()
+                } else {
+                    showNotInstalled()
+                }
             }
         }
     }
@@ -65,7 +70,7 @@ class QwenModelDownloadPanel(
         }
 
         val sectionTitle = TextView(context).apply {
-            text = "ТЕСТОВЫЙ МОДУЛЬ ГОЛОСА"
+            text = "ЛОКАЛЬНЫЙ ГОЛОСОВОЙ ДВИЖОК"
             textSize = 12f
             setTextColor(Color.LTGRAY)
         }
@@ -153,7 +158,13 @@ class QwenModelDownloadPanel(
                         appContextMain { renderProgress(progress) }
                     }
                 )
-                appContextMain { showInstalled() }
+                check(Qwen3TtsModelCatalog.restoreInstalledModel(modelRoot, registry)) {
+                    "Installed Qwen model could not be restored into the active voice registry"
+                }
+                appContextMain {
+                    showInstalled()
+                    onModelInstalled()
+                }
             } catch (error: Throwable) {
                 val wasCancelled = cancelled.get()
                 appContextMain {
