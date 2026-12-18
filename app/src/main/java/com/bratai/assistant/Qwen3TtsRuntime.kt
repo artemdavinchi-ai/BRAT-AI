@@ -65,6 +65,7 @@ class Qwen3TtsRuntime(
 
                 nativeHandle = handle
                 preparedKey = key
+                activeConfiguration = configuration
             } catch (error: Throwable) {
                 runCatching { nativeApi.release(handle) }
                 throw error
