@@ -188,7 +188,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     params.cancel_user_data = handle;
 
     qt_audio audio = {};
-    const qt_status status = qt_synthesize(handle->context, &params, &audio);
+    const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     if (status != QT_STATUS_OK) {
         const char * error = qt_last_error();
         const std::string message = error != nullptr && error[0] != '\0'
