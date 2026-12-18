@@ -189,3 +189,14 @@
 > ci: make Qwen voice workflow test-only
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T21:26:55+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`c710888`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c710888e2ac9bd5835321369916ed40f5227ae64)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: restore signed release APK workflow
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
