@@ -183,3 +183,27 @@ Targets are to be established from measured baselines and product expectations, 
 ## Branch safety
 
 All work starts from the verified Qwen prototype baseline above and stays on `feature/brat-resource-orchestrator`. Do not modify `main`, `spike/musia`, or the existing Qwen prototype branch. No PR or merge is part of this phase.
+
+## Implementation status (2026-12-19)
+
+### Phase 1 — minimal resource model
+
+Implemented on `feature/brat-resource-orchestrator`:
+
+- Immutable snapshot, task request, reservation, pressure, priority and admission result types.
+- Pure Kotlin policy with injected thresholds and no Android dependencies.
+- Deterministic JVM tests for pressure classification, missing metrics, thermal constraints, headroom, optional-work deferral, concurrency limits and duplicate reservations.
+- Overflow-safe reservation arithmetic: impossible projected memory totals defer instead of wrapping to a negative number.
+
+### Phase 2 — initial Android telemetry adapter
+
+Added `BratAndroidResourceMonitor` as an on-demand snapshot provider:
+
+- process PSS, Java heap, native heap;
+- system available/total memory;
+- Android thermal status where the API supports it;
+- unknown thermal status on older Android versions or when the service is unavailable.
+
+The adapter does not poll, schedule, allocate reservations, or make policy decisions. Sampling is intended for task boundaries. Its overhead and reported values still require on-device validation.
+
+A dedicated `BRAT Resource Orchestrator CI` workflow now runs for pushes to this feature branch and can be dispatched manually. It executes JVM unit tests and compiles the debug app. A queued/in-progress CI run is not evidence of a passing build; acceptance remains pending until the run completes successfully.
