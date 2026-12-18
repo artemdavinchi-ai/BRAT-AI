@@ -40,6 +40,7 @@ class QwenRuntimeSmokeTestPanel(
     private val metadataText = TextView(context)
     private val metricsText = TextView(context)
     private val logText = TextView(context)
+    private lateinit var logScroll: ScrollView
     private val phraseInput = EditText(context)
     private val loadButton = Button(context)
     private val synthesizeButton = Button(context)
@@ -184,12 +185,27 @@ class QwenRuntimeSmokeTestPanel(
         logText.setTextColor(Color.rgb(220, 226, 235))
         logText.setBackgroundColor(Color.rgb(11, 15, 22))
         logText.setPadding(10, 10, 10, 10)
-        val logScroll = ScrollView(context).apply {
+        logScroll = ScrollView(context).apply {
+            isFillViewport = true
+            isSmoothScrollingEnabled = true
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             addView(logText)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                260
+                dp(320)
             )
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN,
+                    android.view.MotionEvent.ACTION_MOVE ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    android.view.MotionEvent.ACTION_UP,
+                    android.view.MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
         }
         panel.addView(logScroll)
         return panel
@@ -472,9 +488,17 @@ class QwenRuntimeSmokeTestPanel(
                     attributes
                 )
             }
+            val wasAtBottom = logScroll.height == 0 ||
+                logScroll.scrollY + logScroll.height >= logText.height - dp(24)
             logText.text = text
+            if (wasAtBottom) {
+                logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+            }
         }
     }
+
+    private fun dp(value: Int): Int =
+        (value * context.resources.displayMetrics.density).toInt()
 
     private fun copyJournal() {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
