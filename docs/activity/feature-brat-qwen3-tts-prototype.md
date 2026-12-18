@@ -145,3 +145,14 @@
 > build(native): enable PIC for static GGML libraries
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:06:36+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`a929482`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a929482ad8e528336600e82a2eec7cf78f888767)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): keep Qwen native API behind internal runtime constructor
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
