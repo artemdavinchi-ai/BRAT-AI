@@ -244,3 +244,14 @@
 > feat(qwen): pass explicit sampling controls through JNI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:06:21+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`a2b792d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a2b792d3f3c153922978207dccdb37f141ea8cba)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(qwen): update native synthesis sampling interface
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
