@@ -68,3 +68,14 @@
 > Fix nullable phoneme assertion in Piper runtime test
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:35:14+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`8b45e5e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8b45e5e0b80b4ae27e0c5ab7b2bb954e8fd2ce60)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix cancellation callback test timing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
