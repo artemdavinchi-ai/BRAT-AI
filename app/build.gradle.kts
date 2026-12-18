@@ -24,9 +24,9 @@ android {
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
-        // Keep voice-branch builds newer than the existing #103 installation.
-        // Reserve the 1000+ range for CI-generated installable builds.
-        versionCode = 1000 + buildNumber
+        // Continue the app-wide installable version sequence after versionCode 1134.
+        // Do not derive versionCode from this feature branch's isolated Actions run number.
+        versionCode = 1135
         versionName = "0.3.$buildNumber"
     }
 
