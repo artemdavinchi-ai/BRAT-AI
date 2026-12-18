@@ -112,3 +112,14 @@
 > Test resource sampling benchmark statistics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:32:47+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`836e9d1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/836e9d1f605672558db2099a32278f67d470df66)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add on-device resource diagnostics panel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
