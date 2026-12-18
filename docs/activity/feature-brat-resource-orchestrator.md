@@ -13,3 +13,14 @@
 > docs(architecture): define BRAT resource orchestration baseline
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:22:39+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f59a20b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f59a20b42b542de2392f5caf366ad4db47061395)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(runtime): add platform-neutral BRAT resource policy
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
