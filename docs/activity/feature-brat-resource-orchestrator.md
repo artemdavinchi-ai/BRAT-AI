@@ -156,3 +156,14 @@
 > fix(android): advance versionCode to 1135
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:47:50+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`68de8ff`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/68de8ffcb697a9711a5536aa329a63b51ecd93bf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(ci): build signed release APK for resource orchestrator
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
