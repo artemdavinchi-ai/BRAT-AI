@@ -68,22 +68,20 @@ class SherpaPiperOnnxRuntime(
             configuration = configuration
         )
 
-        val vitsConfiguration = OfflineTtsVitsModelConfig.builder()
-            .setModel(modelFile)
-            .setTokens(tokensFile)
-            .build()
-
-        val modelConfiguration = OfflineTtsModelConfig.builder()
-            .setVits(vitsConfiguration)
-            .setNumThreads(configuration.numThreads)
-            .setDebug(false)
-            .setProvider("cpu")
-            .build()
-
-        val sherpaConfiguration = OfflineTtsConfig.builder()
-            .setModel(modelConfiguration)
-            .setMaxNumSentences(1)
-            .build()
+        // Sherpa-ONNX 2.0.4 Kotlin API exposes data-class constructors,
+        // not Java-style builder() methods.
+        val sherpaConfiguration = OfflineTtsConfig(
+            model = OfflineTtsModelConfig(
+                vits = OfflineTtsVitsModelConfig(
+                    model = modelFile,
+                    tokens = tokensFile
+                ),
+                numThreads = configuration.numThreads,
+                debug = false,
+                provider = "cpu"
+            ),
+            maxNumSentences = 1
+        )
 
         synchronized(lifecycleLock) {
             if (activeModelKey == modelKey && activeTts != null) return
@@ -124,11 +122,11 @@ class SherpaPiperOnnxRuntime(
                 throw CancellationException("Piper synthesis was cancelled")
             }
 
-            val generationConfiguration = GenerationConfig().apply {
-                sid = configuration.speakerId
-                speed = configuration.speed
+            val generationConfiguration = GenerationConfig(
+                sid = configuration.speakerId,
+                speed = configuration.speed,
                 phonemeCodepoints = phonemeSentences.toTypedArray()
-            }
+            )
 
             // Empty text is intentional: Sherpa receives pre-phonemized codepoints.
             val generated = tts.generate(
