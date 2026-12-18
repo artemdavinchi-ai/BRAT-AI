@@ -249,7 +249,16 @@ class VoiceController(
             if (!publish(operation, VoiceRequestState.SYNTHESIZING)) return
 
             val synthesisStarted = System.nanoTime()
-            record(operation, "SYNTHESIS_STARTED", "Qwen начал синтез готового текста", mapOf("textLength" to operation.text.length.toString(), "speakerProfile" to (operation.profileId ?: "")))
+            val synthesisSettings = qwenSynthesisSettings(model)
+            record(
+                operation,
+                "SYNTHESIS_STARTED",
+                "Qwen начал синтез готового текста",
+                mapOf(
+                    "textLength" to operation.text.length.toString(),
+                    "speakerProfile" to (operation.profileId ?: "")
+                ) + synthesisSettings
+            )
             val audio = try {
                 runtime.synthesize(operation.text, operation.cancellation)
             } catch (error: Throwable) {
@@ -279,6 +288,32 @@ class VoiceController(
      * Without this gate, a stop issued from the PLAYING callback could stop an idle
      * player, after which this worker would still start the cancelled audio.
      */
+    private fun qwenSynthesisSettings(model: VoiceModelDescriptor): Map<String, String> {
+        if (runtime !is Qwen3TtsRuntime) {
+            return mapOf("synthesisSettings" to "runtime_specific_settings_not_exposed")
+        }
+        val configuration = model.runtimeConfiguration as? Qwen3TtsRuntimeConfiguration
+        val sampling = QwenSamplingParameters()
+        return mapOf(
+            "language" to (configuration?.languageCode ?: "unknown"),
+            "speaker" to (configuration?.speakerName ?: "unknown"),
+            "instruction" to (configuration?.instruction ?: "<none>"),
+            "seed" to sampling.seed.toString(),
+            "temperature" to sampling.temperature.toString(),
+            "topK" to sampling.topK.toString(),
+            "topP" to sampling.topP.toString(),
+            "repetitionPenalty" to sampling.repetitionPenalty.toString(),
+            "subtalkerTemperature" to sampling.subtalkerTemperature.toString(),
+            "subtalkerTopK" to sampling.subtalkerTopK.toString(),
+            "subtalkerTopP" to sampling.subtalkerTopP.toString(),
+            "maxNewTokens" to sampling.maxNewTokens.toString(),
+            "maxDurationMs" to "0",
+            "outputSampleRate" to Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE.toString(),
+            "speedControl" to "NOT_AVAILABLE_IN_CURRENT_QWEN_API",
+            "speedValue" to "NOT_SET"
+        )
+    }
+
     private fun startPlayback(operation: Operation, audio: VoiceAudio) {
         synchronized(commandLock) {
             val mayStart = synchronized(lock) {
