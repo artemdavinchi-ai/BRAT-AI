@@ -27,6 +27,17 @@ class BratResourcePolicyTest {
     }
 
     @Test
+    fun snapshotAcceptsNonNegativeCaptureCost() {
+        assertEquals(
+            2_500_000L,
+            BratResourceSnapshot(
+                capturedAtEpochMs = 1L,
+                captureDurationNanos = 2_500_000L
+            ).captureDurationNanos
+        )
+    }
+
+    @Test
     fun missingMeasurementsAreUnknownRatherThanZero() {
         assertEquals(
             BratResourcePressure.UNKNOWN,
