@@ -7,6 +7,17 @@ import org.junit.Test
 
 class Qwen3TtsRuntimeTest {
     @Test
+    fun diagnosticSamplingBoundsTokenBudgetByInputLength() {
+        val short = QwenSamplingParameters(seed = 42L).boundedForDiagnosticText("Как жизнь.")
+        val long = QwenSamplingParameters(seed = 42L).boundedForDiagnosticText(
+            "Привет! Как у тебя сегодня дела? Я тут немного задумался о наших планах."
+        )
+        assertEquals(64, short.maxNewTokens)
+        assertEquals(144, long.maxNewTokens)
+        assertEquals(22_400L, QwenSamplingParameters.diagnosticTimeoutMs("Как жизнь."))
+    }
+
+    @Test
     fun configurationPinsTheSelectedCustomVoiceCheckpoint() {
         val config = Qwen3TtsRuntimeConfiguration()
 
@@ -160,7 +171,8 @@ class Qwen3TtsRuntimeTest {
             language: String,
             speaker: String,
             instruction: String?,
-            sampling: QwenSamplingParameters
+            sampling: QwenSamplingParameters,
+            maxDurationMs: Long
         ) = floatArrayOf(0.1f, 0.2f, 0.3f).also { lastSpeaker = speaker; lastSampling = sampling }
 
         override fun cancel(handle: Long) = Unit
