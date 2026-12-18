@@ -15,7 +15,8 @@ class BratResourceOrchestratorConcurrencyTest {
     fun concurrentReservationsNeverExceedConfiguredTaskLimit() {
         val orchestrator = BratResourceOrchestrator(
             snapshotProvider = BratResourceSnapshotProvider { snapshot() },
-            policy = policy(maxConcurrentTasks = 4)
+            policy = policy(maxConcurrentTasks = 4),
+            clock = { 1L }
         )
         val workers = 24
         val ready = CountDownLatch(workers)
@@ -49,7 +50,8 @@ class BratResourceOrchestratorConcurrencyTest {
     fun concurrentReserveAndReleaseLeaveNoStaleReservations() {
         val orchestrator = BratResourceOrchestrator(
             snapshotProvider = BratResourceSnapshotProvider { snapshot() },
-            policy = policy(maxConcurrentTasks = 8)
+            policy = policy(maxConcurrentTasks = 8),
+            clock = { 1L }
         )
         val workers = 8
         val iterationsPerWorker = 100
@@ -98,7 +100,8 @@ class BratResourceOrchestratorConcurrencyTest {
         }
         val orchestrator = BratResourceOrchestrator(
             snapshotProvider = provider,
-            policy = policy(maxConcurrentTasks = 4)
+            policy = policy(maxConcurrentTasks = 4),
+            clock = { 1L }
         )
 
         assertNotNull(orchestrator.reserve(request("existing")).reservation)
@@ -118,6 +121,35 @@ class BratResourceOrchestratorConcurrencyTest {
             assertEquals(listOf("pending"), orchestrator.activeReservations().map { it.taskId })
         } finally {
             allowSnapshotToFinish.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun concurrentLeaseCloseIsIdempotentAndLeavesNoReservations() {
+        val orchestrator = BratResourceOrchestrator(
+            snapshotProvider = BratResourceSnapshotProvider { snapshot() },
+            policy = policy(maxConcurrentTasks = 8),
+            clock = { 1L }
+        )
+        val lease = orchestrator.reserveLease(request("lease-task")).lease!!
+        val workers = 12
+        val executor = Executors.newFixedThreadPool(workers)
+        val start = CountDownLatch(1)
+
+        try {
+            val futures = (0 until workers).map {
+                executor.submit {
+                    check(start.await(5, TimeUnit.SECONDS))
+                    lease.close()
+                }
+            }
+            start.countDown()
+            futures.forEach { it.get(5, TimeUnit.SECONDS) }
+            assertTrue(lease.isClosed)
+            assertTrue(orchestrator.activeReservations().isEmpty())
+        } finally {
+            start.countDown()
             executor.shutdownNow()
         }
     }

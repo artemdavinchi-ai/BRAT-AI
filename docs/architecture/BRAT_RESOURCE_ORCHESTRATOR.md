@@ -207,3 +207,17 @@ Added `BratAndroidResourceMonitor` as an on-demand snapshot provider:
 The adapter does not poll, schedule, allocate reservations, or make policy decisions. Sampling is intended for task boundaries. Its overhead and reported values still require on-device validation.
 
 A dedicated `BRAT Resource Orchestrator CI` workflow now runs for pushes to this feature branch and can be dispatched manually. It executes JVM unit tests and compiles the debug app. A queued/in-progress CI run is not evidence of a passing build; acceptance remains pending until the run completes successfully.
+
+
+### Phase 3 — reservation lifecycle hardening (implementation candidate)
+
+The resource coordinator now provides an idempotent Closeable reservation lease:
+
+- Synchronous callers can use lease.use { ... }, which releases the exact reservation in a finally path, including exceptions.
+- Asynchronous callers can retain the lease and close it from their completion, failure, or cancellation callback.
+- A late close from an old lease cannot release a newer reservation that reused the same task ID.
+- The legacy explicit reserve / release(taskId) API remains available for compatibility.
+
+Admission also rejects snapshots older than the configured freshness window (2 seconds by default, provisional) and snapshots timestamped in the future. Unknown/stale measurements fail closed as DEFERRED; they are not treated as healthy device state.
+
+This is lifecycle infrastructure only. It does not yet connect reservations to VoiceController, execute/preempt tasks, or change the production voice route. Critical-pressure admission remains fail-closed until an emergency budget and preemption behavior can be justified by device measurements.
