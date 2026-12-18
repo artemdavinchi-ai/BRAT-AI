@@ -247,7 +247,7 @@ class QwenModelDownloadPanel(
         String.format(java.util.Locale.US, "%.1f МБ", bytes / (1024.0 * 1024.0))
 
     private fun appContextMain(action: () -> Unit) {
-        mainHandler.post(action)
+        mainHandler.post { action() }
     }
 
     fun close() {
