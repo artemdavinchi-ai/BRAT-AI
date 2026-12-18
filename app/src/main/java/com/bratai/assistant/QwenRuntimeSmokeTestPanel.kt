@@ -315,7 +315,7 @@ class QwenRuntimeSmokeTestPanel(
                     override fun isCancelled() = false
                 }, sampling, speaker)
                 val durationMs = (System.nanoTime() - started) / 1_000_000L
-                val sampleRate = sampleRate
+                val sampleRate = audio.sampleRate
                 val sampleCount = audio.samples.size
                 val pcmBytes = sampleCount * 4L
                 val audioDurationMs = sampleCount * 1000L / sampleRate
