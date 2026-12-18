@@ -234,12 +234,12 @@ class QwenModelDownloadPanel(
 
     private fun showInstalled() {
         statusText.text = "Модель установлена"
-        detailText.text = "Оба файла найдены. Контрольные суммы проверялись при установке."
+        detailText.text = "Оба файла найдены. Контрольные суммы проверялись при установке; движок пока не загружен в память."
         progressBar.isIndeterminate = false
         progressBar.progress = 1000
         progressBar.visibility = View.VISIBLE
         cancelButton.visibility = View.GONE
-        downloadButton.text = "Модель готова"
+        downloadButton.text = "Модель установлена"
         downloadButton.isEnabled = false
     }
 
