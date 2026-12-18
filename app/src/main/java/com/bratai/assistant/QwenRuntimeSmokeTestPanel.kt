@@ -247,6 +247,10 @@ class QwenRuntimeSmokeTestPanel(
 
     private fun startSynthesis() {
         if (!runtimeLoaded) return
+        if (synthesisCount >= 5) {
+            Toast.makeText(context, "Пять тестов выполнено. Перезапусти приложение для новой чистой сессии.", Toast.LENGTH_LONG).show()
+            return
+        }
         val phrase = phraseInput.text?.toString().orEmpty()
         if (phrase.isBlank()) {
             Toast.makeText(context, "Введи текст для синтеза", Toast.LENGTH_SHORT).show()
@@ -329,7 +333,7 @@ class QwenRuntimeSmokeTestPanel(
                         record(VoiceDiagnosticLevel.INFO, "AUDIO_PLAYBACK", "PLAYBACK_COMPLETED", "Воспроизведение PCM завершено.")
                         onMain {
                             setStatus("Тест пройден: звук воспроизведён.")
-                            synthesizeButton.isEnabled = true
+                            synthesizeButton.isEnabled = synthesisCount < 5
                             renderLog()
                         }
                     },
@@ -337,7 +341,7 @@ class QwenRuntimeSmokeTestPanel(
                         recordError("PLAYBACK_FAILED", playbackError, "AUDIO_PLAYBACK")
                         onMain {
                             setStatus("Ошибка воспроизведения: ${playbackError.message}")
-                            synthesizeButton.isEnabled = true
+                            synthesizeButton.isEnabled = synthesisCount < 5
                             renderLog()
                         }
                     }
