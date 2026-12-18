@@ -332,3 +332,14 @@
 > test(qwen): verify diagnostic token and time bounds
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:40:03+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`c3d85b1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c3d85b19b4e7f9b003e742a6da45dcc81c11e0d1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(qwen): assert production synthesis keeps default limits
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
