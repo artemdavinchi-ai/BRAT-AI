@@ -24,3 +24,14 @@
 > Integrate Piper Denis and Irina voice runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:25:38+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`b3020d6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b3020d62daab90b4fe990fb28101c55136fee615)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Piper AAR verification task imports
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
