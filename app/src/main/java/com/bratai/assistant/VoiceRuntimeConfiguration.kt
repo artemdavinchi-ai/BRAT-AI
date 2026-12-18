@@ -46,3 +46,32 @@ data class SherpaSupertonicRuntimeConfiguration(
         }
     }
 }
+
+
+/** Runtime inputs for a Piper VITS model running through Sherpa-ONNX 2.x. */
+data class SherpaPiperRuntimeConfiguration(
+    val modelFile: String,
+    val tokensFile: String = "tokens.txt",
+    val phonemizerVoice: String = "ru",
+    val speakerId: Int = 0,
+    val speed: Float = 1.0f,
+    val numThreads: Int = 2
+) : VoiceRuntimeConfiguration {
+    init {
+        require(modelFile.isNotBlank()) { "Piper model file must not be blank" }
+        require(tokensFile.isNotBlank()) { "Piper tokens file must not be blank" }
+        require(phonemizerVoice.isNotBlank()) { "Piper phonemizer voice must not be blank" }
+        require(speakerId >= 0) { "Piper speaker id must not be negative" }
+        require(speed > 0f && speed.isFinite()) { "Speech speed must be finite and positive" }
+        require(numThreads in 1..8) { "Thread count must be between 1 and 8" }
+
+        listOf(modelFile, tokensFile).forEach { fileName ->
+            require(!fileName.startsWith("/") && !fileName.startsWith("\\")) {
+                "Piper model file names must be relative"
+            }
+            require(fileName.replace("\\", "/").split('/').none { it == ".." || it.isBlank() }) {
+                "Piper model file names must not escape the model directory"
+            }
+        }
+    }
+}

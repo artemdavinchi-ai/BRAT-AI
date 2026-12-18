@@ -8,20 +8,31 @@ import android.content.pm.PackageManager
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
 import android.graphics.Color
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Button
 import java.util.Locale
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-class MainActivity : Activity(), TextToSpeech.OnInitListener {
+class MainActivity : Activity() {
 
     private var recognizer: SpeechRecognizer? = null
-    private var tts: TextToSpeech? = null
+
+    private lateinit var voiceProfileManager: VoiceProfileManager
+    private lateinit var voiceModelRegistry: VoiceModelRegistry
+    private lateinit var voiceModelResourceManager: VoiceModelResourceManager
+    private lateinit var voiceController: VoiceController
+
+    private val voiceSetupExecutor = Executors.newSingleThreadExecutor()
+    private val voiceSetupCancelled = AtomicBoolean(false)
+    private var pendingSpeech: String? = null
+    private var currentVoiceProfileId = VoiceProfileCatalog.DEFAULT_PROFILE_ID
 
     private lateinit var musicController: MusicController
 
@@ -45,7 +56,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         conversationMemory = ConversationMemory(this)
         longTermMemory = LongTermMemory(this)
 
-        tts = TextToSpeech(this, this)
+        voiceProfileManager = VoiceProfileCatalog.createManager().apply {
+            assignProfile(VOICE_MECHANISM_ID, VoiceProfileCatalog.DEFAULT_PROFILE_ID)
+        }
+        voiceModelRegistry = PiperVoiceCatalog.createRegistry()
+        voiceModelResourceManager = VoiceModelResourceManager(
+            registry = voiceModelRegistry,
+            storage = FileVoiceModelResourceStorage(File(filesDir, "voice-models")),
+            transport = HttpUrlConnectionVoiceModelDownloadTransport(),
+            extractor = ApacheCommonsTarBz2Extractor(maxEntries = 4096)
+        )
+        voiceController = VoiceController(
+            profileManager = voiceProfileManager,
+            modelRegistry = voiceModelRegistry,
+            runtime = SherpaPiperOnnxRuntime(AndroidPiperPhonemizer(applicationContext)),
+            playback = AndroidAudioTrackPlayback()
+        )
         musicController = MusicController(this)
 
         window.statusBarColor = Color.rgb(15, 15, 15)
@@ -89,10 +115,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
+        val voiceButton = Button(this).apply {
+            text = "ГОЛОС: LEON"
+            textSize = 16f
+            setOnClickListener {
+                currentVoiceProfileId = if (currentVoiceProfileId == "leon") "amelia" else "leon"
+                voiceProfileManager.assignProfile(VOICE_MECHANISM_ID, currentVoiceProfileId)
+                text = if (currentVoiceProfileId == "leon") "ГОЛОС: LEON" else "ГОЛОС: AMELIA"
+                status.text = if (currentVoiceProfileId == "leon") {
+                    "Выбран голос Леон"
+                } else {
+                    "Выбран голос Амелия"
+                }
+                tryDispatchPendingSpeech()
+            }
+        }
+
         layout.addView(title)
         layout.addView(status)
         layout.addView(result)
         layout.addView(micButton)
+        layout.addView(voiceButton)
 
         setContentView(layout)
 
@@ -102,6 +145,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else {
             status.text = "Распознавание недоступно"
         }
+
+        startVoiceModelInstallation()
     }
 
     private fun setupRecognizer() {
@@ -486,31 +531,125 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         text: String,
         remember: Boolean = true
     ) {
-
         if (remember) {
             conversationMemory.addAssistantMessage(text)
         }
+        if (text.isBlank()) return
 
-        tts?.speak(
-            text,
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            "BRAT_REPLY"
-        )
+        val profile = voiceProfileManager.resolveProfile(VOICE_MECHANISM_ID)
+        val lookup = voiceModelRegistry.resolveInstalled(profile.id)
+        if (lookup !is VoiceModelLookup.Ready) {
+            pendingSpeech = text
+            status.text = if (profile.id == "leon") {
+                "Голос Леон загружается..."
+            } else {
+                "Голос Амелия загружается..."
+            }
+            return
+        }
+
+        dispatchSpeech(text)
     }
 
-    override fun onInit(statusCode: Int) {
+    private fun dispatchSpeech(text: String) {
+        runCatching {
+            voiceController.speak(text, VOICE_MECHANISM_ID) { update ->
+                if (update.state == VoiceRequestState.FAILED) {
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            status.text = "Не удалось озвучить ответ: ${update.detail ?: update.failure}"
+                        }
+                    }
+                }
+            }
+        }.onFailure { error ->
+            status.text = "Ошибка голосовой системы: ${error.message}"
+        }
+    }
 
-        if (statusCode == TextToSpeech.SUCCESS) {
+    private fun tryDispatchPendingSpeech() {
+        val text = pendingSpeech ?: return
+        val profile = voiceProfileManager.resolveProfile(VOICE_MECHANISM_ID)
+        if (voiceModelRegistry.resolveInstalled(profile.id) is VoiceModelLookup.Ready) {
+            pendingSpeech = null
+            dispatchSpeech(text)
+        }
+    }
 
-            val languageResult =
-                tts?.setLanguage(Locale("ru", "RU"))
+    private fun startVoiceModelInstallation() {
+        voiceSetupExecutor.execute {
+            PiperVoiceCatalog.restoreInstalledModels(
+                rootDirectory = File(filesDir, "voice-models"),
+                registry = voiceModelRegistry
+            )
 
-            if (
-                languageResult == TextToSpeech.LANG_MISSING_DATA ||
-                languageResult == TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                status.text = "Русский голос недоступен"
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) tryDispatchPendingSpeech()
+            }
+
+            PiperVoiceCatalog.packages.forEach { modelPackage ->
+                if (voiceSetupCancelled.get()) return@execute
+
+                val profileId = modelPackage.descriptor.profileId
+                val profileName = if (profileId == "leon") "Леон" else "Амелия"
+                if (voiceModelRegistry.resolveInstalled(profileId) is VoiceModelLookup.Ready) {
+                    return@forEach
+                }
+
+                try {
+                    voiceModelResourceManager.install(
+                        modelPackage = modelPackage,
+                        isCancelled = { voiceSetupCancelled.get() },
+                        listener = VoiceModelInstallListener { progress ->
+                            val message = when (progress.state) {
+                                VoiceModelInstallState.DOWNLOADING -> {
+                                    val percent = progress.totalBytes
+                                        ?.takeIf { it > 0L }
+                                        ?.let { (progress.downloadedBytes * 100L / it).toInt() }
+                                    "Загрузка голоса $profileName" +
+                                        (percent?.let { " — $it%" } ?: "...")
+                                }
+                                VoiceModelInstallState.VERIFYING -> "Проверяю пакет голоса $profileName..."
+                                VoiceModelInstallState.INSTALLING -> "Устанавливаю голос $profileName..."
+                                VoiceModelInstallState.READY -> "Голос $profileName готов"
+                                VoiceModelInstallState.FAILED -> "Ошибка установки голоса $profileName"
+                                VoiceModelInstallState.CANCELLED -> "Загрузка голоса $profileName отменена"
+                                VoiceModelInstallState.NOT_INSTALLED -> "Голос $profileName не установлен"
+                            }
+                            runOnUiThread {
+                                if (!isFinishing && !isDestroyed) status.text = message
+                            }
+                        }
+                    )
+
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            status.text = "Голос $profileName готов"
+                            tryDispatchPendingSpeech()
+                        }
+                    }
+                } catch (error: Throwable) {
+                    if (!voiceSetupCancelled.get()) {
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                status.text = "Не удалось подготовить голос $profileName: ${error.message}"
+                                tryDispatchPendingSpeech()
+                            }
+                        }
+                    }
+                }
+            }
+
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    if (
+                        voiceModelRegistry.resolveInstalled("leon") is VoiceModelLookup.Ready &&
+                        voiceModelRegistry.resolveInstalled("amelia") is VoiceModelLookup.Ready
+                    ) {
+                        status.text = "Голоса Леон и Амелия готовы"
+                    }
+                    tryDispatchPendingSpeech()
+                }
             }
         }
     }
@@ -538,8 +677,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        voiceSetupCancelled.set(true)
+        voiceSetupExecutor.shutdownNow()
+        if (::voiceController.isInitialized) {
+            voiceController.close()
+        }
         recognizer?.destroy()
-        tts?.shutdown()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val VOICE_MECHANISM_ID = "assistant"
     }
 }
