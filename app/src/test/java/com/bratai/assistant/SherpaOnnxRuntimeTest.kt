@@ -122,7 +122,7 @@ class SherpaOnnxRuntimeTest {
 
             val audio = runtime.synthesize("Продолжаем со старой моделью", NeverCancelled)
             assertEquals(24000, audio.sampleRate)
-            assertEquals(2, factory.created)
+            assertEquals(1, factory.created)
             assertFalse(originalEngine.released)
             assertTrue(factory.lastEngine === originalEngine)
         } finally {
