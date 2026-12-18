@@ -18,9 +18,9 @@ android {
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
-        // Continue the app-wide installable version sequence after versionCode 1135.
+        // The currently installed release is 1136; next installable diagnostic build is 1137.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1136
+        versionCode = 1137
         versionName = "0.3.$buildNumber"
     }
 
