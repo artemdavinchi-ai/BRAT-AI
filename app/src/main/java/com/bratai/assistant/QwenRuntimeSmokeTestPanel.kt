@@ -18,6 +18,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.io.File
 import java.util.Locale
+import java.security.SecureRandom
 import java.util.concurrent.Executors
 
 /**
@@ -44,6 +45,13 @@ class QwenRuntimeSmokeTestPanel(
     private val synthesizeButton = Button(context)
     private val releaseButton = Button(context)
     private val copyButton = Button(context)
+    private val seedModeButton = Button(context)
+    private val seedInput = EditText(context)
+    private val speakerInput = EditText(context)
+    private val testCounterText = TextView(context)
+    private var fixedSeedMode = true
+    private var synthesisCount = 0
+    private val secureRandom = SecureRandom()
 
     @Volatile
     private var modelReady = false
@@ -126,6 +134,28 @@ class QwenRuntimeSmokeTestPanel(
         phraseInput.setHintTextColor(Color.GRAY)
         phraseInput.setHint("Текст для синтеза")
         panel.addView(phraseInput)
+
+        seedInput.setText("42")
+        seedInput.setSingleLine(true)
+        seedInput.setTextColor(Color.WHITE)
+        seedInput.hint = "Seed"
+        panel.addView(seedInput)
+        speakerInput.setText("ryan")
+        speakerInput.setSingleLine(true)
+        speakerInput.setTextColor(Color.WHITE)
+        speakerInput.hint = "Speaker из metadata"
+        panel.addView(speakerInput)
+        seedModeButton.text = "Seed mode: FIXED"
+        seedModeButton.setOnClickListener {
+            fixedSeedMode = !fixedSeedMode
+            seedModeButton.text = if (fixedSeedMode) "Seed mode: FIXED" else "Seed mode: RANDOM"
+            seedInput.isEnabled = fixedSeedMode
+        }
+        panel.addView(seedModeButton)
+        testCounterText.setTextColor(Color.rgb(255, 205, 112))
+        testCounterText.textSize = 13f
+        testCounterText.text = "Синтезов в сессии: 0/5"
+        panel.addView(testCounterText)
 
         loadButton.text = "Загрузить Qwen в RAM"
         loadButton.isEnabled = false
@@ -222,22 +252,44 @@ class QwenRuntimeSmokeTestPanel(
             Toast.makeText(context, "Введи текст для синтеза", Toast.LENGTH_SHORT).show()
             return
         }
+        val speaker = speakerInput.text?.toString()?.trim()?.lowercase(Locale.US).orEmpty()
+        val availableSpeakers = runtime.diagnosticsMetadata()?.speakers.orEmpty()
+        if (speaker !in availableSpeakers) {
+            Toast.makeText(context, "Нет такого speaker. Доступны: ${availableSpeakers.joinToString()}", Toast.LENGTH_LONG).show()
+            return
+        }
+        val seed = if (fixedSeedMode) seedInput.text?.toString()?.toLongOrNull() else (secureRandom.nextLong() and Long.MAX_VALUE)
+        if (seed == null || seed < 0L) {
+            Toast.makeText(context, "Укажи корректный seed (0 или больше)", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sampling = QwenSamplingParameters(seed = seed)
+        synthesisCount++
+        val testNumber = synthesisCount
+        onMain { testCounterText.text = "Синтезов в сессии: $testNumber/5" + if (testNumber >= 5) " · ПЕРЕЗАПУСТИ ПРИЛОЖЕНИЕ" else "" }
         synthesizeButton.isEnabled = false
         setStatus("Выполняется нативный синтез…")
-        record(
-            VoiceDiagnosticLevel.INFO,
-            "QWEN_SYNTHESIS",
-            "SYNTHESIS_STARTED",
-            "Начат тестовый синтез.",
-            mapOf("textLength" to phrase.length.toString())
+        val inputAttributes = linkedMapOf(
+            "testNumber" to testNumber.toString(), "text" to phrase,
+            "textLength" to phrase.length.toString(), "language" to "russian",
+            "modelId" to Qwen3TtsModelCatalog.MODEL_ID, "speaker" to speaker,
+            "instruction" to "null", "seedMode" to if (fixedSeedMode) "fixed" else "random",
+            "seed" to seed.toString(), "temperature" to sampling.temperature.toString(),
+            "topK" to sampling.topK.toString(), "topP" to sampling.topP.toString(),
+            "repetitionPenalty" to sampling.repetitionPenalty.toString(),
+            "subtalkerTemperature" to sampling.subtalkerTemperature.toString(),
+            "subtalkerTopK" to sampling.subtalkerTopK.toString(),
+            "subtalkerTopP" to sampling.subtalkerTopP.toString(),
+            "maxNewTokens" to sampling.maxNewTokens.toString()
         )
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes)
         executor.execute {
             val before = memorySnapshot()
             val started = System.nanoTime()
             try {
-                val audio = runtime.synthesize(phrase, object : VoiceCancellationSignal {
+                val audio = runtime.synthesizeDiagnostic(phrase, object : VoiceCancellationSignal {
                     override fun isCancelled() = false
-                })
+                }, sampling, speaker)
                 val durationMs = (System.nanoTime() - started) / 1_000_000L
                 val audioDurationMs = audio.samples.size * 1000L / audio.sampleRate
                 val rtf = if (audioDurationMs > 0L) durationMs.toDouble() / audioDurationMs else 0.0
@@ -253,7 +305,15 @@ class QwenRuntimeSmokeTestPanel(
                         "samples" to audio.samples.size.toString(),
                         "audioDurationMs" to audioDurationMs.toString(),
                         "rtf" to String.format(Locale.US, "%.3f", rtf),
-                        "pcmBytes" to (audio.samples.size * 4L).toString()
+                        "pcmBytes" to (audio.samples.size * 4L).toString(),
+                        "testNumber" to testNumber.toString(), "speaker" to speaker,
+                        "seed" to seed.toString(), "seedMode" to if (fixedSeedMode) "fixed" else "random",
+                        "text" to phrase, "language" to "russian", "modelId" to Qwen3TtsModelCatalog.MODEL_ID,
+                        "temperature" to sampling.temperature.toString(), "topK" to sampling.topK.toString(),
+                        "topP" to sampling.topP.toString(), "repetitionPenalty" to sampling.repetitionPenalty.toString(),
+                        "subtalkerTemperature" to sampling.subtalkerTemperature.toString(),
+                        "subtalkerTopK" to sampling.subtalkerTopK.toString(), "subtalkerTopP" to sampling.subtalkerTopP.toString(),
+                        "maxNewTokens" to sampling.maxNewTokens.toString()
                     )
                 )
                 recordMemory("MEMORY_AFTER_SYNTHESIS", before, after)
@@ -282,7 +342,7 @@ class QwenRuntimeSmokeTestPanel(
                     }
                 )
             } catch (error: Throwable) {
-                recordError("SYNTHESIS_FAILED", error, "QWEN_SYNTHESIS")
+                recordError("SYNTHESIS_FAILED", error, "QWEN_SYNTHESIS", inputAttributes)
                 onMain {
                     setStatus("Ошибка синтеза: ${error.message}")
                     synthesizeButton.isEnabled = true
@@ -372,13 +432,13 @@ class QwenRuntimeSmokeTestPanel(
     private fun formatBytes(bytes: Long): String =
         String.format(Locale.US, "%.1f MiB", bytes / (1024.0 * 1024.0))
 
-    private fun recordError(event: String, error: Throwable, component: String = "QWEN_RUNTIME") {
+    private fun recordError(event: String, error: Throwable, component: String = "QWEN_RUNTIME", attributes: Map<String, String> = emptyMap()) {
         record(
             VoiceDiagnosticLevel.ERROR,
             component,
             event,
             error.message ?: error.javaClass.simpleName,
-            mapOf("exception" to error.javaClass.name)
+            attributes + mapOf("exception" to error.javaClass.name, "errorMessage" to (error.message ?: ""))
         )
     }
 
