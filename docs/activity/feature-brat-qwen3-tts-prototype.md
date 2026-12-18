@@ -233,3 +233,14 @@
 > feat: attach isolated Qwen runtime smoke-test panel
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:05:50+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`450ec1b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/450ec1be996ac72a1f6fa8d65d54d5539fd4e44c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(qwen): pass explicit sampling controls through JNI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
