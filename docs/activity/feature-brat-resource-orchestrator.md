@@ -277,3 +277,14 @@
 > fix: serialize Qwen runtime lifecycle and synthesis
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:22:58+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ea7a2d1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ea7a2d14c82022cd01cccf07e2eba17c2961862b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: reject unsupported Qwen profile speakers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
