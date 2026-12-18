@@ -299,3 +299,14 @@
 > fix(qwen): keep synthesis locked after fifth test
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:21:29+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`53c8dd6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/53c8dd6f6fbd2c5135459c75d9c32397ec4f97fc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: make Qwen diagnostic journal scrollable
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
