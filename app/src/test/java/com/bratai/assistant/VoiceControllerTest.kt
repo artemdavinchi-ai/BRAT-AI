@@ -106,6 +106,39 @@ class VoiceControllerTest {
         }
     }
 
+    @Test
+    fun stopFromPlayingStateCallbackPreventsPlaybackStart() {
+        val runtime = FakeRuntime()
+        val playback = FakePlayback()
+        val cancelled = CountDownLatch(1)
+        lateinit var controller: VoiceController
+        controller = VoiceController(
+            VoiceProfileManager(listOf(leon), "leon"),
+            VoiceModelRegistry(listOf(readyModel("leon-model", "leon"))),
+            runtime,
+            playback
+        )
+
+        try {
+            controller.speak("Привет", "speaker") {
+                if (it.state == VoiceRequestState.PLAYING) {
+                    controller.stop()
+                }
+                if (it.state == VoiceRequestState.CANCELLED) {
+                    cancelled.countDown()
+                }
+            }
+
+            assertTrue("Cancellation was not reported", cancelled.await(3, TimeUnit.SECONDS))
+            // The PLAYING callback stops synchronously before startPlayback acquires
+            // commandLock. The cancelled operation must never reach the audio device.
+            assertFalse(playback.played.get())
+            assertTrue(playback.stopped.get())
+        } finally {
+            controller.close()
+        }
+    }
+
     private fun readyModel(id: String, profileId: String) = VoiceModelDescriptor(
         id = id,
         profileId = profileId,
