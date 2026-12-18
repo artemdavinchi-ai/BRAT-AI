@@ -97,12 +97,6 @@ class VoiceModelFilesInstaller(
             check(staging.mkdirs()) { "Cannot create model staging directory" }
             publish(VoiceModelInstallState.DOWNLOADING)
 
-            val expectedTotal = modelPackage.artifacts
-                .mapNotNull { it.expectedSizeBytes }
-                .takeIf { it.size == modelPackage.artifacts.size }
-                ?.sum()
-            var completedBeforeCurrent = 0L
-
             modelPackage.artifacts.forEachIndexed { artifactIndex, artifact ->
                 checkCancelled(isCancelled)
                 val destination = File(staging, artifact.fileName).canonicalFile
@@ -137,7 +131,6 @@ class VoiceModelFilesInstaller(
                         "Model file size mismatch for ${artifact.fileName}: expected $expected, received ${destination.length()}"
                     }
                 }
-                completedBeforeCurrent += destination.length()
             }
 
             checkCancelled(isCancelled)
