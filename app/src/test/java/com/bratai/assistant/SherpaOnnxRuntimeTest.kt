@@ -76,6 +76,7 @@ class SherpaOnnxRuntimeTest {
             }
             generationThread.start()
             assertTrue(generationEntered.await(2, TimeUnit.SECONDS))
+            runtime.cancelCurrent()
 
             val releaseFinished = CountDownLatch(1)
             val releaseThread = Thread {
