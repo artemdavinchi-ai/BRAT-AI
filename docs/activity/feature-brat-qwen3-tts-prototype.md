@@ -112,3 +112,14 @@
 > fix(voice): apply speaker changes without reloading Qwen
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:03:05+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`0da9d3b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0da9d3b96cfa52e5b35f6580b921aefb5d16d81a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(test): pass installed model directory to Qwen runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
