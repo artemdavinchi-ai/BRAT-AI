@@ -97,7 +97,7 @@ object Qwen3TtsModelCatalog {
         val manifest = listOf(
             "$TALKER_FILE:$TALKER_SHA256",
             "$TOKENIZER_FILE:$TOKENIZER_SHA256"
-        ).sorted().joinToString("\\n")
+        ).sorted().joinToString("\n")
         return java.security.MessageDigest.getInstance("SHA-256")
             .digest(manifest.toByteArray())
             .joinToString("") { "%02x".format(it) }
