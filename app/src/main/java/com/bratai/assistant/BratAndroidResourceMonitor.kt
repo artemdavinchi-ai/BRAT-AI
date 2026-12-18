@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Debug
 import android.os.PowerManager
+import android.os.SystemClock
 
 /**
  * Takes an on-demand resource snapshot at task boundaries.
@@ -16,20 +17,28 @@ class BratAndroidResourceMonitor(context: Context) : BratResourceSnapshotProvide
     private val appContext = context.applicationContext
 
     override fun captureSnapshot(): BratResourceSnapshot {
+        val startedAtNanos = SystemClock.elapsedRealtimeNanos()
         val activityManager =
             appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memoryInfo = activityManager?.let { manager ->
             ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
         }
+        val processPssBytes = readProcessPssBytes()
+        val javaHeapUsedBytes = readJavaHeapUsedBytes()
+        val nativeHeapAllocatedBytes = Debug.getNativeHeapAllocatedSize().coerceAtLeast(0L)
+        val thermalCondition = readThermalCondition()
+        val captureDurationNanos =
+            (SystemClock.elapsedRealtimeNanos() - startedAtNanos).coerceAtLeast(0L)
 
         return BratResourceSnapshot(
             capturedAtEpochMs = System.currentTimeMillis().coerceAtLeast(0L),
-            processPssBytes = readProcessPssBytes(),
-            javaHeapUsedBytes = readJavaHeapUsedBytes(),
-            nativeHeapAllocatedBytes = Debug.getNativeHeapAllocatedSize().coerceAtLeast(0L),
+            processPssBytes = processPssBytes,
+            javaHeapUsedBytes = javaHeapUsedBytes,
+            nativeHeapAllocatedBytes = nativeHeapAllocatedBytes,
             systemAvailableBytes = memoryInfo?.availMem?.takeIf { it >= 0L },
             systemTotalBytes = memoryInfo?.totalMem?.takeIf { it > 0L },
-            thermalCondition = readThermalCondition()
+            thermalCondition = thermalCondition,
+            captureDurationNanos = captureDurationNanos
         )
     }
 
