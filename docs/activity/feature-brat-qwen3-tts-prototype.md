@@ -255,3 +255,14 @@
 > test(qwen): update native synthesis sampling interface
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:06:24+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`81257e9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/81257e9067ca50036d37c247cae14e5884a02abc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(qwen): add seed speaker controls and detailed synthesis journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
