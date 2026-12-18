@@ -11,7 +11,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CancellationException
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class SherpaPiperOnnxRuntimeTest {
 
@@ -86,7 +86,7 @@ class SherpaPiperOnnxRuntimeTest {
         try {
             runtime.prepare(model(directory))
             assertThrows(CancellationException::class.java) {
-                runtime.synthesize("Отмени", AlwaysCancelled)
+                runtime.synthesize("Отмени", CancelDuringGeneration)
             }
             assertEquals(0, factory.engine!!.callbackResult)
         } finally {
@@ -142,8 +142,9 @@ class SherpaPiperOnnxRuntimeTest {
         override fun isCancelled() = false
     }
 
-    private object AlwaysCancelled : VoiceCancellationSignal {
-        override fun isCancelled() = true
+    private object CancelDuringGeneration : VoiceCancellationSignal {
+        private val checks = AtomicInteger(0)
+        override fun isCancelled() = checks.incrementAndGet() >= 2
     }
 
     private class FakePhonemizer(
