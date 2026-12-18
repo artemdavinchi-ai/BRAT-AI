@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var voiceController: VoiceController
     private lateinit var qwenModelDownloadPanel: QwenModelDownloadPanel
     private lateinit var qwenRuntimeSmokeTestPanel: QwenRuntimeSmokeTestPanel
+    private lateinit var bratResourceDiagnosticsPanel: BratResourceDiagnosticsPanel
 
     private val voiceSetupExecutor = Executors.newSingleThreadExecutor()
     private val voiceSetupCancelled = AtomicBoolean(false)
@@ -158,6 +159,15 @@ class MainActivity : Activity() {
         )
         layout.addView(
             qwenRuntimeSmokeTestPanel.view,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 24 }
+        )
+
+        bratResourceDiagnosticsPanel = BratResourceDiagnosticsPanel(this)
+        layout.addView(
+            bratResourceDiagnosticsPanel.view,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -715,6 +725,9 @@ class MainActivity : Activity() {
         }
         if (::qwenRuntimeSmokeTestPanel.isInitialized) {
             qwenRuntimeSmokeTestPanel.close()
+        }
+        if (::bratResourceDiagnosticsPanel.isInitialized) {
+            bratResourceDiagnosticsPanel.close()
         }
         if (::voiceController.isInitialized) {
             voiceController.close()
