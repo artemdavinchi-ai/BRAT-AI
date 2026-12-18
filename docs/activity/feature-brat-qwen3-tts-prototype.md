@@ -134,3 +134,14 @@
 > fix(native): use declared Qwen status enum type
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:03:39+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`c5c104d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c5c104d5864bb2b5dd62d19ce5c9e2f74b681f11)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(native): enable PIC for static GGML libraries
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
