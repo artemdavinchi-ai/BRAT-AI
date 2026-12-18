@@ -288,3 +288,14 @@
 > feat(qwen): cap each diagnostic session at five synthesis tests
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:07:55+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`5a35716`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5a357167836d673c2d0a4d88b0c6c6804b1b7f61)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): keep synthesis locked after fifth test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
