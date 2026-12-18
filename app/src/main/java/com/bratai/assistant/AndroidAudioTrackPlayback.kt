@@ -12,7 +12,9 @@ import java.util.concurrent.atomic.AtomicLong
  * Playback owns only the generated audio session. It does not initialize,
  * configure, or release the synthesis runtime.
  */
-class AndroidAudioTrackPlayback : VoiceAudioPlayback {
+class AndroidAudioTrackPlayback(
+    private val journal: VoiceDiagnosticJournal? = null
+) : VoiceAudioPlayback {
 
     private class Session(
         val id: Long,
@@ -107,6 +109,8 @@ class AndroidAudioTrackPlayback : VoiceAudioPlayback {
     ) {
         try {
             session.track.play()
+            val playbackStartedNanos = System.nanoTime()
+            audio.traceId?.let { traceId -> journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "PLAYBACK_STARTED", "AudioTrack начал воспроизведение", mapOf("traceId" to traceId, "sampleCount" to audio.samples.size.toString(), "sampleRate" to audio.sampleRate.toString())) }
 
             var offset = 0
             while (offset < audio.samples.size && !session.cancelled.get()) {
@@ -141,6 +145,7 @@ class AndroidAudioTrackPlayback : VoiceAudioPlayback {
             }
 
             if (!session.cancelled.get()) {
+                audio.traceId?.let { traceId -> journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "PLAYBACK_FINISHED", "AudioTrack воспроизвёл весь буфер", mapOf("traceId" to traceId, "durationMs" to ((System.nanoTime() - playbackStartedNanos) / 1_000_000L).toString(), "samplesWritten" to offset.toString())) }
                 onCompleted()
             }
         } catch (error: InterruptedException) {

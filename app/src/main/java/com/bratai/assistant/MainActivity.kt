@@ -18,6 +18,7 @@ import java.util.Locale
 import java.io.File
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 class MainActivity : Activity() {
 
@@ -30,6 +31,9 @@ class MainActivity : Activity() {
     private lateinit var qwenModelDownloadPanel: QwenModelDownloadPanel
     private lateinit var qwenRuntimeSmokeTestPanel: QwenRuntimeSmokeTestPanel
     private lateinit var bratResourceDiagnosticsPanel: BratResourceDiagnosticsPanel
+    private val interactionJournal = VoiceDiagnosticJournal(maxEvents = 5000)
+    private lateinit var interactionJournalPanel: CoreInteractionJournalPanel
+    private var activeTraceId: String? = null
 
     private var pendingSpeech: String? = null
     private var currentVoiceProfileId = VoiceProfileCatalog.DEFAULT_PROFILE_ID
@@ -65,7 +69,8 @@ class MainActivity : Activity() {
             profileManager = voiceProfileManager,
             modelRegistry = voiceModelRegistry,
             runtime = qwenRuntime,
-            playback = AndroidAudioTrackPlayback()
+            playback = AndroidAudioTrackPlayback(interactionJournal),
+            journal = interactionJournal
         )
         musicController = MusicController(this)
 
@@ -106,6 +111,8 @@ class MainActivity : Activity() {
             text = "🎙 ГОВОРИТЬ"
             textSize = 18f
             setOnClickListener {
+                activeTraceId = UUID.randomUUID().toString()
+                trace("UI", "MIC_BUTTON_TAPPED", "Пользователь запустил голосовой ввод")
                 startListening()
             }
         }
@@ -131,6 +138,9 @@ class MainActivity : Activity() {
         layout.addView(result)
         layout.addView(micButton)
         layout.addView(voiceButton)
+
+        interactionJournalPanel = CoreInteractionJournalPanel(this, interactionJournal)
+        layout.addView(interactionJournalPanel.view)
 
         qwenModelDownloadPanel = QwenModelDownloadPanel(
             context = this,
@@ -191,6 +201,7 @@ class MainActivity : Activity() {
             object : RecognitionListener {
 
                 override fun onReadyForSpeech(params: Bundle?) {
+                    trace("SPEECH_RECOGNIZER", "LISTENING_READY", "Распознаватель готов принимать речь")
                     status.text = "Слушаю тебя..."
                 }
 
@@ -201,10 +212,12 @@ class MainActivity : Activity() {
                 override fun onBufferReceived(buffer: ByteArray?) {}
 
                 override fun onEndOfSpeech() {
+                    trace("SPEECH_RECOGNIZER", "INPUT_ENDED", "Пользователь закончил говорить")
                     status.text = "Обрабатываю команду..."
                 }
 
                 override fun onError(error: Int) {
+                    trace("SPEECH_RECOGNIZER", "RECOGNITION_ERROR", "Ошибка распознавания", mapOf("errorCode" to error.toString()), VoiceDiagnosticLevel.ERROR)
                     status.text = "Не расслышал. Попробуй ещё раз."
                 }
 
@@ -218,6 +231,7 @@ class MainActivity : Activity() {
 
                     if (!phrase.isNullOrBlank()) {
 
+                        trace("SPEECH_RECOGNIZER", "TRANSCRIPT_READY", "Речь преобразована в текст", mapOf("text" to phrase, "textLength" to phrase.length.toString()))
                         conversationMemory.addUserMessage(phrase)
 
                         result.text = "Ты сказал: $phrase"
@@ -226,8 +240,10 @@ class MainActivity : Activity() {
                         val previousPhrase = lastPhrase
                         lastPhrase = phrase
 
+                        trace("CORE", "CONVERSATION_ROUTING_STARTED", "Передача распознанной фразы в обработчик диалога")
                         val conversationResponse =
                             conversationManager.handleReply(phrase)
+                        trace("CORE", "CONVERSATION_ROUTING_COMPLETED", "Обработчик диалога завершил проверку", mapOf("resultType" to (conversationResponse?.javaClass?.simpleName ?: "NO_MATCH")))
 
                         if (conversationResponse != null) {
 
@@ -254,10 +270,12 @@ class MainActivity : Activity() {
                         } else {
 
                             // Сначала проверяем, есть ли новый факт.
+                            trace("MEMORY", "FACT_EXTRACTION_STARTED", "Проверка входящей фразы на новый факт")
                             val extractedFact = MemoryFactExtractor.extract(
                                 phrase,
                                 conversationContext
                             )
+                            trace("MEMORY", "FACT_EXTRACTION_COMPLETED", "Проверка нового факта завершена", mapOf("factFound" to (extractedFact != null).toString()))
 
                             if (extractedFact != null) {
 
@@ -284,12 +302,14 @@ class MainActivity : Activity() {
                             } else {
 
                                 // Проверяем запрос к истории разговоров.
+                                trace("MEMORY", "MEMORY_QUERY_STARTED", "Поиск ответа в долговременной памяти и контексте")
                                 val memoryResponse =
                                     MemoryQueryResolver.resolve(
                                         phrase,
                                         longTermMemory,
                                         conversationContext
                                     ) ?: getMemoryResponse(phrase)
+                                trace("MEMORY", "MEMORY_QUERY_COMPLETED", "Поиск по памяти завершён", mapOf("responseFound" to (memoryResponse != null).toString(), "responseLength" to (memoryResponse?.length ?: 0).toString()))
 
                                 if (memoryResponse != null) {
 
@@ -303,8 +323,10 @@ class MainActivity : Activity() {
                                 } else {
 
                                     // Обрабатываем обычную команду.
+                                    trace("DISPATCH", "COMMAND_DISPATCH_STARTED", "Передача фразы диспетчеру команд")
                                     val command =
                                         CommandDispatcher.dispatch(phrase)
+                                    trace("DISPATCH", "COMMAND_DISPATCH_COMPLETED", "Диспетчер выбрал команду", mapOf("commandType" to command.javaClass.simpleName))
 
                                     if (command is AssistantCommand.Clarify) {
                                         conversationManager.startMusicClarification()
@@ -441,6 +463,7 @@ class MainActivity : Activity() {
         command: AssistantCommand,
         previousPhrase: String
     ) {
+        trace("CORE", "COMMAND_EXECUTION_STARTED", "Ядро начало выполнение выбранной команды", mapOf("commandType" to command.javaClass.simpleName))
 
         when (command) {
 
@@ -567,13 +590,16 @@ class MainActivity : Activity() {
         text: String,
         remember: Boolean = true
     ) {
+        trace("CORE", "RESPONSE_TEXT_READY", "Ядро сформировало готовый текст для аудиоканала", mapOf("text" to text, "textLength" to text.length.toString()))
         if (remember) {
             conversationMemory.addAssistantMessage(text)
         }
         if (text.isBlank()) return
 
+        trace("AUDIO_CHANNEL", "VOICE_DISPATCH_CHECK_STARTED", "Проверка профиля и доступности голосовой модели")
         val profile = voiceProfileManager.resolveProfile(VOICE_MECHANISM_ID)
         val lookup = voiceModelRegistry.resolveInstalled(profile.id)
+        trace("AUDIO_CHANNEL", "VOICE_PROFILE_RESOLVED", "Выбран голосовой профиль", mapOf("profileId" to profile.id, "modelReady" to (lookup is VoiceModelLookup.Ready).toString()))
         if (lookup !is VoiceModelLookup.Ready) {
             pendingSpeech = text
             status.text = if (lookup == VoiceModelLookup.NotInstalled ||
@@ -586,12 +612,15 @@ class MainActivity : Activity() {
             return
         }
 
+        trace("AUDIO_CHANNEL", "VOICE_TEXT_DISPATCHED", "Готовый текст передан в VoiceController", mapOf("textLength" to text.length.toString()))
         dispatchSpeech(text)
     }
 
     private fun dispatchSpeech(text: String) {
         runCatching {
-            voiceController.speak(text, VOICE_MECHANISM_ID) { update ->
+            trace("AUDIO_CHANNEL", "VOICE_CONTROLLER_SUBMIT", "Запрос передан контроллеру голосового канала", mapOf("textLength" to text.length.toString()))
+            voiceController.speak(text, VOICE_MECHANISM_ID, traceId = activeTraceId) { update ->
+                trace("VOICE_CONTROLLER", "REQUEST_STATE_${update.state.name}", "Изменилось состояние голосового запроса", mapOf("requestId" to update.requestId.toString(), "profileId" to (update.profileId ?: ""), "modelId" to (update.modelId ?: ""), "failure" to (update.failure?.name ?: ""), "detail" to (update.detail ?: "")), if (update.state == VoiceRequestState.FAILED) VoiceDiagnosticLevel.ERROR else VoiceDiagnosticLevel.INFO)
                 if (update.state == VoiceRequestState.FAILED) {
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
@@ -612,6 +641,11 @@ class MainActivity : Activity() {
             pendingSpeech = null
             dispatchSpeech(text)
         }
+    }
+
+    private fun trace(component: String, event: String, message: String, attributes: Map<String, String> = emptyMap(), level: VoiceDiagnosticLevel = VoiceDiagnosticLevel.INFO) {
+        val traceId = activeTraceId ?: "unlinked"
+        interactionJournal.record(level, component, event, message, attributes + ("traceId" to traceId))
     }
 
     override fun onRequestPermissionsResult(

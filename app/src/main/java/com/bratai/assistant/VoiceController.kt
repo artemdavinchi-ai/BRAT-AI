@@ -8,7 +8,8 @@ import java.util.concurrent.atomic.AtomicLong
 
 data class VoiceAudio(
     val samples: FloatArray,
-    val sampleRate: Int
+    val sampleRate: Int,
+    val traceId: String? = null
 ) {
     init {
         require(samples.isNotEmpty()) { "Voice audio must contain samples" }
@@ -87,7 +88,8 @@ class VoiceController(
     private val modelRegistry: VoiceModelRegistry,
     private val runtime: VoiceSynthesisRuntime,
     private val playback: VoiceAudioPlayback,
-    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val executor: ExecutorService = Executors.newSingleThreadExecutor(),
+    private val journal: VoiceDiagnosticJournal? = null
 ) {
     private class CancellationToken : VoiceCancellationSignal {
         private val cancelled = AtomicBoolean(false)
@@ -101,10 +103,12 @@ class VoiceController(
 
     private data class Operation(
         val requestId: Long,
+        val traceId: String,
         val text: String,
         val mechanismId: String,
         val listener: VoiceRequestListener,
         val cancellation: CancellationToken,
+        val startedAtNanos: Long = System.nanoTime(),
         var profileId: String? = null,
         var modelId: String? = null
     )
@@ -122,6 +126,7 @@ class VoiceController(
     fun speak(
         text: String,
         mechanismId: String,
+        traceId: String? = null,
         listener: VoiceRequestListener
     ): Long {
         require(mechanismId.isNotBlank()) { "Mechanism id must not be blank" }
@@ -129,6 +134,7 @@ class VoiceController(
         val requestId = requestIds.getAndIncrement()
         val operation = Operation(
             requestId = requestId,
+            traceId = traceId ?: "voice-$requestId",
             text = text,
             mechanismId = mechanismId,
             listener = listener,
@@ -150,6 +156,7 @@ class VoiceController(
             cancelled
         }
 
+        record(operation, "REQUEST_ACCEPTED", "VoiceController принял запрос", mapOf("textLength" to text.length.toString(), "mechanismId" to mechanismId))
         previous?.let(::notifyCancelled)
         return requestId
     }
@@ -175,6 +182,8 @@ class VoiceController(
     }
 
     private fun process(operation: Operation) {
+        val processStarted = System.nanoTime()
+        record(operation, "PIPELINE_STARTED", "Начата обработка голосового запроса")
         if (operation.text.isBlank()) {
             fail(operation, VoiceRequestFailure.EMPTY_TEXT, "Text is blank")
             return
@@ -182,8 +191,10 @@ class VoiceController(
 
         try {
             if (!publish(operation, VoiceRequestState.RESOLVING_PROFILE)) return
+            val profileStarted = System.nanoTime()
             val profile = profileManager.resolveProfile(operation.mechanismId)
             operation.profileId = profile.id
+            record(operation, "PROFILE_RESOLVED", "Голосовой профиль определён", mapOf("profileId" to profile.id, "durationMs" to elapsedMs(profileStarted).toString()))
 
             if (!publish(operation, VoiceRequestState.RESOLVING_MODEL)) return
             val model = when (val lookup = modelRegistry.resolveInstalled(profile.id)) {
@@ -207,6 +218,7 @@ class VoiceController(
             }
 
             operation.modelId = model.id
+            record(operation, "MODEL_RESOLVED", "Модель найдена в реестре", mapOf("modelId" to model.id, "runtimeId" to model.runtimeId, "installState" to model.installState.name))
 
             if (runtime.runtimeId != model.runtimeId) {
                 fail(
@@ -218,8 +230,10 @@ class VoiceController(
             }
 
             if (!publish(operation, VoiceRequestState.PREPARING_RUNTIME)) return
+            val prepareStarted = System.nanoTime()
             try {
                 runtime.prepare(model)
+                record(operation, "RUNTIME_PREPARED", "Runtime готов к синтезу", mapOf("durationMs" to elapsedMs(prepareStarted).toString()))
             } catch (error: Throwable) {
                 if (!operation.cancellation.isCancelled()) {
                     fail(
@@ -234,6 +248,8 @@ class VoiceController(
             if (operation.cancellation.isCancelled()) return
             if (!publish(operation, VoiceRequestState.SYNTHESIZING)) return
 
+            val synthesisStarted = System.nanoTime()
+            record(operation, "SYNTHESIS_STARTED", "Qwen начал синтез готового текста", mapOf("textLength" to operation.text.length.toString(), "speakerProfile" to (operation.profileId ?: "")))
             val audio = try {
                 runtime.synthesize(operation.text, operation.cancellation)
             } catch (error: Throwable) {
@@ -242,11 +258,14 @@ class VoiceController(
                 }
                 return
             }
+            val synthesisMs = elapsedMs(synthesisStarted)
+            val audioDurationMs = audio.samples.size.toLong() * 1000L / audio.sampleRate
+            record(operation, "SYNTHESIS_COMPLETED", "Qwen завершил генерацию аудиобуфера", mapOf("durationMs" to synthesisMs.toString(), "sampleCount" to audio.samples.size.toString(), "sampleRate" to audio.sampleRate.toString(), "audioDurationMs" to audioDurationMs.toString(), "realTimeFactor" to if (audioDurationMs > 0) String.format(java.util.Locale.US, "%.3f", synthesisMs.toDouble() / audioDurationMs) else "n/a"))
 
             if (operation.cancellation.isCancelled()) return
             if (!publish(operation, VoiceRequestState.PLAYING)) return
 
-            startPlayback(operation, audio)
+            startPlayback(operation, audio.copy(traceId = operation.traceId))
         } catch (error: CancellationException) {
             // Cancellation is reported by the stop/cancel path.
         } catch (error: Throwable) {
@@ -268,9 +287,13 @@ class VoiceController(
             if (!mayStart) return
 
             try {
+                record(operation, "PLAYBACK_START_REQUESTED", "AudioTrack получил готовый аудиобуфер", mapOf("sampleCount" to audio.samples.size.toString(), "sampleRate" to audio.sampleRate.toString()))
                 playback.play(
                     audio = audio,
-                    onCompleted = { complete(operation) },
+                    onCompleted = {
+                        record(operation, "PLAYBACK_COMPLETED", "Воспроизведение аудиобуфера завершено", mapOf("pipelineDurationMs" to elapsedMs(operation.startedAtNanos).toString()))
+                        complete(operation)
+                    },
                     onError = { error ->
                         fail(operation, VoiceRequestFailure.PLAYBACK_FAILED, error.message)
                     }
@@ -297,6 +320,7 @@ class VoiceController(
                 modelId = operation.modelId
             )
         }
+        record(operation, "STATE_${state.name}", "VoiceController перешёл в состояние ${state.name}")
         notifyListener(operation, update)
         return true
     }
@@ -315,6 +339,7 @@ class VoiceController(
                 modelId = operation.modelId
             )
         }
+        record(operation, "REQUEST_COMPLETED", "Голосовой запрос завершён")
         notifyListener(operation, update)
     }
 
@@ -338,8 +363,15 @@ class VoiceController(
                 detail = detail
             )
         }
+        record(operation, "REQUEST_FAILED", "Голосовой запрос завершился ошибкой", mapOf("failure" to failure.name, "detail" to (detail ?: "")), VoiceDiagnosticLevel.ERROR)
         notifyListener(operation, update)
     }
+
+    private fun record(operation: Operation, event: String, message: String, attributes: Map<String, String> = emptyMap(), level: VoiceDiagnosticLevel = VoiceDiagnosticLevel.INFO) {
+        journal?.record(level, "VOICE_CONTROLLER", event, message, attributes + mapOf("traceId" to operation.traceId, "requestId" to operation.requestId.toString()))
+    }
+
+    private fun elapsedMs(startedAtNanos: Long): Long = (System.nanoTime() - startedAtNanos).coerceAtLeast(0L) / 1_000_000L
 
     private fun detachActiveLocked(): Operation? {
         val operation = activeOperation ?: return null
