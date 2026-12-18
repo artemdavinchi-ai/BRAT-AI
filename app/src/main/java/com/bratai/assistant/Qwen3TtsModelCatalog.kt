@@ -53,4 +53,53 @@ object Qwen3TtsModelCatalog {
 
     fun createRegistry(): VoiceModelRegistry =
         VoiceModelRegistry(listOf(descriptor))
+
+    /**
+     * Restores the model after process restart. The installer verifies both
+     * SHA-256 digests before its atomic directory promotion; restoration checks
+     * that the complete pair is still present without re-hashing ~860 MB on
+     * every app launch.
+     */
+    fun restoreInstalledModel(
+        rootDirectory: java.io.File,
+        registry: VoiceModelRegistry
+    ): Boolean {
+        val storage = FileVoiceModelResourceStorage(rootDirectory)
+        val installed = storage.installedDirectory(MODEL_ID)
+        val configuration = descriptor.runtimeConfiguration as Qwen3TtsRuntimeConfiguration
+        val requiredFiles = listOf(
+            configuration.talkerModelFile,
+            configuration.codecModelFile
+        )
+        val valid = installed.isDirectory && requiredFiles.all { relative ->
+            java.io.File(installed, relative).let { it.isFile && it.length() > 0L }
+        }
+
+        if (!valid) {
+            if (installed.exists()) runCatching { storage.delete(installed) }
+            if (registry.get(MODEL_ID) == null) registry.register(descriptor)
+            else registry.update(descriptor)
+            return false
+        }
+
+        val ready = descriptor.copy(
+            installState = VoiceModelInstallState.READY,
+            modelLocation = installed.canonicalPath,
+            checksumSha256 = packageChecksum(),
+            license = license
+        )
+        if (registry.get(MODEL_ID) == null) registry.register(ready)
+        else registry.update(ready)
+        return true
+    }
+
+    private fun packageChecksum(): String {
+        val manifest = listOf(
+            "$TALKER_FILE:$TALKER_SHA256",
+            "$TOKENIZER_FILE:$TOKENIZER_SHA256"
+        ).sorted().joinToString("\\n")
+        return java.security.MessageDigest.getInstance("SHA-256")
+            .digest(manifest.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+    }
 }
