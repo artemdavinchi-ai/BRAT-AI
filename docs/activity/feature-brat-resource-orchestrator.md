@@ -189,3 +189,14 @@
 > feat: harden resource reservation lifecycle
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:16:32+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9a2cf22`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a2cf228ecf69c80cfd55e9c63a039f37439d909)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: profile Qwen playback and release memory
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
