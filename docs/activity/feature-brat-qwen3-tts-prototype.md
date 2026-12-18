@@ -310,3 +310,14 @@
 > fix: make Qwen diagnostic journal scrollable
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T00:38:25+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`16dac35`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/16dac3579c011858985b9cbf32d8082eb4651a8f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): pass diagnostic deadline through native API
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
