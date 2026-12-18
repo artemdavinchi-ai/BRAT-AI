@@ -57,3 +57,14 @@
 > Add bounded BRAT resource reservation coordinator
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:26:55+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c95e751`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c95e751ddd0fd94369c26579963d747b919043d9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Serialize resource CI runs per feature branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
