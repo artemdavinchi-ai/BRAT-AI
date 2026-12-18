@@ -350,18 +350,29 @@ class QwenRuntimeSmokeTestPanel(
                     audio = audio,
                     onCompleted = {
                         record(VoiceDiagnosticLevel.INFO, "AUDIO_PLAYBACK", "PLAYBACK_COMPLETED", "Воспроизведение PCM завершено.")
-                        onMain {
-                            setStatus("Тест пройден: звук воспроизведён.")
-                            synthesizeButton.isEnabled = synthesisCount < 5
-                            renderLog()
+                        executor.execute {
+                            val afterPlayback = memorySnapshot()
+                            recordMemory("MEMORY_AFTER_PLAYBACK", after, afterPlayback)
+                            onMain {
+                                metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
+                                    "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(audio.samples.size * 4L)}\n" +
+                                    "После воспроизведения:\n${formatMemory(afterPlayback)}"
+                                setStatus("Тест пройден: звук воспроизведён.")
+                                synthesizeButton.isEnabled = synthesisCount < 5
+                                renderLog()
+                            }
                         }
                     },
                     onError = { playbackError ->
                         recordError("PLAYBACK_FAILED", playbackError, "AUDIO_PLAYBACK")
-                        onMain {
-                            setStatus("Ошибка воспроизведения: ${playbackError.message}")
-                            synthesizeButton.isEnabled = synthesisCount < 5
-                            renderLog()
+                        executor.execute {
+                            val afterPlayback = memorySnapshot()
+                            recordMemory("MEMORY_AFTER_PLAYBACK_ERROR", after, afterPlayback)
+                            onMain {
+                                setStatus("Ошибка воспроизведения: ${playbackError.message}")
+                                synthesizeButton.isEnabled = synthesisCount < 5
+                                renderLog()
+                            }
                         }
                     }
                 )
@@ -384,12 +395,19 @@ class QwenRuntimeSmokeTestPanel(
         record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "RELEASE_STARTED", "Запрошено освобождение нативной модели.")
         executor.execute {
             runCatching { playback.stop() }
+            val beforeRelease = memorySnapshot()
+            record(
+                VoiceDiagnosticLevel.INFO,
+                "QWEN_RUNTIME",
+                "RELEASE_STARTED",
+                "Снимок памяти непосредственно перед освобождением native handle."
+            )
             val started = System.nanoTime()
             try {
                 runtime.release()
                 runtimeLoaded = false
                 val durationMs = (System.nanoTime() - started) / 1_000_000L
-                val memory = memorySnapshot()
+                val afterRelease = memorySnapshot()
                 record(
                     VoiceDiagnosticLevel.INFO,
                     "QWEN_RUNTIME",
@@ -397,9 +415,10 @@ class QwenRuntimeSmokeTestPanel(
                     "Нативный handle освобождён.",
                     mapOf("durationMs" to durationMs.toString())
                 )
+                recordMemory("MEMORY_AFTER_RELEASE", beforeRelease, afterRelease)
                 onMain {
                     metadataText.text = "Нативный runtime освобождён."
-                    metricsText.text = formatMemory(memory)
+                    metricsText.text = formatMemory(afterRelease)
                     setStatus("Модель выгружена из runtime.")
                     loadButton.isEnabled = modelReady
                     synthesizeButton.isEnabled = false
