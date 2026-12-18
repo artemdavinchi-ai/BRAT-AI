@@ -11,8 +11,9 @@ class BratResourceOrchestrator(
 ) {
     private val reservations = linkedMapOf<String, BratTaskReservation>()
 
-    @Synchronized
     fun reserve(request: BratTaskRequest): BratReservationResult {
+        // Platform sampling (notably Debug.getPss()) can be comparatively
+        // expensive. Never hold the reservation lock while calling Android.
         val snapshot = try {
             snapshotProvider.captureSnapshot()
         } catch (_: Exception) {
@@ -26,20 +27,22 @@ class BratResourceOrchestrator(
             )
         }
 
-        val decision = policy.evaluateAdmission(request, snapshot, reservations.values)
-        if (decision.status != BratAdmissionStatus.ADMITTED) {
-            return BratReservationResult(decision, reservation = null)
-        }
+        return synchronized(this) {
+            val decision = policy.evaluateAdmission(request, snapshot, reservations.values)
+            if (decision.status != BratAdmissionStatus.ADMITTED) {
+                return@synchronized BratReservationResult(decision, reservation = null)
+            }
 
-        val reservation = BratTaskReservation(
-            taskId = request.taskId,
-            priority = request.priority,
-            reservedMemoryBytes = request.estimatedMemoryBytes,
-            interruptible = request.interruptible,
-            acquiredAtEpochMs = clock().coerceAtLeast(0L)
-        )
-        reservations[request.taskId] = reservation
-        return BratReservationResult(decision, reservation)
+            val reservation = BratTaskReservation(
+                taskId = request.taskId,
+                priority = request.priority,
+                reservedMemoryBytes = request.estimatedMemoryBytes,
+                interruptible = request.interruptible,
+                acquiredAtEpochMs = clock().coerceAtLeast(0L)
+            )
+            reservations[request.taskId] = reservation
+            BratReservationResult(decision, reservation)
+        }
     }
 
     @Synchronized
@@ -48,7 +51,7 @@ class BratResourceOrchestrator(
     @Synchronized
     fun activeReservations(): List<BratTaskReservation> = reservations.values.toList()
 }
-
+ 
 data class BratReservationResult(
     val decision: BratAdmissionDecision,
     val reservation: BratTaskReservation?
