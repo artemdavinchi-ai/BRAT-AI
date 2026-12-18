@@ -11,7 +11,9 @@ data class BratResourceSnapshot(
     val nativeHeapAllocatedBytes: Long? = null,
     val systemAvailableBytes: Long? = null,
     val systemTotalBytes: Long? = null,
-    val thermalCondition: BratThermalCondition = BratThermalCondition.UNKNOWN
+    val thermalCondition: BratThermalCondition = BratThermalCondition.UNKNOWN,
+    /** Monotonic time spent collecting this snapshot, excluding later policy work. */
+    val captureDurationNanos: Long? = null
 ) {
     init {
         require(capturedAtEpochMs >= 0L)
@@ -20,6 +22,7 @@ data class BratResourceSnapshot(
         require(nativeHeapAllocatedBytes == null || nativeHeapAllocatedBytes >= 0L)
         require(systemAvailableBytes == null || systemAvailableBytes >= 0L)
         require(systemTotalBytes == null || systemTotalBytes > 0L)
+        require(captureDurationNanos == null || captureDurationNanos >= 0L)
         require(
             systemAvailableBytes == null ||
                 systemTotalBytes == null ||
