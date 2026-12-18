@@ -102,13 +102,15 @@ class Qwen3TtsRuntime internal constructor(
     fun synthesizeDiagnostic(
         text: String,
         cancellation: VoiceCancellationSignal,
-        sampling: QwenSamplingParameters
-    ): VoiceAudio = synthesizeInternal(text, cancellation, sampling)
+        sampling: QwenSamplingParameters,
+        speakerOverride: String? = null
+    ): VoiceAudio = synthesizeInternal(text, cancellation, sampling, speakerOverride)
 
     private fun synthesizeInternal(
         text: String,
         cancellation: VoiceCancellationSignal,
-        sampling: QwenSamplingParameters
+        sampling: QwenSamplingParameters,
+        speakerOverride: String? = null
     ): VoiceAudio {
         require(text.isNotBlank()) { "Qwen synthesis text must not be blank" }
         if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
@@ -119,7 +121,7 @@ class Qwen3TtsRuntime internal constructor(
         }
         val samples = nativeApi.synthesize(
             handle = handle, text = text, language = configuration.languageCode,
-            speaker = configuration.speakerName, instruction = configuration.instruction,
+            speaker = speakerOverride ?: configuration.speakerName, instruction = configuration.instruction,
             sampling = sampling
         )
 
