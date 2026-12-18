@@ -126,6 +126,8 @@ class Qwen3TtsRuntimeTest {
 
         assertEquals("vivian", fake.lastSpeaker)
         assertEquals(42L, fake.lastSampling?.seed)
+        assertEquals(64, fake.lastSampling?.maxNewTokens)
+        assertEquals(QwenSamplingParameters.diagnosticTimeoutMs("Одна и та же фраза"), fake.lastMaxDurationMs)
         assertEquals(0.9f, fake.lastSampling?.temperature ?: -1f, 0.0001f)
         runtime.release()
     }
@@ -155,6 +157,7 @@ class Qwen3TtsRuntimeTest {
         var releaseCalls = 0
         var lastSpeaker: String? = null
         var lastSampling: QwenSamplingParameters? = null
+        var lastMaxDurationMs: Long = 0L
 
         override fun initialize(talkerPath: String, codecPath: String): Long {
             initializeCalls++
@@ -173,7 +176,11 @@ class Qwen3TtsRuntimeTest {
             instruction: String?,
             sampling: QwenSamplingParameters,
             maxDurationMs: Long
-        ) = floatArrayOf(0.1f, 0.2f, 0.3f).also { lastSpeaker = speaker; lastSampling = sampling }
+        ) = floatArrayOf(0.1f, 0.2f, 0.3f).also {
+            lastSpeaker = speaker
+            lastSampling = sampling
+            lastMaxDurationMs = maxDurationMs
+        }
 
         override fun cancel(handle: Long) = Unit
 
