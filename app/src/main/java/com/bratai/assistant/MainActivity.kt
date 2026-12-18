@@ -25,6 +25,7 @@ class MainActivity : Activity() {
 
     private lateinit var voiceProfileManager: VoiceProfileManager
     private lateinit var voiceModelRegistry: VoiceModelRegistry
+    private lateinit var qwenRuntime: Qwen3TtsRuntime
     private lateinit var voiceController: VoiceController
     private lateinit var qwenModelDownloadPanel: QwenModelDownloadPanel
     private lateinit var qwenRuntimeSmokeTestPanel: QwenRuntimeSmokeTestPanel
@@ -59,10 +60,11 @@ class MainActivity : Activity() {
             assignProfile(VOICE_MECHANISM_ID, VoiceProfileCatalog.DEFAULT_PROFILE_ID)
         }
         voiceModelRegistry = Qwen3TtsModelCatalog.createRegistry()
+        qwenRuntime = Qwen3TtsRuntime()
         voiceController = VoiceController(
             profileManager = voiceProfileManager,
             modelRegistry = voiceModelRegistry,
-            runtime = Qwen3TtsRuntime(),
+            runtime = qwenRuntime,
             playback = AndroidAudioTrackPlayback()
         )
         musicController = MusicController(this)
@@ -146,7 +148,10 @@ class MainActivity : Activity() {
 
         qwenRuntimeSmokeTestPanel = QwenRuntimeSmokeTestPanel(
             context = this,
-            modelRoot = File(filesDir, "voice-models")
+            modelRoot = File(filesDir, "voice-models"),
+            registry = voiceModelRegistry,
+            runtime = qwenRuntime,
+            beforeRuntimeAction = { voiceController.stop() }
         )
         layout.addView(
             qwenRuntimeSmokeTestPanel.view,
