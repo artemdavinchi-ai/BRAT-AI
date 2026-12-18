@@ -24,3 +24,14 @@
 > feat(voice): add Qwen3-TTS runtime foundation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T05:58:38+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`213fe8e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/213fe8eecf2640b6a0379bad21075d7d14fb1c7e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): add native Qwen3-TTS Android bridge
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
