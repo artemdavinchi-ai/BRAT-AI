@@ -67,10 +67,21 @@ class SherpaOnnxRuntime(
 
     override val runtimeId: String = RUNTIME_ID
 
-    private val lock = Any()
+    /**
+     * Guards the native engine for its entire lifetime, including generation.
+     * Cancellation deliberately does not acquire this lock, so it can interrupt
+     * an in-flight generation while prepare/release wait for native work to finish.
+     */
+    private val lifecycleLock = Any()
     private val generationCancelled = AtomicBoolean(false)
 
-    private var activeModelId: String? = null
+    private data class ActiveModelKey(
+        val modelId: String,
+        val canonicalDirectory: String,
+        val configuration: SherpaSupertonicRuntimeConfiguration
+    )
+
+    private var activeModelKey: ActiveModelKey? = null
     private var activeConfiguration: SherpaSupertonicRuntimeConfiguration? = null
     private var activeTts: SherpaTtsEngine? = null
 
@@ -94,57 +105,63 @@ class SherpaOnnxRuntime(
             "Model directory does not exist: $modelDirectory"
         }
 
-        synchronized(lock) {
-            if (activeModelId == model.id && activeTts != null) {
+        val modelKey = ActiveModelKey(
+            modelId = model.id,
+            canonicalDirectory = modelDirectory.path,
+            configuration = runtimeConfiguration
+        )
+
+        val sherpaConfiguration = OfflineTtsConfig(
+            model = OfflineTtsModelConfig(
+                supertonic = OfflineTtsSupertonicModelConfig(
+                    durationPredictor = resolveModelFile(
+                        modelDirectory,
+                        runtimeConfiguration.durationPredictorFile
+                    ),
+                    textEncoder = resolveModelFile(
+                        modelDirectory,
+                        runtimeConfiguration.textEncoderFile
+                    ),
+                    vectorEstimator = resolveModelFile(
+                        modelDirectory,
+                        runtimeConfiguration.vectorEstimatorFile
+                    ),
+                    vocoder = resolveModelFile(
+                        modelDirectory,
+                        runtimeConfiguration.vocoderFile
+                    ),
+                    ttsJson = resolveModelFile(
+                        modelDirectory,
+                        runtimeConfiguration.ttsJsonFile
+                    ),
+                    unicodeIndexer = resolveModelFile(
+                        modelDirectory,
+                        runtimeConfiguration.unicodeIndexerFile
+                    ),
+                    voiceStyle = resolveModelFile(
+                        modelDirectory,
+                        runtimeConfiguration.voiceStyleFile
+                    )
+                ),
+                numThreads = runtimeConfiguration.numThreads,
+                debug = false,
+                provider = "cpu"
+            )
+        )
+
+        synchronized(lifecycleLock) {
+            if (activeModelKey == modelKey && activeTts != null) {
                 return
             }
 
-            activeTts?.release()
-            activeTts = null
-            activeModelId = null
-            activeConfiguration = null
-
-            val sherpaConfiguration = OfflineTtsConfig(
-                model = OfflineTtsModelConfig(
-                    supertonic = OfflineTtsSupertonicModelConfig(
-                        durationPredictor = resolveModelFile(
-                            modelDirectory,
-                            runtimeConfiguration.durationPredictorFile
-                        ),
-                        textEncoder = resolveModelFile(
-                            modelDirectory,
-                            runtimeConfiguration.textEncoderFile
-                        ),
-                        vectorEstimator = resolveModelFile(
-                            modelDirectory,
-                            runtimeConfiguration.vectorEstimatorFile
-                        ),
-                        vocoder = resolveModelFile(
-                            modelDirectory,
-                            runtimeConfiguration.vocoderFile
-                        ),
-                        ttsJson = resolveModelFile(
-                            modelDirectory,
-                            runtimeConfiguration.ttsJsonFile
-                        ),
-                        unicodeIndexer = resolveModelFile(
-                            modelDirectory,
-                            runtimeConfiguration.unicodeIndexerFile
-                        ),
-                        voiceStyle = resolveModelFile(
-                            modelDirectory,
-                            runtimeConfiguration.voiceStyleFile
-                        )
-                    ),
-                    numThreads = runtimeConfiguration.numThreads,
-                    debug = false,
-                    provider = "cpu"
-                )
-            )
-
-            activeTts = ttsFactory.create(sherpaConfiguration)
-            activeModelId = model.id
+            // Build the replacement before touching the current engine. If native
+            // initialization fails, the previously prepared engine remains usable.
+            val replacement = ttsFactory.create(sherpaConfiguration)
+            val previous = activeTts
+            activeTts = replacement
+            activeModelKey = modelKey
             activeConfiguration = runtimeConfiguration
+            previous?.release()
         }
     }
 
@@ -154,39 +171,40 @@ class SherpaOnnxRuntime(
     ): VoiceAudio {
         require(text.isNotBlank()) { "Text must not be blank" }
 
-        val (tts, configuration) = synchronized(lock) {
-            val currentTts = activeTts
+        return synchronized(lifecycleLock) {
+            val tts = activeTts
                 ?: throw IllegalStateException("Sherpa runtime has not been prepared")
-            val currentConfiguration = activeConfiguration
+            val configuration = activeConfiguration
                 ?: throw IllegalStateException("Sherpa model configuration is missing")
-            currentTts to currentConfiguration
-        }
 
-        generationCancelled.set(false)
+            // Reset only after acquiring the lifecycle lock. A cancellation racing
+            // with generation remains visible to the callback and final check.
+            generationCancelled.set(false)
 
-        val generationConfig = GenerationConfig(
-            sid = configuration.speakerId,
-            speed = configuration.speed,
-            numSteps = configuration.numSteps,
-            extra = mapOf("lang" to configuration.languageCode)
-        )
+            val generationConfig = GenerationConfig(
+                sid = configuration.speakerId,
+                speed = configuration.speed,
+                numSteps = configuration.numSteps,
+                extra = mapOf("lang" to configuration.languageCode)
+            )
 
-        val generated = tts.generate(
-            text = text,
-            config = generationConfig,
-            callback = {
-                if (cancellation.isCancelled() || generationCancelled.get()) 0 else 1
+            val generated = tts.generate(
+                text = text,
+                config = generationConfig,
+                callback = {
+                    if (cancellation.isCancelled() || generationCancelled.get()) 0 else 1
+                }
+            )
+
+            if (cancellation.isCancelled() || generationCancelled.get()) {
+                throw CancellationException("Sherpa synthesis was cancelled")
             }
-        )
 
-        if (cancellation.isCancelled() || generationCancelled.get()) {
-            throw CancellationException("Sherpa synthesis was cancelled")
+            VoiceAudio(
+                samples = generated.samples,
+                sampleRate = generated.sampleRate
+            )
         }
-
-        return VoiceAudio(
-            samples = generated.samples,
-            sampleRate = generated.sampleRate
-        )
     }
 
     override fun cancelCurrent() {
@@ -194,12 +212,15 @@ class SherpaOnnxRuntime(
     }
 
     override fun release() {
+        // Set this before waiting for the lifecycle lock so an active generation
+        // can observe cancellation and finish before its native engine is freed.
         generationCancelled.set(true)
-        synchronized(lock) {
-            activeTts?.release()
+        synchronized(lifecycleLock) {
+            val previous = activeTts
             activeTts = null
-            activeModelId = null
+            activeModelKey = null
             activeConfiguration = null
+            previous?.release()
         }
     }
 
