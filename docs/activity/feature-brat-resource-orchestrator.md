@@ -299,3 +299,14 @@
 > build: bump installable version to 1136
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:52:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`66e54c1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/66e54c15d89a4015fed820fe2cfe0427364868c4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: log effective Qwen synthesis settings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
