@@ -46,3 +46,14 @@
 > Use imported File type in Piper AAR verifier
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:30:27+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`2f5c70a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2f5c70add51470002e70351ea99152dbd186f1e6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Use Sherpa 2.0.4 Kotlin config constructors
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
