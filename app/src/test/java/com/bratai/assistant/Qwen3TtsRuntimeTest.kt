@@ -98,6 +98,27 @@ class Qwen3TtsRuntimeTest {
         runtime.release()
     }
 
+
+    @Test
+    fun diagnosticSynthesisPassesFixedSeedAndSpeakerOverride() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        runtime.prepare(descriptor(root))
+
+        runtime.synthesizeDiagnostic(
+            "Одна и та же фраза",
+            object : VoiceCancellationSignal { override fun isCancelled() = false },
+            QwenSamplingParameters(seed = 42L),
+            speakerOverride = "vivian"
+        )
+
+        assertEquals("vivian", fake.lastSpeaker)
+        assertEquals(42L, fake.lastSampling?.seed)
+        assertEquals(0.9f, fake.lastSampling?.temperature)
+        runtime.release()
+    }
+
     private fun descriptor(directory: File) = VoiceModelDescriptor(
         id = "qwen3-tts-0.6b-customvoice-q4",
         profileId = "leon",
@@ -122,6 +143,7 @@ class Qwen3TtsRuntimeTest {
         var initializeCalls = 0
         var releaseCalls = 0
         var lastSpeaker: String? = null
+        var lastSampling: QwenSamplingParameters? = null
 
         override fun initialize(talkerPath: String, codecPath: String): Long {
             initializeCalls++
@@ -139,7 +161,7 @@ class Qwen3TtsRuntimeTest {
             speaker: String,
             instruction: String?,
             sampling: QwenSamplingParameters
-        ) = floatArrayOf(0.1f, 0.2f, 0.3f).also { lastSpeaker = speaker }
+        ) = floatArrayOf(0.1f, 0.2f, 0.3f).also { lastSpeaker = speaker; lastSampling = sampling }
 
         override fun cancel(handle: Long) = Unit
 
