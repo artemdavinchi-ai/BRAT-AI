@@ -68,3 +68,14 @@
 > build(native): link GGML dependencies statically
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:00:58+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`562118b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/562118b148ea265e37896ff33c0e34b11a022f2d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): record native Qwen runtime and model package
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
