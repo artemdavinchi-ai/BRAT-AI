@@ -66,6 +66,11 @@ class Qwen3TtsRuntime internal constructor(
                     "Qwen speaker ${configuration.speakerName} is unavailable; available: ${speakers.joinToString()}"
                 }
 
+                loadedMetadata = QwenRuntimeMetadata(
+                    modelType = modelType,
+                    languages = languages,
+                    speakers = speakers
+                )
                 nativeHandle = handle
                 preparedKey = key
                 activeConfiguration = configuration
@@ -115,11 +120,17 @@ class Qwen3TtsRuntime internal constructor(
 
     private var activeConfiguration: Qwen3TtsRuntimeConfiguration? = null
 
+    @Volatile
+    private var loadedMetadata: QwenRuntimeMetadata? = null
+
+    fun diagnosticsMetadata(): QwenRuntimeMetadata? = loadedMetadata
+
     private fun releaseLocked() {
         val handle = nativeHandle
         nativeHandle = 0L
         preparedKey = null
         activeConfiguration = null
+        loadedMetadata = null
         if (handle != 0L) nativeApi.release(handle)
     }
 
