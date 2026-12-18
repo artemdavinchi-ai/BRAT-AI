@@ -13,3 +13,14 @@
 > Add Google-hosted Maven Central mirror fallback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T04:24:23+03:00
+
+- **Branch:** `feature/brat-voice-system`
+- **Commit:** [`68120e7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/68120e737cfd3f671417e961fad014053ae2e756)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Integrate Piper Denis and Irina voice runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
