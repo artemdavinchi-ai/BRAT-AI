@@ -460,7 +460,7 @@ class QwenRuntimeSmokeTestPanel(
                 val attributes = item.attributes.entries.joinToString("  ") { (key, value) -> "$key=$value" }
                 String.format(
                     Locale.US,
-                    "+%06dms  %-7s  %-16s  %s\\n%s",
+                    "+%06dms  %-7s  %-16s  %s\n%s",
                     item.elapsedMs,
                     item.level.name,
                     item.event,
