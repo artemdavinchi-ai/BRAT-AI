@@ -16,8 +16,6 @@ import android.widget.Button
 import android.widget.ScrollView
 import java.util.Locale
 import java.io.File
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -27,14 +25,11 @@ class MainActivity : Activity() {
 
     private lateinit var voiceProfileManager: VoiceProfileManager
     private lateinit var voiceModelRegistry: VoiceModelRegistry
-    private lateinit var voiceModelResourceManager: VoiceModelResourceManager
     private lateinit var voiceController: VoiceController
     private lateinit var qwenModelDownloadPanel: QwenModelDownloadPanel
     private lateinit var qwenRuntimeSmokeTestPanel: QwenRuntimeSmokeTestPanel
     private lateinit var bratResourceDiagnosticsPanel: BratResourceDiagnosticsPanel
 
-    private val voiceSetupExecutor = Executors.newSingleThreadExecutor()
-    private val voiceSetupCancelled = AtomicBoolean(false)
     private var pendingSpeech: String? = null
     private var currentVoiceProfileId = VoiceProfileCatalog.DEFAULT_PROFILE_ID
 
@@ -63,17 +58,11 @@ class MainActivity : Activity() {
         voiceProfileManager = VoiceProfileCatalog.createManager().apply {
             assignProfile(VOICE_MECHANISM_ID, VoiceProfileCatalog.DEFAULT_PROFILE_ID)
         }
-        voiceModelRegistry = PiperVoiceCatalog.createRegistry()
-        voiceModelResourceManager = VoiceModelResourceManager(
-            registry = voiceModelRegistry,
-            storage = FileVoiceModelResourceStorage(File(filesDir, "voice-models")),
-            transport = HttpUrlConnectionVoiceModelDownloadTransport(),
-            extractor = ApacheCommonsTarBz2Extractor(maxEntries = 4096)
-        )
+        voiceModelRegistry = Qwen3TtsModelCatalog.createRegistry()
         voiceController = VoiceController(
             profileManager = voiceProfileManager,
             modelRegistry = voiceModelRegistry,
-            runtime = SherpaPiperOnnxRuntime(AndroidPiperPhonemizer(applicationContext)),
+            runtime = Qwen3TtsRuntime(),
             playback = AndroidAudioTrackPlayback()
         )
         musicController = MusicController(this)
@@ -143,7 +132,9 @@ class MainActivity : Activity() {
 
         qwenModelDownloadPanel = QwenModelDownloadPanel(
             context = this,
-            modelRoot = File(filesDir, "voice-models")
+            modelRoot = File(filesDir, "voice-models"),
+            registry = voiceModelRegistry,
+            onModelInstalled = { tryDispatchPendingSpeech() }
         )
         layout.addView(
             qwenModelDownloadPanel.view,
@@ -187,7 +178,6 @@ class MainActivity : Activity() {
             status.text = "Распознавание недоступно"
         }
 
-        startVoiceModelInstallation()
     }
 
     private fun setupRecognizer() {
@@ -581,10 +571,12 @@ class MainActivity : Activity() {
         val lookup = voiceModelRegistry.resolveInstalled(profile.id)
         if (lookup !is VoiceModelLookup.Ready) {
             pendingSpeech = text
-            status.text = if (profile.id == "leon") {
-                "Голос Леон загружается..."
+            status.text = if (lookup == VoiceModelLookup.NotInstalled ||
+                lookup == VoiceModelLookup.NotRegistered
+            ) {
+                "Модель Qwen не установлена — нажми «Скачать модель»"
             } else {
-                "Голос Амелия загружается..."
+                "Подготавливаю голос Qwen..."
             }
             return
         }
@@ -617,84 +609,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun startVoiceModelInstallation() {
-        voiceSetupExecutor.execute {
-            PiperVoiceCatalog.restoreInstalledModels(
-                rootDirectory = File(filesDir, "voice-models"),
-                registry = voiceModelRegistry
-            )
-
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) tryDispatchPendingSpeech()
-            }
-
-            PiperVoiceCatalog.packages.forEach { modelPackage ->
-                if (voiceSetupCancelled.get()) return@execute
-
-                val profileId = modelPackage.descriptor.profileId
-                val profileName = if (profileId == "leon") "Леон" else "Амелия"
-                if (voiceModelRegistry.resolveInstalled(profileId) is VoiceModelLookup.Ready) {
-                    return@forEach
-                }
-
-                try {
-                    voiceModelResourceManager.install(
-                        modelPackage = modelPackage,
-                        isCancelled = { voiceSetupCancelled.get() },
-                        listener = VoiceModelInstallListener { progress ->
-                            val message = when (progress.state) {
-                                VoiceModelInstallState.DOWNLOADING -> {
-                                    val percent = progress.totalBytes
-                                        ?.takeIf { it > 0L }
-                                        ?.let { (progress.downloadedBytes * 100L / it).toInt() }
-                                    "Загрузка голоса $profileName" +
-                                        (percent?.let { " — $it%" } ?: "...")
-                                }
-                                VoiceModelInstallState.VERIFYING -> "Проверяю пакет голоса $profileName..."
-                                VoiceModelInstallState.INSTALLING -> "Устанавливаю голос $profileName..."
-                                VoiceModelInstallState.READY -> "Голос $profileName готов"
-                                VoiceModelInstallState.FAILED -> "Ошибка установки голоса $profileName"
-                                VoiceModelInstallState.CANCELLED -> "Загрузка голоса $profileName отменена"
-                                VoiceModelInstallState.NOT_INSTALLED -> "Голос $profileName не установлен"
-                            }
-                            runOnUiThread {
-                                if (!isFinishing && !isDestroyed) status.text = message
-                            }
-                        }
-                    )
-
-                    runOnUiThread {
-                        if (!isFinishing && !isDestroyed) {
-                            status.text = "Голос $profileName готов"
-                            tryDispatchPendingSpeech()
-                        }
-                    }
-                } catch (error: Throwable) {
-                    if (!voiceSetupCancelled.get()) {
-                        runOnUiThread {
-                            if (!isFinishing && !isDestroyed) {
-                                status.text = "Не удалось подготовить голос $profileName: ${error.message}"
-                                tryDispatchPendingSpeech()
-                            }
-                        }
-                    }
-                }
-            }
-
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    if (
-                        voiceModelRegistry.resolveInstalled("leon") is VoiceModelLookup.Ready &&
-                        voiceModelRegistry.resolveInstalled("amelia") is VoiceModelLookup.Ready
-                    ) {
-                        status.text = "Голоса Леон и Амелия готовы"
-                    }
-                    tryDispatchPendingSpeech()
-                }
-            }
-        }
-    }
-
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -718,8 +632,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        voiceSetupCancelled.set(true)
-        voiceSetupExecutor.shutdownNow()
         if (::qwenModelDownloadPanel.isInitialized) {
             qwenModelDownloadPanel.close()
         }
