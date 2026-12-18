@@ -123,3 +123,14 @@
 > Add on-device resource diagnostics panel
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:32:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9c2aa25`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9c2aa25f5270100be79c8438e2d75926f09c0fd4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose resource diagnostics without changing voice routing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
