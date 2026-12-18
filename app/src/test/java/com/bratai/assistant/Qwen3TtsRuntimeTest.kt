@@ -61,6 +61,28 @@ class Qwen3TtsRuntimeTest {
     }
 
     @Test
+    fun changingSpeakerOnSameInstalledModelDoesNotReloadNativeWeights() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        val first = descriptor()
+        runtime.prepare(first)
+        runtime.prepare(
+            first.copy(
+                runtimeConfiguration = Qwen3TtsRuntimeConfiguration(speakerName = "vivian")
+            )
+        )
+
+        runtime.synthesize("Привет!", object : VoiceCancellationSignal {
+            override fun isCancelled() = false
+        })
+
+        assertEquals(1, fake.initializeCalls)
+        assertEquals("vivian", fake.lastSpeaker)
+        runtime.release()
+    }
+
+    @Test
     fun synthesizeReturnsQwenTwentyFourKhzPcm() {
         val root = createModelDirectory()
         val fake = FakeQwenNativeApi()
@@ -99,6 +121,7 @@ class Qwen3TtsRuntimeTest {
     ) : QwenNativeApi {
         var initializeCalls = 0
         var releaseCalls = 0
+        var lastSpeaker: String? = null
 
         override fun initialize(talkerPath: String, codecPath: String): Long {
             initializeCalls++
@@ -115,7 +138,7 @@ class Qwen3TtsRuntimeTest {
             language: String,
             speaker: String,
             instruction: String?
-        ) = floatArrayOf(0.1f, 0.2f, 0.3f)
+        ) = floatArrayOf(0.1f, 0.2f, 0.3f).also { lastSpeaker = speaker }
 
         override fun cancel(handle: Long) = Unit
 
