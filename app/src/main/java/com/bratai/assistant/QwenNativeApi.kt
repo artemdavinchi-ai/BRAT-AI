@@ -21,7 +21,7 @@ internal interface QwenNativeApi {
 }
 
 /** JNI declarations implemented by app/src/main/cpp/qwen_jni.cpp. */
-internal class QwenNativeBridge {
+class QwenNativeBridge {
     external fun nativeInitialize(talkerPath: String, codecPath: String): Long
     external fun nativeModelType(handle: Long): String
     external fun nativeLanguages(handle: Long): Array<String>
