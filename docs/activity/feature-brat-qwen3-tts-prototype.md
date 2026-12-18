@@ -46,3 +46,14 @@
 > build(android): configure native Qwen runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T05:59:23+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`527053e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/527053e6dbad12a6b9adacbaff90c5d8f564265d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): retain active Qwen model settings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
