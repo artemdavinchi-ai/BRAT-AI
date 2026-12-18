@@ -229,7 +229,7 @@ class QwenRuntimeSmokeTestPanel(
                     metadataText.text = "Тип: ${metadata.modelType}\nЯзыки: ${metadata.languages.joinToString()}\nСпикеры: ${metadata.speakers.joinToString()}"
                     metricsText.text = "Холодная загрузка: ${durationMs} мс\n${formatMemory(after)}"
                     setStatus("Qwen загружен в RAM. Можно запускать тестовый синтез.")
-                    synthesizeButton.isEnabled = true
+                    synthesizeButton.isEnabled = synthesisCount < 5
                     releaseButton.isEnabled = true
                     renderLog()
                 }
@@ -350,7 +350,7 @@ class QwenRuntimeSmokeTestPanel(
                 recordError("SYNTHESIS_FAILED", error, "QWEN_SYNTHESIS", inputAttributes)
                 onMain {
                     setStatus("Ошибка синтеза: ${error.message}")
-                    synthesizeButton.isEnabled = true
+                    synthesizeButton.isEnabled = synthesisCount < 5
                     renderLog()
                 }
             }
