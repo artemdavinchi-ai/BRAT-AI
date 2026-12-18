@@ -222,3 +222,14 @@
 > test: cover Voice System diagnostic journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T21:28:48+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`ea46b79`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ea46b79d2cd3663871731b148ef5db067b74dbf2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: attach isolated Qwen runtime smoke-test panel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
