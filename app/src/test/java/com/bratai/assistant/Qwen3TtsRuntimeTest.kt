@@ -65,7 +65,7 @@ class Qwen3TtsRuntimeTest {
         val root = createModelDirectory()
         val fake = FakeQwenNativeApi()
         val runtime = Qwen3TtsRuntime(fake)
-        val first = descriptor()
+        val first = descriptor(root)
         runtime.prepare(first)
         runtime.prepare(
             first.copy(
