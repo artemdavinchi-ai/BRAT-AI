@@ -106,6 +106,10 @@ class Qwen3TtsRuntimeTest {
 
         assertEquals(24_000, audio.sampleRate)
         assertEquals(3, audio.samples.size)
+        // Production VoiceSynthesisRuntime path keeps the original unbounded defaults;
+        // diagnostic-only safeguards must never leak into ordinary synthesis.
+        assertEquals(2048, fake.lastSampling?.maxNewTokens)
+        assertEquals(0L, fake.lastMaxDurationMs)
         runtime.release()
     }
 
