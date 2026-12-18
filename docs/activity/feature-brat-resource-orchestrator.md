@@ -222,3 +222,14 @@
 > fix: avoid retaining Qwen PCM during post-playback sample
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:18:00+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f0888c2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f0888c2e8a379cf4716bb8edf5f9dd07c0bde9f3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: capture Qwen sample rate before playback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
