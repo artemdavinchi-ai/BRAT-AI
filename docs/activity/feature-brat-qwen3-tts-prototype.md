@@ -90,3 +90,14 @@
 > fix(native): keep JNI bridge method names stable
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:02:07+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`9a14afd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a14afd78b8466bde312b65db762db52165dfae2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): restore verified Qwen model after restart
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
