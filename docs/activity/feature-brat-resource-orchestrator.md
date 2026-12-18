@@ -211,3 +211,14 @@
 > fix: sample Qwen memory after playback teardown
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:17:54+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6a05740`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6a057401efd5ae9a9671610987b856018bee7f84)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: avoid retaining Qwen PCM during post-playback sample
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
