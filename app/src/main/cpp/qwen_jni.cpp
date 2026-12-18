@@ -3,6 +3,7 @@
 #include "qwen.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -10,12 +11,23 @@
 struct BratQwenHandle {
     qt_context * context = nullptr;
     std::atomic<bool> cancelled{false};
+    std::atomic<bool> timedOut{false};
+    std::atomic<int64_t> deadlineNs{0};
 };
 
 static void throw_java(JNIEnv * env, const char * message) {
     jclass exception_class = env->FindClass("java/lang/IllegalStateException");
     if (exception_class != nullptr) {
         env->ThrowNew(exception_class, message != nullptr ? message : "Qwen native error");
+    }
+}
+
+static void throw_timeout(JNIEnv * env, jlong max_duration_ms) {
+    jclass exception_class = env->FindClass("java/util/concurrent/TimeoutException");
+    if (exception_class != nullptr) {
+        const std::string message = "Qwen diagnostic synthesis exceeded " +
+            std::to_string(static_cast<long long>(max_duration_ms)) + " ms";
+        env->ThrowNew(exception_class, message.c_str());
     }
 }
 
@@ -43,9 +55,21 @@ static BratQwenHandle * get_handle(JNIEnv * env, jlong value) {
     return handle;
 }
 
+static int64_t monotonic_time_ns() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()
+    ).count();
+}
+
 static bool cancellation_requested(void * user_data) {
     auto * handle = static_cast<BratQwenHandle *>(user_data);
-    return handle == nullptr || handle->cancelled.load(std::memory_order_relaxed);
+    if (handle == nullptr || handle->cancelled.load(std::memory_order_relaxed)) return true;
+    const int64_t deadline = handle->deadlineNs.load(std::memory_order_relaxed);
+    if (deadline > 0 && monotonic_time_ns() >= deadline) {
+        handle->timedOut.store(true, std::memory_order_relaxed);
+        return true;
+    }
+    return false;
 }
 
 static jobjectArray string_array(JNIEnv * env, const std::vector<std::string> & values) {
@@ -167,7 +191,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     jfloat subtalker_temperature,
     jint subtalker_top_k,
     jfloat subtalker_top_p,
-    jint max_new_tokens
+    jint max_new_tokens,
+    jlong max_duration_ms
 ) {
     auto * handle = get_handle(env, handle_value);
     if (handle == nullptr) return nullptr;
@@ -185,7 +210,16 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
         if (env->ExceptionCheck()) return nullptr;
     }
 
+    if (max_duration_ms < 0) {
+        throw_java(env, "Qwen max duration must be zero (disabled) or positive");
+        return nullptr;
+    }
     handle->cancelled.store(false, std::memory_order_relaxed);
+    handle->timedOut.store(false, std::memory_order_relaxed);
+    const int64_t deadline_ns = max_duration_ms > 0
+        ? monotonic_time_ns() + static_cast<int64_t>(max_duration_ms) * 1'000'000LL
+        : 0;
+    handle->deadlineNs.store(deadline_ns, std::memory_order_relaxed);
 
     qt_tts_params params;
     qt_tts_default_params(&params);
@@ -207,6 +241,13 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
 
     qt_audio audio = {};
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
+    handle->deadlineNs.store(0, std::memory_order_relaxed);
+    if (timed_out) {
+        qt_audio_free(&audio);
+        throw_timeout(env, max_duration_ms);
+        return nullptr;
+    }
     if (status != QT_STATUS_OK) {
         const char * error = qt_last_error();
         const std::string message = error != nullptr && error[0] != '\0'
