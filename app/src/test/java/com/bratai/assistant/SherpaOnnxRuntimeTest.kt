@@ -8,6 +8,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.CancellationException
 
 class SherpaOnnxRuntimeTest {
@@ -43,6 +46,62 @@ class SherpaOnnxRuntimeTest {
         }
 
         assertTrue(factory.lastEngine!!.released)
+    }
+
+    @Test
+    fun releaseWaitsForGenerationBeforeFreeingNativeEngine() {
+        val directory = createModelDirectory()
+        val factory = FakeFactory()
+        val runtime = SherpaOnnxRuntime(factory)
+        val generationEntered = CountDownLatch(1)
+        val allowGenerationToFinish = CountDownLatch(1)
+        val generationExited = CountDownLatch(1)
+        val generationFailure = AtomicReference<Throwable?>()
+
+        try {
+            runtime.prepare(model(directory))
+            val engine = factory.lastEngine!!
+            engine.onGenerate = {
+                generationEntered.countDown()
+                check(allowGenerationToFinish.await(2, TimeUnit.SECONDS))
+            }
+            engine.onGenerateFinished = { generationExited.countDown() }
+
+            val generationThread = Thread {
+                try {
+                    runtime.synthesize("Проверка жизненного цикла", NeverCancelled)
+                } catch (error: Throwable) {
+                    generationFailure.set(error)
+                }
+            }
+            generationThread.start()
+            assertTrue(generationEntered.await(2, TimeUnit.SECONDS))
+
+            val releaseFinished = CountDownLatch(1)
+            val releaseThread = Thread {
+                runtime.release()
+                releaseFinished.countDown()
+            }
+            releaseThread.start()
+
+            assertFalse(releaseFinished.await(100, TimeUnit.MILLISECONDS))
+            assertFalse(engine.released)
+
+            allowGenerationToFinish.countDown()
+            assertTrue(generationExited.await(2, TimeUnit.SECONDS))
+            assertTrue(releaseFinished.await(2, TimeUnit.SECONDS))
+            generationThread.join(2000)
+            releaseThread.join(2000)
+
+            assertTrue(engine.released)
+            assertTrue(
+                generationFailure.get() is CancellationException
+            )
+        } finally {
+            allowGenerationToFinish.countDown()
+            runtime.release()
+            directory.deleteRecursively()
+        }
     }
 
     @Test
@@ -129,13 +188,17 @@ class SherpaOnnxRuntimeTest {
     private class FakeEngine : SherpaTtsEngine {
         var released = false
         var callbackResult = -1
+        var onGenerate: (() -> Unit)? = null
+        var onGenerateFinished: (() -> Unit)? = null
 
         override fun generate(
             text: String,
             config: com.k2fsa.sherpa.onnx.GenerationConfig,
             callback: (FloatArray) -> Int
         ): SherpaGeneratedAudio {
+            onGenerate?.invoke()
             callbackResult = callback(floatArrayOf(0.1f))
+            onGenerateFinished?.invoke()
             return SherpaGeneratedAudio(floatArrayOf(0.1f, 0.2f, 0.3f), 24000)
         }
 
