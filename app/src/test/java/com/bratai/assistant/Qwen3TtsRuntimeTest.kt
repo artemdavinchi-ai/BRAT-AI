@@ -137,7 +137,8 @@ class Qwen3TtsRuntimeTest {
             text: String,
             language: String,
             speaker: String,
-            instruction: String?
+            instruction: String?,
+            sampling: QwenSamplingParameters
         ) = floatArrayOf(0.1f, 0.2f, 0.3f).also { lastSpeaker = speaker }
 
         override fun cancel(handle: Long) = Unit
