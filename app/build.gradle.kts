@@ -62,7 +62,7 @@ val verifyPiperPhonemizeAar = tasks.register("verifyPiperPhonemizeAar") {
         }
 
         val expectedSha256 = "e8cf1b31c85a199f3258144bc5c4c23b1ce942c3e5ed7fea7dd0d4227980e285"
-        fun sha256(file: java.io.File): String =
+        fun sha256(file: File): String =
             MessageDigest.getInstance("SHA-256")
                 .digest(file.readBytes())
                 .joinToString("") { "%02x".format(it) }
