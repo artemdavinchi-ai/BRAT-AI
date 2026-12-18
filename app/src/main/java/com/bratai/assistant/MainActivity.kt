@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var voiceModelResourceManager: VoiceModelResourceManager
     private lateinit var voiceController: VoiceController
     private lateinit var qwenModelDownloadPanel: QwenModelDownloadPanel
+    private lateinit var qwenRuntimeSmokeTestPanel: QwenRuntimeSmokeTestPanel
 
     private val voiceSetupExecutor = Executors.newSingleThreadExecutor()
     private val voiceSetupCancelled = AtomicBoolean(false)
@@ -145,6 +146,18 @@ class MainActivity : Activity() {
         )
         layout.addView(
             qwenModelDownloadPanel.view,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 24 }
+        )
+
+        qwenRuntimeSmokeTestPanel = QwenRuntimeSmokeTestPanel(
+            context = this,
+            modelRoot = File(filesDir, "voice-models")
+        )
+        layout.addView(
+            qwenRuntimeSmokeTestPanel.view,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -699,6 +712,9 @@ class MainActivity : Activity() {
         voiceSetupExecutor.shutdownNow()
         if (::qwenModelDownloadPanel.isInitialized) {
             qwenModelDownloadPanel.close()
+        }
+        if (::qwenRuntimeSmokeTestPanel.isInitialized) {
+            qwenRuntimeSmokeTestPanel.close()
         }
         if (::voiceController.isInitialized) {
             voiceController.close()
