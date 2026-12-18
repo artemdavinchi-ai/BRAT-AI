@@ -123,3 +123,14 @@
 > fix(test): pass installed model directory to Qwen runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T06:03:28+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`031d548`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/031d548e978e91cc7a4c9063386252422a8382b8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(native): use declared Qwen status enum type
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
