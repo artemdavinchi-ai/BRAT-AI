@@ -41,7 +41,10 @@ class Qwen3TtsRuntime(
         val key = "${model.id}:${model.version}:${talker.path}:${codec.path}"
 
         synchronized(lock) {
-            if (nativeHandle != 0L && preparedKey == key) return
+            if (nativeHandle != 0L && preparedKey == key) {
+                activeConfiguration = configuration
+                return
+            }
             releaseLocked()
 
             val handle = nativeApi.initialize(talker.path, codec.path)
