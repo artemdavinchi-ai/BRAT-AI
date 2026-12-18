@@ -41,7 +41,7 @@ jobs:
         env:
           TOPIC_ID: ${{ github.event.inputs.topic_id || '15' }}
           TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/brat-orb-concept-2026-12-14.txt' }}
-          IMAGE_PATH: ${{ github.event.inputs.image_path || 'scrin/file_00000000c57481f49522c38eb8b8d2cc.png' }}
+          IMAGE_PATH: ${{ github.event.inputs.image_path || 'scrin/Неоновая киберпанк-королева BRAT AI.png' }}
         run: |
           set -euo pipefail
           [[ "$TOPIC_ID" =~ ^[0-9]+$ ]] || { echo "::error::Topic ID must be numeric"; exit 1; }
@@ -63,7 +63,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TOPIC_ID: ${{ github.event.inputs.topic_id || '15' }}
           TEXT_PATH: ${{ github.event.inputs.text_path || 'docs/publications/posts/brat-orb-concept-2026-12-14.txt' }}
-          IMAGE_PATH: ${{ github.event.inputs.image_path || 'scrin/file_00000000c57481f49522c38eb8b8d2cc.png' }}
+          IMAGE_PATH: ${{ github.event.inputs.image_path || 'scrin/Неоновая киберпанк-королева BRAT AI.png' }}
         run: |
           set -euo pipefail
           test -n "${TELEGRAM_BOT_TOKEN:-}" || { echo "::error::TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
