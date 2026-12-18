@@ -211,3 +211,14 @@
 > feat: expose Qwen runtime diagnostics metadata
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-18T21:28:28+03:00
+
+- **Branch:** `feature/brat-qwen3-tts-prototype`
+- **Commit:** [`05b2d4c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/05b2d4ca501d37605f989740acb9eebea7641ea8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: cover Voice System diagnostic journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
