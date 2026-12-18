@@ -244,3 +244,14 @@
 > feat: map Leon and Amelia profiles to Qwen speakers
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:20:32+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`dc2ea13`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dc2ea13b16f80d6fb4bc228e53f89d0727c52576)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: route BRAT voice controller through Qwen
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
