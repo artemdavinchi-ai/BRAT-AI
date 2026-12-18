@@ -132,3 +132,42 @@ The model is not accepted as BRAT's production voice until real-device measureme
 - No removal of Piper or Android TTS.
 - No direct edits to `main`.
 - No claim that Qwen is production-ready before physical-device validation.
+
+
+## 10. Implementation checkpoint — native runtime and verified model pair
+
+The first implementation layer is now present on this branch:
+
+- `Qwen3TtsRuntimeConfiguration` pins the talker to the 0.6B CustomVoice family and describes the matching 12 Hz tokenizer.
+- `QwenNativeApi` separates the Kotlin runtime from JNI and permits JVM tests with a fake bridge.
+- `Qwen3TtsRuntime` implements the existing `VoiceSynthesisRuntime` contract. It validates the actual loaded model type, Russian language metadata and configured speaker before accepting the handle.
+- `qwen_jni.cpp` wraps the upstream `qt_*` C ABI, including model metadata, buffered synthesis, cancellation and release.
+- `app/src/main/cpp/CMakeLists.txt` fetches a pinned qwentts.cpp commit and its pinned GGML submodule. The initial Android target is CPU-only and arm64-v8a.
+- `VoiceModelFilesInstaller` downloads multiple files independently, verifies each SHA-256, stages both files together and atomically promotes the completed model directory.
+- `Qwen3TtsModelCatalog` defines the exact GGUF pair and immutable download/checksum metadata.
+
+Pinned runtime source:
+- Repository: https://github.com/ServeurpersoCom/qwentts.cpp
+- Commit: `f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`
+- Runtime license: MIT
+- GGML submodule commit: `9b044a1dabb929ba14444fab3fdff5ddebe067ee`
+
+Pinned model files:
+- `qwen-talker-0.6b-customvoice-Q4_K_M.gguf` — approximately 605 MB; SHA-256 `b3a7e6613d80f8a703c06267fc1e94d48ce91932ab82ab6e31c50f4ca4868e1e`.
+- `qwen-tokenizer-12hz-Q4_K_M.gguf` — approximately 255 MB; SHA-256 `cf3788b4d50aaa665fb6e57c170396aae03a3555fea52d2b5d0cda902d658039`.
+- Combined download is approximately 860 MB, before temporary staging and runtime memory.
+- Model source: https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF
+- The file SHA-256 values were checked against Hugging Face Xet pointer metadata on exact duplicate files attributed to the same upstream model repository. The installer verifies the downloaded bytes, not just HTTP metadata.
+
+The JNI bridge requests the CPU backend explicitly. It returns buffered mono Float32 PCM at 24 kHz. The current BRAT playback contract remains buffered; native streaming is not yet wired to `VoiceAudioPlayback`.
+
+**Not yet complete:** no Qwen runtime is selected by `MainActivity`; the app still uses the existing Piper runtime. No production model download has been performed, no GGUF has been loaded on the POCO, and no Android performance or thermal measurements exist. The new native build and JVM tests must pass before narrow app wiring is considered.
+
+## 11. Next validation gates
+
+1. Confirm GitHub Actions passes JVM tests and assembles the arm64 APK with the pinned native library.
+2. Install the prototype APK and the verified GGUF pair on the POCO X7 Pro.
+3. Confirm runtime metadata reports `custom_voice`, `russian`, and the selected built-in speaker.
+4. Synthesize a short Russian smoke-test phrase and listen for the same voice identity as the auditioned demo.
+5. Measure model load time, first synthesis latency, total generation time, peak memory, CPU load, temperature and repeat-request stability.
+6. Only after these checks, add Qwen to the app's model registry and route the existing speech-output facade to it behind a narrow model selection.
