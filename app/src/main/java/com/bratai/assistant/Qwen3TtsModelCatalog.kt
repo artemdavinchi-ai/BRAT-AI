@@ -23,16 +23,25 @@ object Qwen3TtsModelCatalog {
         attributionNotice = "Qwen3-TTS model weights and tokenizer by the Qwen team; GGUF conversion by Serveurperso. Native qwentts.cpp runtime is MIT-licensed."
     )
 
-    val descriptor = VoiceModelDescriptor(
+    val leonDescriptor = VoiceModelDescriptor(
         id = MODEL_ID,
-        profileId = VoiceProfileCatalog.DEFAULT_PROFILE_ID,
+        profileId = "leon",
         runtimeId = Qwen3TtsRuntime.RUNTIME_ID,
         version = MODEL_VERSION,
         installState = VoiceModelInstallState.NOT_INSTALLED,
         delivery = VoiceModelDelivery.DOWNLOADABLE,
-        runtimeConfiguration = Qwen3TtsRuntimeConfiguration(),
+        runtimeConfiguration = Qwen3TtsRuntimeConfiguration(speakerName = "ryan"),
         license = license
     )
+
+    val ameliaDescriptor = leonDescriptor.copy(
+        id = "$MODEL_ID-amelia",
+        profileId = "amelia",
+        runtimeConfiguration = Qwen3TtsRuntimeConfiguration(speakerName = "vivian")
+    )
+
+    val descriptor: VoiceModelDescriptor
+        get() = leonDescriptor
 
     val packageDefinition = VoiceModelFilesPackage(
         descriptor = descriptor,
@@ -52,7 +61,7 @@ object Qwen3TtsModelCatalog {
     )
 
     fun createRegistry(): VoiceModelRegistry =
-        VoiceModelRegistry(listOf(descriptor))
+        VoiceModelRegistry(listOf(leonDescriptor, ameliaDescriptor))
 
     /**
      * Restores the model after process restart. The installer verifies both
@@ -77,20 +86,32 @@ object Qwen3TtsModelCatalog {
 
         if (!valid) {
             if (installed.exists()) runCatching { storage.delete(installed) }
-            if (registry.get(MODEL_ID) == null) registry.register(descriptor)
-            else registry.update(descriptor)
+            registerOrUpdate(registry, leonDescriptor)
+            registerOrUpdate(registry, ameliaDescriptor)
             return false
         }
 
-        val ready = descriptor.copy(
-            installState = VoiceModelInstallState.READY,
-            modelLocation = installed.canonicalPath,
-            checksumSha256 = packageChecksum(),
-            license = license
-        )
-        if (registry.get(MODEL_ID) == null) registry.register(ready)
-        else registry.update(ready)
+        val checksum = packageChecksum()
+        listOf(leonDescriptor, ameliaDescriptor).forEach { profileDescriptor ->
+            registerOrUpdate(
+                registry,
+                profileDescriptor.copy(
+                    installState = VoiceModelInstallState.READY,
+                    modelLocation = installed.canonicalPath,
+                    checksumSha256 = checksum,
+                    license = license
+                )
+            )
+        }
         return true
+    }
+
+    private fun registerOrUpdate(
+        registry: VoiceModelRegistry,
+        model: VoiceModelDescriptor
+    ) {
+        if (registry.get(model.id) == null) registry.register(model)
+        else registry.update(model)
     }
 
     private fun packageChecksum(): String {
