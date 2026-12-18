@@ -315,7 +315,10 @@ class QwenRuntimeSmokeTestPanel(
                     override fun isCancelled() = false
                 }, sampling, speaker)
                 val durationMs = (System.nanoTime() - started) / 1_000_000L
-                val audioDurationMs = audio.samples.size * 1000L / audio.sampleRate
+                val sampleRate = sampleRate
+                val sampleCount = audio.samples.size
+                val pcmBytes = sampleCount * 4L
+                val audioDurationMs = sampleCount * 1000L / sampleRate
                 val rtf = if (audioDurationMs > 0L) durationMs.toDouble() / audioDurationMs else 0.0
                 val after = memorySnapshot()
                 record(
@@ -325,11 +328,11 @@ class QwenRuntimeSmokeTestPanel(
                     "Получен непустой PCM буфер.",
                     mapOf(
                         "durationMs" to durationMs.toString(),
-                        "sampleRate" to audio.sampleRate.toString(),
-                        "samples" to audio.samples.size.toString(),
+                        "sampleRate" to sampleRate.toString(),
+                        "samples" to sampleCount.toString(),
                         "audioDurationMs" to audioDurationMs.toString(),
                         "rtf" to String.format(Locale.US, "%.3f", rtf),
-                        "pcmBytes" to (audio.samples.size * 4L).toString(),
+                        "pcmBytes" to pcmBytes.toString(),
                         "testNumber" to testNumber.toString(), "speaker" to speaker,
                         "seed" to seed.toString(), "seedMode" to selectedSeedMode,
                         "text" to phrase, "language" to "russian", "modelId" to Qwen3TtsModelCatalog.MODEL_ID,
@@ -342,7 +345,7 @@ class QwenRuntimeSmokeTestPanel(
                 )
                 recordMemory("MEMORY_AFTER_SYNTHESIS", before, after)
                 onMain {
-                    metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\nRTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(audio.samples.size * 4L)}\nЧастота: ${audio.sampleRate} Гц\n${formatMemory(after)}"
+                    metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\nRTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\nЧастота: ${sampleRate} Гц\n${formatMemory(after)}"
                     setStatus("Синтез завершён. Воспроизвожу PCM…")
                     renderLog()
                 }
@@ -358,7 +361,7 @@ class QwenRuntimeSmokeTestPanel(
                                 recordMemory("MEMORY_AFTER_PLAYBACK", after, afterPlayback)
                                 onMain {
                                     metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
-                                        "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(audio.samples.size * 4L)}\n" +
+                                        "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\n" +
                                         "После воспроизведения:\n${formatMemory(afterPlayback)}"
                                     setStatus("Тест пройден: звук воспроизведён.")
                                     synthesizeButton.isEnabled = synthesisCount < 5
