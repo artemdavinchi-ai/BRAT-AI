@@ -23,18 +23,18 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeoutException
 
 /**
- * Isolated on-device Qwen native-runtime smoke test.
- * It never changes the active VoiceController or the production speech route.
+ * On-device Qwen diagnostics against the same resident runtime used by VoiceController.
  */
 class QwenRuntimeSmokeTestPanel(
     private val context: Context,
-    private val modelRoot: File
+    private val modelRoot: File,
+    private val registry: VoiceModelRegistry = Qwen3TtsModelCatalog.createRegistry(),
+    private val runtime: Qwen3TtsRuntime = Qwen3TtsRuntime(),
+    private val beforeRuntimeAction: () -> Unit = {}
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val journal = VoiceDiagnosticJournal()
-    private val registry = Qwen3TtsModelCatalog.createRegistry()
-    private val runtime = Qwen3TtsRuntime()
     private val playback = AndroidAudioTrackPlayback()
 
     private val statusText = TextView(context)
@@ -161,13 +161,22 @@ class QwenRuntimeSmokeTestPanel(
 
         loadButton.text = "Загрузить Qwen в RAM"
         loadButton.isEnabled = false
-        loadButton.setOnClickListener { startLoad() }
+        loadButton.setOnClickListener {
+            beforeRuntimeAction()
+            startLoad()
+        }
         synthesizeButton.text = "Синтезировать и воспроизвести"
         synthesizeButton.isEnabled = false
-        synthesizeButton.setOnClickListener { startSynthesis() }
+        synthesizeButton.setOnClickListener {
+            beforeRuntimeAction()
+            startSynthesis()
+        }
         releaseButton.text = "Освободить модель из RAM"
         releaseButton.isEnabled = false
-        releaseButton.setOnClickListener { startRelease() }
+        releaseButton.setOnClickListener {
+            beforeRuntimeAction()
+            startRelease()
+        }
         copyButton.text = "Скопировать журнал"
         copyButton.setOnClickListener { copyJournal() }
 
