@@ -145,3 +145,14 @@
 > ci: upload resource orchestrator debug APK
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:41:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`58a5be8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/58a5be81be7861066d3b596c9591f91092ca680b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(android): advance versionCode to 1135
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
