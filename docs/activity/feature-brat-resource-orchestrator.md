@@ -35,3 +35,14 @@
 > test(runtime): cover BRAT resource admission policy
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:25:41+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5c6e00f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5c6e00f04a6ed47176b17e92da43fced872c0316)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add CI for resource orchestrator feature branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
