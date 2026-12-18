@@ -90,3 +90,14 @@
 > Test snapshot sampling cost metadata
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:32:11+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3f47d1e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3f47d1e07ff6a40824f71cbb5122c2e5f290d9f0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add finite resource sampling benchmark
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
