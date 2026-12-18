@@ -115,7 +115,7 @@ class Qwen3TtsRuntimeTest {
 
         assertEquals("vivian", fake.lastSpeaker)
         assertEquals(42L, fake.lastSampling?.seed)
-        assertEquals(0.9f, fake.lastSampling?.temperature)
+        assertEquals(0.9f, fake.lastSampling?.temperature ?: -1f, 0.0001f)
         runtime.release()
     }
 
