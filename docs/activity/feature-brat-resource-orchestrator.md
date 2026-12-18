@@ -266,3 +266,14 @@
 > build: remove Piper and Sherpa runtime dependencies
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:22:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`cfe55a9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cfe55a9bef5ed594363013e96fdfbf5d9b9cf9b7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: serialize Qwen runtime lifecycle and synthesis
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
