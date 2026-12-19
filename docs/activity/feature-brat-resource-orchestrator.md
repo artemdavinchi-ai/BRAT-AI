@@ -1069,3 +1069,14 @@
 > Fix ARM kernel include injection against pinned GGML vec.cpp
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:41:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9afd277`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9afd277212611c3a8e3738eb954d3e8c75a287ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): move ARM kernel switch into GGML native dispatch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
