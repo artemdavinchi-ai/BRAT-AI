@@ -235,7 +235,7 @@ class Qwen3TtsRuntimeTest {
         var lastSampling: QwenSamplingParameters? = null
         var lastMaxDurationMs: Long = 0L
 
-        override fun initialize(talkerPath: String, codecPath: String): Long {
+        override fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long {
             initializeCalls++
             return 1L
         }
