@@ -453,3 +453,14 @@
 > feat(audio): record streaming queue pressure and AudioTrack underruns
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:25:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3d765f9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3d765f906e1dd3dddfc5cbdcc53561977ed5cf3f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(diagnostics): lock synthesis mode during benchmark run
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
