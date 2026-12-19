@@ -596,3 +596,14 @@
 > chore(qwen): remove superseded diagnostic patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:43:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`843d602`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/843d602ff5ef5f3ce518ce8fdb2fb883f6ac3268)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(qwen): run voice gate on resource orchestrator branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
