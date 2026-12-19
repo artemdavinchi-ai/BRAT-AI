@@ -585,3 +585,14 @@
 > perf(qwen): profile codec host and graph phases
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:42:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f6f3027`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f6f302732466b5cf4bfe29312f1b627ad3083479)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> chore(qwen): remove superseded diagnostic patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
