@@ -38,7 +38,7 @@ diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
  
 +    int brat_codec_stage = 0;
  #ifdef GGML_USE_OPENMP
-     GGML_PRINT_DEBUG("thread #%d compute-start cplan %p\\n", state->ith, (const void *)cplan);
+     GGML_PRINT_DEBUG("thread #%d compute-start cplan %p\n", state->ith, (const void *)cplan);
 @@ -3403,6 +3408,8 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
              continue;
          }
@@ -101,7 +101,7 @@ diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
 +            for (int op = 0; op < GGML_OP_COUNT; ++op) {
 +                const uint32_t count = threadpool->brat_codec_op_count[stage][op];
 +                if (count != 0) {
-+                    GGML_LOG_INFO("[BRAT_CODEC_PROFILE] stage=%s op=%s count=%u total_us=%llu\\n",
++                    GGML_LOG_INFO("[BRAT_CODEC_PROFILE] stage=%s op=%s count=%u total_us=%llu\n",
 +                        stage_names[stage], ggml_op_name((enum ggml_op) op), count,
 +                        (unsigned long long) threadpool->brat_codec_op_us[stage][op]);
 +                }
@@ -134,7 +134,7 @@ diff --git a/ggml/src/ggml-cpu/kleidiai/kleidiai.cpp b/ggml/src/ggml-cpu/kleidia
 -        return false;
 +        const char * profile = std::getenv("BRAT_QWEN_CODEC_PROFILE");
 +        if (handled && params->ith == 0 && profile != nullptr && profile[0] == '1') {
-+            GGML_LOG_INFO("[BRAT_KLEIDIAI_HIT] op=%s weight_type=%s\\n",
++            GGML_LOG_INFO("[BRAT_KLEIDIAI_HIT] op=%s weight_type=%s\n",
 +                ggml_op_name(dst->op), ggml_type_name(dst->src[0]->type));
 +        }
 +        return handled;
