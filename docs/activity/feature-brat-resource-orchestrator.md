@@ -1091,3 +1091,14 @@
 > tune(voice): lower PCM startup sensor threshold to 400ms
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:41:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`cfdb6f9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cfdb6f9f72e624f93516546932f30e33a9f32145)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): match pinned GGML vec.cpp include anchor
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
