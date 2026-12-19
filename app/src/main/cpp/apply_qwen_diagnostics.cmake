@@ -699,6 +699,7 @@ if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_KERNEL")
 #include "vec.h"
 
 #include <cassert>
+#include <atomic>
 ]=])
     set(BRAT_VEC_INCLUDE_NEW [=[
 #include "vec.h"
@@ -771,9 +772,19 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
     set(BRAT_ARM_DISPATCH_NEW [=[
 #if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
     const char * brat_arm_f16f32_env = std::getenv("BRAT_QWEN_ARM_F16F32");
-    if (brat_arm_f16f32_env != nullptr && brat_arm_f16f32_env[0] == '1' && brat_arm_fp16_vector_available()) {
-        *s = (float) brat_arm_f16_f32_dot(n, x, y);
-        return;
+    if (brat_arm_f16f32_env != nullptr && brat_arm_f16f32_env[0] == '1') {
+        if (brat_arm_fp16_vector_available()) {
+            static std::atomic_flag brat_arm_f16f32_hit_logged = ATOMIC_FLAG_INIT;
+            if (!brat_arm_f16f32_hit_logged.test_and_set(std::memory_order_relaxed)) {
+                GGML_LOG_INFO("[BRAT_ARM_F16F32_HIT] path=ggml_vec_dot_f16_f32 n=%d\n", n);
+            }
+            *s = (float) brat_arm_f16_f32_dot(n, x, y);
+            return;
+        }
+        static std::atomic_flag brat_arm_f16f32_fallback_logged = ATOMIC_FLAG_INIT;
+        if (!brat_arm_f16f32_fallback_logged.test_and_set(std::memory_order_relaxed)) {
+            GGML_LOG_WARN("[BRAT_ARM_F16F32_FALLBACK] reason=HWCAP_ASIMDHP_unavailable; using_stock_GGML\n");
+        }
     }
 #endif
     ggml_float sumf = 0.0;
