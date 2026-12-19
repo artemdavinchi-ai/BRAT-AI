@@ -519,3 +519,14 @@
 > perf(qwen): enable runtime ARM kernels and reduce streaming JNI overhead
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:26:25+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`72dc37c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/72dc37c2135c3f35f1849c5418a0791b40928080)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add full diagnostic journal JSONL export
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
