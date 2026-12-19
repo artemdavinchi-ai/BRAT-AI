@@ -563,3 +563,14 @@
 > build(qwen): apply codec profiler patch to pinned runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:42:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9a0ce79`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a0ce79ea0be05a57ff4da636270efc9779e8923)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(qwen): add pinned codec profiler source patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
