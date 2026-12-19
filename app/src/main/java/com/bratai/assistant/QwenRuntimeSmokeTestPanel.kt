@@ -82,7 +82,7 @@ class QwenRuntimeSmokeTestPanel(
                 "diagnosticMode" to "ACCUMULATOR_AUDIO_TRACK",
                 "sinkType" to "ANDROID_AUDIO_TRACK",
                 "audioOutputEnabled" to "true",
-                "audioTrackCreated" to "true",
+                "audioTrackCreated" to "false",
                 "journalSchemaVersion" to "2",
                 "manufacturer" to android.os.Build.MANUFACTURER,
                 "model" to android.os.Build.MODEL,
@@ -180,11 +180,9 @@ class QwenRuntimeSmokeTestPanel(
         cpuThreadsInput.setTextColor(Color.WHITE)
         cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
         panel.addView(cpuThreadsInput)
-        synthesisModeButton.text = "Режим синтеза: STREAMING"
-        synthesisModeButton.setOnClickListener {
-            streamingMode = !streamingMode
-            synthesisModeButton.text = if (streamingMode) "Режим синтеза: STREAMING" else "Режим синтеза: BUFFERED"
-        }
+        synthesisModeButton.text = "Режим теста: STREAMING · ACCUMULATOR · AUDIOTRACK"
+        synthesisModeButton.isEnabled = false
+        synthesisModeButton.visibility = View.GONE
         panel.addView(synthesisModeButton)
         seedModeButton.text = "Seed mode: FIXED"
         seedModeButton.setOnClickListener {
@@ -556,8 +554,8 @@ class QwenRuntimeSmokeTestPanel(
                     mapOf("lineIndex" to index.toString(), "raw" to line))
             }
             record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_FINISH_REQUESTED",
-                "Qwen вернул управление; отправлен маркер завершения потока в sink.",
-                mapOf("chunksProduced" to chunkIndex.toString(), "sinkType" to "DIAGNOSTIC_PCM_FILE"))
+                "Qwen вернул управление; отправлен маркер завершения в Accumulator.",
+                mapOf("chunksProduced" to chunkIndex.toString(), "sinkType" to "ANDROID_AUDIO_TRACK"))
             activeStream.finish()
             val durationMs = (System.nanoTime() - started) / 1_000_000L
             val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
@@ -582,9 +580,6 @@ class QwenRuntimeSmokeTestPanel(
                     "audioDurationMs" to audioDurationMs.toString(),
                     "rtf" to String.format(Locale.US, "%.3f", rtf),
                     "pcmBytes" to pcmBytes.toString(),
-                    "sinkType" to "ANDROID_AUDIO_TRACK",
-                    "audioOutputEnabled" to "true",
-                    "audioTrackCreated" to "true",
                     "producerThread" to Thread.currentThread().name,
                     "testNumber" to testNumber.toString(),
                     "speaker" to speaker,
