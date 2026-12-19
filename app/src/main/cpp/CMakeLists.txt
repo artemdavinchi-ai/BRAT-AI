@@ -34,10 +34,10 @@ static int backend_cpu_n_threads(void) {
     set(QWEN_THREAD_OVERRIDE [=[
 static int backend_cpu_n_threads(void) {
     const char * configured = std::getenv("BRAT_QWEN_CPU_THREADS");
-    if (configured != nullptr && configured[0] != '\\0') {
+    if (configured != nullptr && configured[0] != '\0') {
         char * end = nullptr;
         const long requested = std::strtol(configured, &end, 10);
-        if (end != configured && *end == '\\0' && requested >= 1 && requested <= 64) {
+        if (end != configured && *end == '\0' && requested >= 1 && requested <= 64) {
             return static_cast<int>(requested);
         }
     }
