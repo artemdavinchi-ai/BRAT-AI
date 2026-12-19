@@ -4,6 +4,10 @@ import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContentValues
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
 import android.graphics.Color
 import android.os.Debug
 import android.os.Handler
@@ -47,6 +51,7 @@ class QwenRuntimeSmokeTestPanel(
     private val synthesizeButton = Button(context)
     private val releaseButton = Button(context)
     private val copyButton = Button(context)
+    private val exportButton = Button(context)
     private val seedModeButton = Button(context)
     private val synthesisModeButton = Button(context)
     private val seedInput = EditText(context)
@@ -192,10 +197,12 @@ class QwenRuntimeSmokeTestPanel(
             beforeRuntimeAction()
             startRelease()
         }
-        copyButton.text = "Скопировать журнал"
+        copyButton.text = "Скопировать журнал (короткий)"
         copyButton.setOnClickListener { copyJournal() }
+        exportButton.text = "Экспортировать полный журнал в файл"
+        exportButton.setOnClickListener { exportJournal() }
 
-        listOf(loadButton, synthesizeButton, releaseButton, copyButton).forEach {
+        listOf(loadButton, synthesizeButton, releaseButton, copyButton, exportButton).forEach {
             panel.addView(it)
         }
 
@@ -705,6 +712,59 @@ class QwenRuntimeSmokeTestPanel(
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
+    private fun exportJournal() {
+        exportButton.isEnabled = false
+        setStatus("Сохраняю полный JSONL-журнал…")
+        executor.execute {
+            val fileName = "brat-qwen-${journal.sessionId}.jsonl"
+            try {
+                val jsonl = journal.toJsonLines()
+                val savedLocation: String
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                        put(MediaStore.Downloads.MIME_TYPE, "application/x-ndjson")
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BRAT")
+                        put(MediaStore.Downloads.IS_PENDING, 1)
+                    }
+                    val resolver = context.contentResolver
+                    val uri: Uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: error("Android не создал файл в Downloads")
+                    try {
+                        resolver.openOutputStream(uri, "w")?.bufferedWriter(Charsets.UTF_8)?.use {
+                            it.write(jsonl)
+                            it.newLine()
+                        } ?: error("Не удалось открыть файл журнала")
+                        values.clear()
+                        values.put(MediaStore.Downloads.IS_PENDING, 0)
+                        resolver.update(uri, values, null, null)
+                    } catch (error: Throwable) {
+                        resolver.delete(uri, null, null)
+                        throw error
+                    }
+                    savedLocation = "Загрузки/BRAT/$fileName"
+                } else {
+                    val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+                        ?: error("Внешнее хранилище приложения недоступно")
+                    val target = File(directory, fileName)
+                    target.writeText(jsonl + "\n", Charsets.UTF_8)
+                    savedLocation = target.absolutePath
+                }
+                onMain {
+                    exportButton.isEnabled = true
+                    setStatus("Полный журнал сохранён: $savedLocation")
+                    Toast.makeText(context, "Журнал сохранён: $fileName", Toast.LENGTH_LONG).show()
+                    renderLog()
+                }
+            } catch (error: Throwable) {
+                onMain {
+                    exportButton.isEnabled = true
+                    setStatus("Не удалось экспортировать журнал: ${error.message}")
+                    Toast.makeText(context, "Ошибка экспорта: ${error.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
     private fun copyJournal() {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("BRAT Voice diagnostics", journal.toJsonLines()))
