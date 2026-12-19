@@ -481,6 +481,7 @@ class QwenRuntimeSmokeTestPanel(
         val before = memorySnapshot()
         val started = System.nanoTime()
         var stream: VoiceAudioStream? = null
+        var chunkIndex = 0
         try {
             val activeStream = playback.beginStream(
                 sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
@@ -510,7 +511,6 @@ class QwenRuntimeSmokeTestPanel(
                 }
             )
             stream = activeStream
-            var chunkIndex = 0
             var previousChunkAtNs = started
             val stats = runtime.synthesizeDiagnosticStreaming(
                 phrase,
