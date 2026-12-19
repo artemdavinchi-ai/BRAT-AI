@@ -783,3 +783,14 @@
 > docs: record initial bounded codec worker implementation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:57:45+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b0964fd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b0964fdd1f4f0565ef9159b125d86479c6ccdf38)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: restore CMake variable expansion in codec worker patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
