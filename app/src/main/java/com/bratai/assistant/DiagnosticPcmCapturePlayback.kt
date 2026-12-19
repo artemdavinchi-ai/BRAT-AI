@@ -228,7 +228,12 @@ class DiagnosticPcmCapturePlayback(
 
     override fun play(audio: VoiceAudio, onCompleted: () -> Unit, onError: (Throwable) -> Unit) {
         try {
-            val stream = beginStream(audio.sampleRate, audio.traceId, onCompleted, onError)
+            val stream = beginStream(
+                sampleRate = audio.sampleRate,
+                traceId = audio.traceId,
+                onCompleted = onCompleted,
+                onError = onError
+            )
             if (stream.write(audio.samples)) stream.finish() else stream.cancel()
         } catch (error: Throwable) {
             onError(error)
