@@ -281,6 +281,27 @@ endif()
 
 file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 
+set(BRAT_GGML_CPU_IMPL_H "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu-impl.h")
+file(READ "${BRAT_GGML_CPU_IMPL_H}" BRAT_GGML_CPU_IMPL_SOURCE)
+if(NOT BRAT_GGML_CPU_IMPL_SOURCE MATCHES "ggml_cpu_brat_codec_profile_active")
+    set(BRAT_CPU_IMPL_ANCHOR [=[
+    bool use_ref;
+};
+]=])
+    set(BRAT_CPU_IMPL_INSERT [=[
+    bool use_ref;
+};
+
+bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * params);
+]=])
+    string(FIND "${BRAT_GGML_CPU_IMPL_SOURCE}" "${BRAT_CPU_IMPL_ANCHOR}" BRAT_CPU_IMPL_OFFSET)
+    if(BRAT_CPU_IMPL_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned ggml compute params declaration changed.")
+    endif()
+    string(REPLACE "${BRAT_CPU_IMPL_ANCHOR}" "${BRAT_CPU_IMPL_INSERT}" BRAT_GGML_CPU_IMPL_SOURCE "${BRAT_GGML_CPU_IMPL_SOURCE}")
+    file(WRITE "${BRAT_GGML_CPU_IMPL_H}" "${BRAT_GGML_CPU_IMPL_SOURCE}")
+endif()
+
 file(READ "${BRAT_GGML_CPU_CPP}" BRAT_GGML_CPU_SOURCE)
 if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_codec_op_us")
     set(BRAT_TP_OLD [=[
@@ -304,6 +325,29 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_codec_op_us")
         message(FATAL_ERROR "BRAT codec profiler: pinned ggml threadpool layout changed.")
     endif()
     string(REPLACE "${BRAT_TP_OLD}" "${BRAT_TP_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
+
+    set(BRAT_CPU_PROFILE_ACCESSOR_OLD [=[
+    enum ggml_status ec;
+};
+
+// Per-thread state
+]=])
+    set(BRAT_CPU_PROFILE_ACCESSOR_NEW [=[
+    enum ggml_status ec;
+};
+
+bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * params) {
+    return params != NULL && params->threadpool != NULL &&
+        ((const struct ggml_threadpool *) params->threadpool)->brat_codec_profile;
+}
+
+// Per-thread state
+]=])
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_CPU_PROFILE_ACCESSOR_OLD}" BRAT_CPU_PROFILE_ACCESSOR_OFFSET)
+    if(BRAT_CPU_PROFILE_ACCESSOR_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned ggml threadpool/accessor insertion point changed.")
+    endif()
+    string(REPLACE "${BRAT_CPU_PROFILE_ACCESSOR_OLD}" "${BRAT_CPU_PROFILE_ACCESSOR_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
     set(BRAT_PARAMS_OLD [=[
         /*.use_ref    =*/ cplan->use_ref,
@@ -497,8 +541,7 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
                 handled = compute_forward_fp16(params, dst);
             }
         }
-        const char * profile = std::getenv("BRAT_QWEN_CODEC_PROFILE");
-        if (handled && params->ith == 0 && profile != nullptr && profile[0] == '1') {
+        if (handled && params->ith == 0 && ggml_cpu_brat_codec_profile_active(params)) {
             GGML_LOG_INFO("[BRAT_KLEIDIAI_HIT] op=%s weight_type=%s\n",
                 ggml_op_name(dst->op), ggml_type_name(dst->src[0]->type));
         }
