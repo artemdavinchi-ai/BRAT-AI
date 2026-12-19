@@ -1003,3 +1003,14 @@
 > test(voice): allow full AudioTrack diagnostic stream
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:33:05+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`13616e1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/13616e17c8f693715792bc299105099826cf73f9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): allow full AudioTrack diagnostic stream
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
