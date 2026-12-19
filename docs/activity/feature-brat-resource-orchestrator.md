@@ -706,3 +706,14 @@
 > diag: track PCM readiness gaps and AudioTrack queue depth
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:50:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`51f10f2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/51f10f217347bba98c693a15a5b05ebd45bb51d6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: add opt-in ARM FP16 vector dot kernel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
