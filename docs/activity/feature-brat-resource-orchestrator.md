@@ -508,3 +508,14 @@
 > diagnostics: collect native Qwen profiler lines for each streaming run
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:17:00+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9def9a4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9def9a4240c1b0f27b960d3a921bc0419d87006d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): enable runtime ARM kernels and reduce streaming JNI overhead
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
