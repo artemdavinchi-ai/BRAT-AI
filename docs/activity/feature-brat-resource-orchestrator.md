@@ -486,3 +486,14 @@
 > fix(diagnostics): keep streaming test session non-null
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:01:47+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e3fcf1e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e3fcf1e87cf772577349c392d6724e5aa9e9dc58)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diagnostics: trace PCM chunk production and AudioTrack queue starvation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
