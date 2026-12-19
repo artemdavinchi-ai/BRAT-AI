@@ -6,6 +6,7 @@ import android.media.AudioTrack
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -39,13 +40,21 @@ class AndroidAudioTrackPlayback(
         val queue = ArrayBlockingQueue<FloatArray>(STREAM_QUEUE_CAPACITY)
         val writeLock = Any()
         val writtenSamples = AtomicLong(0L)
+        val maxQueueDepth = AtomicInteger(0)
+        val producerBackpressureMs = AtomicLong(0L)
+        val playbackStartedNs = AtomicLong(0L)
         @Volatile var thread: Thread? = null
 
         override fun write(samples: FloatArray): Boolean {
             if (samples.isEmpty()) return true
+            val enqueueStarted = System.nanoTime()
             while (!cancelled.get()) {
                 try {
                     if (queue.offer(samples, STREAM_QUEUE_WAIT_MS, TimeUnit.MILLISECONDS)) {
+                        val waitedMs = (System.nanoTime() - enqueueStarted) / 1_000_000L
+                        if (waitedMs > 0L) producerBackpressureMs.addAndGet(waitedMs)
+                        val depth = queue.size
+                        maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
                         return true
                     }
                 } catch (_: InterruptedException) {
@@ -221,6 +230,7 @@ class AndroidAudioTrackPlayback(
                 if (session.cancelled.get()) return
                 if (!started) {
                     session.track.play()
+                    session.playbackStartedNs.set(System.nanoTime())
                     started = true
                     session.traceId?.let { trace ->
                         journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "STREAM_PLAYBACK_STARTED",
