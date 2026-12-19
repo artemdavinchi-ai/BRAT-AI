@@ -794,3 +794,14 @@
 > fix: restore CMake variable expansion in codec worker patcher
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:21:16+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`982dc91`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/982dc91a9d021ad4170159e8ed4e7b90222571f2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: keep diagnostic Qwen on stock GGML arithmetic
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
