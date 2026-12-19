@@ -629,3 +629,14 @@
 > perf(qwen): capture streaming codec phase metrics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:44:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8aaa310`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8aaa31038add5666b3374fc7f7fb514700206b22)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): scope KleidiAI hit counts to codec graph only
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
