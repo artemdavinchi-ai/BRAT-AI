@@ -98,7 +98,7 @@ class Qwen3TtsRuntime internal constructor(
         cancellation: VoiceCancellationSignal,
         onChunk: (FloatArray) -> Boolean
     ): QwenStreamingStats = synthesizeStreamingInternal(
-        text, cancellation, QwenSamplingParameters(), null, 0L, onChunk
+        text, cancellation, QwenSamplingParameters(), null, 0L, false, onChunk
     )
 
     fun synthesizeDiagnosticStreaming(
