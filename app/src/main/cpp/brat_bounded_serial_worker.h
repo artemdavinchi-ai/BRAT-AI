@@ -3,6 +3,7 @@
 // Small bounded FIFO with one permanent owner thread. Intended for stateful
 // streaming stages (Qwen codec): submit() is non-blocking with respect to the
 // task itself but applies backpressure once max_in_flight tasks are outstanding.
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <deque>
