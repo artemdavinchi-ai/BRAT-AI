@@ -6,6 +6,7 @@ on:
     branches:
       - feature/brat-voice-system
       - feature/brat-qwen3-tts-prototype
+      - feature/brat-resource-orchestrator
   pull_request:
     branches:
       - main
