@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <android/log.h>
 
 #include "qwen.h"
 
@@ -6,7 +7,10 @@
 #include <chrono>
 #include <cstdint>
 #include <string>
+#include <algorithm>
 #include <vector>
+
+static JavaVM * g_java_vm = nullptr;
 
 struct BratQwenHandle {
     qt_context * context = nullptr;
@@ -72,6 +76,73 @@ static bool cancellation_requested(void * user_data) {
     return false;
 }
 
+
+struct BratQwenStreamCallback {
+    JavaVM * vm = nullptr;
+    jobject receiver = nullptr;
+    jmethodID method = nullptr;
+    std::atomic<int64_t> sampleCount{0};
+    std::atomic<int64_t> chunkCount{0};
+    std::atomic<int64_t> firstChunkNs{0};
+    int64_t startedNs = 0;
+};
+
+static void qwen_android_log(enum qt_log_level level, const char * message, void *) {
+    if (message == nullptr) return;
+    int priority = ANDROID_LOG_INFO;
+    if (level == QT_LOG_ERROR) priority = ANDROID_LOG_ERROR;
+    else if (level == QT_LOG_WARN) priority = ANDROID_LOG_WARN;
+    else if (level == QT_LOG_DEBUG) priority = ANDROID_LOG_DEBUG;
+    __android_log_write(priority, "BRAT-QWEN", message);
+}
+
+static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_data) {
+    auto * callback = static_cast<BratQwenStreamCallback *>(user_data);
+    if (callback == nullptr || samples == nullptr || n_samples <= 0 ||
+        callback->vm == nullptr || callback->receiver == nullptr || callback->method == nullptr) {
+        return false;
+    }
+
+    JNIEnv * env = nullptr;
+    bool attached_here = false;
+    const jint state = callback->vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+    if (state == JNI_EDETACHED) {
+        if (callback->vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
+        attached_here = true;
+    } else if (state != JNI_OK || env == nullptr) {
+        return false;
+    }
+
+    bool accepted = false;
+    jfloatArray chunk = env->NewFloatArray(static_cast<jsize>(n_samples));
+    if (chunk != nullptr) {
+        env->SetFloatArrayRegion(chunk, 0, static_cast<jsize>(n_samples), samples);
+        if (!env->ExceptionCheck()) {
+            accepted = env->CallBooleanMethod(callback->receiver, callback->method, chunk) == JNI_TRUE;
+        }
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            accepted = false;
+        }
+        env->DeleteLocalRef(chunk);
+    }
+    if (attached_here) callback->vm->DetachCurrentThread();
+
+    if (accepted) {
+        callback->sampleCount.fetch_add(n_samples, std::memory_order_relaxed);
+        callback->chunkCount.fetch_add(1, std::memory_order_relaxed);
+        int64_t expected = 0;
+        const int64_t now = monotonic_time_ns();
+        callback->firstChunkNs.compare_exchange_strong(expected, now, std::memory_order_relaxed);
+    }
+    return accepted;
+}
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM * vm, void *) {
+    g_java_vm = vm;
+    return JNI_VERSION_1_6;
+}
+
 static jobjectArray string_array(JNIEnv * env, const std::vector<std::string> & values) {
     jclass string_class = env->FindClass("java/lang/String");
     if (string_class == nullptr) return nullptr;
@@ -98,6 +169,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
     if (env->ExceptionCheck()) return 0;
     const std::string codec = from_java(env, codec_path, "Qwen tokenizer model path is missing");
     if (env->ExceptionCheck()) return 0;
+
+    qt_log_set(qwen_android_log, nullptr);
 
     qt_init_params params;
     qt_init_default_params(&params);
@@ -270,6 +343,135 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
         env->SetFloatArrayRegion(result, 0, static_cast<jsize>(audio.n_samples), audio.samples);
     }
     qt_audio_free(&audio);
+    return result;
+}
+
+
+JNIEXPORT jlongArray JNICALL
+Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
+    JNIEnv * env,
+    jobject,
+    jlong handle_value,
+    jstring text_value,
+    jstring language_value,
+    jstring speaker_value,
+    jstring instruction_value,
+    jlong seed,
+    jfloat temperature,
+    jint top_k,
+    jfloat top_p,
+    jfloat repetition_penalty,
+    jfloat subtalker_temperature,
+    jint subtalker_top_k,
+    jfloat subtalker_top_p,
+    jint max_new_tokens,
+    jlong max_duration_ms,
+    jobject callback_receiver
+) {
+    auto * handle = get_handle(env, handle_value);
+    if (handle == nullptr) return nullptr;
+
+    const std::string text = from_java(env, text_value, "Qwen synthesis text is missing");
+    if (env->ExceptionCheck()) return nullptr;
+    const std::string language = from_java(env, language_value, "Qwen language is missing");
+    if (env->ExceptionCheck()) return nullptr;
+    const std::string speaker = from_java(env, speaker_value, "Qwen speaker is missing");
+    if (env->ExceptionCheck()) return nullptr;
+
+    std::string instruction;
+    if (instruction_value != nullptr) {
+        instruction = from_java(env, instruction_value, "Unable to read Qwen style instruction");
+        if (env->ExceptionCheck()) return nullptr;
+    }
+    if (max_duration_ms < 0 || callback_receiver == nullptr || g_java_vm == nullptr) {
+        throw_java(env, "Invalid Qwen streaming callback or duration");
+        return nullptr;
+    }
+
+    jclass receiver_class = env->GetObjectClass(callback_receiver);
+    if (receiver_class == nullptr) return nullptr;
+    jmethodID receiver_method = env->GetMethodID(receiver_class, "onPcmChunk", "([F)Z");
+    env->DeleteLocalRef(receiver_class);
+    if (receiver_method == nullptr) return nullptr;
+
+    jobject global_receiver = env->NewGlobalRef(callback_receiver);
+    if (global_receiver == nullptr) return nullptr;
+
+    handle->cancelled.store(false, std::memory_order_relaxed);
+    handle->timedOut.store(false, std::memory_order_relaxed);
+    const int64_t started_ns = monotonic_time_ns();
+    const int64_t deadline_ns = max_duration_ms > 0
+        ? started_ns + static_cast<int64_t>(max_duration_ms) * 1'000'000LL
+        : 0;
+    handle->deadlineNs.store(deadline_ns, std::memory_order_relaxed);
+
+    BratQwenStreamCallback stream_callback;
+    stream_callback.vm = g_java_vm;
+    stream_callback.receiver = global_receiver;
+    stream_callback.method = receiver_method;
+    stream_callback.startedNs = started_ns;
+
+    qt_tts_params params;
+    qt_tts_default_params(&params);
+    params.text = text.c_str();
+    params.lang = language.c_str();
+    params.speaker = speaker.c_str();
+    params.instruct = instruction.empty() ? nullptr : instruction.c_str();
+    params.seed = static_cast<int64_t>(seed);
+    params.temperature = temperature;
+    params.top_k = top_k;
+    params.top_p = top_p;
+    params.repetition_penalty = repetition_penalty;
+    params.subtalker_temperature = subtalker_temperature;
+    params.subtalker_top_k = subtalker_top_k;
+    params.subtalker_top_p = subtalker_top_p;
+    params.max_new_tokens = max_new_tokens;
+    params.cancel = cancellation_requested;
+    params.cancel_user_data = handle;
+    params.on_chunk = qwen_stream_chunk;
+    params.on_chunk_user_data = &stream_callback;
+
+    qt_audio audio = {};
+    const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    const int64_t finished_ns = monotonic_time_ns();
+    const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
+    const bool cancelled = handle->cancelled.load(std::memory_order_relaxed);
+    handle->deadlineNs.store(0, std::memory_order_relaxed);
+    env->DeleteGlobalRef(global_receiver);
+    qt_audio_free(&audio);
+
+    if (timed_out) {
+        throw_timeout(env, max_duration_ms);
+        return nullptr;
+    }
+    if (status != QT_STATUS_OK) {
+        const char * error = qt_last_error();
+        const std::string message = error != nullptr && error[0] != '\\0'
+            ? error
+            : "Qwen streaming synthesis failed with status " + std::to_string(static_cast<int>(status));
+        if (cancelled || status == QT_STATUS_CANCELLED) {
+            jclass exception_class = env->FindClass("java/util/concurrent/CancellationException");
+            if (exception_class != nullptr) env->ThrowNew(exception_class, "Qwen streaming synthesis cancelled");
+        } else {
+            throw_java(env, message.c_str());
+        }
+        return nullptr;
+    }
+    if (stream_callback.sampleCount.load(std::memory_order_relaxed) <= 0 ||
+        stream_callback.chunkCount.load(std::memory_order_relaxed) <= 0) {
+        throw_java(env, "Qwen streaming synthesis returned no PCM chunks");
+        return nullptr;
+    }
+
+    const int64_t first_ns = stream_callback.firstChunkNs.load(std::memory_order_relaxed);
+    const jlong values[4] = {
+        static_cast<jlong>(stream_callback.sampleCount.load(std::memory_order_relaxed)),
+        static_cast<jlong>(stream_callback.chunkCount.load(std::memory_order_relaxed)),
+        first_ns > 0 ? static_cast<jlong>((first_ns - started_ns) / 1'000'000LL) : 0,
+        static_cast<jlong>((finished_ns - started_ns) / 1'000'000LL)
+    };
+    jlongArray result = env->NewLongArray(4);
+    if (result != nullptr) env->SetLongArrayRegion(result, 0, 4, values);
     return result;
 }
 
