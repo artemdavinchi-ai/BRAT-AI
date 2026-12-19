@@ -47,6 +47,7 @@ interface StreamingVoiceAudioPlayback {
     fun beginStream(
         sampleRate: Int,
         traceId: String?,
+        onPlaybackStarted: () -> Unit = {},
         onCompleted: () -> Unit,
         onError: (Throwable) -> Unit
     ): VoiceAudioStream
@@ -289,6 +290,11 @@ class VoiceController(
                     val activeStream = playback.beginStream(
                         sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
                         traceId = operation.traceId,
+                        onPlaybackStarted = {
+                            publish(operation, VoiceRequestState.PLAYING)
+                            record(operation, "PLAYBACK_ACTUALLY_STARTED",
+                                "Playback head подтвердил начало обработки PCM AudioTrack.")
+                        },
                         onCompleted = {
                             record(operation, "PLAYBACK_COMPLETED", "Потоковое воспроизведение завершено", mapOf(
                                 "pipelineDurationMs" to elapsedMs(operation.startedAtNanos).toString()
@@ -305,9 +311,6 @@ class VoiceController(
                             false
                         } else {
                             if (firstChunkSeen.compareAndSet(false, true)) {
-                                if (!publish(operation, VoiceRequestState.PLAYING)) {
-                                    return@synthesizeStreaming false
-                                }
                                 record(operation, "FIRST_PCM_CHUNK", "Получен первый PCM-чанк от Qwen", mapOf(
                                     "firstChunkMs" to ((System.nanoTime() - synthesisStarted) / 1_000_000L).toString(),
                                     "chunkSamples" to samples.size.toString()
