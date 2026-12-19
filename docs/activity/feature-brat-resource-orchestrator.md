@@ -398,3 +398,14 @@
 > fix(voice): include CPU thread policy in Qwen resident model key
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`67bb597`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/67bb597a3a1635e4abc34a91f47dac52e27c4d6d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): verify CPU thread changes reload native backend
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
