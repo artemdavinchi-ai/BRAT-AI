@@ -332,3 +332,14 @@
 > docs(voice): clarify Qwen quantization and device CPU profile
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:20:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`44dd00a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/44dd00aa60c97091e9f03f31037c85fdea12c31f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): add Qwen native PCM streaming contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
