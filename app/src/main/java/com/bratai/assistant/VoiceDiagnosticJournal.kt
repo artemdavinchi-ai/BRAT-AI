@@ -21,7 +21,7 @@ data class VoiceDiagnosticEvent(
  */
 class VoiceDiagnosticJournal(
     val sessionId: String = UUID.randomUUID().toString(),
-    private val maxEvents: Int = 2000,
+    private val maxEvents: Int = 100000,
     private val wallClockMs: () -> Long = System::currentTimeMillis,
     private val monotonicNanos: () -> Long = System::nanoTime
 ) {
