@@ -158,6 +158,127 @@ if(NOT BRAT_CODEC_SOURCE MATCHES "BRAT_CODEC_PHASE_TIMING")
     string(REPLACE "${BRAT_CODEC_READBACK_ANCHOR}" "${BRAT_CODEC_READBACK_INSERT}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
 endif()
 
+if(NOT BRAT_CODEC_SOURCE MATCHES "BRAT_CODEC_STREAM_STAGE_MARKERS")
+    set(BRAT_STREAM_GRAPH_OLD [=[
+    struct ggml_tensor * h = quant_decode_stream_batch(gctx, &pc->qdec, codes_in);  // [512, T, M] C-first
+    h                      = ggml_cont(gctx, ggml_transpose(gctx, h));              // [T, 512, M] T-first
+    h = qwen_causal_conv1d_stream(gctx, gf, pc->pre_conv_w, pc->pre_conv_b, h, 3, 1, slice(pc->stream_pre_conv));
+    h = ggml_cont(gctx, ggml_transpose(gctx, h));                                   // [1024, T, M] C-first
+    h = tok_trans_forward_stream_span(gctx, gf, &pc->transformer, h, pos_in, mask_in, rows_in, kv, set0, M);
+    h = ggml_cont(gctx, ggml_transpose(gctx, h));                                   // [T, 1024, M] T-first
+    h = upsample_stage_forward_stream(gctx, gf, &pc->upsample, h, &up_sl);
+    h = dac_decoder_forward_stream(gctx, gf, &pc->dac, h, &dac_sl);
+    h = ggml_clamp(gctx, h, -1.0f, 1.0f);
+]=])
+    set(BRAT_STREAM_GRAPH_NEW [=[
+    // BRAT_CODEC_STREAM_STAGE_MARKERS
+    struct ggml_tensor * h = quant_decode_stream_batch(gctx, &pc->qdec, codes_in);  // [512, T, M] C-first
+    ggml_set_name(h, "brat_codec_stage_quantizer");
+    h                      = ggml_cont(gctx, ggml_transpose(gctx, h));              // [T, 512, M] T-first
+    h = qwen_causal_conv1d_stream(gctx, gf, pc->pre_conv_w, pc->pre_conv_b, h, 3, 1, slice(pc->stream_pre_conv));
+    ggml_set_name(h, "brat_codec_stage_preconv");
+    h = ggml_cont(gctx, ggml_transpose(gctx, h));                                   // [1024, T, M] C-first
+    h = tok_trans_forward_stream_span(gctx, gf, &pc->transformer, h, pos_in, mask_in, rows_in, kv, set0, M);
+    ggml_set_name(h, "brat_codec_stage_transformer");
+    h = ggml_cont(gctx, ggml_transpose(gctx, h));                                   // [T, 1024, M] T-first
+    h = upsample_stage_forward_stream(gctx, gf, &pc->upsample, h, &up_sl);
+    ggml_set_name(h, "brat_codec_stage_upsample");
+    h = dac_decoder_forward_stream(gctx, gf, &pc->dac, h, &dac_sl);
+    ggml_set_name(h, "brat_codec_stage_dac");
+    h = ggml_clamp(gctx, h, -1.0f, 1.0f);
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_STREAM_GRAPH_OLD}" BRAT_STREAM_GRAPH_OFFSET)
+    if(BRAT_STREAM_GRAPH_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned streaming graph module chain changed.")
+    endif()
+    string(REPLACE "${BRAT_STREAM_GRAPH_OLD}" "${BRAT_STREAM_GRAPH_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+endif()
+
+if(NOT BRAT_CODEC_SOURCE MATCHES "BRAT_CODEC_STREAM_PHASE_TIMING")
+    set(BRAT_STREAM_PROLOGUE_OLD [=[
+    const int ring = CODEC_STREAM_RING;
+
+    ggml_backend_tensor_set(sg->codes, codes, 0, (size_t) T * (size_t) K * (size_t) M * sizeof(int32_t));
+]=])
+    set(BRAT_STREAM_PROLOGUE_NEW [=[
+    const int ring = CODEC_STREAM_RING;
+
+    // BRAT_CODEC_STREAM_PHASE_TIMING: per-chunk host/compute breakdown.
+    Timer codec_stream_total_timer;
+    Timer codec_stream_phase_timer;
+    double codec_stream_upload_ms = 0.0;
+    double codec_stream_compute_ms = 0.0;
+
+    ggml_backend_tensor_set(sg->codes, codes, 0, (size_t) T * (size_t) K * (size_t) M * sizeof(int32_t));
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_STREAM_PROLOGUE_OLD}" BRAT_STREAM_PROLOGUE_OFFSET)
+    if(BRAT_STREAM_PROLOGUE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned streaming decode prologue changed.")
+    endif()
+    string(REPLACE "${BRAT_STREAM_PROLOGUE_OLD}" "${BRAT_STREAM_PROLOGUE_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_STREAM_UPLOAD_OLD [=[
+    ggml_backend_tensor_set(sg->mask, sg->mask_buf.data(), 0, sg->mask_buf.size() * sizeof(float));
+
+    enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
+]=])
+    set(BRAT_STREAM_UPLOAD_NEW [=[
+    ggml_backend_tensor_set(sg->mask, sg->mask_buf.data(), 0, sg->mask_buf.size() * sizeof(float));
+    codec_stream_upload_ms = codec_stream_phase_timer.ms();
+    codec_stream_phase_timer.reset();
+
+    enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_STREAM_UPLOAD_OLD}" BRAT_STREAM_UPLOAD_OFFSET)
+    if(BRAT_STREAM_UPLOAD_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned stream input upload boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_STREAM_UPLOAD_OLD}" "${BRAT_STREAM_UPLOAD_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_STREAM_COMPUTE_OLD [=[
+    }
+
+    const size_t lane_samples = (size_t) T * (size_t) TOKENIZER_HOP_LENGTH;
+]=])
+    set(BRAT_STREAM_COMPUTE_NEW [=[
+    }
+    codec_stream_compute_ms = codec_stream_phase_timer.ms();
+    codec_stream_phase_timer.reset();
+
+    const size_t lane_samples = (size_t) T * (size_t) TOKENIZER_HOP_LENGTH;
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_STREAM_COMPUTE_OLD}" BRAT_STREAM_COMPUTE_OFFSET)
+    if(BRAT_STREAM_COMPUTE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned stream graph-compute boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_STREAM_COMPUTE_OLD}" "${BRAT_STREAM_COMPUTE_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_STREAM_RETURN_OLD [=[
+    }
+    return true;
+}
+
+bool pipeline_codec_decode_stream_batch]=])
+    set(BRAT_STREAM_RETURN_NEW [=[
+    }
+    const char * stream_profile_env = std::getenv("BRAT_QWEN_CODEC_PROFILE");
+    if (stream_profile_env != nullptr && stream_profile_env[0] == '1') {
+        qt_log(QT_LOG_INFO,
+               "[CodecStreamPerf] T=%d M=%d upload=%.3fms graph=%.3fms readback=%.3fms total=%.3fms",
+               T, M, codec_stream_upload_ms, codec_stream_compute_ms,
+               codec_stream_phase_timer.ms(), codec_stream_total_timer.ms());
+    }
+    return true;
+}
+
+bool pipeline_codec_decode_stream_batch]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_STREAM_RETURN_OLD}" BRAT_STREAM_RETURN_OFFSET)
+    if(BRAT_STREAM_RETURN_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned stream decode return boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_STREAM_RETURN_OLD}" "${BRAT_STREAM_RETURN_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+endif()
+
 file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 
 file(READ "${BRAT_GGML_CPU_CPP}" BRAT_GGML_CPU_SOURCE)
