@@ -4,7 +4,7 @@ package com.bratai.assistant
  * Narrow boundary around the native qwentts.cpp C ABI.
  * Kept injectable so runtime behavior can be tested without loading GGUFs.
  */
-internal data class QwenStreamingStats(
+data class QwenStreamingStats(
     val sampleCount: Long,
     val chunkCount: Long,
     val firstChunkMs: Long,
