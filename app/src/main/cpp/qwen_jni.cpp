@@ -113,6 +113,10 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         return false;
     }
 
+    int64_t expected_first = 0;
+    const int64_t callback_started_ns = monotonic_time_ns();
+    callback->firstChunkNs.compare_exchange_strong(expected_first, callback_started_ns, std::memory_order_relaxed);
+
     bool accepted = false;
     jfloatArray chunk = env->NewFloatArray(static_cast<jsize>(n_samples));
     if (chunk != nullptr) {
@@ -131,9 +135,6 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
     if (accepted) {
         callback->sampleCount.fetch_add(n_samples, std::memory_order_relaxed);
         callback->chunkCount.fetch_add(1, std::memory_order_relaxed);
-        int64_t expected = 0;
-        const int64_t now = monotonic_time_ns();
-        callback->firstChunkNs.compare_exchange_strong(expected, now, std::memory_order_relaxed);
     }
     return accepted;
 }
