@@ -365,3 +365,14 @@
 > feat(voice): route VoiceController through continuous PCM streaming
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:21:24+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`587c999`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/587c999ba83f24f6ecb0a9ec1092de086b1af8e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(native): export JNI_OnLoad with C linkage
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
