@@ -343,3 +343,14 @@
 > feat(voice): add Qwen native PCM streaming contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:20:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a7d1cca`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a7d1ccae56f93010030f11132d03a24b2d67d475)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): stream Qwen PCM through runtime adapter
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
