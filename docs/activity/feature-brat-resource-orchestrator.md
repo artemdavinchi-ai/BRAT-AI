@@ -1058,3 +1058,14 @@
 > fix(voice): verify ARM F16xF32 kernel dispatch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:25:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c2afef3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c2afef3dfa0c9a17a595b417421d29945edd329e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix ARM kernel include injection against pinned GGML vec.cpp
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
