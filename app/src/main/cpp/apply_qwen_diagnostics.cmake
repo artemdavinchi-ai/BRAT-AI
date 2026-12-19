@@ -728,21 +728,9 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
     set(BRAT_ARM_KERNEL_INSERT [=[
 // BRAT_ARM_F16F32_NATIVE_CONTROL_V2: the switch lives in GGML, not in JNI env state.
 static std::atomic<bool> brat_arm_f16f32_enabled{false};
-static std::atomic<uint64_t> brat_arm_f16f32_hits{0};
-static std::atomic<uint64_t> brat_arm_f16f32_fallbacks{0};
 
 extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled) {
     brat_arm_f16f32_enabled.store(enabled, std::memory_order_release);
-}
-extern "C" void ggml_brat_arm_f16f32_reset_stats() {
-    brat_arm_f16f32_hits.store(0, std::memory_order_relaxed);
-    brat_arm_f16f32_fallbacks.store(0, std::memory_order_relaxed);
-}
-extern "C" uint64_t ggml_brat_arm_f16f32_hit_count() {
-    return brat_arm_f16f32_hits.load(std::memory_order_relaxed);
-}
-extern "C" uint64_t ggml_brat_arm_f16f32_fallback_count() {
-    return brat_arm_f16f32_fallbacks.load(std::memory_order_relaxed);
 }
 
 #if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
@@ -792,11 +780,21 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
 #if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
     if (brat_arm_f16f32_enabled.load(std::memory_order_acquire)) {
         if (brat_arm_fp16_vector_available()) {
-            brat_arm_f16f32_hits.fetch_add(1, std::memory_order_relaxed);
+            // Report the path once per worker thread; never perform a contended
+            // atomic increment inside the GEMM inner loop being benchmarked.
+            static thread_local bool brat_arm_f16f32_hit_reported = false;
+            if (!brat_arm_f16f32_hit_reported) {
+                GGML_LOG_INFO("[BRAT_ARM_F16F32_HIT] path=ggml_vec_dot_f16_f32\n");
+                brat_arm_f16f32_hit_reported = true;
+            }
             *s = (float) brat_arm_f16_f32_dot(n, x, y);
             return;
         }
-        brat_arm_f16f32_fallbacks.fetch_add(1, std::memory_order_relaxed);
+        static thread_local bool brat_arm_f16f32_fallback_reported = false;
+        if (!brat_arm_f16f32_fallback_reported) {
+            GGML_LOG_WARN("[BRAT_ARM_F16F32_FALLBACK] reason=HWCAP_ASIMDHP_unavailable\n");
+            brat_arm_f16f32_fallback_reported = true;
+        }
     }
 #endif
     ggml_float sumf = 0.0;
