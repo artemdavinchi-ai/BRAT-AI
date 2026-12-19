@@ -408,6 +408,7 @@ class QwenRuntimeSmokeTestPanel(
                                         "После воспроизведения:\n${formatMemory(afterPlayback)}"
                                     setStatus("Тест пройден: звук воспроизведён.")
                                     synthesizeButton.isEnabled = synthesisCount < 5
+                                    synthesisModeButton.isEnabled = true
                                     renderLog()
                                 }
                             }
@@ -422,6 +423,7 @@ class QwenRuntimeSmokeTestPanel(
                                 onMain {
                                     setStatus("Ошибка воспроизведения: ${playbackError.message}")
                                     synthesizeButton.isEnabled = synthesisCount < 5
+                                    synthesisModeButton.isEnabled = true
                                     renderLog()
                                 }
                             }
