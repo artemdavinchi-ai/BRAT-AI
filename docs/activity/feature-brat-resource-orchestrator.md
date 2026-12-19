@@ -387,3 +387,14 @@
 > test(voice): cover Qwen streaming runtime contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:12+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`922acf0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/922acf05f75f9d96392eaf179feb26527399cc35)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): include CPU thread policy in Qwen resident model key
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
