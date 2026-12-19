@@ -12,15 +12,20 @@
 #include <vector>
 #include <mutex>
 #include <cstdio>
+#include <cmath>
+#include <limits>
+#include <thread>
 
 static JavaVM * g_java_vm = nullptr;
 static std::mutex g_profiler_mutex;
 static std::vector<std::string> g_profiler_lines;
+static std::atomic<uint64_t> g_profiler_dropped{0};
 
 static bool is_profiler_message(const char * message) {
     if (message == nullptr) return false;
     const std::string line(message);
     return line.find("[Perf]") != std::string::npos ||
+        line.find("[PCM_JNI]") != std::string::npos ||
         line.find("PromptBuild") != std::string::npos ||
         line.find("Prefill") != std::string::npos ||
         line.find("TTFA") != std::string::npos ||
@@ -140,7 +145,8 @@ static void qwen_android_log(enum qt_log_level level, const char * message, void
     __android_log_write(priority, "BRAT-QWEN", message);
     if (is_profiler_message(message)) {
         std::lock_guard<std::mutex> guard(g_profiler_mutex);
-        if (g_profiler_lines.size() < 4096) g_profiler_lines.emplace_back(message);
+        if (g_profiler_lines.size() < 65536) g_profiler_lines.emplace_back(message);
+        else g_profiler_dropped.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -170,6 +176,39 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
     if (attached_now) {
         __android_log_write(ANDROID_LOG_INFO, "BRAT-QWEN", "[JNI] Qwen worker attached once; retained for worker lifetime");
     }
+
+    // Full PCM boundary snapshot before the JNI copy.
+    double pcm_sum = 0.0;
+    double pcm_sum_squares = 0.0;
+    double pcm_peak = 0.0;
+    float pcm_min = std::numeric_limits<float>::infinity();
+    float pcm_max = -std::numeric_limits<float>::infinity();
+    uint64_t pcm_nan = 0, pcm_inf = 0, pcm_out_of_range = 0;
+    for (int i = 0; i < n_samples; ++i) {
+        const float value = samples[i];
+        if (std::isnan(value)) { ++pcm_nan; continue; }
+        if (!std::isfinite(value)) { ++pcm_inf; continue; }
+        const double absolute = std::abs(static_cast<double>(value));
+        if (absolute > 1.0) ++pcm_out_of_range;
+        if (absolute > pcm_peak) pcm_peak = absolute;
+        if (value < pcm_min) pcm_min = value;
+        if (value > pcm_max) pcm_max = value;
+        pcm_sum += value;
+        pcm_sum_squares += static_cast<double>(value) * value;
+    }
+    const uint64_t pcm_finite = static_cast<uint64_t>(n_samples) - pcm_nan - pcm_inf;
+    const double pcm_rms = pcm_finite > 0 ? std::sqrt(pcm_sum_squares / pcm_finite) : 0.0;
+    char pcm_line[384];
+    std::snprintf(pcm_line, sizeof(pcm_line),
+        "[PCM_JNI] samples=%d min=%.9g max=%.9g peak=%.9g rms=%.9g mean=%.9g nan=%llu inf=%llu out_of_range=%llu first=%.9g last=%.9g thread_hash=%zu",
+        n_samples, pcm_min, pcm_max, pcm_peak, pcm_rms,
+        pcm_finite > 0 ? pcm_sum / pcm_finite : 0.0,
+        static_cast<unsigned long long>(pcm_nan),
+        static_cast<unsigned long long>(pcm_inf),
+        static_cast<unsigned long long>(pcm_out_of_range),
+        samples[0], samples[n_samples - 1],
+        std::hash<std::thread::id>{}(std::this_thread::get_id()));
+    qwen_android_log(QT_LOG_INFO, pcm_line, nullptr);
 
     bool accepted = false;
     jfloatArray chunk = env->NewFloatArray(static_cast<jsize>(n_samples));
@@ -225,6 +264,7 @@ JNIEXPORT void JNICALL
 Java_com_bratai_assistant_QwenNativeBridge_nativeClearProfilerLogs(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> guard(g_profiler_mutex);
     g_profiler_lines.clear();
+    g_profiler_dropped.store(0, std::memory_order_relaxed);
 }
 
 JNIEXPORT jobjectArray JNICALL
@@ -234,6 +274,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeDrainProfilerLogs(JNIEnv * env,
         std::lock_guard<std::mutex> guard(g_profiler_mutex);
         lines.swap(g_profiler_lines);
     }
+    const uint64_t dropped = g_profiler_dropped.exchange(0, std::memory_order_relaxed);
+    if (dropped > 0) lines.emplace_back("[BRAT_PROFILER_DROPPED] count=" + std::to_string(dropped));
     return string_array(env, lines);
 }
 
