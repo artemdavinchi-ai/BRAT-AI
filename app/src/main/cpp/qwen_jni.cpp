@@ -138,7 +138,7 @@ static void qwen_android_log(enum qt_log_level level, const char * message, void
     __android_log_write(priority, "BRAT-QWEN", message);
     if (is_profiler_message(message)) {
         std::lock_guard<std::mutex> guard(g_profiler_mutex);
-        if (g_profiler_lines.size() < 256) g_profiler_lines.emplace_back(message);
+        if (g_profiler_lines.size() < 4096) g_profiler_lines.emplace_back(message);
     }
 }
 
