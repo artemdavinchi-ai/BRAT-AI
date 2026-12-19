@@ -692,8 +692,8 @@ endif()
 
 # Experimental ARMv8.2 FP16-vector F16 x F32 dot path.
 # It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
-set(BRAT_GGML_VEC_CPP "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
-file(READ "\${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
+set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
+file(READ "${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
 if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_KERNEL")
     set(BRAT_VEC_INCLUDE_OLD [=[
 #include "vec.h"
@@ -714,11 +714,11 @@ if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_KERNEL")
 #endif
 #endif
 ]=])
-    string(FIND "\${BRAT_GGML_VEC_SOURCE}" "\${BRAT_VEC_INCLUDE_OLD}" BRAT_VEC_INCLUDE_OFFSET)
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "${BRAT_VEC_INCLUDE_OLD}" BRAT_VEC_INCLUDE_OFFSET)
     if(BRAT_VEC_INCLUDE_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT ARM F16xF32: pinned vec.cpp include block changed.")
     endif()
-    string(REPLACE "\${BRAT_VEC_INCLUDE_OLD}" "\${BRAT_VEC_INCLUDE_NEW}" BRAT_GGML_VEC_SOURCE "\${BRAT_GGML_VEC_SOURCE}")
+    string(REPLACE "${BRAT_VEC_INCLUDE_OLD}" "${BRAT_VEC_INCLUDE_NEW}" BRAT_GGML_VEC_SOURCE "${BRAT_GGML_VEC_SOURCE}")
 
     set(BRAT_ARM_KERNEL_ANCHOR [=[
 void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_fp16_t * GGML_RESTRICT x, size_t bx, const float * GGML_RESTRICT y, size_t by, int nrc) {
@@ -758,11 +758,11 @@ static bool brat_arm_fp16_vector_available() {
 
 void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_fp16_t * GGML_RESTRICT x, size_t bx, const float * GGML_RESTRICT y, size_t by, int nrc) {
 ]=])
-    string(FIND "\${BRAT_GGML_VEC_SOURCE}" "\${BRAT_ARM_KERNEL_ANCHOR}" BRAT_ARM_KERNEL_OFFSET)
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "${BRAT_ARM_KERNEL_ANCHOR}" BRAT_ARM_KERNEL_OFFSET)
     if(BRAT_ARM_KERNEL_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT ARM F16xF32: pinned F16 dot function signature changed.")
     endif()
-    string(REPLACE "\${BRAT_ARM_KERNEL_ANCHOR}" "\${BRAT_ARM_KERNEL_INSERT}" BRAT_GGML_VEC_SOURCE "\${BRAT_GGML_VEC_SOURCE}")
+    string(REPLACE "${BRAT_ARM_KERNEL_ANCHOR}" "${BRAT_ARM_KERNEL_INSERT}" BRAT_GGML_VEC_SOURCE "${BRAT_GGML_VEC_SOURCE}")
 
     set(BRAT_ARM_DISPATCH_OLD [=[
     ggml_float sumf = 0.0;
@@ -779,11 +779,11 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
     ggml_float sumf = 0.0;
     int i = 0;
 ]=])
-    string(FIND "\${BRAT_GGML_VEC_SOURCE}" "\${BRAT_ARM_DISPATCH_OLD}" BRAT_ARM_DISPATCH_OFFSET)
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "${BRAT_ARM_DISPATCH_OLD}" BRAT_ARM_DISPATCH_OFFSET)
     if(BRAT_ARM_DISPATCH_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT ARM F16xF32: pinned F16 dot body changed.")
     endif()
-    string(REPLACE "\${BRAT_ARM_DISPATCH_OLD}" "\${BRAT_ARM_DISPATCH_NEW}" BRAT_GGML_VEC_SOURCE "\${BRAT_GGML_VEC_SOURCE}")
-    file(WRITE "\${BRAT_GGML_VEC_CPP}" "\${BRAT_GGML_VEC_SOURCE}")
+    string(REPLACE "${BRAT_ARM_DISPATCH_OLD}" "${BRAT_ARM_DISPATCH_NEW}" BRAT_GGML_VEC_SOURCE "${BRAT_GGML_VEC_SOURCE}")
+    file(WRITE "${BRAT_GGML_VEC_CPP}" "${BRAT_GGML_VEC_SOURCE}")
 endif()
 
