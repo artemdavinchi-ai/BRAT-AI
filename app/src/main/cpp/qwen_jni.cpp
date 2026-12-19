@@ -15,6 +15,7 @@
 #include <cmath>
 #include <limits>
 #include <thread>
+#include <functional>
 
 static JavaVM * g_java_vm = nullptr;
 static std::mutex g_profiler_mutex;
