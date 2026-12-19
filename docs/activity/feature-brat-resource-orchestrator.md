@@ -475,3 +475,14 @@
 > fix(voice): keep streaming playback session non-null through synthesis
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:26:35+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9d27105`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9d27105398bfd353b9e2570f7703a34e69146780)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(diagnostics): keep streaming test session non-null
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
