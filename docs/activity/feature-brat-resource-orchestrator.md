@@ -728,3 +728,14 @@
 > fix: expand pinned GGML source paths in ARM patcher
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:52:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`fedd03f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fedd03f6acc658dbeb55484495b90cc27ee06b5c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: specify safe Qwen3-TTS CPU pipeline overlap
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
