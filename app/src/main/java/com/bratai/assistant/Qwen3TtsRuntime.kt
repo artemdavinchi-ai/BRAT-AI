@@ -56,7 +56,7 @@ class Qwen3TtsRuntime internal constructor(
             }
             releaseLocked()
 
-            val handle = nativeApi.initialize(talker.path, codec.path)
+            val handle = nativeApi.initialize(talker.path, codec.path, configuration.cpuThreads)
             check(handle != 0L) { "Qwen native initialization returned an invalid handle" }
 
             try {
