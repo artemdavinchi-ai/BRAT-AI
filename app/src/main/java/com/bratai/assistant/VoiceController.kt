@@ -286,7 +286,7 @@ class VoiceController(
                 val firstChunkSeen = AtomicBoolean(false)
                 var stream: VoiceAudioStream? = null
                 try {
-                    stream = playback.beginStream(
+                    val activeStream = playback.beginStream(
                         sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
                         traceId = operation.traceId,
                         onCompleted = {
@@ -299,6 +299,7 @@ class VoiceController(
                             fail(operation, VoiceRequestFailure.PLAYBACK_FAILED, error.message)
                         }
                     )
+                    stream = activeStream
                     val stats = runtime.synthesizeStreaming(operation.text, operation.cancellation) { samples ->
                         if (operation.cancellation.isCancelled()) {
                             false
@@ -312,11 +313,11 @@ class VoiceController(
                                     "chunkSamples" to samples.size.toString()
                                 ))
                             }
-                            stream?.write(samples) == true
+                            activeStream.write(samples)
                         }
                     }
                     check(firstChunkSeen.get()) { "Qwen streaming completed without an audio chunk" }
-                    stream.finish()
+                    activeStream.finish()
                     val synthesisMs = elapsedMs(synthesisStarted)
                     val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
                     record(operation, "SYNTHESIS_COMPLETED", "Qwen завершил потоковую генерацию", mapOf(
