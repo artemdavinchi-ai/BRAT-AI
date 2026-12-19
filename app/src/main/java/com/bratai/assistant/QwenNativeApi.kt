@@ -8,7 +8,8 @@ data class QwenStreamingStats(
     val sampleCount: Long,
     val chunkCount: Long,
     val firstChunkMs: Long,
-    val nativeDurationMs: Long
+    val nativeDurationMs: Long,
+    val profilerLines: List<String> = emptyList()
 )
 
 fun interface QwenPcmChunkCallback {
