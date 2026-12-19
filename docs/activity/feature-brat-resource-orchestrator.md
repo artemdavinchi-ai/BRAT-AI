@@ -772,3 +772,14 @@
 > fix: include shared ownership support in codec worker
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:57:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a397a31`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a397a31bb79993ee7d2b9b00826316d8b875142f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record initial bounded codec worker implementation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
