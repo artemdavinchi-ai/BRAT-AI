@@ -926,3 +926,14 @@
 > refactor(voice): make accumulator capacity sample-rate aware
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:16:01+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`56674cd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/56674cdb26820e7c378aa80592ade99785b60836)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): publish PLAYING only after playback head advances
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
