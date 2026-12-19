@@ -39,8 +39,126 @@ if(NOT BRAT_CODEC_SOURCE MATCHES "brat_codec_stage_quantizer")
         message(FATAL_ERROR "BRAT codec profiler: pinned pipeline-codec.cpp graph-build block changed.")
     endif()
     string(REPLACE "${BRAT_CODEC_OLD}" "${BRAT_CODEC_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
-    file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 endif()
+
+if(NOT BRAT_CODEC_SOURCE MATCHES "BRAT_CODEC_PHASE_TIMING")
+    set(BRAT_CODEC_TIMER_ANCHOR [=[
+    // Persistent arena: identical slice widths rebuild every node at
+]=])
+    set(BRAT_CODEC_TIMER_INSERT [=[
+    // BRAT_CODEC_PHASE_TIMING: host-side decode phases, enabled only for diagnostic runs.
+    Timer codec_total_timer;
+    Timer codec_phase_timer;
+    double codec_build_ms = 0.0;
+    double codec_alloc_ms = 0.0;
+    double codec_upload_ms = 0.0;
+    double codec_compute_ms = 0.0;
+    double codec_readback_ms = 0.0;
+
+    // Persistent arena: identical slice widths rebuild every node at
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_CODEC_TIMER_ANCHOR}" BRAT_CODEC_TIMER_OFFSET)
+    if(BRAT_CODEC_TIMER_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned codec decode prologue changed.")
+    endif()
+    string(REPLACE "${BRAT_CODEC_TIMER_ANCHOR}" "${BRAT_CODEC_TIMER_INSERT}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_CODEC_BUILD_ANCHOR [=[
+    ggml_build_forward_expand(graph, h);
+
+    ggml_backend_sched_reset(pc->sched);
+]=])
+    set(BRAT_CODEC_BUILD_INSERT [=[
+    ggml_build_forward_expand(graph, h);
+    codec_build_ms = codec_phase_timer.ms();
+    codec_phase_timer.reset();
+
+    ggml_backend_sched_reset(pc->sched);
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_CODEC_BUILD_ANCHOR}" BRAT_CODEC_BUILD_OFFSET)
+    if(BRAT_CODEC_BUILD_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned graph-build boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_CODEC_BUILD_ANCHOR}" "${BRAT_CODEC_BUILD_INSERT}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_CODEC_ALLOC_ANCHOR [=[
+    }
+
+    // Upload inputs
+]=])
+    set(BRAT_CODEC_ALLOC_INSERT [=[
+    }
+    codec_alloc_ms = codec_phase_timer.ms();
+    codec_phase_timer.reset();
+
+    // Upload inputs
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_CODEC_ALLOC_ANCHOR}" BRAT_CODEC_ALLOC_OFFSET)
+    if(BRAT_CODEC_ALLOC_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned scheduler allocation boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_CODEC_ALLOC_ANCHOR}" "${BRAT_CODEC_ALLOC_INSERT}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_CODEC_UPLOAD_ANCHOR [=[
+    ggml_backend_tensor_set(mask, mask_buf.data(), 0, mask_buf.size() * sizeof(float));
+
+    // Compute
+]=])
+    set(BRAT_CODEC_UPLOAD_INSERT [=[
+    ggml_backend_tensor_set(mask, mask_buf.data(), 0, mask_buf.size() * sizeof(float));
+    codec_upload_ms = codec_phase_timer.ms();
+    codec_phase_timer.reset();
+
+    // Compute
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_CODEC_UPLOAD_ANCHOR}" BRAT_CODEC_UPLOAD_OFFSET)
+    if(BRAT_CODEC_UPLOAD_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned input-upload boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_CODEC_UPLOAD_ANCHOR}" "${BRAT_CODEC_UPLOAD_INSERT}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_CODEC_COMPUTE_ANCHOR [=[
+    }
+
+    // Fetch audio output. The arena and the sched allocation persist
+]=])
+    set(BRAT_CODEC_COMPUTE_INSERT [=[
+    }
+    codec_compute_ms = codec_phase_timer.ms();
+    codec_phase_timer.reset();
+
+    // Fetch audio output. The arena and the sched allocation persist
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_CODEC_COMPUTE_ANCHOR}" BRAT_CODEC_COMPUTE_OFFSET)
+    if(BRAT_CODEC_COMPUTE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned graph-compute boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_CODEC_COMPUTE_ANCHOR}" "${BRAT_CODEC_COMPUTE_INSERT}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+
+    set(BRAT_CODEC_READBACK_ANCHOR [=[
+    ggml_backend_tensor_get(h, audio.data(), 0, (size_t) n_samples * sizeof(float));
+    return audio;
+]=])
+    set(BRAT_CODEC_READBACK_INSERT [=[
+    ggml_backend_tensor_get(h, audio.data(), 0, (size_t) n_samples * sizeof(float));
+    codec_readback_ms = codec_phase_timer.ms();
+    const char * codec_profile_env = std::getenv("BRAT_QWEN_CODEC_PROFILE");
+    if (codec_profile_env != nullptr && codec_profile_env[0] == '1') {
+        qt_log(QT_LOG_INFO,
+               "[CodecPerf] build=%.3fms alloc=%.3fms upload=%.3fms graph=%.3fms readback=%.3fms total=%.3fms",
+               codec_build_ms, codec_alloc_ms, codec_upload_ms, codec_compute_ms,
+               codec_readback_ms, codec_total_timer.ms());
+    }
+    return audio;
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_CODEC_READBACK_ANCHOR}" BRAT_CODEC_READBACK_OFFSET)
+    if(BRAT_CODEC_READBACK_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: pinned PCM readback boundary changed.")
+    endif()
+    string(REPLACE "${BRAT_CODEC_READBACK_ANCHOR}" "${BRAT_CODEC_READBACK_INSERT}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+endif()
+
+file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 
 file(READ "${BRAT_GGML_CPU_CPP}" BRAT_GGML_CPU_SOURCE)
 if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_codec_op_us")
@@ -209,7 +327,7 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_codec_op_us")
             for (int op = 0; op < GGML_OP_COUNT; ++op) {
                 const uint32_t count = threadpool->brat_codec_op_count[stage][op];
                 if (count != 0) {
-                    GGML_LOG_INFO("[BRAT_CODEC_PROFILE] stage=%s op=%s count=%u total_us=%llu\\n",
+                    GGML_LOG_INFO("[BRAT_CODEC_PROFILE] stage=%s op=%s count=%u total_us=%llu\n",
                         stage_names[stage], ggml_op_name((enum ggml_op) op), count,
                         (unsigned long long) threadpool->brat_codec_op_us[stage][op]);
                 }
@@ -260,7 +378,7 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
         }
         const char * profile = std::getenv("BRAT_QWEN_CODEC_PROFILE");
         if (handled && params->ith == 0 && profile != nullptr && profile[0] == '1') {
-            GGML_LOG_INFO("[BRAT_KLEIDIAI_HIT] op=%s weight_type=%s\\n",
+            GGML_LOG_INFO("[BRAT_KLEIDIAI_HIT] op=%s weight_type=%s\n",
                 ggml_op_name(dst->op), ggml_type_name(dst->src[0]->type));
         }
         return handled;
