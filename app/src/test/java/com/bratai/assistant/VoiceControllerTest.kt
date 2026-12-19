@@ -47,6 +47,61 @@ class VoiceControllerTest {
     }
 
     @Test
+    fun controllerStartsPlaybackOnFirstStreamingPcmChunk() {
+        val runtime = object : FakeRuntime(), VoiceStreamingSynthesisRuntime {
+            override fun synthesizeStreaming(
+                text: String,
+                cancellation: VoiceCancellationSignal,
+                onChunk: (FloatArray) -> Boolean
+            ): QwenStreamingStats {
+                val samples = floatArrayOf(0.1f, 0.2f, 0.3f)
+                check(onChunk(samples))
+                return QwenStreamingStats(3L, 1L, 35L, 120L)
+            }
+        }
+        val completed = CountDownLatch(1)
+        val states = mutableListOf<VoiceRequestState>()
+        val streamingPlayback = object : FakePlayback(), StreamingVoiceAudioPlayback {
+            override fun beginStream(
+                sampleRate: Int,
+                traceId: String?,
+                onCompleted: () -> Unit,
+                onError: (Throwable) -> Unit
+            ): VoiceAudioStream = object : VoiceAudioStream {
+                var sampleCount = 0
+                override fun write(samples: FloatArray): Boolean {
+                    sampleCount += samples.size
+                    return true
+                }
+                override fun finish() {
+                    assertEquals(24_000, sampleRate)
+                    assertEquals(3, sampleCount)
+                    onCompleted()
+                }
+                override fun cancel() = Unit
+            }
+        }
+        val controller = VoiceController(
+            VoiceProfileManager(listOf(leon), "leon"),
+            VoiceModelRegistry(listOf(readyModel("leon-model", "leon"))),
+            runtime,
+            streamingPlayback
+        )
+
+        try {
+            controller.speak("Проверка потоковой речи", "speaker") {
+                synchronized(states) { states.add(it.state) }
+                if (it.state == VoiceRequestState.COMPLETED) completed.countDown()
+            }
+            assertTrue("Streaming request did not complete", completed.await(3, TimeUnit.SECONDS))
+            assertTrue(states.contains(VoiceRequestState.PLAYING))
+            assertEquals(VoiceRequestState.COMPLETED, states.last())
+        } finally {
+            controller.close()
+        }
+    }
+
+    @Test
     fun unavailableSelectedProfileDoesNotFallBackToAnotherVoice() {
         val runtime = FakeRuntime()
         val failed = CountDownLatch(1)
