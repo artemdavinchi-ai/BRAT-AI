@@ -11,7 +11,9 @@ data class Qwen3TtsRuntimeConfiguration(
     val codecModelFile: String = "qwen-tokenizer-12hz-Q4_K_M.gguf",
     val languageCode: String = "russian",
     val speakerName: String = "ryan",
-    val instruction: String? = null
+    val instruction: String? = null,
+    /** 0 keeps upstream auto selection; 1..8 enables measured device-specific tuning. */
+    val cpuThreads: Int = 0
 ) : VoiceRuntimeConfiguration {
     init {
         validateModelFileName(talkerModelFile)
@@ -24,6 +26,9 @@ data class Qwen3TtsRuntimeConfiguration(
         }
         require(speakerName.matches(Regex("[a-z0-9_]+"))) {
             "Qwen speaker name must contain lowercase letters, digits or underscores"
+        }
+        require(cpuThreads in 0..8) {
+            "Qwen CPU thread override must be 0 (auto) or between 1 and 8"
         }
         require(instruction == null || instruction.length <= 1000) {
             "Qwen style instruction must not exceed 1000 characters"
