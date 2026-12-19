@@ -456,7 +456,7 @@ class QwenRuntimeSmokeTestPanel(
         val started = System.nanoTime()
         var stream: VoiceAudioStream? = null
         try {
-            stream = playback.beginStream(
+            val activeStream = playback.beginStream(
                 sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
                 traceId = journal.sessionId,
                 onCompleted = {
@@ -483,15 +483,16 @@ class QwenRuntimeSmokeTestPanel(
                     }
                 }
             )
+            stream = activeStream
             val stats = runtime.synthesizeDiagnosticStreaming(
                 phrase,
                 object : VoiceCancellationSignal { override fun isCancelled() = false },
                 sampling,
                 speaker
             ) { chunk ->
-                stream?.write(chunk) == true
+                activeStream.write(chunk)
             }
-            stream.finish()
+            activeStream.finish()
             val durationMs = (System.nanoTime() - started) / 1_000_000L
             val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
             val rtf = if (audioDurationMs > 0L) durationMs.toDouble() / audioDurationMs else 0.0
