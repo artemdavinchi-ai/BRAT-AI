@@ -1,0 +1,144 @@
+diff --git a/src/pipeline-codec.cpp b/src/pipeline-codec.cpp
+index 0000000..0000000 100644
+--- a/src/pipeline-codec.cpp
++++ b/src/pipeline-codec.cpp
+@@ -150,8 +150,10 @@ std::vector<float> pipeline_codec_decode(PipelineCodec * pc, const int32_t * co
+-    struct ggml_tensor * h = quant_decode(gctx, &pc->qdec, codes_in);                            // [512, T] C-first
++    struct ggml_tensor * h = quant_decode(gctx, &pc->qdec, codes_in);                            // [512, T] C-first
++    ggml_set_name(h, "brat_codec_stage_quantizer");
+     h                      = ggml_cont(gctx, ggml_transpose(gctx, h));                           // [T, 512] T-first
+     h                      = qwen_causal_conv1d(gctx, pc->pre_conv_w, pc->pre_conv_b, h, 3, 1);  // [T, 1024] T-first
++    ggml_set_name(h, "brat_codec_stage_preconv");
+     h                      = ggml_cont(gctx, ggml_transpose(gctx, h));                           // [1024, T] C-first
+     h                      = tok_trans_forward(gctx, &pc->transformer, h, positions, mask);      // [1024, T]
++    ggml_set_name(h, "brat_codec_stage_transformer");
+     h                      = ggml_cont(gctx, ggml_transpose(gctx, h));                           // [T, 1024] T-first
+     h                      = upsample_stage_forward(gctx, &pc->upsample, h);                     // [T*4, 1024]
++    ggml_set_name(h, "brat_codec_stage_upsample");
+     h                      = dac_decoder_forward(gctx, &pc->dac, h);                             // [T*1920, 1]
++    ggml_set_name(h, "brat_codec_stage_dac");
+     h                      = ggml_clamp(gctx, h, -1.0f, 1.0f);
++    ggml_set_name(h, "brat_codec_stage_post");
+ 
+     ggml_set_name(h, "audio_out");
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 0000000..0000000 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -475,6 +475,10 @@ struct ggml_threadpool {
+     int32_t      prio;        // Scheduling priority
+     uint32_t     poll;        // Polling level (0 - no polling)
+ 
++    bool         brat_codec_profile;
++    uint64_t     brat_codec_op_us[6][GGML_OP_COUNT];
++    uint32_t     brat_codec_op_count[6][GGML_OP_COUNT];
++
+     enum ggml_status ec;
+ };
+@@ -3378,6 +3382,7 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+         /*.use_ref    =*/ cplan->use_ref,
+     };
+ 
++    int brat_codec_stage = 0;
+ #ifdef GGML_USE_OPENMP
+     GGML_PRINT_DEBUG("thread #%d compute-start cplan %p\n", state->ith, (const void *)cplan);
+@@ -3398,6 +3403,8 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+             continue;
+         }
+ 
++        const uint64_t brat_codec_op_start_us =
++            (state->ith == 0 && tp->brat_codec_profile) ? ggml_time_us() : 0;
+         // TODO: move fused-op detection into ggml_graph_plan so fusion decisions are made once at planning time
+         // Try fused ops, fall back to normal compute
+         const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
+@@ -3417,6 +3424,31 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+         if (node_n + 1 < cgraph->n_nodes) {
+             ggml_barrier(state->threadpool);
+         }
++
++        if (state->ith == 0 && tp->brat_codec_profile) {
++            const uint64_t elapsed_us = ggml_time_us() - brat_codec_op_start_us;
++            if (brat_codec_stage >= 0 && brat_codec_stage < 6 && node->op < GGML_OP_COUNT) {
++                tp->brat_codec_op_us[brat_codec_stage][node->op] += elapsed_us;
++                tp->brat_codec_op_count[brat_codec_stage][node->op]++;
++            }
++            if (strcmp(node->name, "brat_codec_stage_quantizer") == 0) {
++                brat_codec_stage = 1;
++            } else if (strcmp(node->name, "brat_codec_stage_preconv") == 0) {
++                brat_codec_stage = 2;
++            } else if (strcmp(node->name, "brat_codec_stage_transformer") == 0) {
++                brat_codec_stage = 3;
++            } else if (strcmp(node->name, "brat_codec_stage_upsample") == 0) {
++                brat_codec_stage = 4;
++            } else if (strcmp(node->name, "brat_codec_stage_dac") == 0) {
++                brat_codec_stage = 5;
++            }
++        }
+     }
+@@ -3560,6 +3592,22 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+     if (threadpool == NULL) {
+@@
+     } else {
+@@
+     }
++
++    threadpool->brat_codec_profile = false;
++    const char * brat_codec_profile_env = getenv("BRAT_QWEN_CODEC_PROFILE");
++    if (brat_codec_profile_env != NULL && brat_codec_profile_env[0] == '1') {
++        for (int i = 0; i < cgraph->n_nodes; ++i) {
++            if (strncmp(cgraph->nodes[i]->name, "brat_codec_stage_", 17) == 0) {
++                threadpool->brat_codec_profile = true;
++                break;
++            }
++        }
++    }
++    memset(threadpool->brat_codec_op_us, 0, sizeof(threadpool->brat_codec_op_us));
++    memset(threadpool->brat_codec_op_count, 0, sizeof(threadpool->brat_codec_op_count));
+@@
+     enum ggml_status ret = threadpool->ec;
++
++    if (threadpool->brat_codec_profile) {
++        static const char * stage_names[6] = {
++            "quantizer", "preconv", "transformer", "upsample", "dac", "post"
++        };
++        for (int stage = 0; stage < 6; ++stage) {
++            for (int op = 0; op < GGML_OP_COUNT; ++op) {
++                const uint32_t count = threadpool->brat_codec_op_count[stage][op];
++                if (count != 0) {
++                    GGML_LOG_INFO("[BRAT_CODEC_PROFILE] stage=%s op=%s count=%u total_us=%llu\n",
++                        stage_names[stage], ggml_op_name((enum ggml_op) op), count,
++                        (unsigned long long) threadpool->brat_codec_op_us[stage][op]);
++                }
++            }
++        }
++    }
+ 
+     if (disposable_threadpool) {
+diff --git a/ggml/src/ggml-cpu/kleidiai/kleidiai.cpp b/ggml/src/ggml-cpu/kleidiai/kleidiai.cpp
+index 0000000..0000000 100644
+--- a/ggml/src/ggml-cpu/kleidiai/kleidiai.cpp
++++ b/ggml/src/ggml-cpu/kleidiai/kleidiai.cpp
+@@ -819,15 +819,22 @@ class extra_buffer_type : ggml::cpu::extra_buffer_type {
+     bool compute_forward(struct ggml_compute_params * params, struct ggml_tensor * dst) override {
++        bool handled = false;
+         if (dst->op == GGML_OP_MUL_MAT) {
+             if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
+                 dst->src[0]->type == GGML_TYPE_Q8_0 || dst->src[0]->type == GGML_TYPE_Q6_K) {
+-                return compute_forward_qx(params, dst);
++                handled = compute_forward_qx(params, dst);
+             } else if (dst->src[0]->type == GGML_TYPE_F32) {
+-                return compute_forward_f32(params, dst);
++                handled = compute_forward_f32(params, dst);
+             } else if (dst->src[0]->type == GGML_TYPE_F16) {
+-                return compute_forward_fp16(params, dst);
++                handled = compute_forward_fp16(params, dst);
+             }
+         }
+-        return false;
++        const char * profile = std::getenv("BRAT_QWEN_CODEC_PROFILE");
++        if (handled && params->ith == 0 && profile != nullptr && profile[0] == '1') {
++            GGML_LOG_INFO("[BRAT_KLEIDIAI_HIT] op=%s weight_type=%s\n",
++                ggml_op_name(dst->op), ggml_type_name(dst->src[0]->type));
++        }
++        return handled;
+     }
