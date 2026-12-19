@@ -37,6 +37,7 @@ class AndroidAudioTrackPlayback(
     private class StreamSession(
         val id: Long,
         val track: AudioTrack,
+        val sampleRate: Int,
         val traceId: String?,
         val journal: VoiceDiagnosticJournal?,
         val onCompleted: () -> Unit,
@@ -50,6 +51,7 @@ class AndroidAudioTrackPlayback(
         val maxQueueDepth = AtomicInteger(0)
         val producerBackpressureMs = AtomicLong(0L)
         val queueWaitCount = AtomicLong(0L)
+        val lastObservedUnderruns = AtomicInteger(-1)
         val totalQueueWaitNs = AtomicLong(0L)
         val maxQueueWaitNs = AtomicLong(0L)
         val producedChunks = AtomicLong(0L)
@@ -76,7 +78,7 @@ class AndroidAudioTrackPlayback(
                             "PCM-чанк помещён в очередь AudioTrack", mapOf(
                                 "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
                                 "samples" to samples.size.toString(),
-                                "audioDurationMs" to (samples.size * 1000L / 24000L).toString(),
+                                "audioDurationMs" to (samples.size * 1000L / sampleRate).toString(),
                                 "queueDepth" to depth.toString(), "producerWaitMs" to waitedMs.toString(),
                                 "callbackToEnqueueMs" to ((enqueuedAtNs - producedAtNs) / 1_000_000L).toString()
                             ))
@@ -159,7 +161,7 @@ class AndroidAudioTrackPlayback(
 
         val track = createTrack(sampleRate)
         val session = StreamSession(
-            sessionIds.getAndIncrement(), track, traceId, journal, onCompleted, onError
+            sessionIds.getAndIncrement(), track, sampleRate, traceId, journal, onCompleted, onError
         )
         synchronized(lock) {
             if (closed) {
@@ -282,6 +284,10 @@ class AndroidAudioTrackPlayback(
                     }
                 }
                 val underrunsBefore = runCatching { session.track.underrunCount }.getOrDefault(-1)
+                if (underrunsBefore >= 0) session.lastObservedUnderruns.compareAndSet(-1, underrunsBefore)
+                val underrunsBaseline = session.lastObservedUnderruns.get().let {
+                    if (it >= 0) it else underrunsBefore
+                }
                 val chunkWriteStartedNs = System.nanoTime()
                 var offset = 0
                 while (offset < chunk.size && !session.cancelled.get()) {
@@ -297,6 +303,7 @@ class AndroidAudioTrackPlayback(
                 }
                 val writeNs = System.nanoTime() - chunkWriteStartedNs
                 val underrunsAfter = runCatching { session.track.underrunCount }.getOrDefault(-1)
+                if (underrunsAfter >= 0) session.lastObservedUnderruns.set(underrunsAfter)
                 session.audioWriteNs.addAndGet(writeNs)
                 session.consumedChunks.incrementAndGet()
                 session.traceId?.let { trace ->
@@ -326,7 +333,7 @@ class AndroidAudioTrackPlayback(
                             "queueDepthAfterRead" to session.queue.size.toString(),
                             "underrunsBefore" to underrunsBefore.toString(),
                             "underrunsAfter" to underrunsAfter.toString(),
-                            "underrunsDelta" to if (underrunsBefore >= 0 && underrunsAfter >= underrunsBefore) (underrunsAfter - underrunsBefore).toString() else "-1",
+                            "underrunsDelta" to if (underrunsBaseline >= 0 && underrunsAfter >= underrunsBaseline) (underrunsAfter - underrunsBaseline).toString() else "-1",
                             "playbackHeadSamples" to Integer.toUnsignedLong(session.track.playbackHeadPosition).toString(),
                             "first10msRms" to firstRms.toString(),
                             "last10msRms" to lastRms.toString(),
