@@ -574,3 +574,14 @@
 > build(qwen): add pinned codec profiler source patcher
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:42:26+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c915d2b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c915d2b58c1b569eb3e7191eca4567723862f098)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): profile codec host and graph phases
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
