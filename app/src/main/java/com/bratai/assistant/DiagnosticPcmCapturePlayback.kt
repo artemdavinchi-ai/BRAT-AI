@@ -203,6 +203,7 @@ class DiagnosticPcmCapturePlayback(
     override fun beginStream(
         sampleRate: Int,
         traceId: String?,
+        onPlaybackStarted: () -> Unit,
         onCompleted: () -> Unit,
         onError: (Throwable) -> Unit
     ): VoiceAudioStream {
