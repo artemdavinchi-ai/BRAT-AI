@@ -787,3 +787,60 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
     file(WRITE "${BRAT_GGML_VEC_CPP}" "${BRAT_GGML_VEC_SOURCE}")
 endif()
 
+
+# Install the bounded single-owner worker helper into the pinned Qwen source tree.
+set(BRAT_CODEC_WORKER_HEADER_SOURCE "\${CMAKE_CURRENT_LIST_DIR}/brat_bounded_serial_worker.h")
+set(BRAT_CODEC_WORKER_HEADER_DEST "\${qwentts_source_SOURCE_DIR}/src/brat_bounded_serial_worker.h")
+configure_file("\${BRAT_CODEC_WORKER_HEADER_SOURCE}" "\${BRAT_CODEC_WORKER_HEADER_DEST}" COPYONLY)
+
+set(BRAT_QWEN_PIPELINE_SOURCE "\${qwentts_source_SOURCE_DIR}/src/pipeline-tts.cpp")
+file(READ "\${BRAT_QWEN_PIPELINE_SOURCE}" BRAT_QWEN_PIPELINE_CONTENT)
+if(NOT BRAT_QWEN_PIPELINE_CONTENT MATCHES "BRAT_CODEC_WORKER_SCAFFOLD")
+    set(BRAT_CODEC_WORKER_INCLUDE_OLD [=[
+#include "pipeline-tts.h"
+]=])
+    set(BRAT_CODEC_WORKER_INCLUDE_NEW [=[
+#include "pipeline-tts.h"
+#include "brat_bounded_serial_worker.h" // BRAT_CODEC_WORKER_SCAFFOLD
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_WORKER_INCLUDE_OLD}" BRAT_CODEC_WORKER_INCLUDE_OFFSET)
+    if(BRAT_CODEC_WORKER_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: pinned pipeline header include changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_WORKER_INCLUDE_OLD}" "\${BRAT_CODEC_WORKER_INCLUDE_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_WORKER_FIELD_OLD [=[
+    std::vector<float *> codec_outs;       // per lane out or NULL
+};
+]=])
+    set(BRAT_CODEC_WORKER_FIELD_NEW [=[
+    std::vector<float *> codec_outs;       // per lane out or NULL
+    BratBoundedSerialWorker codec_worker{2};
+};
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_WORKER_FIELD_OLD}" BRAT_CODEC_WORKER_FIELD_OFFSET)
+    if(BRAT_CODEC_WORKER_FIELD_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: pinned TtsEngine fields changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_WORKER_FIELD_OLD}" "\${BRAT_CODEC_WORKER_FIELD_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_WORKER_FREE_OLD [=[
+void tts_engine_free(TtsEngine * e) {
+    delete e;
+}
+]=])
+    set(BRAT_CODEC_WORKER_FREE_NEW [=[
+void tts_engine_free(TtsEngine * e) {
+    if (!e) return;
+    e->codec_worker.barrier();
+    e->codec_worker.shutdown();
+    delete e;
+}
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_WORKER_FREE_OLD}" BRAT_CODEC_WORKER_FREE_OFFSET)
+    if(BRAT_CODEC_WORKER_FREE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: pinned TtsEngine free function changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_WORKER_FREE_OLD}" "\${BRAT_CODEC_WORKER_FREE_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+    file(WRITE "\${BRAT_QWEN_PIPELINE_SOURCE}" "\${BRAT_QWEN_PIPELINE_CONTENT}")
+endif()
