@@ -83,3 +83,26 @@ measure total wall time, per-stage latency, thermal state, and playback continui
 - No changes to model weights, sampling, seed, quantization, precision, or voice.
 - No GPU-only CUDA stream/graph assumptions copied into the Android CPU path.
 - No parallel mutation of the stateful codec.
+
+## Experimental implementation started (2026-12-19)
+
+The BRAT branch now carries an opt-in-by-branch implementation of a bounded,
+single-thread codec owner:
+
+- `brat_bounded_serial_worker.h` provides one FIFO worker and a maximum of two
+  outstanding tasks (running + queued), applying producer backpressure at that bound.
+- The pinned-source patcher stages the helper into the fetched Qwen source tree.
+- Streaming codec flushes are copied into owned code/audio buffers and submitted to
+  the codec worker. Talker/CodePredictor can continue while the codec worker decodes
+  the previous batch.
+- Codec callbacks execute on the codec worker. A FIFO barrier is required before
+  slot retirement so callback user data remains alive until all earlier PCM delivery
+  completes. Callback cancellation and decode timing are handed back to the engine
+  thread through a result queue.
+- Stream reset/restore/prime/snapshot/copy operations, reference encoding, and
+  buffered decode are serialized through the same worker to avoid concurrent access
+  to the codec object. Lane compaction is queued after prior decode work.
+
+This is an initial implementation, not yet validated. CI must confirm the configure-
+time patcher and native compilation; device tests must then verify callback ordering,
+queue backpressure, cancellation, shutdown, PCM continuity, TTFA/RTF, and audio quality.
