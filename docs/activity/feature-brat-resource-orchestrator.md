@@ -1102,3 +1102,14 @@
 > fix(voice): match pinned GGML vec.cpp include anchor
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:52:45+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`db19e20`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/db19e20d905bfebf57b86d13a15a7a589411a3a9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: remove contended ARM GEMM hit counters
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
