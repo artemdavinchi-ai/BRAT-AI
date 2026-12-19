@@ -959,3 +959,14 @@
 > fix(voice): update diagnostic stream playback signature
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:22:36+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5648e7b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5648e7b91a51a9bdfa3e407687c7bb23af6cc18b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): use named args for diagnostic stream callbacks
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
