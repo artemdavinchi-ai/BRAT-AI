@@ -844,3 +844,287 @@ void tts_engine_free(TtsEngine * e) {
     string(REPLACE "\${BRAT_CODEC_WORKER_FREE_OLD}" "\${BRAT_CODEC_WORKER_FREE_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
     file(WRITE "\${BRAT_QWEN_PIPELINE_SOURCE}" "\${BRAT_QWEN_PIPELINE_CONTENT}")
 endif()
+
+# Activate the bounded worker: asynchronous decode tasks overlap the next Talker
+# frame; all codec lane lifecycle operations are serialized on the same worker.
+set(BRAT_QWEN_PIPELINE_SOURCE "\${qwentts_source_SOURCE_DIR}/src/pipeline-tts.cpp")
+file(READ "\${BRAT_QWEN_PIPELINE_SOURCE}" BRAT_QWEN_PIPELINE_CONTENT)
+if(NOT BRAT_QWEN_PIPELINE_CONTENT MATCHES "BRAT_CODEC_WORKER_ACTIVE")
+    set(BRAT_CODEC_RESULT_FIELDS_OLD [=[
+    BratBoundedSerialWorker codec_worker{2};
+};
+]=])
+    set(BRAT_CODEC_RESULT_FIELDS_NEW [=[
+    BratBoundedSerialWorker codec_worker{2};
+    std::mutex codec_worker_result_mu;
+    std::vector<std::pair<int64_t, double>> codec_worker_perf;
+    std::vector<int64_t> codec_worker_cancelled;
+    bool codec_worker_failed = false;
+};
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_RESULT_FIELDS_OLD}" BRAT_CODEC_RESULT_FIELDS_OFFSET)
+    if(BRAT_CODEC_RESULT_FIELDS_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: result fields insertion point changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_RESULT_FIELDS_OLD}" "\${BRAT_CODEC_RESULT_FIELDS_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_DRAIN_ANCHOR [=[
+static bool tts_engine_codec_flush(TtsEngine * e) {
+]=])
+    set(BRAT_CODEC_DRAIN_INSERT [=[
+static void tts_engine_codec_drain_results(TtsEngine * e) {
+    std::vector<std::pair<int64_t, double>> perf;
+    std::vector<int64_t> cancelled;
+    bool failed = false;
+    {
+        std::lock_guard<std::mutex> lock(e->codec_worker_result_mu);
+        perf.swap(e->codec_worker_perf);
+        cancelled.swap(e->codec_worker_cancelled);
+        failed = e->codec_worker_failed;
+        e->codec_worker_failed = false;
+    }
+    for (const auto & item : perf) {
+        for (TtsSlot & slot : e->slots) {
+            if (slot.serial == item.first) {
+                slot.perf.codec_ms += item.second;
+                break;
+            }
+        }
+    }
+    for (int64_t serial : cancelled) {
+        for (TtsSlot & slot : e->slots) {
+            if (slot.serial == serial) {
+                slot.finished = true;
+                slot.fin_status = QT_STATUS_CANCELLED;
+                break;
+            }
+        }
+    }
+    if (failed) {
+        for (TtsSlot & slot : e->slots) {
+            if (slot.codec_set >= 0 && !slot.finished) {
+                slot.finished = true;
+                slot.fin_status = QT_STATUS_GENERATE_FAILED;
+            }
+        }
+        qt_log(QT_LOG_ERROR, "[Pipeline] asynchronous codec decode failed");
+    }
+}
+
+// BRAT_CODEC_WORKER_ACTIVE
+static bool tts_engine_codec_flush(TtsEngine * e) {
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_DRAIN_ANCHOR}" BRAT_CODEC_DRAIN_OFFSET)
+    if(BRAT_CODEC_DRAIN_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: flush function start changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_DRAIN_ANCHOR}" "\${BRAT_CODEC_DRAIN_INSERT}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_FLUSH_START "static bool tts_engine_codec_flush(TtsEngine * e) {")
+    set(BRAT_FLUSH_END "// Attach a fresh streaming lane for an admitted slot:")
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_FLUSH_START}" BRAT_FLUSH_START_OFFSET)
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_FLUSH_END}" BRAT_FLUSH_END_OFFSET)
+    if(BRAT_FLUSH_START_OFFSET EQUAL -1 OR BRAT_FLUSH_END_OFFSET EQUAL -1 OR BRAT_FLUSH_END_OFFSET LESS BRAT_FLUSH_START_OFFSET)
+        message(FATAL_ERROR "BRAT codec worker: flush function boundaries changed.")
+    endif()
+    math(EXPR BRAT_FLUSH_OLD_LENGTH "\${BRAT_FLUSH_END_OFFSET} - \${BRAT_FLUSH_START_OFFSET}")
+    string(SUBSTRING "\${BRAT_QWEN_PIPELINE_CONTENT}" \${BRAT_FLUSH_START_OFFSET} \${BRAT_FLUSH_OLD_LENGTH} BRAT_FLUSH_OLD)
+    set(BRAT_FLUSH_NEW [=[
+static bool tts_engine_codec_flush(TtsEngine * e) {
+    PipelineTTS * pt = e->pt;
+    const int M = e->codec_M;
+    const int K = pt->num_code_groups;
+    const int hop = TOKENIZER_HOP_LENGTH;
+
+    while (e->codec_pending_n > 0) {
+        int T = 1 << (CODEC_STREAM_CLASSES - 1);
+        while (T > e->codec_pending_n) T >>= 1;
+
+        std::vector<int32_t> codes((size_t) M * (size_t) K * (size_t) T);
+        for (int m = 0; m < M; m++) {
+            for (int k = 0; k < K; k++) {
+                for (int t = 0; t < T; t++) {
+                    codes[(size_t) (m * K + k) * (size_t) T + (size_t) t] =
+                        e->codec_pending[((size_t) t * (size_t) M + (size_t) m) * (size_t) K + (size_t) k];
+                }
+            }
+        }
+
+        std::vector<float> audio((size_t) M * (size_t) T * (size_t) hop, 0.0f);
+        std::vector<float *> outs((size_t) M, nullptr);
+        std::vector<int64_t> serials;
+        struct Callback {
+            int lane;
+            int64_t serial;
+            qt_audio_chunk_cb fn;
+            void * user_data;
+        };
+        std::vector<Callback> callbacks;
+        for (int m = 0; m < M; m++) {
+            TtsSlot * slot = tts_engine_codec_lane_slot(e, m);
+            const bool want = slot && e->codec_live[(size_t) m] &&
+                slot->fin_status != QT_STATUS_CANCELLED && slot->job->params->on_chunk != nullptr;
+            if (slot) serials.push_back(slot->serial);
+            if (want) {
+                outs[(size_t) m] = audio.data() + (size_t) m * (size_t) T * (size_t) hop;
+                callbacks.push_back({m, slot->serial, slot->job->params->on_chunk,
+                                     slot->job->params->on_chunk_user_data});
+            }
+        }
+
+        e->codec_pending_n -= T;
+        if (e->codec_pending_n > 0) {
+            std::memmove(e->codec_pending.data(), e->codec_pending.data() + (size_t) T * (size_t) M * (size_t) K,
+                         (size_t) e->codec_pending_n * (size_t) M * (size_t) K * sizeof(int32_t));
+        }
+
+        const bool queued = e->codec_worker.submit(
+            [e, M, T, hop, codes = std::move(codes), audio = std::move(audio),
+             outs = std::move(outs), serials = std::move(serials),
+             callbacks = std::move(callbacks)]() mutable {
+                const auto started = std::chrono::steady_clock::now();
+                const bool decoded = pipeline_codec_decode_stream_batch(
+                    &e->pt->codec, codes.data(), T, M, outs.data());
+                std::vector<int64_t> cancelled;
+                if (decoded) {
+                    for (const Callback & cb : callbacks) {
+                        const float * pcm = audio.data() + (size_t) cb.lane * (size_t) T * (size_t) hop;
+                        if (!cb.fn(pcm, T * hop, cb.user_data)) cancelled.push_back(cb.serial);
+                    }
+                }
+                const double elapsed_ms = std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - started).count();
+                std::lock_guard<std::mutex> lock(e->codec_worker_result_mu);
+                if (!decoded) e->codec_worker_failed = true;
+                for (int64_t serial : serials) e->codec_worker_perf.emplace_back(serial, elapsed_ms);
+                for (int64_t serial : cancelled) e->codec_worker_cancelled.push_back(serial);
+            });
+        if (!queued) return false;
+    }
+    return true;
+}
+
+]=])
+    string(REPLACE "\${BRAT_FLUSH_OLD}" "\${BRAT_FLUSH_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    # Keep every codec access in the same FIFO owner, including ICL stream setup.
+    set(BRAT_CODEC_CALLS_OLD [=[
+if (!pipeline_codec_stream_restore(pc, key, set)) {
+]=])
+    set(BRAT_CODEC_CALLS_NEW [=[
+if (!e->codec_worker.call([pc, key, set] { return pipeline_codec_stream_restore(pc, key, set); })) {
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_CALLS_OLD}" BRAT_CODEC_CALLS_OFFSET)
+    if(BRAT_CODEC_CALLS_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: stream restore call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_CALLS_OLD}" "\${BRAT_CODEC_CALLS_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_RESET_OLD "if (!pipeline_codec_stream_reset(pc, staging)) {")
+    set(BRAT_CODEC_RESET_NEW "if (!e->codec_worker.call([pc, staging] { return pipeline_codec_stream_reset(pc, staging); })) {")
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_RESET_OLD}" BRAT_CODEC_RESET_OFFSET)
+    if(BRAT_CODEC_RESET_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: staging reset call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_RESET_OLD}" "\${BRAT_CODEC_RESET_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_PRIME_OLD "if (!pipeline_codec_decode_stream(pc, chunk.data(), T, NULL)) {")
+    set(BRAT_CODEC_PRIME_NEW "if (!e->codec_worker.call([pc, &chunk, T] { return pipeline_codec_decode_stream(pc, chunk.data(), T, NULL); })) {")
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_PRIME_OLD}" BRAT_CODEC_PRIME_OFFSET)
+    if(BRAT_CODEC_PRIME_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: ICL prime call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_PRIME_OLD}" "\${BRAT_CODEC_PRIME_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_SNAPSHOT_OLD [=[
+            if (!pipeline_codec_stream_snapshot(pc, key, staging) ||
+                !pipeline_codec_stream_copy_set(pc, staging, set)) {
+]=])
+    set(BRAT_CODEC_SNAPSHOT_NEW [=[
+            if (!e->codec_worker.call([pc, key, staging, set] {
+                    return pipeline_codec_stream_snapshot(pc, key, staging) &&
+                           pipeline_codec_stream_copy_set(pc, staging, set);
+                })) {
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_SNAPSHOT_OLD}" BRAT_CODEC_SNAPSHOT_OFFSET)
+    if(BRAT_CODEC_SNAPSHOT_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: ICL snapshot call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_SNAPSHOT_OLD}" "\${BRAT_CODEC_SNAPSHOT_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_RESET_SET_OLD "} else if (!pipeline_codec_stream_reset(pc, set)) {")
+    set(BRAT_CODEC_RESET_SET_NEW "} else if (!e->codec_worker.call([pc, set] { return pipeline_codec_stream_reset(pc, set); })) {")
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_RESET_SET_OLD}" BRAT_CODEC_RESET_SET_OFFSET)
+    if(BRAT_CODEC_RESET_SET_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: lane reset call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_RESET_SET_OLD}" "\${BRAT_CODEC_RESET_SET_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_ENCODE_OLD "s.ref_codes_store = pipeline_codec_encode(&pt->codec, params->ref_audio_24k, aligned_T, params->dump_dir);")
+    set(BRAT_CODEC_ENCODE_NEW "e->codec_worker.call([&] { s.ref_codes_store = pipeline_codec_encode(&pt->codec, params->ref_audio_24k, aligned_T, params->dump_dir); return true; });")
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_ENCODE_OLD}" BRAT_CODEC_ENCODE_OFFSET)
+    if(BRAT_CODEC_ENCODE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: reference encode call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_ENCODE_OLD}" "\${BRAT_CODEC_ENCODE_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_BUFFERED_OLD [=[
+            std::vector<float> audio =
+                codec_chunked_decode(&pt->codec, codes_kt.data(), num_codebooks, T_dec, chunk_frames, left_ctx_frames);
+]=])
+    set(BRAT_CODEC_BUFFERED_NEW [=[
+            std::vector<float> audio;
+            e->codec_worker.call([&] {
+                audio = codec_chunked_decode(&pt->codec, codes_kt.data(), num_codebooks, T_dec,
+                                             chunk_frames, left_ctx_frames);
+                return !audio.empty();
+            });
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_BUFFERED_OLD}" BRAT_CODEC_BUFFERED_OFFSET)
+    if(BRAT_CODEC_BUFFERED_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: buffered decode call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_BUFFERED_OLD}" "\${BRAT_CODEC_BUFFERED_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_STEP_OLD [=[
+void tts_engine_step(TtsEngine * e, std::vector<TtsJob *> * retired) {
+    PipelineTTS * pt = e->pt;
+]=])
+    set(BRAT_CODEC_STEP_NEW [=[
+void tts_engine_step(TtsEngine * e, std::vector<TtsJob *> * retired) {
+    tts_engine_codec_drain_results(e);
+    PipelineTTS * pt = e->pt;
+]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_STEP_OLD}" BRAT_CODEC_STEP_OFFSET)
+    if(BRAT_CODEC_STEP_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: engine step entry changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_STEP_OLD}" "\${BRAT_CODEC_STEP_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_RETIRE_OLD "    // 6) Retirement: swap-remove keeps the active range consecutive.")
+    set(BRAT_CODEC_RETIRE_NEW [=[
+    // 6) Retirement: wait until every queued PCM callback for a finished slot
+    // has returned before moving lane state or releasing callback user_data.
+    bool brat_retiring = false;
+    for (const TtsSlot & slot : e->slots) brat_retiring = brat_retiring || slot.finished;
+    if (brat_retiring) {
+        e->codec_worker.barrier();
+        tts_engine_codec_drain_results(e);
+    }
+    // 6) Retirement: swap-remove keeps the active range consecutive.]=])
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_RETIRE_OLD}" BRAT_CODEC_RETIRE_OFFSET)
+    if(BRAT_CODEC_RETIRE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: retirement insertion point changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_RETIRE_OLD}" "\${BRAT_CODEC_RETIRE_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    set(BRAT_CODEC_COMPACT_OLD "pipeline_codec_stream_copy_set(&pt->codec, tail, freed);")
+    set(BRAT_CODEC_COMPACT_NEW "e->codec_worker.call([&] { return pipeline_codec_stream_copy_set(&pt->codec, tail, freed); });")
+    string(FIND "\${BRAT_QWEN_PIPELINE_CONTENT}" "\${BRAT_CODEC_COMPACT_OLD}" BRAT_CODEC_COMPACT_OFFSET)
+    if(BRAT_CODEC_COMPACT_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT codec worker: lane compaction call site changed.")
+    endif()
+    string(REPLACE "\${BRAT_CODEC_COMPACT_OLD}" "\${BRAT_CODEC_COMPACT_NEW}" BRAT_QWEN_PIPELINE_CONTENT "\${BRAT_QWEN_PIPELINE_CONTENT}")
+
+    file(WRITE "\${BRAT_QWEN_PIPELINE_SOURCE}" "\${BRAT_QWEN_PIPELINE_CONTENT}")
+endif()
