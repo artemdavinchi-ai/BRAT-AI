@@ -118,6 +118,24 @@ class Qwen3TtsRuntimeTest {
     }
 
     @Test
+    fun changingCpuThreadPolicyReinitializesNativeBackend() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        val automatic = descriptor(root)
+        runtime.prepare(automatic)
+        runtime.prepare(
+            automatic.copy(
+                runtimeConfiguration = Qwen3TtsRuntimeConfiguration(cpuThreads = 8)
+            )
+        )
+
+        assertEquals(2, fake.initializeCalls)
+        assertEquals(1, fake.releaseCalls)
+        runtime.release()
+    }
+
+    @Test
     fun switchingToUnsupportedProfileSpeakerIsRejectedWithoutReloadingModel() {
         val root = createModelDirectory()
         val fake = FakeQwenNativeApi()
