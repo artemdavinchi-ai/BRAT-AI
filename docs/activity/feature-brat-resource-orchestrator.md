@@ -1036,3 +1036,14 @@
 > test(voice): gate ARM F16 kernel behind diagnostic toggle
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:08:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a7ea902`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a7ea9028dbadc67b0aeab815cacb71e6178d7534)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): keep production streaming on stock arithmetic
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
