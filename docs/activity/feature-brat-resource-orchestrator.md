@@ -816,3 +816,14 @@
 > feat: add no-output PCM capture sink for Qwen diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:22:37+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`26f43ee`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/26f43ee49ace8ed6dc43e659f18206e6d4fe6855)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: capture full PCM statistics at JNI boundary
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
