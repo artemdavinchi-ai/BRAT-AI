@@ -893,3 +893,14 @@
 > test: assert journal v2 JSON fields
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:14:44+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d0c7559`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d0c7559b465f3a7849e58fdfa5ce87fc101053ba)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): add bounded PCM accumulator and start sensor
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
