@@ -761,3 +761,14 @@
 > feat: overlap Qwen Talker with bounded serial codec worker
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:57:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7a15dd3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7a15dd3ef4efedd75cf7fb6e9afcfe0022a82045)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: include shared ownership support in codec worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
