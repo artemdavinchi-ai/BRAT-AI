@@ -420,3 +420,14 @@
 > fix(voice): expose JNI PCM callback interface to bridge declaration
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`32ac811`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/32ac811e2762b0dc66fc63f6af2f6f30d8b72b5c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(diagnostics): add Qwen CPU thread sweep control
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
