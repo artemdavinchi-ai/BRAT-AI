@@ -138,7 +138,7 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
     return accepted;
 }
 
-JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM * vm, void *) {
+extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM * vm, void *) {
     g_java_vm = vm;
     return JNI_VERSION_1_6;
 }
