@@ -695,3 +695,14 @@
 > diag: attribute underruns across PCM chunk boundaries
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:29:44+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0483223`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/04832231de180eb9910c94ec52de0022b2ef14c4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: track PCM readiness gaps and AudioTrack queue depth
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
