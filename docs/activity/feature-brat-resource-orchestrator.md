@@ -849,3 +849,14 @@
 > build: include functional for JNI thread identity hashing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:33:52+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`891ccc6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/891ccc6c6cd6c2f55d4e44a0e3f2891c5d51a333)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): disable unstable async codec worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
