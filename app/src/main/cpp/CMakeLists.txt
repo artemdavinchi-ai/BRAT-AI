@@ -20,6 +20,35 @@ if(NOT qwentts_source_POPULATED)
     FetchContent_Populate(qwentts_source)
 endif()
 
+# Apply a pinned-source diagnostic patch only to the fetched Qwen/GGML working tree.
+# The patch is idempotent across incremental CMake reconfiguration.
+find_package(Git REQUIRED)
+set(BRAT_QWEN_CODEC_PATCH "${CMAKE_CURRENT_LIST_DIR}/patches/brat-qwen-codec-profiler.patch")
+file(READ "${qwentts_source_SOURCE_DIR}/src/pipeline-codec.cpp" QWEN_CODEC_SOURCE)
+file(READ "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c" GGML_CPU_SOURCE)
+if(NOT QWEN_CODEC_SOURCE MATCHES "brat_codec_stage_quantizer" OR
+   NOT GGML_CPU_SOURCE MATCHES "brat_codec_profile")
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" apply --check "${BRAT_QWEN_CODEC_PATCH}"
+        WORKING_DIRECTORY "${qwentts_source_SOURCE_DIR}"
+        RESULT_VARIABLE BRAT_QWEN_PATCH_CHECK
+        OUTPUT_VARIABLE BRAT_QWEN_PATCH_CHECK_OUT
+        ERROR_VARIABLE BRAT_QWEN_PATCH_CHECK_ERR
+    )
+    if(NOT BRAT_QWEN_PATCH_CHECK EQUAL 0)
+        message(FATAL_ERROR "BRAT Qwen codec profiler patch does not apply to the pinned source: ${BRAT_QWEN_PATCH_CHECK_ERR}")
+    endif()
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" apply "${BRAT_QWEN_CODEC_PATCH}"
+        WORKING_DIRECTORY "${qwentts_source_SOURCE_DIR}"
+        RESULT_VARIABLE BRAT_QWEN_PATCH_RESULT
+        ERROR_VARIABLE BRAT_QWEN_PATCH_ERROR
+    )
+    if(NOT BRAT_QWEN_PATCH_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to apply BRAT Qwen codec profiler patch: ${BRAT_QWEN_PATCH_ERROR}")
+    endif()
+endif()
+
 # Expose a measured CPU-thread override without changing the pinned upstream ABI.
 # 0 keeps the upstream logical/2 heuristic; 1..64 selects an explicit worker count.
 set(QWEN_BACKEND_HEADER "${qwentts_source_SOURCE_DIR}/src/backend.h")
