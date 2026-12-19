@@ -253,9 +253,15 @@ class AndroidAudioTrackPlayback(
             }
         } catch (error: InterruptedException) {
             Thread.currentThread().interrupt()
-            if (!session.cancelled.get()) session.onError(error)
+            if (!session.cancelled.get()) {
+                session.cancel()
+                session.onError(error)
+            }
         } catch (error: Throwable) {
-            if (!session.cancelled.get()) session.onError(error)
+            if (!session.cancelled.get()) {
+                session.cancel()
+                session.onError(error)
+            }
         } finally {
             releaseStreamSession(session)
         }
