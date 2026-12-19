@@ -6,13 +6,11 @@ import java.util.concurrent.CancellationException
 /**
  * BRAT adapter for Qwen3-TTS CustomVoice running locally through GGML.
  *
- * This first milestone intentionally uses buffered synthesis. The native
- * engine's streaming callback can be wired after the playback contract grows
- * an incremental PCM sink.
+ * Production synthesis streams decoded PCM chunks into the playback sink.
  */
 class Qwen3TtsRuntime internal constructor(
     private val nativeApi: QwenNativeApi = JniQwenNativeApi()
-) : VoiceSynthesisRuntime {
+) : VoiceSynthesisRuntime, VoiceStreamingSynthesisRuntime {
     override val runtimeId: String = RUNTIME_ID
 
     private val lock = Any()
@@ -94,6 +92,38 @@ class Qwen3TtsRuntime internal constructor(
 
     override fun synthesize(text: String, cancellation: VoiceCancellationSignal): VoiceAudio =
         synthesizeInternal(text, cancellation, QwenSamplingParameters())
+
+    override fun synthesizeStreaming(
+        text: String,
+        cancellation: VoiceCancellationSignal,
+        onChunk: (FloatArray) -> Boolean
+    ): QwenStreamingStats {
+        require(text.isNotBlank()) { "Qwen synthesis text must not be blank" }
+        if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
+        return synchronized(lock) {
+            if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
+            val handle = nativeHandle
+            check(handle != 0L) { "Qwen runtime has not been prepared" }
+            val configuration = activeConfiguration
+                ?: throw IllegalStateException("Qwen runtime configuration is unavailable")
+            val stats = nativeApi.synthesizeStreaming(
+                handle = handle,
+                text = text,
+                language = configuration.languageCode,
+                speaker = configuration.speakerName,
+                instruction = configuration.instruction,
+                sampling = QwenSamplingParameters(),
+                onChunk = QwenPcmChunkCallback { samples ->
+                    !cancellation.isCancelled() && onChunk(samples)
+                }
+            )
+            if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
+            check(stats.sampleCount > 0L && stats.chunkCount > 0L) {
+                "Qwen returned no streamed PCM audio"
+            }
+            stats
+        }
+    }
 
     fun synthesizeDiagnostic(
         text: String,
