@@ -937,3 +937,14 @@
 > fix(voice): publish PLAYING only after playback head advances
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:16:11+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`761bfef`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/761bfefb6cbefefb90cc34ded4cfc92224f23c8c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): assert playback state follows actual start callback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
