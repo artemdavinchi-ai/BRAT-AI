@@ -162,6 +162,31 @@ class Qwen3TtsRuntimeTest {
 
 
     @Test
+    fun streamingSynthesisForwardsPcmChunksAndReportsCounts() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        runtime.prepare(descriptor(root))
+        var receivedSamples = 0
+        var receivedChunks = 0
+
+        val stats = runtime.synthesizeStreaming(
+            "Потоковая проверка",
+            object : VoiceCancellationSignal { override fun isCancelled() = false }
+        ) { chunk ->
+            receivedSamples += chunk.size
+            receivedChunks++
+            true
+        }
+
+        assertEquals(3, receivedSamples)
+        assertEquals(1, receivedChunks)
+        assertEquals(3L, stats.sampleCount)
+        assertEquals(1L, stats.chunkCount)
+        runtime.release()
+    }
+
+    @Test
     fun diagnosticSynthesisPassesFixedSeedAndSpeakerOverride() {
         val root = createModelDirectory()
         val fake = FakeQwenNativeApi()
