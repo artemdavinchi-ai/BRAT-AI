@@ -750,3 +750,14 @@
 > build: stage bounded Qwen codec worker scaffold
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:56:46+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`4669543`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4669543e520dc850006c40ea4d41435fdb03631b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: overlap Qwen Talker with bounded serial codec worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
