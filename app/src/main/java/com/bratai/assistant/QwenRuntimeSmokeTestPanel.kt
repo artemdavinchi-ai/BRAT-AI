@@ -39,7 +39,7 @@ class QwenRuntimeSmokeTestPanel(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val journal = VoiceDiagnosticJournal()
-    private val playback = DiagnosticPcmCapturePlayback(context, journal)
+    private val playback = AndroidAudioTrackPlayback(journal)
 
     private val statusText = TextView(context)
     private val metadataText = TextView(context)
@@ -79,10 +79,10 @@ class QwenRuntimeSmokeTestPanel(
             "Qwen runtime smoke-test session started",
             mapOf(
                 "sessionId" to journal.sessionId,
-                "diagnosticMode" to "CAPTURE_ONLY",
-                "sinkType" to "DIAGNOSTIC_PCM_FILE",
-                "audioOutputEnabled" to "false",
-                "audioTrackCreated" to "false",
+                "diagnosticMode" to "ACCUMULATOR_AUDIO_TRACK",
+                "sinkType" to "ANDROID_AUDIO_TRACK",
+                "audioOutputEnabled" to "true",
+                "audioTrackCreated" to "true",
                 "journalSchemaVersion" to "2",
                 "manufacturer" to android.os.Build.MANUFACTURER,
                 "model" to android.os.Build.MODEL,
@@ -139,7 +139,7 @@ class QwenRuntimeSmokeTestPanel(
             setTextColor(Color.rgb(112, 190, 255))
         })
         panel.addView(TextView(context).apply {
-            text = "Нативная загрузка · синтез · PCM · освобождение RAM"
+            text = "Нативный синтез · PCM Accumulator · Safety Sensor · AudioTrack"
             textSize = 16f
             setTextColor(Color.WHITE)
             setPadding(0, 6, 0, 10)
@@ -204,7 +204,7 @@ class QwenRuntimeSmokeTestPanel(
             beforeRuntimeAction()
             startLoad()
         }
-        synthesizeButton.text = "Синтезировать без воспроизведения"
+        synthesizeButton.text = "Синтезировать и воспроизвести через AudioTrack"
         synthesizeButton.isEnabled = false
         synthesizeButton.setOnClickListener {
             beforeRuntimeAction()
@@ -486,6 +486,10 @@ class QwenRuntimeSmokeTestPanel(
             val activeStream = playback.beginStream(
                 sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
                 traceId = journal.sessionId,
+                onPlaybackStarted = {
+                    record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "TEST_PLAYBACK_ACTUALLY_STARTED",
+                        "Playback head продвинулся: AudioTrack начал обрабатывать PCM.")
+                },
                 onCompleted = {
                     record(VoiceDiagnosticLevel.INFO, "AUDIO_PLAYBACK", "STREAM_PLAYBACK_COMPLETED", "Потоковое воспроизведение PCM завершено.")
                     enqueueDiagnostic {
@@ -493,7 +497,7 @@ class QwenRuntimeSmokeTestPanel(
                         recordMemory("MEMORY_AFTER_STREAM_PLAYBACK", before, afterPlayback)
                         onMain {
                             metricsText.append("\nПосле воспроизведения:\n${formatMemory(afterPlayback)}")
-                            setStatus("Потоковый синтез завершён; PCM сохранён без воспроизведения.")
+                            setStatus("Потоковый синтез и воспроизведение AudioTrack завершены.")
                             synthesizeButton.isEnabled = synthesisCount < 5
                             synthesisModeButton.isEnabled = true
                             renderLog()
@@ -532,16 +536,16 @@ class QwenRuntimeSmokeTestPanel(
                         "producerThread" to Thread.currentThread().name
                     ))
                 val handoffStartedNs = System.nanoTime()
-                record(VoiceDiagnosticLevel.DEBUG, "PCM_SINK", "PCM_SINK_HANDOFF_STARTED",
-                    "Начата синхронная передача PCM в диагностический файловый sink.",
-                    mapOf("chunkIndex" to index.toString(), "sinkType" to "DIAGNOSTIC_PCM_FILE",
-                        "audioOutputEnabled" to "false", "producerThread" to Thread.currentThread().name))
+                record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_STARTED",
+                    "Передача PCM-блока в независимый аккумулятор.",
+                    mapOf("chunkIndex" to index.toString(), "sinkType" to "ANDROID_AUDIO_TRACK",
+                        "audioOutputEnabled" to "true", "producerThread" to Thread.currentThread().name))
                 val accepted = activeStream.write(chunk)
                 val handoffDurationMs = (System.nanoTime() - handoffStartedNs) / 1_000_000L
                 record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
-                    "PCM_SINK", "PCM_SINK_HANDOFF_COMPLETED", "Диагностический sink завершил приём PCM-чанка.",
+                    "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_COMPLETED", "Аккумулятор завершил приём PCM-блока.",
                     mapOf("chunkIndex" to index.toString(), "accepted" to accepted.toString(),
-                        "sinkType" to "DIAGNOSTIC_PCM_FILE", "audioOutputEnabled" to "false",
+                        "sinkType" to "ANDROID_AUDIO_TRACK", "audioOutputEnabled" to "true",
                         "producerThread" to Thread.currentThread().name,
                         "handoffDurationMs" to handoffDurationMs.toString()))
                 accepted
@@ -564,7 +568,7 @@ class QwenRuntimeSmokeTestPanel(
                 VoiceDiagnosticLevel.INFO,
                 "QWEN_SYNTHESIS",
                 "STREAM_SYNTHESIS_COMPLETED",
-                "Потоковый синтез завершён; PCM записан в диагностический файл без аудиовыхода.",
+                "Потоковый синтез завершён; PCM передан в Accumulator и AudioTrack.",
                 mapOf(
                     "durationMs" to durationMs.toString(),
                     "firstChunkMs" to stats.firstChunkMs.toString(),
@@ -572,15 +576,15 @@ class QwenRuntimeSmokeTestPanel(
                     "chunkCount" to stats.chunkCount.toString(),
                     "sampleCount" to stats.sampleCount.toString(),
                     "sampleRate" to Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE.toString(),
-                    "sinkType" to "DIAGNOSTIC_PCM_FILE",
-                    "audioOutputEnabled" to "false",
-                    "audioTrackCreated" to "false",
+                    "sinkType" to "ANDROID_AUDIO_TRACK",
+                    "audioOutputEnabled" to "true",
+                    "audioTrackCreated" to "true",
                     "audioDurationMs" to audioDurationMs.toString(),
                     "rtf" to String.format(Locale.US, "%.3f", rtf),
                     "pcmBytes" to pcmBytes.toString(),
-                    "sinkType" to "DIAGNOSTIC_PCM_FILE",
-                    "audioOutputEnabled" to "false",
-                    "audioTrackCreated" to "false",
+                    "sinkType" to "ANDROID_AUDIO_TRACK",
+                    "audioOutputEnabled" to "true",
+                    "audioTrackCreated" to "true",
                     "producerThread" to Thread.currentThread().name,
                     "testNumber" to testNumber.toString(),
                     "speaker" to speaker,
@@ -596,7 +600,7 @@ class QwenRuntimeSmokeTestPanel(
                     "Первый PCM: ${stats.firstChunkMs} мс · чанков: ${stats.chunkCount}\n" +
                     "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\n" +
                     "Частота: ${Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE} Гц\n${formatMemory(after)}"
-                setStatus("Синтез завершён. PCM сохранён; аудиовыход отключён.")
+                setStatus("Синтез завершён; ожидание полного воспроизведения AudioTrack.")
                 synthesisModeButton.isEnabled = true
                 renderLog()
             }
@@ -607,7 +611,7 @@ class QwenRuntimeSmokeTestPanel(
                     "elapsedMs" to ((System.nanoTime() - started) / 1_000_000L).toString(),
                     "exception" to error.javaClass.name,
                     "errorMessage" to (error.message ?: ""),
-                    "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                    "sinkType" to "ANDROID_AUDIO_TRACK",
                     "streamCancellationRequested" to "true"))
             stream?.cancel()
             val event = if (error is TimeoutException) "STREAM_SYNTHESIS_TIMEOUT" else "STREAM_SYNTHESIS_FAILED"
