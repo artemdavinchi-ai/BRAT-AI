@@ -354,3 +354,14 @@
 > feat(voice): stream Qwen PCM through runtime adapter
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:20:43+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ec603f6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ec603f6456b57f3f3be30ea096a4d85481d8f2cb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): route VoiceController through continuous PCM streaming
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
