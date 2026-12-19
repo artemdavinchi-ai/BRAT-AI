@@ -431,3 +431,14 @@
 > feat(diagnostics): add Qwen CPU thread sweep control
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:24:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0415409`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0415409d915c9c06ff1ae19d567dee46a1140710)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(native): correct Qwen streaming error-string terminator
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
