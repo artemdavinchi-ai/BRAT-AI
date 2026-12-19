@@ -11,7 +11,7 @@ data class QwenStreamingStats(
     val nativeDurationMs: Long
 )
 
-internal fun interface QwenPcmChunkCallback {
+fun interface QwenPcmChunkCallback {
     fun onPcmChunk(samples: FloatArray): Boolean
 }
 
