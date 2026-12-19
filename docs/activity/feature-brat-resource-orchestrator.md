@@ -1113,3 +1113,14 @@
 > perf: remove contended ARM GEMM hit counters
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:52:50+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`35c8756`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/35c8756fceb9335347fd557b67da9c611734a2d3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: remove ARM GEMM counter API from JNI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
