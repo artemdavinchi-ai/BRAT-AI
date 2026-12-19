@@ -52,6 +52,7 @@ class AndroidAudioTrackPlayback(
         val producerBackpressureMs = AtomicLong(0L)
         val queueWaitCount = AtomicLong(0L)
         val lastObservedUnderruns = AtomicInteger(-1)
+        val lastProducedAtNs = AtomicLong(0L)
         val totalQueueWaitNs = AtomicLong(0L)
         val maxQueueWaitNs = AtomicLong(0L)
         val producedChunks = AtomicLong(0L)
@@ -63,6 +64,10 @@ class AndroidAudioTrackPlayback(
         override fun write(samples: FloatArray): Boolean {
             if (samples.isEmpty()) return true
             val producedAtNs = System.nanoTime()
+            val previousProducedAtNs = lastProducedAtNs.getAndSet(producedAtNs)
+            val pcmReadyGapMs = if (previousProducedAtNs > 0L) {
+                ((producedAtNs - previousProducedAtNs).coerceAtLeast(0L) / 1_000_000L)
+            } else 0L
             val index = producedChunks.get() + 1L
             val item = StreamChunk(samples, producedAtNs, index)
             while (!cancelled.get()) {
@@ -80,7 +85,8 @@ class AndroidAudioTrackPlayback(
                                 "samples" to samples.size.toString(),
                                 "audioDurationMs" to (samples.size * 1000L / sampleRate).toString(),
                                 "queueDepth" to depth.toString(), "producerWaitMs" to waitedMs.toString(),
-                                "callbackToEnqueueMs" to ((enqueuedAtNs - producedAtNs) / 1_000_000L).toString()
+                                "callbackToEnqueueMs" to ((enqueuedAtNs - producedAtNs) / 1_000_000L).toString(),
+                                "pcmReadyGapMs" to pcmReadyGapMs.toString()
                             ))
                         return true
                     }
@@ -283,6 +289,8 @@ class AndroidAudioTrackPlayback(
                             "AudioTrack начал воспроизведение первого PCM-чанка", mapOf("traceId" to trace, "sampleRate" to sampleRate.toString(), "firstChunkSamples" to chunk.size.toString()))
                     }
                 }
+                val playbackHeadBeforeWrite = Integer.toUnsignedLong(session.track.playbackHeadPosition)
+                val bufferedFramesBeforeWrite = (session.writtenSamples.get() - playbackHeadBeforeWrite).coerceAtLeast(0L)
                 val underrunsBefore = runCatching { session.track.underrunCount }.getOrDefault(-1)
                 if (underrunsBefore >= 0) session.lastObservedUnderruns.compareAndSet(-1, underrunsBefore)
                 val underrunsBaseline = session.lastObservedUnderruns.get().let {
@@ -334,6 +342,9 @@ class AndroidAudioTrackPlayback(
                             "underrunsBefore" to underrunsBefore.toString(),
                             "underrunsAfter" to underrunsAfter.toString(),
                             "underrunsDelta" to if (underrunsBaseline >= 0 && underrunsAfter >= underrunsBaseline) (underrunsAfter - underrunsBaseline).toString() else "-1",
+                            "playbackHeadBeforeWriteSamples" to playbackHeadBeforeWrite.toString(),
+                            "bufferedFramesBeforeWrite" to bufferedFramesBeforeWrite.toString(),
+                            "bufferedMsBeforeWrite" to (bufferedFramesBeforeWrite * 1000L / sampleRate).toString(),
                             "playbackHeadSamples" to Integer.toUnsignedLong(session.track.playbackHeadPosition).toString(),
                             "first10msRms" to firstRms.toString(),
                             "last10msRms" to lastRms.toString(),
