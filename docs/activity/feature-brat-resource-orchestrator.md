@@ -684,3 +684,14 @@
 > diag: measure PCM chunk continuity and underruns
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:28:54+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a265181`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a265181db182d87f6a143a842530a712471d1c8b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: attribute underruns across PCM chunk boundaries
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
