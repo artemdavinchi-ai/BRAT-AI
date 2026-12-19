@@ -383,17 +383,20 @@ void ggml_compute_forward_conv_2d(
 ]=])
     set(BRAT_OPS_RETURN_NEW [=[
         }
-        ggml_barrier(params->threadpool);
-        if (brat_conv_profile && params->ith == 0) {
-            brat_conv_scatter_us += (uint64_t) (ggml_time_us() - brat_scatter_start);
+        if (brat_conv_profile) {
+            ggml_barrier(params->threadpool);
+            if (params->ith == 0) {
+                brat_conv_scatter_us += (uint64_t) (ggml_time_us() - brat_scatter_start);
+            }
         }
     }
 
     if (brat_conv_profile && params->ith == 0) {
-        GGML_LOG_INFO("[BRAT_CONV_PROFILE] kernel=%s src=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld] threads=%d patches=%lld batches=%lld gather_us=%llu gemm_us=%llu scatter_us=%llu total_us=%llu\n",
+        GGML_LOG_INFO("[BRAT_CONV_PROFILE] kernel=%s src=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld] kernel=[%lld,%lld,%lld,%lld] threads=%d patches=%lld batches=%lld gather_us=%llu gemm_us=%llu scatter_us=%llu total_us=%llu\n",
             ggml_type_name(kernel_type),
             (long long) src->ne[0], (long long) src->ne[1], (long long) src->ne[2], (long long) src->ne[3],
             (long long) dst->ne[0], (long long) dst->ne[1], (long long) dst->ne[2], (long long) dst->ne[3],
+            (long long) kernel->ne[0], (long long) kernel->ne[1], (long long) kernel->ne[2], (long long) kernel->ne[3],
             params->nth, (long long) patch_total, (long long) batch_n,
             (unsigned long long) brat_conv_gather_us,
             (unsigned long long) brat_conv_gemm_us,
