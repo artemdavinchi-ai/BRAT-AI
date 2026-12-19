@@ -541,3 +541,14 @@
 > perf(qwen): add codec graph and KleidiAI diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:41:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d55c776`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d55c7762f0a146d49a75aca0c0196ac699b8edb5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): correct profiler patch escaping
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
