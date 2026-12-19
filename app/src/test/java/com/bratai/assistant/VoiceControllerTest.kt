@@ -70,6 +70,7 @@ class VoiceControllerTest {
             override fun beginStream(
                 sampleRate: Int,
                 traceId: String?,
+                onPlaybackStarted: () -> Unit,
                 onCompleted: () -> Unit,
                 onError: (Throwable) -> Unit
             ): VoiceAudioStream = object : VoiceAudioStream {
@@ -81,6 +82,7 @@ class VoiceControllerTest {
                 override fun finish() {
                     assertEquals(24_000, sampleRate)
                     assertEquals(3, sampleCount)
+                    onPlaybackStarted()
                     onCompleted()
                 }
                 override fun cancel() = Unit
