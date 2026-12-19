@@ -29,6 +29,29 @@ interface VoiceSynthesisRuntime {
     fun release()
 }
 
+interface VoiceStreamingSynthesisRuntime {
+    fun synthesizeStreaming(
+        text: String,
+        cancellation: VoiceCancellationSignal,
+        onChunk: (FloatArray) -> Boolean
+    ): QwenStreamingStats
+}
+
+interface VoiceAudioStream {
+    fun write(samples: FloatArray): Boolean
+    fun finish()
+    fun cancel()
+}
+
+interface StreamingVoiceAudioPlayback {
+    fun beginStream(
+        sampleRate: Int,
+        traceId: String?,
+        onCompleted: () -> Unit,
+        onError: (Throwable) -> Unit
+    ): VoiceAudioStream
+}
+
 interface VoiceAudioPlayback {
     fun play(
         audio: VoiceAudio,
@@ -259,6 +282,62 @@ class VoiceController(
                     "speakerProfile" to (operation.profileId ?: "")
                 ) + synthesisSettings
             )
+            if (runtime is VoiceStreamingSynthesisRuntime && playback is StreamingVoiceAudioPlayback) {
+                val firstChunkSeen = AtomicBoolean(false)
+                var stream: VoiceAudioStream? = null
+                try {
+                    stream = playback.beginStream(
+                        sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
+                        traceId = operation.traceId,
+                        onCompleted = {
+                            record(operation, "PLAYBACK_COMPLETED", "Потоковое воспроизведение завершено", mapOf(
+                                "pipelineDurationMs" to elapsedMs(operation.startedAtNanos).toString()
+                            ))
+                            complete(operation)
+                        },
+                        onError = { error ->
+                            fail(operation, VoiceRequestFailure.PLAYBACK_FAILED, error.message)
+                        }
+                    )
+                    val stats = runtime.synthesizeStreaming(operation.text, operation.cancellation) { samples ->
+                        if (operation.cancellation.isCancelled()) {
+                            false
+                        } else {
+                            if (firstChunkSeen.compareAndSet(false, true)) {
+                                if (!publish(operation, VoiceRequestState.PLAYING)) {
+                                    return@synthesizeStreaming false
+                                }
+                                record(operation, "FIRST_PCM_CHUNK", "Получен первый PCM-чанк от Qwen", mapOf(
+                                    "firstChunkMs" to 0L.toString(),
+                                    "chunkSamples" to samples.size.toString()
+                                ))
+                            }
+                            stream?.write(samples) == true
+                        }
+                    }
+                    check(firstChunkSeen.get()) { "Qwen streaming completed without an audio chunk" }
+                    stream.finish()
+                    val synthesisMs = elapsedMs(synthesisStarted)
+                    val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
+                    record(operation, "SYNTHESIS_COMPLETED", "Qwen завершил потоковую генерацию", mapOf(
+                        "durationMs" to synthesisMs.toString(),
+                        "sampleCount" to stats.sampleCount.toString(),
+                        "sampleRate" to Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE.toString(),
+                        "audioDurationMs" to audioDurationMs.toString(),
+                        "realTimeFactor" to if (audioDurationMs > 0L) String.format(java.util.Locale.US, "%.3f", synthesisMs.toDouble() / audioDurationMs) else "n/a",
+                        "chunkCount" to stats.chunkCount.toString(),
+                        "firstChunkMs" to stats.firstChunkMs.toString(),
+                        "nativeDurationMs" to stats.nativeDurationMs.toString()
+                    ))
+                } catch (error: Throwable) {
+                    stream?.cancel()
+                    if (!operation.cancellation.isCancelled()) {
+                        fail(operation, VoiceRequestFailure.SYNTHESIS_FAILED, error.message)
+                    }
+                }
+                return
+            }
+
             val audio = try {
                 runtime.synthesize(operation.text, operation.cancellation)
             } catch (error: Throwable) {
