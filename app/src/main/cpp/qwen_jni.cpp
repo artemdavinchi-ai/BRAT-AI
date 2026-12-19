@@ -403,7 +403,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     // Production synthesis keeps the stock GGML arithmetic path.
     if (max_duration_ms > 0) {
         setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
-        setenv("BRAT_QWEN_ARM_F16F32", "1", 1);
+        unsetenv("BRAT_QWEN_ARM_F16F32"); // Keep diagnostic synthesis on stock GGML arithmetic.
     } else {
         unsetenv("BRAT_QWEN_CODEC_PROFILE");
         unsetenv("BRAT_QWEN_ARM_F16F32");
@@ -534,7 +534,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     // Production synthesis keeps the stock GGML arithmetic path.
     if (max_duration_ms > 0) {
         setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
-        setenv("BRAT_QWEN_ARM_F16F32", "1", 1);
+        unsetenv("BRAT_QWEN_ARM_F16F32"); // Keep diagnostic synthesis on stock GGML arithmetic.
     } else {
         unsetenv("BRAT_QWEN_CODEC_PROFILE");
         unsetenv("BRAT_QWEN_ARM_F16F32");
