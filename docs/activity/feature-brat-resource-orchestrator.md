@@ -552,3 +552,14 @@
 > fix(qwen): correct profiler patch escaping
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:41:15+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9af12b4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9af12b4f67702e0ecb0f3efaf25812ba2358fea4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(qwen): apply codec profiler patch to pinned runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
