@@ -409,3 +409,14 @@
 > test(voice): verify CPU thread changes reload native backend
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:42+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6ceb97b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6ceb97bf8aaf3959bbbd8866f6a8c7c58068d88f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): expose JNI PCM callback interface to bridge declaration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
