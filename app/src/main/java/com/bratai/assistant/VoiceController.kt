@@ -308,7 +308,7 @@ class VoiceController(
                                     return@synthesizeStreaming false
                                 }
                                 record(operation, "FIRST_PCM_CHUNK", "Получен первый PCM-чанк от Qwen", mapOf(
-                                    "firstChunkMs" to 0L.toString(),
+                                    "firstChunkMs" to ((System.nanoTime() - synthesisStarted) / 1_000_000L).toString(),
                                     "chunkSamples" to samples.size.toString()
                                 ))
                             }
