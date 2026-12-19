@@ -618,3 +618,14 @@
 > perf(qwen): instrument the actual streaming codec graph
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:44:01+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`49dd5f7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/49dd5f7e11698435d0f9848b32baba3a17d72495)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): capture streaming codec phase metrics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
