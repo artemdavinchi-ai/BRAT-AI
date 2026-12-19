@@ -32,6 +32,7 @@ class AndroidAudioTrackPlayback(
         val sampleRate: Int,
         val traceId: String?,
         val journal: VoiceDiagnosticJournal?,
+        val onPlaybackStarted: () -> Unit,
         val onCompleted: () -> Unit,
         val onError: (Throwable) -> Unit
     ) : VoiceAudioStream {
@@ -143,6 +144,7 @@ class AndroidAudioTrackPlayback(
     override fun beginStream(
         sampleRate: Int,
         traceId: String?,
+        onPlaybackStarted: () -> Unit,
         onCompleted: () -> Unit,
         onError: (Throwable) -> Unit
     ): VoiceAudioStream {
@@ -152,7 +154,8 @@ class AndroidAudioTrackPlayback(
 
         val track = createTrack(sampleRate)
         val session = StreamSession(
-            sessionIds.getAndIncrement(), track, sampleRate, traceId, journal, onCompleted, onError
+            sessionIds.getAndIncrement(), track, sampleRate, traceId, journal,
+            onPlaybackStarted, onCompleted, onError
         )
         synchronized(lock) {
             if (closed) {
@@ -327,6 +330,7 @@ class AndroidAudioTrackPlayback(
                 val playbackHeadAfterWrite = Integer.toUnsignedLong(session.track.playbackHeadPosition)
                 if (!playbackHeadAdvanceRecorded && playbackHeadAfterWrite > 0L) {
                     playbackHeadAdvanceRecorded = true
+                    session.onPlaybackStarted()
                     session.traceId?.let { trace ->
                         journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "AUDIO_TRACK_PLAYBACK_HEAD_ADVANCED",
                             "Playback head начал продвигаться; это подтверждает обработку аудиокадров AudioTrack, но не измеряет акустическую громкость у динамика.",
