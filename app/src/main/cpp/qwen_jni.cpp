@@ -17,7 +17,13 @@
 #include <thread>
 #include <functional>
 
+extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled);
+extern "C" void ggml_brat_arm_f16f32_reset_stats();
+extern "C" uint64_t ggml_brat_arm_f16f32_hit_count();
+extern "C" uint64_t ggml_brat_arm_f16f32_fallback_count();
+
 static JavaVM * g_java_vm = nullptr;
+static std::mutex g_qt_synthesis_mutex;
 static std::mutex g_profiler_mutex;
 static std::vector<std::string> g_profiler_lines;
 static std::atomic<uint64_t> g_profiler_dropped{0};
@@ -43,7 +49,8 @@ static bool is_profiler_message(const char * message) {
         line.find("[CodecStreamPerf]") != std::string::npos ||
         line.find("[BRAT_CODEC_PROFILE]") != std::string::npos ||
         line.find("[BRAT_CONV_PROFILE]") != std::string::npos ||
-        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos;
+        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
+        line.find("[BRAT_ARM_F16F32]") != std::string::npos;
 }
 
 struct BratQwenHandle {
@@ -446,16 +453,18 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     // Production synthesis keeps the stock GGML arithmetic path.
     if (max_duration_ms > 0) {
         setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
-        unsetenv("BRAT_QWEN_ARM_F16F32"); // Keep diagnostic synthesis on stock GGML arithmetic.
     } else {
         unsetenv("BRAT_QWEN_CODEC_PROFILE");
-        unsetenv("BRAT_QWEN_ARM_F16F32");
     }
 
     qt_audio audio = {};
+    std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
+    ggml_brat_arm_f16f32_set_enabled(false);
+    ggml_brat_arm_f16f32_reset_stats();
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    ggml_brat_arm_f16f32_set_enabled(false);
+    synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
-    unsetenv("BRAT_QWEN_ARM_F16F32");
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
     handle->deadlineNs.store(0, std::memory_order_relaxed);
     if (timed_out) {
@@ -574,26 +583,33 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     params.on_chunk = qwen_stream_chunk;
     params.on_chunk_user_data = &stream_callback;
 
-    // Profiling is enabled for diagnostic runs; experimental arithmetic requires
-    // the explicit diagnostic-panel toggle. Production calls cannot enable it.
-    if (max_duration_ms > 0) {
-        setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
-        if (experimental_arm_f16f32 == JNI_TRUE) {
-            setenv("BRAT_QWEN_ARM_F16F32", "1", 1);
-            qwen_android_log(QT_LOG_INFO, "[BRAT_ARM_F16F32] experimental kernel requested", nullptr);
-        } else {
-            unsetenv("BRAT_QWEN_ARM_F16F32");
-            qwen_android_log(QT_LOG_INFO, "[BRAT_ARM_F16F32] stock GGML arithmetic selected", nullptr);
-        }
-    } else {
-        unsetenv("BRAT_QWEN_CODEC_PROFILE");
-        unsetenv("BRAT_QWEN_ARM_F16F32");
-    }
+    // Kernel selection is a direct native control consumed inside GGML's
+    // F16xF32 dot implementation; environment variables are not used for dispatch.
+    const bool arm_kernel_requested =
+        max_duration_ms > 0 && experimental_arm_f16f32 == JNI_TRUE;
+    if (max_duration_ms > 0) setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
+    else unsetenv("BRAT_QWEN_CODEC_PROFILE");
 
     qt_audio audio = {};
+    std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
+    ggml_brat_arm_f16f32_reset_stats();
+    ggml_brat_arm_f16f32_set_enabled(arm_kernel_requested);
+    qwen_android_log(QT_LOG_INFO, arm_kernel_requested
+        ? "[BRAT_ARM_F16F32] native GGML kernel switch enabled"
+        : "[BRAT_ARM_F16F32] native GGML stock kernel selected", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    ggml_brat_arm_f16f32_set_enabled(false);
+    const uint64_t arm_kernel_hits = ggml_brat_arm_f16f32_hit_count();
+    const uint64_t arm_kernel_fallbacks = ggml_brat_arm_f16f32_fallback_count();
+    synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
-    unsetenv("BRAT_QWEN_ARM_F16F32");
+    char arm_kernel_report[240];
+    std::snprintf(arm_kernel_report, sizeof(arm_kernel_report),
+        "[BRAT_ARM_F16F32] result requested=%s hits=%llu fallbacks=%llu",
+        arm_kernel_requested ? "true" : "false",
+        static_cast<unsigned long long>(arm_kernel_hits),
+        static_cast<unsigned long long>(arm_kernel_fallbacks));
+    qwen_android_log(QT_LOG_INFO, arm_kernel_report, nullptr);
     const int64_t finished_ns = monotonic_time_ns();
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
     const bool cancelled = handle->cancelled.load(std::memory_order_relaxed);
