@@ -106,13 +106,14 @@ class Qwen3TtsRuntime internal constructor(
         cancellation: VoiceCancellationSignal,
         sampling: QwenSamplingParameters,
         speakerOverride: String? = null,
+        maxDurationMsOverride: Long? = null,
         onChunk: (FloatArray) -> Boolean
     ): QwenStreamingStats = synthesizeStreamingInternal(
         text,
         cancellation,
         sampling.boundedForDiagnosticText(text),
         speakerOverride,
-        QwenSamplingParameters.diagnosticTimeoutMs(text),
+        maxDurationMsOverride ?: QwenSamplingParameters.diagnosticTimeoutMs(text),
         onChunk
     )
 
