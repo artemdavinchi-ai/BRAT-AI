@@ -48,11 +48,13 @@ class QwenRuntimeSmokeTestPanel(
     private val releaseButton = Button(context)
     private val copyButton = Button(context)
     private val seedModeButton = Button(context)
+    private val synthesisModeButton = Button(context)
     private val seedInput = EditText(context)
     private val speakerInput = EditText(context)
     private val cpuThreadsInput = EditText(context)
     private val testCounterText = TextView(context)
     private var fixedSeedMode = true
+    private var streamingMode = true
     private var synthesisCount = 0
     private val secureRandom = SecureRandom()
 
@@ -154,6 +156,12 @@ class QwenRuntimeSmokeTestPanel(
         cpuThreadsInput.setTextColor(Color.WHITE)
         cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
         panel.addView(cpuThreadsInput)
+        synthesisModeButton.text = "Режим синтеза: STREAMING"
+        synthesisModeButton.setOnClickListener {
+            streamingMode = !streamingMode
+            synthesisModeButton.text = if (streamingMode) "Режим синтеза: STREAMING" else "Режим синтеза: BUFFERED"
+        }
+        panel.addView(synthesisModeButton)
         seedModeButton.text = "Seed mode: FIXED"
         seedModeButton.setOnClickListener {
             fixedSeedMode = !fixedSeedMode
@@ -335,8 +343,12 @@ class QwenRuntimeSmokeTestPanel(
             "maxNewTokens" to sampling.maxNewTokens.toString(),
             "maxDurationMs" to maxDurationMs.toString()
         )
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes)
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (streamingMode) "streaming" else "buffered"))
         executor.execute {
+            if (streamingMode) {
+                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode)
+                return@execute
+            }
             val before = memorySnapshot()
             val started = System.nanoTime()
             try {
@@ -422,6 +434,101 @@ class QwenRuntimeSmokeTestPanel(
                     synthesizeButton.isEnabled = synthesisCount < 5
                     renderLog()
                 }
+            }
+        }
+    }
+
+    private fun runStreamingDiagnostic(
+        phrase: String,
+        speaker: String,
+        sampling: QwenSamplingParameters,
+        testNumber: Int,
+        seed: Long,
+        seedMode: String
+    ) {
+        val before = memorySnapshot()
+        val started = System.nanoTime()
+        var stream: VoiceAudioStream? = null
+        try {
+            stream = playback.beginStream(
+                sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
+                traceId = journal.sessionId,
+                onCompleted = {
+                    record(VoiceDiagnosticLevel.INFO, "AUDIO_PLAYBACK", "STREAM_PLAYBACK_COMPLETED", "Потоковое воспроизведение PCM завершено.")
+                    enqueueDiagnostic {
+                        val afterPlayback = memorySnapshot()
+                        recordMemory("MEMORY_AFTER_STREAM_PLAYBACK", before, afterPlayback)
+                        onMain {
+                            metricsText.append("\nПосле воспроизведения:\n${formatMemory(afterPlayback)}")
+                            setStatus("Потоковый тест пройден: звук воспроизведён.")
+                            synthesizeButton.isEnabled = synthesisCount < 5
+                            renderLog()
+                        }
+                    }
+                },
+                onError = { error ->
+                    recordError("STREAM_PLAYBACK_FAILED", error, "AUDIO_PLAYBACK")
+                    onMain {
+                        setStatus("Ошибка потокового воспроизведения: ${error.message}")
+                        synthesizeButton.isEnabled = synthesisCount < 5
+                        renderLog()
+                    }
+                }
+            )
+            val stats = runtime.synthesizeDiagnosticStreaming(
+                phrase,
+                object : VoiceCancellationSignal { override fun isCancelled() = false },
+                sampling,
+                speaker
+            ) { chunk ->
+                stream?.write(chunk) == true
+            }
+            stream.finish()
+            val durationMs = (System.nanoTime() - started) / 1_000_000L
+            val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
+            val rtf = if (audioDurationMs > 0L) durationMs.toDouble() / audioDurationMs else 0.0
+            val pcmBytes = stats.sampleCount * 4L
+            val after = memorySnapshot()
+            record(
+                VoiceDiagnosticLevel.INFO,
+                "QWEN_SYNTHESIS",
+                "STREAM_SYNTHESIS_COMPLETED",
+                "Потоковый синтез завершён; PCM передан в AudioTrack без полного буфера.",
+                mapOf(
+                    "durationMs" to durationMs.toString(),
+                    "firstChunkMs" to stats.firstChunkMs.toString(),
+                    "nativeDurationMs" to stats.nativeDurationMs.toString(),
+                    "chunkCount" to stats.chunkCount.toString(),
+                    "sampleCount" to stats.sampleCount.toString(),
+                    "sampleRate" to Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE.toString(),
+                    "audioDurationMs" to audioDurationMs.toString(),
+                    "rtf" to String.format(Locale.US, "%.3f", rtf),
+                    "pcmBytes" to pcmBytes.toString(),
+                    "testNumber" to testNumber.toString(),
+                    "speaker" to speaker,
+                    "seed" to seed.toString(),
+                    "seedMode" to seedMode,
+                    "text" to phrase,
+                    "maxNewTokens" to sampling.maxNewTokens.toString()
+                )
+            )
+            recordMemory("MEMORY_AFTER_STREAM_SYNTHESIS", before, after)
+            onMain {
+                metricsText.text = "Потоковый синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
+                    "Первый PCM: ${stats.firstChunkMs} мс · чанков: ${stats.chunkCount}\n" +
+                    "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\n" +
+                    "Частота: ${Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE} Гц\n${formatMemory(after)}"
+                setStatus("Генерация завершена. AudioTrack воспроизводит поток.")
+                renderLog()
+            }
+        } catch (error: Throwable) {
+            stream?.cancel()
+            val event = if (error is TimeoutException) "STREAM_SYNTHESIS_TIMEOUT" else "STREAM_SYNTHESIS_FAILED"
+            recordError(event, error, "QWEN_SYNTHESIS")
+            onMain {
+                setStatus("Ошибка потокового синтеза: ${error.message}")
+                synthesizeButton.isEnabled = synthesisCount < 5
+                renderLog()
             }
         }
     }
