@@ -1047,3 +1047,14 @@
 > fix(voice): keep production streaming on stock arithmetic
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:22:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c4e2ae8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c4e2ae8f8f32b2b5d3f44780a7e363705d65c9ee)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): verify ARM F16xF32 kernel dispatch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
