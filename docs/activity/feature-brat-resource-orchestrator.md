@@ -497,3 +497,14 @@
 > diagnostics: trace PCM chunk production and AudioTrack queue starvation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:02:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5d4d9dd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5d4d9ddf33ad712e13ed7ab936dc5de8d963293c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diagnostics: collect native Qwen profiler lines for each streaming run
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
