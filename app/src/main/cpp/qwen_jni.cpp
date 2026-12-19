@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 #include <algorithm>
+#include <cstdlib>
 #include <vector>
 
 static JavaVM * g_java_vm = nullptr;
@@ -164,7 +165,7 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL
 Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
-    JNIEnv * env, jobject, jstring talker_path, jstring codec_path
+    JNIEnv * env, jobject, jstring talker_path, jstring codec_path, jint cpu_threads
 ) {
     const std::string talker = from_java(env, talker_path, "Qwen talker model path is missing");
     if (env->ExceptionCheck()) return 0;
@@ -172,6 +173,17 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
     if (env->ExceptionCheck()) return 0;
 
     qt_log_set(qwen_android_log, nullptr);
+
+    if (cpu_threads < 0 || cpu_threads > 8) {
+        throw_java(env, "Qwen CPU thread override must be 0 (auto) or 1..8");
+        return 0;
+    }
+    if (cpu_threads == 0) {
+        unsetenv("BRAT_QWEN_CPU_THREADS");
+    } else {
+        const std::string thread_value = std::to_string(cpu_threads);
+        setenv("BRAT_QWEN_CPU_THREADS", thread_value.c_str(), 1);
+    }
 
     qt_init_params params;
     qt_init_default_params(&params);
