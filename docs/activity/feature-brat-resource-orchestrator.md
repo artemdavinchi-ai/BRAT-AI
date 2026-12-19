@@ -739,3 +739,14 @@
 > docs: specify safe Qwen3-TTS CPU pipeline overlap
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:56:16+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d783d32`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d783d32a9217248a997275300404118652064235)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: stage bounded Qwen codec worker scaffold
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
