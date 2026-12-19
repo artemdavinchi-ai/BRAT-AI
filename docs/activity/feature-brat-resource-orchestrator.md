@@ -904,3 +904,14 @@
 > feat(voice): add bounded PCM accumulator and start sensor
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:15:10+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e8cfe42`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e8cfe42dbb7cc6ae61f8902464da9736c923fc08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): route streaming PCM through accumulator and safety gate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
