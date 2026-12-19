@@ -39,7 +39,7 @@ class QwenRuntimeSmokeTestPanel(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val journal = VoiceDiagnosticJournal()
-    private val playback = AndroidAudioTrackPlayback(journal)
+    private val playback = DiagnosticPcmCapturePlayback(context, journal)
 
     private val statusText = TextView(context)
     private val metadataText = TextView(context)
@@ -185,7 +185,7 @@ class QwenRuntimeSmokeTestPanel(
             beforeRuntimeAction()
             startLoad()
         }
-        synthesizeButton.text = "Синтезировать и воспроизвести"
+        synthesizeButton.text = "Синтезировать без воспроизведения"
         synthesizeButton.isEnabled = false
         synthesizeButton.setOnClickListener {
             beforeRuntimeAction()
@@ -396,7 +396,7 @@ class QwenRuntimeSmokeTestPanel(
                 recordMemory("MEMORY_AFTER_SYNTHESIS", before, after)
                 onMain {
                     metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\nRTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\nЧастота: ${sampleRate} Гц\n${formatMemory(after)}"
-                    setStatus("Синтез завершён. Воспроизвожу PCM…")
+                    setStatus("Синтез завершён. Сохраняю PCM без воспроизведения…")
                     renderLog()
                 }
                 playback.play(
@@ -413,7 +413,7 @@ class QwenRuntimeSmokeTestPanel(
                                     metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
                                         "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\n" +
                                         "После воспроизведения:\n${formatMemory(afterPlayback)}"
-                                    setStatus("Тест пройден: звук воспроизведён.")
+                                    setStatus("Синтез завершён; PCM сохранён без воспроизведения.")
                                     synthesizeButton.isEnabled = synthesisCount < 5
                                     synthesisModeButton.isEnabled = true
                                     renderLog()
@@ -473,7 +473,7 @@ class QwenRuntimeSmokeTestPanel(
                         recordMemory("MEMORY_AFTER_STREAM_PLAYBACK", before, afterPlayback)
                         onMain {
                             metricsText.append("\nПосле воспроизведения:\n${formatMemory(afterPlayback)}")
-                            setStatus("Потоковый тест пройден: звук воспроизведён.")
+                            setStatus("Потоковый синтез завершён; PCM сохранён без воспроизведения.")
                             synthesizeButton.isEnabled = synthesisCount < 5
                             synthesisModeButton.isEnabled = true
                             renderLog()
@@ -560,7 +560,7 @@ class QwenRuntimeSmokeTestPanel(
                     "Первый PCM: ${stats.firstChunkMs} мс · чанков: ${stats.chunkCount}\n" +
                     "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\n" +
                     "Частота: ${Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE} Гц\n${formatMemory(after)}"
-                setStatus("Генерация завершена. AudioTrack воспроизводит поток.")
+                setStatus("Синтез завершён. PCM сохранён; аудиовыход отключён.")
                 synthesisModeButton.isEnabled = true
                 renderLog()
             }
