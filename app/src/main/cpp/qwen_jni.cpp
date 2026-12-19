@@ -32,7 +32,10 @@ static bool is_profiler_message(const char * message) {
         line.find("backend:") != std::string::npos ||
         line.find("kleidiai") != std::string::npos ||
         line.find("KleidiAI") != std::string::npos ||
-        line.find("JNIChunkCallback") != std::string::npos;
+        line.find("JNIChunkCallback") != std::string::npos ||
+        line.find("[CodecPerf]") != std::string::npos ||
+        line.find("[BRAT_CODEC_PROFILE]") != std::string::npos ||
+        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos;
 }
 
 struct BratQwenHandle {
@@ -394,8 +397,13 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     params.cancel = cancellation_requested;
     params.cancel_user_data = handle;
 
+    // Diagnostic calls carry a positive timeout; production calls keep profiling disabled.
+    if (max_duration_ms > 0) setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
+    else unsetenv("BRAT_QWEN_CODEC_PROFILE");
+
     qt_audio audio = {};
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    unsetenv("BRAT_QWEN_CODEC_PROFILE");
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
     handle->deadlineNs.store(0, std::memory_order_relaxed);
     if (timed_out) {
@@ -513,8 +521,13 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     params.on_chunk = qwen_stream_chunk;
     params.on_chunk_user_data = &stream_callback;
 
+    // Diagnostic calls carry a positive timeout; production calls keep profiling disabled.
+    if (max_duration_ms > 0) setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
+    else unsetenv("BRAT_QWEN_CODEC_PROFILE");
+
     qt_audio audio = {};
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    unsetenv("BRAT_QWEN_CODEC_PROFILE");
     const int64_t finished_ns = monotonic_time_ns();
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
     const bool cancelled = handle->cancelled.load(std::memory_order_relaxed);
