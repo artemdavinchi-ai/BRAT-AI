@@ -699,15 +699,13 @@ if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V2")
 #include "vec.h"
 
 #include <cassert>
-#include <atomic>
-#include <cstdint>
-#include <cstdlib>
 ]=])
     set(BRAT_VEC_INCLUDE_NEW [=[
 #include "vec.h"
 
 #include <cassert>
 #include <atomic>
+#include <cstdint>
 #include <cstdlib>
 
 #if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
