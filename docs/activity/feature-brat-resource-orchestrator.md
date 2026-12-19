@@ -321,3 +321,14 @@
 > docs(voice): map Qwen TTS performance losses and optimization plan
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:17:45+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`923ad25`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/923ad25638d3c819ec9d6b92272d4c71067f5520)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): clarify Qwen quantization and device CPU profile
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
