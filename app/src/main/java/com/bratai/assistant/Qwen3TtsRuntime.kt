@@ -39,7 +39,7 @@ class Qwen3TtsRuntime internal constructor(
         // Profile-specific descriptors may share one installed GGUF pair.
         // The resident native model is keyed by its actual immutable artifacts,
         // not by the logical voice profile that selected them.
-        val key = "${model.version}:${talker.path}:${codec.path}"
+        val key = "${model.version}:${talker.path}:${codec.path}:threads=${configuration.cpuThreads}"
 
         synchronized(lock) {
             if (nativeHandle != 0L && preparedKey == key) {
