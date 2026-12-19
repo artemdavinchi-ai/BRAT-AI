@@ -689,3 +689,101 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
     string(REPLACE "${BRAT_KAI_OLD}" "${BRAT_KAI_NEW}" BRAT_KLEIDIAI_SOURCE "${BRAT_KLEIDIAI_SOURCE}")
     file(WRITE "${BRAT_KLEIDIAI_CPP}" "${BRAT_KLEIDIAI_SOURCE}")
 endif()
+
+# Experimental ARMv8.2 FP16-vector F16 x F32 dot path.
+# It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
+set(BRAT_GGML_VEC_CPP "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
+file(READ "\${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
+if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_KERNEL")
+    set(BRAT_VEC_INCLUDE_OLD [=[
+#include "vec.h"
+
+#include <cassert>
+]=])
+    set(BRAT_VEC_INCLUDE_NEW [=[
+#include "vec.h"
+
+#include <cassert>
+#include <cstdlib>
+
+#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+#include <arm_neon.h>
+#include <sys/auxv.h>
+#ifndef HWCAP_ASIMDHP
+#define HWCAP_ASIMDHP (1UL << 10)
+#endif
+#endif
+]=])
+    string(FIND "\${BRAT_GGML_VEC_SOURCE}" "\${BRAT_VEC_INCLUDE_OLD}" BRAT_VEC_INCLUDE_OFFSET)
+    if(BRAT_VEC_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT ARM F16xF32: pinned vec.cpp include block changed.")
+    endif()
+    string(REPLACE "\${BRAT_VEC_INCLUDE_OLD}" "\${BRAT_VEC_INCLUDE_NEW}" BRAT_GGML_VEC_SOURCE "\${BRAT_GGML_VEC_SOURCE}")
+
+    set(BRAT_ARM_KERNEL_ANCHOR [=[
+void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_fp16_t * GGML_RESTRICT x, size_t bx, const float * GGML_RESTRICT y, size_t by, int nrc) {
+]=])
+    set(BRAT_ARM_KERNEL_INSERT [=[
+#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+// BRAT_ARM_F16F32_KERNEL: isolated FP16-vector conversion + F32 accumulation.
+// The function is compiled for ARMv8.2-A FP16, but called only after HWCAP dispatch.
+__attribute__((target("arch=armv8.2-a+fp16")))
+static ggml_float brat_arm_f16_f32_dot(int n, const ggml_fp16_t * x, const float * y) {
+    int i = 0;
+    float32x4_t acc0 = vdupq_n_f32(0.0f);
+    float32x4_t acc1 = vdupq_n_f32(0.0f);
+    float32x4_t acc2 = vdupq_n_f32(0.0f);
+    float32x4_t acc3 = vdupq_n_f32(0.0f);
+    for (; i + 16 <= n; i += 16) {
+        const float16x8_t h0 = vreinterpretq_f16_u16(vld1q_u16(reinterpret_cast<const uint16_t *>(x + i)));
+        const float16x8_t h1 = vreinterpretq_f16_u16(vld1q_u16(reinterpret_cast<const uint16_t *>(x + i + 8)));
+        acc0 = vfmaq_f32(acc0, vcvt_f32_f16(vget_low_f16(h0)), vld1q_f32(y + i));
+        acc1 = vfmaq_f32(acc1, vcvt_f32_f16(vget_high_f16(h0)), vld1q_f32(y + i + 4));
+        acc2 = vfmaq_f32(acc2, vcvt_f32_f16(vget_low_f16(h1)), vld1q_f32(y + i + 8));
+        acc3 = vfmaq_f32(acc3, vcvt_f32_f16(vget_high_f16(h1)), vld1q_f32(y + i + 12));
+    }
+    const float32x4_t sum = vaddq_f32(vaddq_f32(acc0, acc1), vaddq_f32(acc2, acc3));
+    ggml_float result = (ggml_float) vaddvq_f32(sum);
+    for (; i < n; ++i) {
+        result += (ggml_float) (GGML_CPU_FP16_TO_FP32(x[i]) * y[i]);
+    }
+    return result;
+}
+
+static bool brat_arm_fp16_vector_available() {
+    static const bool available = (getauxval(AT_HWCAP) & HWCAP_ASIMDHP) != 0;
+    return available;
+}
+#endif
+
+void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_fp16_t * GGML_RESTRICT x, size_t bx, const float * GGML_RESTRICT y, size_t by, int nrc) {
+]=])
+    string(FIND "\${BRAT_GGML_VEC_SOURCE}" "\${BRAT_ARM_KERNEL_ANCHOR}" BRAT_ARM_KERNEL_OFFSET)
+    if(BRAT_ARM_KERNEL_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT ARM F16xF32: pinned F16 dot function signature changed.")
+    endif()
+    string(REPLACE "\${BRAT_ARM_KERNEL_ANCHOR}" "\${BRAT_ARM_KERNEL_INSERT}" BRAT_GGML_VEC_SOURCE "\${BRAT_GGML_VEC_SOURCE}")
+
+    set(BRAT_ARM_DISPATCH_OLD [=[
+    ggml_float sumf = 0.0;
+    int i = 0;
+]=])
+    set(BRAT_ARM_DISPATCH_NEW [=[
+#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+    const char * brat_arm_f16f32_env = std::getenv("BRAT_QWEN_ARM_F16F32");
+    if (brat_arm_f16f32_env != nullptr && brat_arm_f16f32_env[0] == '1' && brat_arm_fp16_vector_available()) {
+        *s = (float) brat_arm_f16_f32_dot(n, x, y);
+        return;
+    }
+#endif
+    ggml_float sumf = 0.0;
+    int i = 0;
+]=])
+    string(FIND "\${BRAT_GGML_VEC_SOURCE}" "\${BRAT_ARM_DISPATCH_OLD}" BRAT_ARM_DISPATCH_OFFSET)
+    if(BRAT_ARM_DISPATCH_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT ARM F16xF32: pinned F16 dot body changed.")
+    endif()
+    string(REPLACE "\${BRAT_ARM_DISPATCH_OLD}" "\${BRAT_ARM_DISPATCH_NEW}" BRAT_GGML_VEC_SOURCE "\${BRAT_GGML_VEC_SOURCE}")
+    file(WRITE "\${BRAT_GGML_VEC_CPP}" "\${BRAT_GGML_VEC_SOURCE}")
+endif()
+
