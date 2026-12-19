@@ -77,7 +77,21 @@ class QwenRuntimeSmokeTestPanel(
             "DIAGNOSTICS",
             "SESSION_STARTED",
             "Qwen runtime smoke-test session started",
-            mapOf("sessionId" to journal.sessionId)
+            mapOf(
+                "sessionId" to journal.sessionId,
+                "manufacturer" to android.os.Build.MANUFACTURER,
+                "model" to android.os.Build.MODEL,
+                "device" to android.os.Build.DEVICE,
+                "product" to android.os.Build.PRODUCT,
+                "hardware" to android.os.Build.HARDWARE,
+                "board" to android.os.Build.BOARD,
+                "androidRelease" to android.os.Build.VERSION.RELEASE,
+                "sdkInt" to android.os.Build.VERSION.SDK_INT.toString(),
+                "supportedAbis" to android.os.Build.SUPPORTED_ABIS.joinToString(","),
+                "availableProcessors" to Runtime.getRuntime().availableProcessors().toString(),
+                "maxHeapBytes" to Runtime.getRuntime().maxMemory().toString(),
+                "nativeLibraryDir" to context.applicationInfo.nativeLibraryDir
+            )
         )
         renderLog()
         setStatus("Проверяю установленную модель…")
@@ -535,7 +549,7 @@ class QwenRuntimeSmokeTestPanel(
                 VoiceDiagnosticLevel.INFO,
                 "QWEN_SYNTHESIS",
                 "STREAM_SYNTHESIS_COMPLETED",
-                "Потоковый синтез завершён; PCM передан в AudioTrack без полного буфера.",
+                "Потоковый синтез завершён; PCM записан в диагностический файл без аудиовыхода.",
                 mapOf(
                     "durationMs" to durationMs.toString(),
                     "firstChunkMs" to stats.firstChunkMs.toString(),
