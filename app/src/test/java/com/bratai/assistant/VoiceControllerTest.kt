@@ -61,7 +61,12 @@ class VoiceControllerTest {
         }
         val completed = CountDownLatch(1)
         val states = mutableListOf<VoiceRequestState>()
-        val streamingPlayback = object : FakePlayback(), StreamingVoiceAudioPlayback {
+        val streamingPlayback = object : VoiceAudioPlayback, StreamingVoiceAudioPlayback {
+            override fun play(audio: VoiceAudio, onCompleted: () -> Unit, onError: (Throwable) -> Unit) {
+                onCompleted()
+            }
+            override fun stop() = Unit
+            override fun release() = Unit
             override fun beginStream(
                 sampleRate: Int,
                 traceId: String?,
