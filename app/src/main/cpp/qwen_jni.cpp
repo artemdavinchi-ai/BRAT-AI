@@ -459,7 +459,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     }
     if (status != QT_STATUS_OK) {
         const char * error = qt_last_error();
-        const std::string message = error != nullptr && error[0] != '\\0'
+        const std::string message = error != nullptr && error[0] != '\0'
             ? error
             : "Qwen streaming synthesis failed with status " + std::to_string(static_cast<int>(status));
         if (cancelled || status == QT_STATUS_CANCELLED) {
