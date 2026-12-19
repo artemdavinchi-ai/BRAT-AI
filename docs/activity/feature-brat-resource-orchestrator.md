@@ -376,3 +376,14 @@
 > fix(native): export JNI_OnLoad with C linkage
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:22:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`07cc5d2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/07cc5d25a03bfc74b0b231da45b7cea00c75db97)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): cover Qwen streaming runtime contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
