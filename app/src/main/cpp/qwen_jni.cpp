@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <vector>
 #include <mutex>
+#include <cstdio>
 
 static JavaVM * g_java_vm = nullptr;
 static std::mutex g_profiler_mutex;
@@ -28,7 +29,10 @@ static bool is_profiler_message(const char * message) {
         line.find("HostCompose") != std::string::npos ||
         line.find("CodecDecode") != std::string::npos ||
         line.find("CPU threads") != std::string::npos ||
-        line.find("backend:") != std::string::npos;
+        line.find("backend:") != std::string::npos ||
+        line.find("kleidiai") != std::string::npos ||
+        line.find("KleidiAI") != std::string::npos ||
+        line.find("JNIChunkCallback") != std::string::npos;
 }
 
 struct BratQwenHandle {
@@ -106,6 +110,22 @@ struct BratQwenStreamCallback {
     int64_t startedNs = 0;
 };
 
+// Qwen invokes PCM callbacks on its persistent native worker thread. Keep that
+// thread attached across callbacks instead of attaching/detaching for every
+// audio chunk. The thread-local destructor detaches only when the worker exits.
+struct BratJniThreadAttachment {
+    JavaVM * vm = nullptr;
+    bool attached_by_us = false;
+
+    ~BratJniThreadAttachment() {
+        if (attached_by_us && vm != nullptr) {
+            vm->DetachCurrentThread();
+        }
+    }
+};
+
+static thread_local BratJniThreadAttachment g_jni_thread_attachment;
+
 static void qwen_android_log(enum qt_log_level level, const char * message, void *) {
     if (message == nullptr) return;
     int priority = ANDROID_LOG_INFO;
@@ -126,12 +146,15 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         return false;
     }
 
+    const int64_t callback_entry_ns = monotonic_time_ns();
     JNIEnv * env = nullptr;
-    bool attached_here = false;
+    bool attached_now = false;
     const jint state = callback->vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
     if (state == JNI_EDETACHED) {
         if (callback->vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
-        attached_here = true;
+        g_jni_thread_attachment.vm = callback->vm;
+        g_jni_thread_attachment.attached_by_us = true;
+        attached_now = true;
     } else if (state != JNI_OK || env == nullptr) {
         return false;
     }
@@ -139,6 +162,9 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
     int64_t expected_first = 0;
     const int64_t callback_started_ns = monotonic_time_ns();
     callback->firstChunkNs.compare_exchange_strong(expected_first, callback_started_ns, std::memory_order_relaxed);
+    if (attached_now) {
+        __android_log_write(ANDROID_LOG_INFO, "BRAT-QWEN", "[JNI] Qwen worker attached once; retained for worker lifetime");
+    }
 
     bool accepted = false;
     jfloatArray chunk = env->NewFloatArray(static_cast<jsize>(n_samples));
@@ -153,7 +179,12 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         }
         env->DeleteLocalRef(chunk);
     }
-    if (attached_here) callback->vm->DetachCurrentThread();
+    const int64_t callback_elapsed_us = (monotonic_time_ns() - callback_entry_ns) / 1000;
+    char perf_line[160];
+    std::snprintf(perf_line, sizeof(perf_line),
+                  "[Perf] JNIChunkCallback %.1f us (%d samples, accepted=%s)",
+                  static_cast<double>(callback_elapsed_us), n_samples, accepted ? "true" : "false");
+    qwen_android_log(QT_LOG_INFO, perf_line, nullptr);
 
     if (accepted) {
         callback->sampleCount.fetch_add(n_samples, std::memory_order_relaxed);
