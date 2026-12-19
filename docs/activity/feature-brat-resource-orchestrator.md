@@ -827,3 +827,14 @@
 > diag: capture full PCM statistics at JNI boundary
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:23:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`69e86cd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/69e86cddf3ca87380072ada032beac52468bb49d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: include device and runtime environment metadata
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
