@@ -805,3 +805,14 @@
 > fix: keep diagnostic Qwen on stock GGML arithmetic
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:21:50+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c4910e1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c4910e166491f7f437d7883a7bae5b8772684127)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add no-output PCM capture sink for Qwen diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
