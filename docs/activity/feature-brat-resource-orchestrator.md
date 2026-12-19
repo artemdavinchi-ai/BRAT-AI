@@ -717,3 +717,14 @@
 > perf: add opt-in ARM FP16 vector dot kernel
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:50:35+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`051d93c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/051d93cb90ac8f66f91c1cb00520ca4fccd5b724)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: expand pinned GGML source paths in ARM patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
