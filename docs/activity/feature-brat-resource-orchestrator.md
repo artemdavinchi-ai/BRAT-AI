@@ -970,3 +970,14 @@
 > fix(voice): use named args for diagnostic stream callbacks
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:31:53+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`328a639`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/328a639b82d1e092b0f243346d06aad2b9badc1d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): route Qwen streaming diagnostics through AudioTrack
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
