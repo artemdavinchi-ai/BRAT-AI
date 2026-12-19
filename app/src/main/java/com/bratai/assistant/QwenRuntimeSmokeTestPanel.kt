@@ -343,9 +343,11 @@ class QwenRuntimeSmokeTestPanel(
             "maxNewTokens" to sampling.maxNewTokens.toString(),
             "maxDurationMs" to maxDurationMs.toString()
         )
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (streamingMode) "streaming" else "buffered"))
+        val selectedStreamingMode = streamingMode
+        synthesisModeButton.isEnabled = false
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered"))
         executor.execute {
-            if (streamingMode) {
+            if (selectedStreamingMode) {
                 runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode)
                 return@execute
             }
@@ -427,11 +429,13 @@ class QwenRuntimeSmokeTestPanel(
                     }
                 )
             } catch (error: Throwable) {
+                onMain { synthesisModeButton.isEnabled = true }
                 val event = if (error is TimeoutException) "SYNTHESIS_TIMEOUT" else "SYNTHESIS_FAILED"
                 recordError(event, error, "QWEN_SYNTHESIS", inputAttributes)
                 onMain {
                     setStatus(if (error is TimeoutException) "Синтез остановлен по тайм-ауту." else "Ошибка синтеза: ${error.message}")
                     synthesizeButton.isEnabled = synthesisCount < 5
+                    synthesisModeButton.isEnabled = true
                     renderLog()
                 }
             }
@@ -462,6 +466,7 @@ class QwenRuntimeSmokeTestPanel(
                             metricsText.append("\nПосле воспроизведения:\n${formatMemory(afterPlayback)}")
                             setStatus("Потоковый тест пройден: звук воспроизведён.")
                             synthesizeButton.isEnabled = synthesisCount < 5
+                            synthesisModeButton.isEnabled = true
                             renderLog()
                         }
                     }
@@ -471,6 +476,7 @@ class QwenRuntimeSmokeTestPanel(
                     onMain {
                         setStatus("Ошибка потокового воспроизведения: ${error.message}")
                         synthesizeButton.isEnabled = synthesisCount < 5
+                        synthesisModeButton.isEnabled = true
                         renderLog()
                     }
                 }
@@ -519,6 +525,7 @@ class QwenRuntimeSmokeTestPanel(
                     "RTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\n" +
                     "Частота: ${Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE} Гц\n${formatMemory(after)}"
                 setStatus("Генерация завершена. AudioTrack воспроизводит поток.")
+                synthesisModeButton.isEnabled = true
                 renderLog()
             }
         } catch (error: Throwable) {
@@ -528,6 +535,7 @@ class QwenRuntimeSmokeTestPanel(
             onMain {
                 setStatus("Ошибка потокового синтеза: ${error.message}")
                 synthesizeButton.isEnabled = synthesisCount < 5
+                synthesisModeButton.isEnabled = true
                 renderLog()
             }
         }
