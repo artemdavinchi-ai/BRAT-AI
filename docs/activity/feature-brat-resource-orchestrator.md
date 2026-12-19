@@ -651,3 +651,14 @@
 > Add phase-level profiling for Qwen codec Conv2D
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:58:43+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`12475b8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/12475b81d75fbae81f0c6dbd946b6c1b3b4d6772)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix CMake variable expansion in Conv2D profiler patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
