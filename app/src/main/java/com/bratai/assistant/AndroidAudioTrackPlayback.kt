@@ -482,7 +482,7 @@ class AndroidAudioTrackPlayback(
 
     private companion object {
         const val ACCUMULATOR_CAPACITY_MS = 2500
-        const val START_BUFFER_MS = 600
+        const val START_BUFFER_MS = 400
         const val PLAYBACK_HEAD_TIMEOUT_MARGIN_MS = 5000L
         const val PLAYBACK_HEAD_TIMEOUT_MIN_MS = 10000L
     }
