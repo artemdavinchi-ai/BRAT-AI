@@ -981,3 +981,14 @@
 > test(voice): route Qwen streaming diagnostics through AudioTrack
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:32:20+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a35e4cc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a35e4ccad0ad1c01a0a768ad4d80b95a246287d4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): make streaming AudioTrack path explicit
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
