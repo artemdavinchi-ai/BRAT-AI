@@ -640,3 +640,14 @@
 > perf(qwen): scope KleidiAI hit counts to codec graph only
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:58:37+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7594e54`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7594e54d867818a73ec366ff8e2f030f55b5fa3b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add phase-level profiling for Qwen codec Conv2D
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
