@@ -3,15 +3,13 @@ package com.bratai.assistant
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
  * AudioTrack sink for buffered and incremental mono Float32 PCM.
- * Streaming sessions use a bounded queue so inference can apply backpressure
+ * Streaming sessions use a bounded PCM accumulator so inference applies backpressure
  * without ever performing AudioTrack writes on Qwen's compute worker.
  */
 class AndroidAudioTrackPlayback(
@@ -28,12 +26,6 @@ class AndroidAudioTrackPlayback(
         @Volatile var thread: Thread? = null
     }
 
-    private data class StreamChunk(
-        val samples: FloatArray?,
-        val producedAtNs: Long,
-        val index: Long
-    )
-
     private class StreamSession(
         val id: Long,
         val track: AudioTrack,
@@ -45,7 +37,7 @@ class AndroidAudioTrackPlayback(
     ) : VoiceAudioStream {
         val cancelled = AtomicBoolean(false)
         val released = AtomicBoolean(false)
-        val accumulator = PcmAccumulator(sampleRate, STREAM_ACCUMULATOR_CAPACITY_SAMPLES)
+        val accumulator = PcmAccumulator(sampleRate, sampleRate * ACCUMULATOR_CAPACITY_MS / 1000)
         val safetySensor = PcmSafetySensor(sampleRate * START_BUFFER_MS / 1000)
         val writeLock = Any()
         val writtenSamples = AtomicLong(0L)
@@ -487,8 +479,6 @@ class AndroidAudioTrackPlayback(
     private companion object {
         const val ACCUMULATOR_CAPACITY_MS = 2500
         const val START_BUFFER_MS = 600
-        const val STREAM_ACCUMULATOR_CAPACITY_SAMPLES =
-            Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE * ACCUMULATOR_CAPACITY_MS / 1000
         const val PLAYBACK_HEAD_TIMEOUT_MARGIN_MS = 5000L
         const val PLAYBACK_HEAD_TIMEOUT_MIN_MS = 10000L
     }
