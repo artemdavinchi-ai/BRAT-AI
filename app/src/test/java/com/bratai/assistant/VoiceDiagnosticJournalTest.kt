@@ -26,6 +26,12 @@ class VoiceDiagnosticJournalTest {
         assertEquals("LOAD_FAIL", events[1].event)
         assertTrue(events.all { it.sessionId == "test-session" })
         assertTrue(events.last().elapsedMs >= events.first().elapsedMs)
+        assertEquals(2L, events[0].sequence)
+        assertEquals(3L, events[1].sequence)
+        assertTrue(events.last().elapsedNanos >= events.first().elapsedNanos)
+        assertTrue(events.all { it.threadName.isNotBlank() })
+        assertEquals(2, events.last().schemaVersion)
+        assertEquals(1L, events.last().droppedEventsTotal)
     }
 
     @Test
@@ -43,6 +49,9 @@ class VoiceDiagnosticJournalTest {
         assertTrue(json.contains("\\n"))
         assertTrue(json.contains("\\\"line 2\\\""))
         assertTrue(json.contains("a\\\\b"))
+        assertTrue(json.contains("\\"schemaVersion\\":2"))
+        assertTrue(json.contains("\\"elapsedNanos\\":"))
+        assertTrue(json.contains("\\"threadName\\":"))
         assertEquals(1, json.lines().size)
     }
 }

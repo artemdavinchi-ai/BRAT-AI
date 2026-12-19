@@ -179,6 +179,19 @@ class AndroidAudioTrackPlayback(
         val worker = Thread({ streamIncremental(session, sampleRate) }, "BRAT-VoiceStream-${session.id}")
         session.thread = worker
         worker.start()
+        traceId?.let { trace ->
+            val startThreshold = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                runCatching { track.startThresholdInFrames }.getOrDefault(-1)
+            } else -1
+            journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "AUDIO_OUTPUT_SESSION_OPENED",
+                "Создан реальный AudioTrack streaming session; звук ещё не подтверждён.",
+                mapOf("traceId" to trace, "audioOutputEnabled" to "true",
+                    "audioTrackCreated" to "true", "sampleRate" to sampleRate.toString(),
+                    "bufferSizeInFrames" to track.bufferSizeInFrames.toString(),
+                    "bufferCapacityInFrames" to track.bufferCapacityInFrames.toString(),
+                    "startThresholdInFrames" to startThreshold.toString(),
+                    "queueCapacityChunks" to STREAM_QUEUE_CAPACITY.toString()))
+        }
         return session
     }
 
@@ -256,6 +269,7 @@ class AndroidAudioTrackPlayback(
 
     private fun streamIncremental(session: StreamSession, sampleRate: Int) {
         var started = false
+        var playbackHeadAdvanceRecorded = false
         try {
             while (!session.cancelled.get()) {
                 val waitStartedNs = System.nanoTime()
@@ -285,8 +299,11 @@ class AndroidAudioTrackPlayback(
                     session.playbackStartedNs.set(System.nanoTime())
                     started = true
                     session.traceId?.let { trace ->
-                        journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "STREAM_PLAYBACK_STARTED",
-                            "AudioTrack начал воспроизведение первого PCM-чанка", mapOf("traceId" to trace, "sampleRate" to sampleRate.toString(), "firstChunkSamples" to chunk.size.toString()))
+                        journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "AUDIO_TRACK_PLAY_REQUESTED",
+                            "Вызван AudioTrack.play(); фактическое продвижение playback head ещё не подтверждено.",
+                            mapOf("traceId" to trace, "sampleRate" to sampleRate.toString(),
+                                "firstChunkSamples" to chunk.size.toString(),
+                                "startThresholdInFrames" to if (android.os.Build.VERSION.SDK_INT >= 31) runCatching { session.track.startThresholdInFrames }.getOrDefault(-1).toString() else "-1"))
                     }
                 }
                 val playbackHeadBeforeWrite = Integer.toUnsignedLong(session.track.playbackHeadPosition)
@@ -310,6 +327,16 @@ class AndroidAudioTrackPlayback(
                     session.writtenSamples.addAndGet(written.toLong())
                 }
                 val writeNs = System.nanoTime() - chunkWriteStartedNs
+                val playbackHeadAfterWrite = Integer.toUnsignedLong(session.track.playbackHeadPosition)
+                if (!playbackHeadAdvanceRecorded && playbackHeadAfterWrite > 0L) {
+                    playbackHeadAdvanceRecorded = true
+                    session.traceId?.let { trace ->
+                        journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "AUDIO_TRACK_PLAYBACK_HEAD_ADVANCED",
+                            "Playback head начал продвигаться; это подтверждает обработку аудиокадров AudioTrack, но не измеряет акустическую громкость у динамика.",
+                            mapOf("traceId" to trace, "playbackHeadFrames" to playbackHeadAfterWrite.toString(),
+                                "elapsedSincePlayRequestMs" to ((System.nanoTime() - session.playbackStartedNs.get()) / 1_000_000L).toString()))
+                    }
+                }
                 val underrunsAfter = runCatching { session.track.underrunCount }.getOrDefault(-1)
                 if (underrunsAfter >= 0) session.lastObservedUnderruns.set(underrunsAfter)
                 session.audioWriteNs.addAndGet(writeNs)
@@ -345,7 +372,7 @@ class AndroidAudioTrackPlayback(
                             "playbackHeadBeforeWriteSamples" to playbackHeadBeforeWrite.toString(),
                             "bufferedFramesBeforeWrite" to bufferedFramesBeforeWrite.toString(),
                             "bufferedMsBeforeWrite" to (bufferedFramesBeforeWrite * 1000L / sampleRate).toString(),
-                            "playbackHeadSamples" to Integer.toUnsignedLong(session.track.playbackHeadPosition).toString(),
+                            "playbackHeadSamples" to playbackHeadAfterWrite.toString(),
                             "first10msRms" to firstRms.toString(),
                             "last10msRms" to lastRms.toString(),
                             "first10msPeak" to firstPeak.toString(),

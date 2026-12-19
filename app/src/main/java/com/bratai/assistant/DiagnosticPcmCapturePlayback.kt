@@ -105,6 +105,9 @@ class DiagnosticPcmCapturePlayback(
                     "PCM chunk captured to file; playback is structurally unavailable",
                     mapOf(
                         "traceId" to traceId,
+                        "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                        "audioOutputEnabled" to "false",
+                        "audioTrackCreated" to "false",
                         "chunkIndex" to chunkCount.toString(),
                         "samples" to samples.size.toString(),
                         "sampleRate" to sampleRate.toString(),
@@ -151,6 +154,9 @@ class DiagnosticPcmCapturePlayback(
                     "Complete PCM stream saved; no audio output was opened",
                     mapOf(
                         "traceId" to traceId,
+                        "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                        "audioOutputEnabled" to "false",
+                        "audioTrackCreated" to "false",
                         "file" to file.absolutePath,
                         "format" to "Float32LE",
                         "sampleRate" to sampleRate.toString(),
@@ -215,7 +221,7 @@ class DiagnosticPcmCapturePlayback(
         active = stream
         journal.record(VoiceDiagnosticLevel.INFO, "PCM_CAPTURE", "NO_OUTPUT_SESSION_OPENED",
             "Diagnostic capture initialized. AudioTrack is not referenced by this sink.",
-            mapOf("traceId" to id, "file" to file.absolutePath, "format" to "Float32LE", "sampleRate" to sampleRate.toString()))
+            mapOf("traceId" to id, "sinkType" to "DIAGNOSTIC_PCM_FILE", "audioOutputEnabled" to "false", "audioTrackCreated" to "false", "file" to file.absolutePath, "format" to "Float32LE", "sampleRate" to sampleRate.toString()))
         return stream
     }
 

@@ -12,7 +12,12 @@ data class VoiceDiagnosticEvent(
     val component: String,
     val event: String,
     val message: String,
-    val attributes: Map<String, String>
+    val attributes: Map<String, String>,
+    val sequence: Long = 0L,
+    val elapsedNanos: Long = 0L,
+    val threadName: String = "",
+    val schemaVersion: Int = 2,
+    val droppedEventsTotal: Long = 0L
 )
 
 /**
@@ -28,6 +33,8 @@ class VoiceDiagnosticJournal(
     private val lock = Any()
     private val startedAtNanos = monotonicNanos()
     private val events = ArrayDeque<VoiceDiagnosticEvent>()
+    private var nextSequence = 1L
+    private var droppedEventsTotal = 0L
 
     init {
         require(maxEvents > 0) { "Diagnostic journal capacity must be positive" }
@@ -42,21 +49,29 @@ class VoiceDiagnosticJournal(
     ): VoiceDiagnosticEvent {
         require(component.isNotBlank()) { "Diagnostic component must not be blank" }
         require(event.isNotBlank()) { "Diagnostic event must not be blank" }
-        val item = VoiceDiagnosticEvent(
-            sessionId = sessionId,
-            timestampEpochMs = wallClockMs(),
-            elapsedMs = ((monotonicNanos() - startedAtNanos).coerceAtLeast(0L) / 1_000_000L),
-            level = level,
-            component = component,
-            event = event,
-            message = message,
-            attributes = attributes.toMap()
-        )
-        synchronized(lock) {
+        return synchronized(lock) {
+            val elapsedNanos = (monotonicNanos() - startedAtNanos).coerceAtLeast(0L)
+            val willDropOldest = events.size >= maxEvents
+            if (willDropOldest) droppedEventsTotal++
+            val item = VoiceDiagnosticEvent(
+                sessionId = sessionId,
+                timestampEpochMs = wallClockMs(),
+                elapsedMs = elapsedNanos / 1_000_000L,
+                level = level,
+                component = component,
+                event = event,
+                message = message,
+                attributes = attributes.toMap(),
+                sequence = nextSequence++,
+                elapsedNanos = elapsedNanos,
+                threadName = Thread.currentThread().name,
+                schemaVersion = 2,
+                droppedEventsTotal = droppedEventsTotal
+            )
             events.addLast(item)
             while (events.size > maxEvents) events.removeFirst()
+            item
         }
-        return item
     }
 
     fun snapshot(): List<VoiceDiagnosticEvent> = synchronized(lock) { events.toList() }
@@ -65,7 +80,7 @@ class VoiceDiagnosticJournal(
         val attrs = item.attributes.entries.joinToString(",") { (key, value) ->
             "${jsonString(key)}:${jsonString(value)}"
         }
-        """{"sessionId":${jsonString(item.sessionId)},"timestampEpochMs":${item.timestampEpochMs},"elapsedMs":${item.elapsedMs},"level":${jsonString(item.level.name)},"component":${jsonString(item.component)},"event":${jsonString(item.event)},"message":${jsonString(item.message)},"attributes":{$attrs}}"""
+        """{"schemaVersion":${item.schemaVersion},"sequence":${item.sequence},"sessionId":${jsonString(item.sessionId)},"timestampEpochMs":${item.timestampEpochMs},"elapsedMs":${item.elapsedMs},"elapsedNanos":${item.elapsedNanos},"threadName":${jsonString(item.threadName)},"droppedEventsTotal":${item.droppedEventsTotal},"level":${jsonString(item.level.name)},"component":${jsonString(item.component)},"event":${jsonString(item.event)},"message":${jsonString(item.message)},"attributes":{$attrs}}"""
     }
 
     private fun jsonString(value: String): String = buildString {

@@ -79,6 +79,11 @@ class QwenRuntimeSmokeTestPanel(
             "Qwen runtime smoke-test session started",
             mapOf(
                 "sessionId" to journal.sessionId,
+                "diagnosticMode" to "CAPTURE_ONLY",
+                "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                "audioOutputEnabled" to "false",
+                "audioTrackCreated" to "false",
+                "journalSchemaVersion" to "2",
                 "manufacturer" to android.os.Build.MANUFACTURER,
                 "model" to android.os.Build.MODEL,
                 "device" to android.os.Build.DEVICE,
@@ -527,11 +532,18 @@ class QwenRuntimeSmokeTestPanel(
                         "producerThread" to Thread.currentThread().name
                     ))
                 val handoffStartedNs = System.nanoTime()
+                record(VoiceDiagnosticLevel.DEBUG, "PCM_SINK", "PCM_SINK_HANDOFF_STARTED",
+                    "Начата синхронная передача PCM в диагностический файловый sink.",
+                    mapOf("chunkIndex" to index.toString(), "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                        "audioOutputEnabled" to "false", "producerThread" to Thread.currentThread().name))
                 val accepted = activeStream.write(chunk)
+                val handoffDurationMs = (System.nanoTime() - handoffStartedNs) / 1_000_000L
                 record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
-                    "QWEN_CHUNK", "PCM_CHUNK_HANDOFF", "Передача PCM-чанка в AudioTrack queue завершена",
+                    "PCM_SINK", "PCM_SINK_HANDOFF_COMPLETED", "Диагностический sink завершил приём PCM-чанка.",
                     mapOf("chunkIndex" to index.toString(), "accepted" to accepted.toString(),
-                        "handoffDurationMs" to ((System.nanoTime() - handoffStartedNs) / 1_000_000L).toString()))
+                        "sinkType" to "DIAGNOSTIC_PCM_FILE", "audioOutputEnabled" to "false",
+                        "producerThread" to Thread.currentThread().name,
+                        "handoffDurationMs" to handoffDurationMs.toString()))
                 accepted
             }
             stats.profilerLines.forEachIndexed { index, line ->
@@ -539,6 +551,9 @@ class QwenRuntimeSmokeTestPanel(
                     "Строка внутреннего профилировщика Qwen",
                     mapOf("lineIndex" to index.toString(), "raw" to line))
             }
+            record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_FINISH_REQUESTED",
+                "Qwen вернул управление; отправлен маркер завершения потока в sink.",
+                mapOf("chunksProduced" to chunkIndex.toString(), "sinkType" to "DIAGNOSTIC_PCM_FILE"))
             activeStream.finish()
             val durationMs = (System.nanoTime() - started) / 1_000_000L
             val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
@@ -557,9 +572,16 @@ class QwenRuntimeSmokeTestPanel(
                     "chunkCount" to stats.chunkCount.toString(),
                     "sampleCount" to stats.sampleCount.toString(),
                     "sampleRate" to Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE.toString(),
+                    "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                    "audioOutputEnabled" to "false",
+                    "audioTrackCreated" to "false",
                     "audioDurationMs" to audioDurationMs.toString(),
                     "rtf" to String.format(Locale.US, "%.3f", rtf),
                     "pcmBytes" to pcmBytes.toString(),
+                    "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                    "audioOutputEnabled" to "false",
+                    "audioTrackCreated" to "false",
+                    "producerThread" to Thread.currentThread().name,
                     "testNumber" to testNumber.toString(),
                     "speaker" to speaker,
                     "seed" to seed.toString(),
@@ -579,6 +601,14 @@ class QwenRuntimeSmokeTestPanel(
                 renderLog()
             }
         } catch (error: Throwable) {
+            record(VoiceDiagnosticLevel.ERROR, "QWEN_SYNTHESIS", "STREAM_SYNTHESIS_ABORTED",
+                "Потоковый синтез прерван до штатного завершения.",
+                mapOf("chunksProduced" to chunkIndex.toString(),
+                    "elapsedMs" to ((System.nanoTime() - started) / 1_000_000L).toString(),
+                    "exception" to error.javaClass.name,
+                    "errorMessage" to (error.message ?: ""),
+                    "sinkType" to "DIAGNOSTIC_PCM_FILE",
+                    "streamCancellationRequested" to "true"))
             stream?.cancel()
             val event = if (error is TimeoutException) "STREAM_SYNTHESIS_TIMEOUT" else "STREAM_SYNTHESIS_FAILED"
             recordError(event, error, "QWEN_SYNTHESIS")
