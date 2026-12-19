@@ -860,3 +860,14 @@
 > fix(voice): disable unstable async codec worker
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T00:54:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8ffc23c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8ffc23cf8418629e28aca8da15288fc438dd11ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: enrich voice event journal and PCM pipeline timing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
