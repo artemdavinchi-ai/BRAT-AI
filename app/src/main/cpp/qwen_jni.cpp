@@ -10,8 +10,26 @@
 #include <algorithm>
 #include <cstdlib>
 #include <vector>
+#include <mutex>
 
 static JavaVM * g_java_vm = nullptr;
+static std::mutex g_profiler_mutex;
+static std::vector<std::string> g_profiler_lines;
+
+static bool is_profiler_message(const char * message) {
+    if (message == nullptr) return false;
+    const std::string line(message);
+    return line.find("[Perf]") != std::string::npos ||
+        line.find("PromptBuild") != std::string::npos ||
+        line.find("Prefill") != std::string::npos ||
+        line.find("TTFA") != std::string::npos ||
+        line.find("TalkerDecode") != std::string::npos ||
+        line.find("CodePredictor") != std::string::npos ||
+        line.find("HostCompose") != std::string::npos ||
+        line.find("CodecDecode") != std::string::npos ||
+        line.find("CPU threads") != std::string::npos ||
+        line.find("backend:") != std::string::npos;
+}
 
 struct BratQwenHandle {
     qt_context * context = nullptr;
@@ -95,6 +113,10 @@ static void qwen_android_log(enum qt_log_level level, const char * message, void
     else if (level == QT_LOG_WARN) priority = ANDROID_LOG_WARN;
     else if (level == QT_LOG_DEBUG) priority = ANDROID_LOG_DEBUG;
     __android_log_write(priority, "BRAT-QWEN", message);
+    if (is_profiler_message(message)) {
+        std::lock_guard<std::mutex> guard(g_profiler_mutex);
+        if (g_profiler_lines.size() < 256) g_profiler_lines.emplace_back(message);
+    }
 }
 
 static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_data) {
@@ -162,6 +184,22 @@ static jobjectArray string_array(JNIEnv * env, const std::vector<std::string> & 
 }
 
 extern "C" {
+
+JNIEXPORT void JNICALL
+Java_com_bratai_assistant_QwenNativeBridge_nativeClearProfilerLogs(JNIEnv *, jobject) {
+    std::lock_guard<std::mutex> guard(g_profiler_mutex);
+    g_profiler_lines.clear();
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_com_bratai_assistant_QwenNativeBridge_nativeDrainProfilerLogs(JNIEnv * env, jobject) {
+    std::vector<std::string> lines;
+    {
+        std::lock_guard<std::mutex> guard(g_profiler_mutex);
+        lines.swap(g_profiler_lines);
+    }
+    return string_array(env, lines);
+}
 
 JNIEXPORT jlong JNICALL
 Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
