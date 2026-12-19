@@ -45,7 +45,8 @@ class AndroidAudioTrackPlayback(
     ) : VoiceAudioStream {
         val cancelled = AtomicBoolean(false)
         val released = AtomicBoolean(false)
-        val queue = ArrayBlockingQueue<StreamChunk>(STREAM_QUEUE_CAPACITY)
+        val accumulator = PcmAccumulator(sampleRate, STREAM_ACCUMULATOR_CAPACITY_SAMPLES)
+        val safetySensor = PcmSafetySensor(sampleRate * START_BUFFER_MS / 1000)
         val writeLock = Any()
         val writtenSamples = AtomicLong(0L)
         val maxQueueDepth = AtomicInteger(0)
@@ -69,53 +70,45 @@ class AndroidAudioTrackPlayback(
                 ((producedAtNs - previousProducedAtNs).coerceAtLeast(0L) / 1_000_000L)
             } else 0L
             val index = producedChunks.get() + 1L
-            val item = StreamChunk(samples, producedAtNs, index)
-            while (!cancelled.get()) {
-                try {
-                    if (queue.offer(item, STREAM_QUEUE_WAIT_MS, TimeUnit.MILLISECONDS)) {
-                        val enqueuedAtNs = System.nanoTime()
-                        val waitedMs = (enqueuedAtNs - producedAtNs) / 1_000_000L
-                        if (waitedMs > 0L) producerBackpressureMs.addAndGet(waitedMs)
-                        val depth = queue.size
-                        maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
-                        producedChunks.incrementAndGet()
-                        journal?.record(VoiceDiagnosticLevel.DEBUG, "AUDIO_QUEUE", "PCM_CHUNK_ENQUEUED",
-                            "PCM-чанк помещён в очередь AudioTrack", mapOf(
-                                "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
-                                "samples" to samples.size.toString(),
-                                "audioDurationMs" to (samples.size * 1000L / sampleRate).toString(),
-                                "queueDepth" to depth.toString(), "producerWaitMs" to waitedMs.toString(),
-                                "callbackToEnqueueMs" to ((enqueuedAtNs - producedAtNs) / 1_000_000L).toString(),
-                                "pcmReadyGapMs" to pcmReadyGapMs.toString()
-                            ))
-                        return true
-                    }
-                } catch (_: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    return false
-                }
+            return try {
+                val accepted = accumulator.write(PcmAccumulator.Block(samples, producedAtNs, index)) { cancelled.get() }
+                if (!accepted) return false
+                val enqueuedAtNs = System.nanoTime()
+                val waitedMs = (enqueuedAtNs - producedAtNs) / 1_000_000L
+                if (waitedMs > 0L) producerBackpressureMs.addAndGet(waitedMs)
+                val depth = accumulator.queuedBlocks()
+                maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
+                producedChunks.incrementAndGet()
+                journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_BLOCK_ACCUMULATED",
+                    "PCM-блок принят независимым накопителем", mapOf(
+                        "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
+                        "samples" to samples.size.toString(),
+                        "audioDurationMs" to (samples.size * 1000L / sampleRate).toString(),
+                        "bufferedSamples" to accumulator.bufferedSamples().toString(),
+                        "bufferedMs" to accumulator.bufferedMs().toString(),
+                        "bufferedBlocks" to depth.toString(), "producerWaitMs" to waitedMs.toString(),
+                        "pcmReadyGapMs" to pcmReadyGapMs.toString()
+                    ))
+                true
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                false
             }
-            return false
         }
 
         override fun finish() {
             if (cancelled.get()) return
-            try {
-                // A zero-length array is the end-of-stream marker. It is enqueued
-                // after all PCM chunks, preserving exact sample order.
-                while (!cancelled.get() && !queue.offer(END_OF_STREAM, STREAM_QUEUE_WAIT_MS, TimeUnit.MILLISECONDS)) {
-                    // Consumer drains the bounded queue concurrently.
-                }
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-                cancel()
-            }
+            accumulator.finish()
+            journal?.record(VoiceDiagnosticLevel.INFO, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_FINISHED",
+                "Producer закрыл поток; накопленные PCM-блоки остаются доступны Consumer.",
+                mapOf("traceId" to (traceId ?: ""),
+                    "bufferedSamples" to accumulator.bufferedSamples().toString(),
+                    "bufferedMs" to accumulator.bufferedMs().toString()))
         }
 
         override fun cancel() {
             if (!cancelled.compareAndSet(false, true)) return
-            queue.clear()
-            queue.offer(END_OF_STREAM)
+            accumulator.cancel()
             thread?.interrupt()
             synchronized(writeLock) {
                 runCatching { track.pause() }
@@ -190,7 +183,8 @@ class AndroidAudioTrackPlayback(
                     "bufferSizeInFrames" to track.bufferSizeInFrames.toString(),
                     "bufferCapacityInFrames" to track.bufferCapacityInFrames.toString(),
                     "startThresholdInFrames" to startThreshold.toString(),
-                    "queueCapacityChunks" to STREAM_QUEUE_CAPACITY.toString()))
+                    "accumulatorCapacityMs" to ACCUMULATOR_CAPACITY_MS.toString(),
+                    "startBufferMs" to START_BUFFER_MS.toString()))
         }
         return session
     }
@@ -271,11 +265,21 @@ class AndroidAudioTrackPlayback(
         var started = false
         var playbackHeadAdvanceRecorded = false
         try {
+            val startWaitStartedNs = System.nanoTime()
+            val mayStart = session.accumulator.awaitStart(session.safetySensor) { session.cancelled.get() }
+            val startWaitMs = (System.nanoTime() - startWaitStartedNs) / 1_000_000L
+            if (!mayStart || session.cancelled.get()) return
+            session.traceId?.let { trace ->
+                session.journal?.record(VoiceDiagnosticLevel.INFO, "PCM_SAFETY_SENSOR", "PCM_START_PERMITTED",
+                    "Safety Sensor разрешил первоначальный запуск по накопленному PCM-запасу.",
+                    mapOf("traceId" to trace, "startWaitMs" to startWaitMs.toString(),
+                        "bufferedMs" to session.accumulator.bufferedMs().toString(),
+                        "thresholdMs" to START_BUFFER_MS.toString()))
+            }
             while (!session.cancelled.get()) {
                 val waitStartedNs = System.nanoTime()
-                val queuedChunk = session.queue.take()
+                val queuedChunk = session.accumulator.readNext { session.cancelled.get() } ?: break
                 val queueWaitNs = System.nanoTime() - waitStartedNs
-                if (queuedChunk.samples == null) break
                 if (session.cancelled.get()) return
                 val chunk = queuedChunk.samples
                 val dequeuedAtNs = System.nanoTime()
@@ -288,7 +292,8 @@ class AndroidAudioTrackPlayback(
                         session.journal?.record(VoiceDiagnosticLevel.WARNING, "AUDIO_QUEUE", "PCM_QUEUE_STARVATION",
                             "AudioTrack consumer ждал следующий PCM-чанк", mapOf(
                                 "traceId" to trace, "waitMs" to (queueWaitNs / 1_000_000L).toString(),
-                                "queueDepth" to session.queue.size.toString(),
+                                "bufferedBlocks" to session.accumulator.queuedBlocks().toString(),
+                                "bufferedMs" to session.accumulator.bufferedMs().toString(),
                                 "chunkIndex" to queuedChunk.index.toString(),
                                 "callbackToDequeueMs" to (callbackToDequeueNs / 1_000_000L).toString()
                             ))
@@ -365,7 +370,8 @@ class AndroidAudioTrackPlayback(
                             "callbackToDequeueMs" to (callbackToDequeueNs / 1_000_000L).toString(),
                             "queueWaitMs" to (queueWaitNs / 1_000_000L).toString(),
                             "writeDurationMs" to (writeNs / 1_000_000L).toString(),
-                            "queueDepthAfterRead" to session.queue.size.toString(),
+                            "bufferedBlocksAfterRead" to session.accumulator.queuedBlocks().toString(),
+                            "bufferedMsAfterRead" to session.accumulator.bufferedMs().toString(),
                             "underrunsBefore" to underrunsBefore.toString(),
                             "underrunsAfter" to underrunsAfter.toString(),
                             "underrunsDelta" to if (underrunsBaseline >= 0 && underrunsAfter >= underrunsBaseline) (underrunsAfter - underrunsBaseline).toString() else "-1",
@@ -391,6 +397,7 @@ class AndroidAudioTrackPlayback(
                             "traceId" to trace, "sampleCount" to totalSamples.toString(),
                             "consumedChunks" to session.consumedChunks.get().toString(),
                             "maxQueueDepth" to session.maxQueueDepth.get().toString(),
+                            "maxAccumulatorBufferedMs" to session.accumulator.maxBufferedMs().toString(),
                             "queueStarvationCount" to session.queueWaitCount.get().toString(),
                             "queueWaitTotalMs" to (session.totalQueueWaitNs.get() / 1_000_000L).toString(),
                             "queueWaitMaxMs" to (session.maxQueueWaitNs.get() / 1_000_000L).toString(),
@@ -420,9 +427,16 @@ class AndroidAudioTrackPlayback(
     }
 
     private fun waitForPlaybackHead(track: AudioTrack, expectedSamples: Long, cancelled: () -> Boolean) {
+        val startedAtNs = System.nanoTime()
+        val expectedDurationMs = expectedSamples * 1000L / track.sampleRate
+        val timeoutMs = (expectedDurationMs + PLAYBACK_HEAD_TIMEOUT_MARGIN_MS).coerceAtLeast(PLAYBACK_HEAD_TIMEOUT_MIN_MS)
         while (!cancelled()) {
             val played = Integer.toUnsignedLong(track.playbackHeadPosition)
             if (played >= expectedSamples) return
+            val elapsedMs = (System.nanoTime() - startedAtNs) / 1_000_000L
+            check(elapsedMs < timeoutMs) {
+                "AudioTrack playback head timeout: played=$played expected=$expectedSamples elapsedMs=$elapsedMs timeoutMs=$timeoutMs"
+            }
             Thread.sleep(5L)
         }
     }
@@ -471,8 +485,11 @@ class AndroidAudioTrackPlayback(
     }
 
     private companion object {
-        const val STREAM_QUEUE_CAPACITY = 8
-        const val STREAM_QUEUE_WAIT_MS = 100L
-        val END_OF_STREAM = StreamChunk(null, 0L, 0L)
+        const val ACCUMULATOR_CAPACITY_MS = 2500
+        const val START_BUFFER_MS = 600
+        const val STREAM_ACCUMULATOR_CAPACITY_SAMPLES =
+            Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE * ACCUMULATOR_CAPACITY_MS / 1000
+        const val PLAYBACK_HEAD_TIMEOUT_MARGIN_MS = 5000L
+        const val PLAYBACK_HEAD_TIMEOUT_MIN_MS = 10000L
     }
 }
