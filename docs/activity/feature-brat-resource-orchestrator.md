@@ -464,3 +464,14 @@
 > fix(diagnostics): lock synthesis mode during benchmark run
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:26:31+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ddf9434`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ddf94349c2e2ea780792d5b3b1d460b0a84d162e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): keep streaming playback session non-null through synthesis
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
