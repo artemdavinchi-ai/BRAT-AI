@@ -279,12 +279,12 @@ bool pipeline_codec_decode_stream_batch]=])
     string(REPLACE "${BRAT_STREAM_RETURN_OLD}" "${BRAT_STREAM_RETURN_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
 endif()
 
-file(WRITE "\${BRAT_CODEC_CPP}" "\${BRAT_CODEC_SOURCE}")
+file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 
 # Profile the three internal phases of every codec CONV_2D node. This separates
 # patch gathering (im2col), GEMM, and output scatter without changing math.
-set(BRAT_GGML_OPS_CPP "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
-file(READ "\${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
+set(BRAT_GGML_OPS_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+file(READ "${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
 if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
     set(BRAT_OPS_INCLUDE_OLD [=[
 #include "ggml-cpu.h"
@@ -293,11 +293,11 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
 #include "ggml-cpu.h"
 #include "ggml-cpu-impl.h"
 ]=])
-    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_OPS_INCLUDE_OLD}" BRAT_OPS_INCLUDE_OFFSET)
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_INCLUDE_OLD}" BRAT_OPS_INCLUDE_OFFSET)
     if(BRAT_OPS_INCLUDE_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT conv profiler: pinned ops.cpp include block changed.")
     endif()
-    string(REPLACE "\${BRAT_OPS_INCLUDE_OLD}" "\${BRAT_OPS_INCLUDE_NEW}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
+    string(REPLACE "${BRAT_OPS_INCLUDE_OLD}" "${BRAT_OPS_INCLUDE_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
 
     set(BRAT_OPS_PROFILE_ANCHOR [=[
     const int64_t patch_total     = dst->ne[3] * dst_w * dst_h;
@@ -312,11 +312,11 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
     uint64_t brat_conv_gemm_us = 0;
     uint64_t brat_conv_scatter_us = 0;
 ]=])
-    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_OPS_PROFILE_ANCHOR}" BRAT_OPS_PROFILE_OFFSET)
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_PROFILE_ANCHOR}" BRAT_OPS_PROFILE_OFFSET)
     if(BRAT_OPS_PROFILE_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT conv profiler: pinned CONV_2D setup block changed.")
     endif()
-    string(REPLACE "\${BRAT_OPS_PROFILE_ANCHOR}" "\${BRAT_OPS_PROFILE_INSERT}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
+    string(REPLACE "${BRAT_OPS_PROFILE_ANCHOR}" "${BRAT_OPS_PROFILE_INSERT}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
 
     set(BRAT_OPS_GATHER_OLD [=[
         //im2col for a patch
@@ -327,11 +327,11 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
         //im2col for a patch
         for (int64_t p = patch_start; p < patch_end; ++p) {
 ]=])
-    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_OPS_GATHER_OLD}" BRAT_OPS_GATHER_OFFSET)
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_GATHER_OLD}" BRAT_OPS_GATHER_OFFSET)
     if(BRAT_OPS_GATHER_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT conv profiler: pinned CONV_2D gather loop changed.")
     endif()
-    string(REPLACE "\${BRAT_OPS_GATHER_OLD}" "\${BRAT_OPS_GATHER_NEW}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
+    string(REPLACE "${BRAT_OPS_GATHER_OLD}" "${BRAT_OPS_GATHER_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
 
     set(BRAT_OPS_GEMM_OLD [=[
         ggml_barrier(params->threadpool);
@@ -347,11 +347,11 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
 
         float * gemm_output = (float *) ((char *) tmp + patches_per_batch * knl_n * sizeof(float));
 ]=])
-    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_OPS_GEMM_OLD}" BRAT_OPS_GEMM_OFFSET)
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_GEMM_OLD}" BRAT_OPS_GEMM_OFFSET)
     if(BRAT_OPS_GEMM_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT conv profiler: pinned CONV_2D GEMM boundary changed.")
     endif()
-    string(REPLACE "\${BRAT_OPS_GEMM_OLD}" "\${BRAT_OPS_GEMM_NEW}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
+    string(REPLACE "${BRAT_OPS_GEMM_OLD}" "${BRAT_OPS_GEMM_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
 
     set(BRAT_OPS_SCATTER_OLD [=[
         ggml_barrier(params->threadpool);
@@ -368,11 +368,11 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
 
         //permute back [OC, N, OH, OW] to [N, OC, OH, OW]
 ]=])
-    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_OPS_SCATTER_OLD}" BRAT_OPS_SCATTER_OFFSET)
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_SCATTER_OLD}" BRAT_OPS_SCATTER_OFFSET)
     if(BRAT_OPS_SCATTER_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT conv profiler: pinned CONV_2D scatter boundary changed.")
     endif()
-    string(REPLACE "\${BRAT_OPS_SCATTER_OLD}" "\${BRAT_OPS_SCATTER_NEW}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
+    string(REPLACE "${BRAT_OPS_SCATTER_OLD}" "${BRAT_OPS_SCATTER_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
 
     set(BRAT_OPS_RETURN_OLD [=[
         }
@@ -404,12 +404,12 @@ void ggml_compute_forward_conv_2d(
 
 void ggml_compute_forward_conv_2d(
 ]=])
-    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_OPS_RETURN_OLD}" BRAT_OPS_RETURN_OFFSET)
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_RETURN_OLD}" BRAT_OPS_RETURN_OFFSET)
     if(BRAT_OPS_RETURN_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT conv profiler: pinned CONV_2D return boundary changed.")
     endif()
-    string(REPLACE "\${BRAT_OPS_RETURN_OLD}" "\${BRAT_OPS_RETURN_NEW}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
-    file(WRITE "\${BRAT_GGML_OPS_CPP}" "\${BRAT_GGML_OPS_SOURCE}")
+    string(REPLACE "${BRAT_OPS_RETURN_OLD}" "${BRAT_OPS_RETURN_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+    file(WRITE "${BRAT_GGML_OPS_CPP}" "${BRAT_GGML_OPS_SOURCE}")
 endif()
 
 set(BRAT_GGML_CPU_IMPL_H "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu-impl.h")
