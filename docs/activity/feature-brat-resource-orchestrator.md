@@ -1014,3 +1014,14 @@
 > test(voice): allow full AudioTrack diagnostic stream
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:08:25+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`95b8d0e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/95b8d0e07392354073164cdb1327acf03500cd2e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): gate ARM F16 kernel behind diagnostic toggle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
