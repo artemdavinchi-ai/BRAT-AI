@@ -871,3 +871,14 @@
 > diag: enrich voice event journal and PCM pipeline timing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T00:55:14+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c421b59`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c421b59fb0c078943e609b99d5b78b57d1e87e6b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: keep streaming chunk count visible to abort diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
