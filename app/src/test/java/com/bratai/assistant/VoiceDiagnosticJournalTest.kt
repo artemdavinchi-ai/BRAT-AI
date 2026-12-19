@@ -49,9 +49,9 @@ class VoiceDiagnosticJournalTest {
         assertTrue(json.contains("\\n"))
         assertTrue(json.contains("\\\"line 2\\\""))
         assertTrue(json.contains("a\\\\b"))
-        assertTrue(json.contains("\\"schemaVersion\\":2"))
-        assertTrue(json.contains("\\"elapsedNanos\\":"))
-        assertTrue(json.contains("\\"threadName\\":"))
+        assertTrue(json.contains("\"schemaVersion\":2"))
+        assertTrue(json.contains("\"elapsedNanos\":"))
+        assertTrue(json.contains("\"threadName\":"))
         assertEquals(1, json.lines().size)
     }
 }
