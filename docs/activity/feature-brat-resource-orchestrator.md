@@ -915,3 +915,14 @@
 > feat(voice): route streaming PCM through accumulator and safety gate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:15:20+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`78d6c8d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/78d6c8dc41b2fac8d6c1186bb8369b3119d48732)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> refactor(voice): make accumulator capacity sample-rate aware
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
