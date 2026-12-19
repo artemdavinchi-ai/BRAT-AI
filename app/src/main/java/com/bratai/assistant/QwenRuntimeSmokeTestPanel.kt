@@ -346,7 +346,9 @@ class QwenRuntimeSmokeTestPanel(
             return
         }
         val sampling = QwenSamplingParameters(seed = seed).boundedForDiagnosticText(phrase)
-        val maxDurationMs = QwenSamplingParameters.diagnosticTimeoutMs(phrase)
+        // This is an end-to-end playback test: allow synthesis and AudioTrack draining
+        // to complete instead of applying the shorter capture-only smoke-test timeout.
+        val maxDurationMs = 90_000L
         val selectedSeedMode = if (fixedSeedMode) "fixed" else "random"
         synthesisCount++
         val testNumber = synthesisCount
@@ -518,7 +520,8 @@ class QwenRuntimeSmokeTestPanel(
                 phrase,
                 object : VoiceCancellationSignal { override fun isCancelled() = false },
                 sampling,
-                speaker
+                speaker,
+                maxDurationMsOverride = 90_000L
             ) { chunk ->
                 val producedAtNs = System.nanoTime()
                 val index = ++chunkIndex
