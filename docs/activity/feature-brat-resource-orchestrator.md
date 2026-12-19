@@ -992,3 +992,14 @@
 > test(voice): make streaming AudioTrack path explicit
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:33:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`030b946`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/030b9466631f71c265a156f42808ff0b43c3dfce)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): allow full AudioTrack diagnostic stream
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
