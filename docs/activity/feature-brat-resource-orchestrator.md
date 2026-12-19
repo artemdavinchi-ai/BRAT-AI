@@ -882,3 +882,14 @@
 > fix: keep streaming chunk count visible to abort diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T00:55:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`95876cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/95876cbdf532e122544ed8e51f67908e1e48f602)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: assert journal v2 JSON fields
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
