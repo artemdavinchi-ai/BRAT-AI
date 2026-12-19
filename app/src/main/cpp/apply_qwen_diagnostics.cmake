@@ -694,11 +694,14 @@ endif()
 # It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
 set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
 file(READ "${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
-if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_KERNEL")
+if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V2")
     set(BRAT_VEC_INCLUDE_OLD [=[
 #include "vec.h"
 
 #include <cassert>
+#include <atomic>
+#include <cstdint>
+#include <cstdlib>
 ]=])
     set(BRAT_VEC_INCLUDE_NEW [=[
 #include "vec.h"
@@ -725,9 +728,27 @@ if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_KERNEL")
 void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_fp16_t * GGML_RESTRICT x, size_t bx, const float * GGML_RESTRICT y, size_t by, int nrc) {
 ]=])
     set(BRAT_ARM_KERNEL_INSERT [=[
+// BRAT_ARM_F16F32_NATIVE_CONTROL_V2: the switch lives in GGML, not in JNI env state.
+static std::atomic<bool> brat_arm_f16f32_enabled{false};
+static std::atomic<uint64_t> brat_arm_f16f32_hits{0};
+static std::atomic<uint64_t> brat_arm_f16f32_fallbacks{0};
+
+extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled) {
+    brat_arm_f16f32_enabled.store(enabled, std::memory_order_release);
+}
+extern "C" void ggml_brat_arm_f16f32_reset_stats() {
+    brat_arm_f16f32_hits.store(0, std::memory_order_relaxed);
+    brat_arm_f16f32_fallbacks.store(0, std::memory_order_relaxed);
+}
+extern "C" uint64_t ggml_brat_arm_f16f32_hit_count() {
+    return brat_arm_f16f32_hits.load(std::memory_order_relaxed);
+}
+extern "C" uint64_t ggml_brat_arm_f16f32_fallback_count() {
+    return brat_arm_f16f32_fallbacks.load(std::memory_order_relaxed);
+}
+
 #if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
-// BRAT_ARM_F16F32_KERNEL: isolated FP16-vector conversion + F32 accumulation.
-// The function is compiled for ARMv8.2-A FP16, but called only after HWCAP dispatch.
+// Isolated FP16-vector conversion + F32 accumulation.
 __attribute__((target("arch=armv8.2-a+fp16")))
 static ggml_float brat_arm_f16_f32_dot(int n, const ggml_fp16_t * x, const float * y) {
     int i = 0;
@@ -771,20 +792,13 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
 ]=])
     set(BRAT_ARM_DISPATCH_NEW [=[
 #if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
-    const char * brat_arm_f16f32_env = std::getenv("BRAT_QWEN_ARM_F16F32");
-    if (brat_arm_f16f32_env != nullptr && brat_arm_f16f32_env[0] == '1') {
+    if (brat_arm_f16f32_enabled.load(std::memory_order_acquire)) {
         if (brat_arm_fp16_vector_available()) {
-            static std::atomic_flag brat_arm_f16f32_hit_logged = ATOMIC_FLAG_INIT;
-            if (!brat_arm_f16f32_hit_logged.test_and_set(std::memory_order_relaxed)) {
-                GGML_LOG_INFO("[BRAT_ARM_F16F32_HIT] path=ggml_vec_dot_f16_f32 n=%d\n", n);
-            }
+            brat_arm_f16f32_hits.fetch_add(1, std::memory_order_relaxed);
             *s = (float) brat_arm_f16_f32_dot(n, x, y);
             return;
         }
-        static std::atomic_flag brat_arm_f16f32_fallback_logged = ATOMIC_FLAG_INIT;
-        if (!brat_arm_f16f32_fallback_logged.test_and_set(std::memory_order_relaxed)) {
-            GGML_LOG_WARN("[BRAT_ARM_F16F32_FALLBACK] reason=HWCAP_ASIMDHP_unavailable; using_stock_GGML\n");
-        }
+        brat_arm_f16f32_fallbacks.fetch_add(1, std::memory_order_relaxed);
     }
 #endif
     ggml_float sumf = 0.0;
