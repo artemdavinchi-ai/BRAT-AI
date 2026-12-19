@@ -530,3 +530,14 @@
 > Add full diagnostic journal JSONL export
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:40:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`4e653f1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4e653f1565b0e680cb9fa53db41f057f54692c20)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): add codec graph and KleidiAI diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
