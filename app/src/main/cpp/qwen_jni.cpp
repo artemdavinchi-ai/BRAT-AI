@@ -18,9 +18,6 @@
 #include <functional>
 
 extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled);
-extern "C" void ggml_brat_arm_f16f32_reset_stats();
-extern "C" uint64_t ggml_brat_arm_f16f32_hit_count();
-extern "C" uint64_t ggml_brat_arm_f16f32_fallback_count();
 
 static JavaVM * g_java_vm = nullptr;
 static std::mutex g_qt_synthesis_mutex;
@@ -460,7 +457,6 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
     ggml_brat_arm_f16f32_set_enabled(false);
-    ggml_brat_arm_f16f32_reset_stats();
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
@@ -592,23 +588,18 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
-    ggml_brat_arm_f16f32_reset_stats();
     ggml_brat_arm_f16f32_set_enabled(arm_kernel_requested);
     qwen_android_log(QT_LOG_INFO, arm_kernel_requested
         ? "[BRAT_ARM_F16F32] native GGML kernel switch enabled"
         : "[BRAT_ARM_F16F32] native GGML stock kernel selected", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     ggml_brat_arm_f16f32_set_enabled(false);
-    const uint64_t arm_kernel_hits = ggml_brat_arm_f16f32_hit_count();
-    const uint64_t arm_kernel_fallbacks = ggml_brat_arm_f16f32_fallback_count();
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
-    char arm_kernel_report[240];
+    char arm_kernel_report[160];
     std::snprintf(arm_kernel_report, sizeof(arm_kernel_report),
-        "[BRAT_ARM_F16F32] result requested=%s hits=%llu fallbacks=%llu",
-        arm_kernel_requested ? "true" : "false",
-        static_cast<unsigned long long>(arm_kernel_hits),
-        static_cast<unsigned long long>(arm_kernel_fallbacks));
+        "[BRAT_ARM_F16F32] result requested=%s; execution marker is emitted once per GGML worker",
+        arm_kernel_requested ? "true" : "false");
     qwen_android_log(QT_LOG_INFO, arm_kernel_report, nullptr);
     const int64_t finished_ns = monotonic_time_ns();
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
