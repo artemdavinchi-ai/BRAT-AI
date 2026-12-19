@@ -35,7 +35,7 @@ class QwenRuntimeSmokeTestPanel(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val journal = VoiceDiagnosticJournal()
-    private val playback = AndroidAudioTrackPlayback()
+    private val playback = AndroidAudioTrackPlayback(journal)
 
     private val statusText = TextView(context)
     private val metadataText = TextView(context)
@@ -484,13 +484,39 @@ class QwenRuntimeSmokeTestPanel(
                 }
             )
             stream = activeStream
+            var chunkIndex = 0
+            var previousChunkAtNs = started
             val stats = runtime.synthesizeDiagnosticStreaming(
                 phrase,
                 object : VoiceCancellationSignal { override fun isCancelled() = false },
                 sampling,
                 speaker
             ) { chunk ->
-                activeStream.write(chunk)
+                val producedAtNs = System.nanoTime()
+                val index = ++chunkIndex
+                val sincePreviousMs = (producedAtNs - previousChunkAtNs) / 1_000_000L
+                val sinceStartMs = (producedAtNs - started) / 1_000_000L
+                previousChunkAtNs = producedAtNs
+                record(VoiceDiagnosticLevel.DEBUG, "QWEN_CHUNK", "PCM_CHUNK_PRODUCED",
+                    "Qwen выдал очередной PCM-чанк", mapOf(
+                        "chunkIndex" to index.toString(), "samples" to chunk.size.toString(),
+                        "audioDurationMs" to (chunk.size * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE).toString(),
+                        "sincePreviousChunkMs" to sincePreviousMs.toString(),
+                        "sinceSynthesisStartMs" to sinceStartMs.toString(),
+                        "producerThread" to Thread.currentThread().name
+                    ))
+                val handoffStartedNs = System.nanoTime()
+                val accepted = activeStream.write(chunk)
+                record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
+                    "QWEN_CHUNK", "PCM_CHUNK_HANDOFF", "Передача PCM-чанка в AudioTrack queue завершена",
+                    mapOf("chunkIndex" to index.toString(), "accepted" to accepted.toString(),
+                        "handoffDurationMs" to ((System.nanoTime() - handoffStartedNs) / 1_000_000L).toString()))
+                accepted
+            }
+            stats.profilerLines.forEachIndexed { index, line ->
+                record(VoiceDiagnosticLevel.INFO, "QWEN_PROFILER", "NATIVE_PERF_LINE",
+                    "Строка внутреннего профилировщика Qwen",
+                    mapOf("lineIndex" to index.toString(), "raw" to line))
             }
             activeStream.finish()
             val durationMs = (System.nanoTime() - started) / 1_000_000L

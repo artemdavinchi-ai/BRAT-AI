@@ -32,6 +32,7 @@ class AndroidAudioTrackPlayback(
         val id: Long,
         val track: AudioTrack,
         val traceId: String?,
+        val journal: VoiceDiagnosticJournal?,
         val onCompleted: () -> Unit,
         val onError: (Throwable) -> Unit
     ) : VoiceAudioStream {
@@ -42,6 +43,12 @@ class AndroidAudioTrackPlayback(
         val writtenSamples = AtomicLong(0L)
         val maxQueueDepth = AtomicInteger(0)
         val producerBackpressureMs = AtomicLong(0L)
+        val queueWaitCount = AtomicLong(0L)
+        val totalQueueWaitNs = AtomicLong(0L)
+        val maxQueueWaitNs = AtomicLong(0L)
+        val producedChunks = AtomicLong(0L)
+        val consumedChunks = AtomicLong(0L)
+        val audioWriteNs = AtomicLong(0L)
         val playbackStartedNs = AtomicLong(0L)
         @Volatile var thread: Thread? = null
 
@@ -55,6 +62,14 @@ class AndroidAudioTrackPlayback(
                         if (waitedMs > 0L) producerBackpressureMs.addAndGet(waitedMs)
                         val depth = queue.size
                         maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
+                        val index = producedChunks.incrementAndGet()
+                        journal?.record(VoiceDiagnosticLevel.DEBUG, "AUDIO_QUEUE", "PCM_CHUNK_ENQUEUED",
+                            "PCM-чанк помещён в очередь AudioTrack", mapOf(
+                                "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
+                                "samples" to samples.size.toString(),
+                                "audioDurationMs" to (samples.size * 1000L / 24000L).toString(),
+                                "queueDepth" to depth.toString(), "producerWaitMs" to waitedMs.toString()
+                            ))
                         return true
                     }
                 } catch (_: InterruptedException) {
@@ -134,7 +149,7 @@ class AndroidAudioTrackPlayback(
 
         val track = createTrack(sampleRate)
         val session = StreamSession(
-            sessionIds.getAndIncrement(), track, traceId, onCompleted, onError
+            sessionIds.getAndIncrement(), track, traceId, journal, onCompleted, onError
         )
         synchronized(lock) {
             if (closed) {
@@ -225,9 +240,24 @@ class AndroidAudioTrackPlayback(
         var started = false
         try {
             while (!session.cancelled.get()) {
+                val waitStartedNs = System.nanoTime()
                 val chunk = session.queue.take()
+                val queueWaitNs = System.nanoTime() - waitStartedNs
                 if (chunk === END_OF_STREAM) break
                 if (session.cancelled.get()) return
+                if (queueWaitNs > 1_000_000L) {
+                    session.queueWaitCount.incrementAndGet()
+                    session.totalQueueWaitNs.addAndGet(queueWaitNs)
+                    session.maxQueueWaitNs.updateAndGet { previous -> maxOf(previous, queueWaitNs) }
+                    session.traceId?.let { trace ->
+                        session.journal?.record(VoiceDiagnosticLevel.WARNING, "AUDIO_QUEUE", "PCM_QUEUE_STARVATION",
+                            "AudioTrack consumer ждал следующий PCM-чанк", mapOf(
+                                "traceId" to trace, "waitMs" to (queueWaitNs / 1_000_000L).toString(),
+                                "queueDepth" to session.queue.size.toString(),
+                                "chunkIndex" to (session.consumedChunks.get() + 1L).toString()
+                            ))
+                    }
+                }
                 if (!started) {
                     session.track.play()
                     session.playbackStartedNs.set(System.nanoTime())
@@ -237,6 +267,7 @@ class AndroidAudioTrackPlayback(
                             "AudioTrack начал воспроизведение первого PCM-чанка", mapOf("traceId" to trace, "sampleRate" to sampleRate.toString(), "firstChunkSamples" to chunk.size.toString()))
                     }
                 }
+                val chunkWriteStartedNs = System.nanoTime()
                 var offset = 0
                 while (offset < chunk.size && !session.cancelled.get()) {
                     val written = synchronized(session.writeLock) {
@@ -249,6 +280,19 @@ class AndroidAudioTrackPlayback(
                     offset += written
                     session.writtenSamples.addAndGet(written.toLong())
                 }
+                val writeNs = System.nanoTime() - chunkWriteStartedNs
+                session.audioWriteNs.addAndGet(writeNs)
+                val consumedIndex = session.consumedChunks.incrementAndGet()
+                session.traceId?.let { trace ->
+                    session.journal?.record(VoiceDiagnosticLevel.DEBUG, "AUDIO_TRACK", "PCM_CHUNK_CONSUMED",
+                        "AudioTrack записал PCM-чанк", mapOf(
+                            "traceId" to trace, "chunkIndex" to consumedIndex.toString(),
+                            "samples" to chunk.size.toString(),
+                            "writeDurationMs" to (writeNs / 1_000_000L).toString(),
+                            "queueDepthAfterRead" to session.queue.size.toString(),
+                            "playbackHeadSamples" to Integer.toUnsignedLong(session.track.playbackHeadPosition).toString()
+                        ))
+                }
             }
             if (session.cancelled.get()) return
             val totalSamples = session.writtenSamples.get()
@@ -257,7 +301,19 @@ class AndroidAudioTrackPlayback(
             if (!session.cancelled.get()) {
                 session.traceId?.let { trace ->
                     journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "STREAM_PLAYBACK_FINISHED",
-                        "AudioTrack воспроизвёл поток целиком", mapOf("traceId" to trace, "sampleCount" to totalSamples.toString()))
+                        "AudioTrack воспроизвёл поток целиком", mapOf(
+                            "traceId" to trace, "sampleCount" to totalSamples.toString(),
+                            "consumedChunks" to session.consumedChunks.get().toString(),
+                            "maxQueueDepth" to session.maxQueueDepth.get().toString(),
+                            "queueStarvationCount" to session.queueWaitCount.get().toString(),
+                            "queueWaitTotalMs" to (session.totalQueueWaitNs.get() / 1_000_000L).toString(),
+                            "queueWaitMaxMs" to (session.maxQueueWaitNs.get() / 1_000_000L).toString(),
+                            "producerBackpressureMs" to session.producerBackpressureMs.get().toString(),
+                            "audioWriteTotalMs" to (session.audioWriteNs.get() / 1_000_000L).toString(),
+                            "audioTrackUnderrunCount" to runCatching { session.track.underrunCount }.getOrDefault(-1).toString(),
+                            "playbackElapsedMs" to ((System.nanoTime() - session.playbackStartedNs.get()) / 1_000_000L).toString(),
+                            "playbackHeadSamples" to Integer.toUnsignedLong(session.track.playbackHeadPosition).toString()
+                        ))
                 }
                 session.onCompleted()
             }
