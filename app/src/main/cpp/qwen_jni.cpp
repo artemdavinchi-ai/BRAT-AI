@@ -508,6 +508,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     jfloat subtalker_top_p,
     jint max_new_tokens,
     jlong max_duration_ms,
+    jboolean experimental_arm_f16f32,
     jobject callback_receiver
 ) {
     auto * handle = get_handle(env, handle_value);
@@ -573,11 +574,17 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     params.on_chunk = qwen_stream_chunk;
     params.on_chunk_user_data = &stream_callback;
 
-    // Diagnostic calls opt into profiling and the experimental ARM F16xF32 kernel.
-    // Production synthesis keeps the stock GGML arithmetic path.
+    // Profiling is enabled for diagnostic runs; experimental arithmetic requires
+    // the explicit diagnostic-panel toggle. Production calls cannot enable it.
     if (max_duration_ms > 0) {
         setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
-        unsetenv("BRAT_QWEN_ARM_F16F32"); // Keep diagnostic synthesis on stock GGML arithmetic.
+        if (experimental_arm_f16f32 == JNI_TRUE) {
+            setenv("BRAT_QWEN_ARM_F16F32", "1", 1);
+            qwen_android_log(QT_LOG_INFO, "[BRAT_ARM_F16F32] experimental kernel requested", nullptr);
+        } else {
+            unsetenv("BRAT_QWEN_ARM_F16F32");
+            qwen_android_log(QT_LOG_INFO, "[BRAT_ARM_F16F32] stock GGML arithmetic selected", nullptr);
+        }
     } else {
         unsetenv("BRAT_QWEN_CODEC_PROFILE");
         unsetenv("BRAT_QWEN_ARM_F16F32");
