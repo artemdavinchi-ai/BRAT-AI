@@ -310,3 +310,14 @@
 > fix: log effective Qwen synthesis settings
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:16:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d781002`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d781002f4121d27949e18613dabe3e019140ccaa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): map Qwen TTS performance losses and optimization plan
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
