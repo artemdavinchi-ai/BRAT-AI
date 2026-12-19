@@ -1080,3 +1080,14 @@
 > feat(voice): move ARM kernel switch into GGML native dispatch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:41:12+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f73b482`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f73b482b3c40ef357f51ed861241d33d1cdeb6fe)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> tune(voice): lower PCM startup sensor threshold to 400ms
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
