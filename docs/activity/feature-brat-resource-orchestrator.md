@@ -948,3 +948,14 @@
 > test(voice): assert playback state follows actual start callback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:19:59+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8283224`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/82832246cbdf3f53301ead4afef2ccdb868b48a4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): update diagnostic stream playback signature
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
