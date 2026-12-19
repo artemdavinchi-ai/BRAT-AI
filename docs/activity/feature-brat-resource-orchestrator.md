@@ -442,3 +442,14 @@
 > fix(native): correct Qwen streaming error-string terminator
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:25:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e46c448`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e46c448f73e3441e4c35beae2bd5d419f24b0edc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(audio): record streaming queue pressure and AudioTrack underruns
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
