@@ -50,6 +50,7 @@ class QwenRuntimeSmokeTestPanel(
     private val seedModeButton = Button(context)
     private val seedInput = EditText(context)
     private val speakerInput = EditText(context)
+    private val cpuThreadsInput = EditText(context)
     private val testCounterText = TextView(context)
     private var fixedSeedMode = true
     private var synthesisCount = 0
@@ -147,6 +148,12 @@ class QwenRuntimeSmokeTestPanel(
         speakerInput.setTextColor(Color.WHITE)
         speakerInput.hint = "Speaker из metadata"
         panel.addView(speakerInput)
+        cpuThreadsInput.setText("0")
+        cpuThreadsInput.setSingleLine(true)
+        cpuThreadsInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        cpuThreadsInput.setTextColor(Color.WHITE)
+        cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
+        panel.addView(cpuThreadsInput)
         seedModeButton.text = "Seed mode: FIXED"
         seedModeButton.setOnClickListener {
             fixedSeedMode = !fixedSeedMode
@@ -225,14 +232,26 @@ class QwenRuntimeSmokeTestPanel(
         if (!modelReady || runtimeLoaded) return
         loadButton.isEnabled = false
         setStatus("Загружаю модель в нативный runtime…")
-        record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "LOAD_STARTED", "Начата холодная загрузка модели.")
+        val requestedCpuThreads = cpuThreadsInput.text?.toString()?.toIntOrNull() ?: 0
+        if (requestedCpuThreads !in 0..8) {
+            loadButton.isEnabled = true
+            Toast.makeText(context, "CPU threads: 0 (auto) или от 1 до 8", Toast.LENGTH_LONG).show()
+            return
+        }
+        synthesisCount = 0
+        testCounterText.text = "Синтезов в сессии: 0/5"
+        record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "LOAD_STARTED", "Начата загрузка модели.", mapOf("requestedCpuThreads" to requestedCpuThreads.toString()))
         executor.execute {
             val before = memorySnapshot()
             val started = System.nanoTime()
             try {
                 val model = registry.get(Qwen3TtsModelCatalog.MODEL_ID)
                     ?: error("Qwen model descriptor is missing from registry")
-                runtime.prepare(model)
+                val configuredModel = model.copy(
+                    runtimeConfiguration = (model.runtimeConfiguration as Qwen3TtsRuntimeConfiguration)
+                        .copy(cpuThreads = requestedCpuThreads)
+                )
+                runtime.prepare(configuredModel)
                 val durationMs = (System.nanoTime() - started) / 1_000_000L
                 val metadata = runtime.diagnosticsMetadata()
                     ?: error("Runtime loaded but did not expose checkpoint metadata")
@@ -246,13 +265,14 @@ class QwenRuntimeSmokeTestPanel(
                     mapOf(
                         "durationMs" to durationMs.toString(),
                         "modelType" to metadata.modelType,
+                        "requestedCpuThreads" to requestedCpuThreads.toString(),
                         "languages" to metadata.languages.joinToString(","),
                         "speakers" to metadata.speakers.joinToString(",")
                     )
                 )
                 recordMemory("MEMORY_AFTER_LOAD", before, after)
                 onMain {
-                    metadataText.text = "Тип: ${metadata.modelType}\nЯзыки: ${metadata.languages.joinToString()}\nСпикеры: ${metadata.speakers.joinToString()}"
+                    metadataText.text = "Тип: ${metadata.modelType}\nCPU threads: ${if (requestedCpuThreads == 0) "upstream auto" else requestedCpuThreads}\nЯзыки: ${metadata.languages.joinToString()}\nСпикеры: ${metadata.speakers.joinToString()}"
                     metricsText.text = "Холодная загрузка: ${durationMs} мс\n${formatMemory(after)}"
                     setStatus("Qwen загружен в RAM. Можно запускать тестовый синтез.")
                     synthesizeButton.isEnabled = synthesisCount < 5
