@@ -20,6 +20,39 @@ if(NOT qwentts_source_POPULATED)
     FetchContent_Populate(qwentts_source)
 endif()
 
+# Expose a measured CPU-thread override without changing the pinned upstream ABI.
+# 0 keeps the upstream logical/2 heuristic; 1..64 selects an explicit worker count.
+set(QWEN_BACKEND_HEADER "${qwentts_source_SOURCE_DIR}/src/backend.h")
+file(READ "${QWEN_BACKEND_HEADER}" QWEN_BACKEND_HEADER_CONTENT)
+if(NOT QWEN_BACKEND_HEADER_CONTENT MATCHES "BRAT_QWEN_CPU_THREADS")
+    set(QWEN_THREAD_HEURISTIC [=[
+static int backend_cpu_n_threads(void) {
+    int n = (int) std::thread::hardware_concurrency() / 2;
+    return n > 0 ? n : 1;
+}
+]=])
+    set(QWEN_THREAD_OVERRIDE [=[
+static int backend_cpu_n_threads(void) {
+    const char * configured = std::getenv("BRAT_QWEN_CPU_THREADS");
+    if (configured != nullptr && configured[0] != '\\0') {
+        char * end = nullptr;
+        const long requested = std::strtol(configured, &end, 10);
+        if (end != configured && *end == '\\0' && requested >= 1 && requested <= 64) {
+            return static_cast<int>(requested);
+        }
+    }
+    int n = (int) std::thread::hardware_concurrency() / 2;
+    return n > 0 ? n : 1;
+}
+]=])
+    string(FIND "${QWEN_BACKEND_HEADER_CONTENT}" "${QWEN_THREAD_HEURISTIC}" QWEN_THREAD_HEURISTIC_OFFSET)
+    if(QWEN_THREAD_HEURISTIC_OFFSET EQUAL -1)
+        message(FATAL_ERROR "Pinned qwentts.cpp backend_cpu_n_threads implementation changed; review the thread override patch.")
+    endif()
+    string(REPLACE "${QWEN_THREAD_HEURISTIC}" "${QWEN_THREAD_OVERRIDE}" QWEN_BACKEND_HEADER_CONTENT "${QWEN_BACKEND_HEADER_CONTENT}")
+    file(WRITE "${QWEN_BACKEND_HEADER}" "${QWEN_BACKEND_HEADER_CONTENT}")
+endif()
+
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
