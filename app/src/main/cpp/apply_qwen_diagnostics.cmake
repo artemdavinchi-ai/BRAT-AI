@@ -1203,7 +1203,7 @@ void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
     if (nrc == 1 && brat_q8_0_sdot_available()) {
         static int logged = 0;
         if (__atomic_exchange_n(&logged, 1, __ATOMIC_RELAXED) == 0) {
-            fprintf(stderr, "[BRAT_Q8_0_SDOT_HIT] kernel=vdotq_s32 block=Q8_0\\n");
+            fprintf(stderr, "[BRAT_Q8_0_SDOT_HIT] kernel=vdotq_s32 block=Q8_0\n");
         }
         *s = brat_q8_0_dot_sdot(n, (const block_q8_0 *) vx, (const block_q8_0 *) vy);
         return;
