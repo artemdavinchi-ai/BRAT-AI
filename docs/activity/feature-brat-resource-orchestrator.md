@@ -1124,3 +1124,14 @@
 > perf: remove ARM GEMM counter API from JNI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:08:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`1f63f3f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1f63f3f66d88a8cd0bd773c64269f6d769cbddfa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(audio): add unified DAC convolution gate telemetry
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
