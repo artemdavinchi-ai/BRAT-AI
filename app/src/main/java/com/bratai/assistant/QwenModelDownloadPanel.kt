@@ -81,7 +81,7 @@ class QwenModelDownloadPanel(
             setPadding(0, 8, 0, 4)
         }
         val modelInfo = TextView(context).apply {
-            text = "Q4_K_M · около 860 МБ · Русский"
+            text = "Pure C · Safetensors · около 2,5 ГБ · Русский"
             textSize = 14f
             setTextColor(Color.LTGRAY)
         }
@@ -147,7 +147,7 @@ class QwenModelDownloadPanel(
         progressBar.isIndeterminate = true
         progressBar.progress = 0
         statusText.text = "Подготовка загрузки…"
-        detailText.text = "Два файла · проверка SHA-256"
+        detailText.text = "11 файлов · проверка SHA-256 весов · закреплённая ревизия"
 
         executor.execute {
             try {
