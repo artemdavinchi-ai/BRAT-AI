@@ -2037,3 +2037,14 @@
 > fix: make packed Talker patch idempotent
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:20:44+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`750fd36`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/750fd364e3ebce740f4ee09cb88caa4b8c7b8169)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> capture packed Talker kernel selection in Event Journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
