@@ -1289,3 +1289,14 @@
 > ci: pass SPIRV-Headers package path to Android CMake
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:21:26+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ee10c9f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ee10c9f1deb72e19cd5b5c3b314a7c82fdefc380)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: expose SPIRV-Headers config path to Android build
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
