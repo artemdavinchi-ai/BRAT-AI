@@ -2224,3 +2224,14 @@
 > feat: isolate codec backend for safe stage overlap
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:46:24+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0c38646`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0c38646d46ee3ad8a01439a5a3381f7ba8139de6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> telemetry: retain codec backend split marker in Event Journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
