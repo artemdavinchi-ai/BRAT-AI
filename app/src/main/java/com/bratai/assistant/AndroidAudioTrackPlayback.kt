@@ -232,6 +232,34 @@ class AndroidAudioTrackPlayback(
                     val depth = session.accumulator.queuedBlocks()
                     session.maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
                     session.producedChunks.incrementAndGet()
+                    var pcmSum = 0.0
+                    var pcmSumSquares = 0.0
+                    var pcmPeak = 0.0
+                    var pcmMin = Float.POSITIVE_INFINITY
+                    var pcmMax = Float.NEGATIVE_INFINITY
+                    var pcmNan = 0
+                    var pcmInf = 0
+                    var pcmOutOfRange = 0
+                    for (sample in block.samples) {
+                        if (sample.isNaN()) {
+                            pcmNan++
+                            continue
+                        }
+                        if (sample.isInfinite()) {
+                            pcmInf++
+                            continue
+                        }
+                        val absolute = kotlin.math.abs(sample.toDouble())
+                        if (absolute > 1.0) pcmOutOfRange++
+                        if (absolute > pcmPeak) pcmPeak = absolute
+                        if (sample < pcmMin) pcmMin = sample
+                        if (sample > pcmMax) pcmMax = sample
+                        pcmSum += sample
+                        pcmSumSquares += sample.toDouble() * sample.toDouble()
+                    }
+                    val pcmFinite = block.samples.size - pcmNan - pcmInf
+                    val pcmMean = if (pcmFinite > 0) pcmSum / pcmFinite else 0.0
+                    val pcmRms = if (pcmFinite > 0) kotlin.math.sqrt(pcmSumSquares / pcmFinite) else 0.0
                     session.traceId?.let { trace ->
                         session.journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_PRODUCER", "PCM_BLOCK_TRANSFERRED",
                             "Отдельный PCM Producer передал блок в накопитель воспроизведения.",
@@ -244,7 +272,17 @@ class AndroidAudioTrackPlayback(
                                 "bufferedSamples" to session.accumulator.bufferedSamples().toString(),
                                 "bufferedMs" to session.accumulator.bufferedMs().toString(),
                                 "bufferedBlocks" to depth.toString(),
-                                "pcmReadyGapMs" to message.pcmReadyGapMs.toString()))
+                                "pcmReadyGapMs" to message.pcmReadyGapMs.toString(),
+                                "pcmMin" to pcmMin.toString(),
+                                "pcmMax" to pcmMax.toString(),
+                                "pcmPeak" to pcmPeak.toString(),
+                                "pcmRms" to pcmRms.toString(),
+                                "pcmMean" to pcmMean.toString(),
+                                "pcmNan" to pcmNan.toString(),
+                                "pcmInf" to pcmInf.toString(),
+                                "pcmOutOfRange" to pcmOutOfRange.toString(),
+                                "pcmFirst" to block.samples.first().toString(),
+                                "pcmLast" to block.samples.last().toString()))
                     }
                 }
             } catch (_: InterruptedException) {
