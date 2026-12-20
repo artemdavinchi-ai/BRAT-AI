@@ -121,7 +121,10 @@ endif()
 
 target_compile_options(brat_pure PRIVATE
     -O3 -ffast-math -fno-math-errno -Wno-unused-parameter
-    -include ${CMAKE_CURRENT_SOURCE_DIR}/pure_android_compat.h
+    $<$<COMPILE_LANGUAGE:C>:-include>
+    $<$<COMPILE_LANGUAGE:C>:${CMAKE_CURRENT_SOURCE_DIR}/pure_android_compat.h>
+    $<$<COMPILE_LANGUAGE:CXX>:-include>
+    $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/pure_android_compat.h>
 )
 # Keep JNI's finite/range validation semantically correct under the kernel fast-math flags.
 set_source_files_properties(pure_jni.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math")
