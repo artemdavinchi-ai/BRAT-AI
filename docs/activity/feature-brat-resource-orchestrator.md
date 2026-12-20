@@ -1916,3 +1916,14 @@
 > Place GGML CPU variant modules beside the Android JNI library
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T20:40:26+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`73a84d5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/73a84d5a052fca94afc0b1c340857c18b4c13dbe)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Package GGML CPU variants for runtime loading in the single APK
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
