@@ -320,6 +320,7 @@ class VoiceController(
                         }
                     }
                     check(firstChunkSeen.get()) { "Qwen streaming completed without an audio chunk" }
+                    recordNativeRuntimeDiagnostics(operation, stats.profilerLines)
                     activeStream.finish()
                     val synthesisMs = elapsedMs(synthesisStarted)
                     val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
@@ -371,6 +372,47 @@ class VoiceController(
      * Without this gate, a stop issued from the PLAYING callback could stop an idle
      * player, after which this worker would still start the cancelled audio.
      */
+    /**
+     * Bridges native GGML/Qwen profiler output into the same session journal as
+     * Voice System events. EXECUTED requires a native hit marker, not mere availability.
+     */
+    private fun recordNativeRuntimeDiagnostics(operation: Operation, lines: List<String>) {
+        val relevant = lines.filter { line ->
+            line.contains("[BRAT_") || line.contains("[Perf]") ||
+                line.contains("[CodecPerf]") || line.contains("[CodecStreamPerf]") ||
+                line.contains("[PCM_JNI]") || line.contains("TTFA")
+        }
+        val limit = 300
+        relevant.take(limit).forEachIndexed { index, line ->
+            val marker = Regex("\\[([A-Z0-9_]+)]").find(line)?.groupValues?.getOrNull(1)
+            record(operation, "NATIVE_${marker ?: "PROFILER_EVENT"}", line,
+                mapOf("source" to "native_profiler", "nativeLineIndex" to index.toString()))
+        }
+        if (relevant.size > limit) {
+            record(operation, "NATIVE_PROFILER_LINES_OMITTED",
+                "Native profiler emitted more relevant lines than the per-session journal import limit.",
+                mapOf("captured" to limit.toString(), "omitted" to (relevant.size - limit).toString()))
+        }
+        val checks = listOf(
+            "STATEFUL_DECODER" to "[BRAT_STATEFUL_DECODER_HIT]",
+            "NEON_SNAKEBETA" to "[BRAT_SNAKE_NEON_HIT]",
+            "SDOT_Q8_0" to "[BRAT_Q8_0_SDOT_HIT]",
+            "CPU_SCHEDULER" to "[BRAT_CPU_SCHEDULER]"
+        )
+        checks.forEach { (mechanism, marker) ->
+            val hits = lines.count { it.contains(marker) }
+            record(operation, "MECHANISM_VERIFICATION",
+                if (hits > 0) "$mechanism реально выполнил работу в этом сеансе" else "$mechanism: выполнение не подтверждено журналом этого сеанса",
+                mapOf("mechanism" to mechanism, "status" to if (hits > 0) "EXECUTED" else "NOT_OBSERVED",
+                    "nativeMarker" to marker, "hitCount" to hits.toString()))
+        }
+        val backendExec = lines.count { it.contains("[BRAT_BACKEND_EXEC]") }
+        val f32 = lines.count { it.contains("[BRAT_DAC_F32_") }
+        record(operation, "NATIVE_RUNTIME_SESSION_SUMMARY", "Сводка фактических событий Neural Runtime",
+            mapOf("nativeLines" to lines.size.toString(), "relevantLines" to relevant.size.toString(),
+                "backendGraphNodesExecuted" to backendExec.toString(), "dacF32Markers" to f32.toString(),
+                "profilerDropped" to lines.firstOrNull { it.contains("[BRAT_PROFILER_DROPPED]") }.orEmpty()))
+    }
     private fun qwenSynthesisSettings(model: VoiceModelDescriptor): Map<String, String> {
         if (runtime !is Qwen3TtsRuntime) {
             return mapOf("synthesisSettings" to "runtime_specific_settings_not_exposed")
