@@ -1344,3 +1344,14 @@
 > fix(android): dispatch Vulkan 1.1 queries through instance loader
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:39:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b835a7d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b835a7d08a49fc5358af416e0a10302f0242085a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(cmake): close Vulkan option branch before Android patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
