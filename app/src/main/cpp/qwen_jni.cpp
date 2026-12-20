@@ -38,7 +38,8 @@ static bool is_backend_snapshot_message(const char * message) {
     return line.find("[BRAT_BACKEND_DEVICE]") != std::string::npos ||
         line.find("[BRAT_BACKEND_SELECTED]") != std::string::npos ||
         line.find("[BRAT_BACKEND_SCHED]") != std::string::npos ||
-        line.find("[BRAT_CPU_SCHEDULER]") != std::string::npos;
+        line.find("[BRAT_CPU_SCHEDULER]") != std::string::npos ||
+        line.find("[BRAT_CODEC_ASYNC_") != std::string::npos;
 }
 
 static bool is_profiler_message(const char * message) {
