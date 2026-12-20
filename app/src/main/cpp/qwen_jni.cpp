@@ -23,7 +23,17 @@ static JavaVM * g_java_vm = nullptr;
 static std::mutex g_qt_synthesis_mutex;
 static std::mutex g_profiler_mutex;
 static std::vector<std::string> g_profiler_lines;
+static std::vector<std::string> g_backend_snapshot_lines;
 static std::atomic<uint64_t> g_profiler_dropped{0};
+
+static bool is_backend_snapshot_message(const char * message) {
+    if (message == nullptr) return false;
+    const std::string line(message);
+    return line.find("[BRAT_BACKEND_DEVICE]") != std::string::npos ||
+        line.find("[BRAT_BACKEND_SELECTED]") != std::string::npos ||
+        line.find("[BRAT_BACKEND_SCHED]") != std::string::npos ||
+        line.find("[BRAT_VULKAN_BUILD]") != std::string::npos;
+}
 
 static bool is_profiler_message(const char * message) {
     if (message == nullptr) return false;
@@ -159,6 +169,9 @@ static void qwen_android_log(enum qt_log_level level, const char * message, void
         std::lock_guard<std::mutex> guard(g_profiler_mutex);
         if (g_profiler_lines.size() < 65536) g_profiler_lines.emplace_back(message);
         else g_profiler_dropped.fetch_add(1, std::memory_order_relaxed);
+        if (is_backend_snapshot_message(message) && g_backend_snapshot_lines.size() < 4096) {
+            g_backend_snapshot_lines.emplace_back(message);
+        }
     }
 }
 
@@ -275,7 +288,9 @@ extern "C" {
 JNIEXPORT void JNICALL
 Java_com_bratai_assistant_QwenNativeBridge_nativeClearProfilerLogs(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> guard(g_profiler_mutex);
-    g_profiler_lines.clear();
+    // Keep the device/backend snapshot emitted during nativeInitialize().
+    // Synthesis clears only per-run execution events, not initialization facts.
+    g_profiler_lines = g_backend_snapshot_lines;
     g_profiler_dropped.store(0, std::memory_order_relaxed);
 }
 
