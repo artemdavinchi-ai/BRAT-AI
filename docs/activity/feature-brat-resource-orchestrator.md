@@ -1806,3 +1806,14 @@
 > Keep playback transition documentation attached to playback gate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:33:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`aab8ef7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/aab8ef758a1887cc0e6069597f2dbfcd940e8bfb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Preserve CPU scheduler initialization evidence across profiler resets
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
