@@ -2059,3 +2059,14 @@
 > fix: make Talker CMake patcher syntax explicit
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:22:06+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`05b6d15`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/05b6d15d055c8e9d90de5c25218ab63b8dd9b8db)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> verify every codec state operation is worker-owned
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
