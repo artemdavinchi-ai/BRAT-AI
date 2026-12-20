@@ -189,6 +189,25 @@ if(PURE_SD_PATCHED EQUAL -1)
     file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
 endif()
 
+# Android NDK Clang 19's C11 atomic fetch/load builtins reject the pinned
+# decoder's 64-bit atomic statistics fields. Route fetch_add/load through the
+# equivalent compiler builtins; keep sequentially-consistent semantics.
+set(PURE_SD_ATOMIC_SOURCE ${PURE_ROOT}/qwen_tts_speech_decoder.c)
+file(READ ${PURE_SD_ATOMIC_SOURCE} PURE_SD_ATOMIC_TEXT)
+set(PURE_SD_ATOMIC_MARKER "BRAT Android C11 atomic counters use compiler builtins.")
+string(FIND "${PURE_SD_ATOMIC_TEXT}" "${PURE_SD_ATOMIC_MARKER}" PURE_SD_ATOMIC_PATCHED)
+if(PURE_SD_ATOMIC_PATCHED EQUAL -1)
+    string(REPLACE
+        "#ifdef __AVX2__\n#include <immintrin.h>\n#endif\n\n/* The decoder cache is present"
+        "#ifdef __AVX2__\n#include <immintrin.h>\n#endif\n\n#ifdef __ANDROID__\n/* ${PURE_SD_ATOMIC_MARKER} */\n#undef atomic_fetch_add\n#define atomic_fetch_add(object, operand) __atomic_fetch_add((object), (operand), __ATOMIC_SEQ_CST)\n#undef atomic_load\n#define atomic_load(object) __atomic_load_n((object), __ATOMIC_SEQ_CST)\n#endif\n\n/* The decoder cache is present"
+        PURE_SD_ATOMIC_TEXT "${PURE_SD_ATOMIC_TEXT}")
+    string(FIND "${PURE_SD_ATOMIC_TEXT}" "${PURE_SD_ATOMIC_MARKER}" PURE_SD_ATOMIC_PATCHED)
+    if(PURE_SD_ATOMIC_PATCHED EQUAL -1)
+        message(FATAL_ERROR "Failed to apply Android 64-bit decoder atomic compatibility patch")
+    endif()
+    file(WRITE ${PURE_SD_ATOMIC_SOURCE} "${PURE_SD_ATOMIC_TEXT}")
+endif()
+
 # Cap decoder work to the configured stream quantum. The upstream worker
 # used stream_chunk_frames only as a wake-up threshold, then consumed every
 # queued frame in one call; that can collapse the remaining 47 frames into
