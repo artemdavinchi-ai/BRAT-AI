@@ -2356,3 +2356,14 @@
 > perf(voice): move PCM diagnostics off native callback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:13:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b25ec0b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b25ec0bb7341a213998ec8719afba48f782dd034)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(voice): profile PCM blocks on producer worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
