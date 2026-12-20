@@ -65,14 +65,14 @@ jobs:
           retention-days: 14
 
       - name: Assemble experimental DAC Q8_0 + ARM SDOT Release APK
-        if: contains(github.event.head_commit.message, '[sdot]') || inputs.dac_int8_sdot
+        if: contains(github.event.head_commit.message, 'SDOT') || inputs.dac_int8_sdot
         env:
           BRAT_KEYSTORE_PASSWORD: ${{ secrets.BRAT_KEYSTORE_PASSWORD }}
           BRAT_DAC_INT8_SDOT: "1"
         run: gradle clean :app:assembleRelease --stacktrace
 
       - name: Upload experimental DAC Q8_0 + ARM SDOT APK
-        if: contains(github.event.head_commit.message, '[sdot]') || inputs.dac_int8_sdot
+        if: contains(github.event.head_commit.message, 'SDOT') || inputs.dac_int8_sdot
         uses: actions/upload-artifact@v4
         with:
           name: brat-resource-orchestrator-dac-q8-sdot-${{ github.sha }}
