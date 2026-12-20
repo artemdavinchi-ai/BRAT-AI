@@ -541,7 +541,7 @@ void ggml_compute_forward_conv_2d(
     }
 
     if (brat_conv_profile && params->ith == 0) {
-        GGML_LOG_INFO("[BRAT_CONV_PROFILE] kernel=%s src=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld] kernel=[%lld,%lld,%lld,%lld] threads=%d patches=%lld batches=%lld gather_us=%llu gemm_us=%llu scatter_us=%llu total_us=%llu\n",
+        GGML_LOG_INFO("[BRAT_CONV_PROFILE] stage=dac kernel=%s src=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld] kernel=[%lld,%lld,%lld,%lld] threads=%d patches=%lld batches=%lld gather_us=%llu gemm_us=%llu scatter_us=%llu total_us=%llu\n",
             ggml_type_name(kernel_type),
             (long long) src->ne[0], (long long) src->ne[1], (long long) src->ne[2], (long long) src->ne[3],
             (long long) dst->ne[0], (long long) dst->ne[1], (long long) dst->ne[2], (long long) dst->ne[3],
@@ -623,7 +623,8 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_codec_op_us")
 
 bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * params) {
     return params != NULL && params->threadpool != NULL &&
-        ((const struct ggml_threadpool *) params->threadpool)->brat_codec_profile;
+        ((const struct ggml_threadpool *) params->threadpool)->brat_codec_profile &&
+        ((const struct ggml_threadpool *) params->threadpool)->brat_codec_stage == 4;
 }
 
 // Per-thread state
