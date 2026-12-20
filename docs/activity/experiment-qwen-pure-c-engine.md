@@ -365,3 +365,14 @@
 > fix: adapt ragged decoder job atomics for Android NDK
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T02:12:15+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`1610090`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/16100901b61a9751f52f76880cdb1516b805b78f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: reapply Pure Android atomic rewrites on every configure
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
