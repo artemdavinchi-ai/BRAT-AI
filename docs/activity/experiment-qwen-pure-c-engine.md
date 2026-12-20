@@ -189,3 +189,14 @@
 > Generate pinned Pure build identity header in CMake
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:32:48+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`1eac234`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1eac23406afcaa91b00ac6e672332ea2325557e8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Disable unsupported Linux affinity lane on Android
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
