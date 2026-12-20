@@ -134,3 +134,14 @@
 > Harden Pure JNI lifetime cancellation and deadlines
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:26:05+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`7a6ba8a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7a6ba8aa989aa3e663408d24c87dadf5dee4d433)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Complete A725 kernels and harden JNI cleanup
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
