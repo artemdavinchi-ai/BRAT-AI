@@ -1487,3 +1487,14 @@
 > ci(qwen): build experimental DAC Q8 SDOT APK on demand
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:50:48+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`52fbe8d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/52fbe8d1e50042d037118fe4eff4c2d027c39ddd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(qwen): validate DAC Q8 SDOT build
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
