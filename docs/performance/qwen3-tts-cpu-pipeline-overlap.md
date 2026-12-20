@@ -22,6 +22,15 @@ The configure-time patcher `apply_qwen_async_codec.cmake` now connects
 - One dedicated worker owns all runtime `PipelineCodec` operations: streaming
   batch decode, stream reset/restore/prime/snapshot/copy, reference encoding,
   and buffered decode. Model load/free remain outside the worker lifecycle.
+- Talker/CodePredictor and Codec use separate GGML backend contexts. The CPU
+  backend context contains mutable graph work data and a threadpool; concurrent
+  graph computes on one shared context are not assumed safe. The Codec backend
+  is created independently (CPU path: half the configured Talker thread count,
+  minimum one), so the worker can overlap with Talker without sharing that
+  mutable backend state. Model weights are loaded once into their owning
+  backend; they are not duplicated across both contexts.
+- The separate Codec backend pair is released on every partial-load cleanup
+  and normal teardown, after codec graphs and buffers are freed.
 - Streaming flushes copy frame IDs and lane callback metadata into owned work
   items. No queued task points into temporary frame vectors or movable slot data.
 - The worker returns owned PCM buffers through futures. The engine thread invokes
