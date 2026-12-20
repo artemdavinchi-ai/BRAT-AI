@@ -1564,3 +1564,14 @@
 > perf(qwen): isolate baseline and SDOT experiment builds
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T06:23:21+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`440767d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/440767db62bbead02b24695430c2512825630e67)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): gate SDOT kernel behind experiment flag
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
