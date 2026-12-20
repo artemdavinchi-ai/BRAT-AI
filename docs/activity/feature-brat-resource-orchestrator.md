@@ -1707,3 +1707,14 @@
 > Add affinity-aware GGML CPU worker scheduling
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:17:50+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6b5b896`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6b5b896a0807dd5d721a1e78001ddd5afd7b92a0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Route SDOT execution marker through GGML logging
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
