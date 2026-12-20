@@ -1663,3 +1663,14 @@
 > Remove Vulkan experiment workflow; GGML CPU is the only backend
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:15:17+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6207d7c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6207d7cc88e77f2badd9fa587d981b5ee81f7ec8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Remove Vulkan runtime selection and diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
