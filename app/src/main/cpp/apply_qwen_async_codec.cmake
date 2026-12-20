@@ -101,9 +101,13 @@ static bool tts_engine_codec_flush(TtsEngine * e) {
                 };
             }
         }
+        qt_log(QT_LOG_INFO, "[BRAT_CODEC_ASYNC_ENQUEUE] T=%d M=%d pending=%zu worker_outstanding=%zu",
+            T, M, e->codec_flushes.size(), e->codec_worker->outstanding());
         pending.future = e->codec_worker->submit_future<BratCodecFlushResult>(
             [pt, codes = std::move(codes), wants = std::move(wants), T, M, hop]() mutable {
                 BratCodecFlushResult result;
+                qt_log(QT_LOG_INFO, "[BRAT_CODEC_ASYNC_BEGIN] T=%d M=%d thread=%zu",
+                    T, M, std::hash<std::thread::id>{}(std::this_thread::get_id()));
                 result.audio.resize((size_t)M);
                 std::vector<float *> outputs((size_t)M, nullptr);
                 for (int m = 0; m < M; ++m) if (wants[(size_t)m]) {
@@ -114,6 +118,8 @@ static bool tts_engine_codec_flush(TtsEngine * e) {
                 result.ok = pipeline_codec_decode_stream_batch(&pt->codec, codes.data(), T, M, outputs.data());
                 result.ms = std::chrono::duration<double, std::milli>(
                     std::chrono::steady_clock::now() - begin).count();
+                qt_log(QT_LOG_INFO, "[BRAT_CODEC_ASYNC_END] T=%d M=%d ok=%d ms=%.3f",
+                    T, M, result.ok ? 1 : 0, result.ms);
                 return result;
             });
         e->codec_flushes.emplace_back(std::move(pending));
@@ -134,6 +140,8 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
         e->codec_flushes.pop_front();
         BratCodecFlushResult result;
         try { result = pending.future.get(); } catch (...) { result.ok = false; }
+        qt_log(QT_LOG_INFO, "[BRAT_CODEC_ASYNC_COLLECT] T=%d M=%d ok=%d ms=%.3f",
+            pending.T, pending.M, result.ok ? 1 : 0, result.ms);
         if (!result.ok) {
             ok = false;
             qt_set_error("BRAT async codec worker: streaming decode failed");
