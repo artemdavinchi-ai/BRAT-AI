@@ -1476,3 +1476,14 @@
 > fix(qwen): format Q8 SDOT diagnostic log line
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:50:41+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`2b63ee1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2b63ee160078566282ec27e2c743f7e8cb8223d9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(qwen): build experimental DAC Q8 SDOT APK on demand
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
