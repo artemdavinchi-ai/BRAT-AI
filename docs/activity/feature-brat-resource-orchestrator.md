@@ -2411,3 +2411,14 @@
 > Fix CMake variable expansion for Codec profiling
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:48:35+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5bd3672`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5bd367202914cca7c7df7c560c015e3112a3811f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: instrument Codec in pipeline-codec.cpp
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
