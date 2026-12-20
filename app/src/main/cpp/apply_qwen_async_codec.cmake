@@ -191,6 +191,141 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
+    # Keep every stateful PipelineCodec operation on the same worker owner thread.
+    set(A [=[
+    const int set = e->codec_M;
+    if (s->ref_codes_ptr != NULL) {
+        Timer          t_seed;
+        const uint64_t key = pipeline_codec_ref_key(s->ref_codes_ptr, K, s->ref_codes_T);
+        if (!pipeline_codec_stream_restore(pc, key, set)) {
+            const int staging = pt->max_batch;
+            if (!pipeline_codec_stream_reset(pc, staging)) {
+                return false;
+            }
+            std::vector<int32_t> chunk((size_t) (1 << (CODEC_STREAM_CLASSES - 1)) * (size_t) K);
+            int                  t0 = 0;
+            while (t0 < s->ref_codes_T) {
+                int T = 1 << (CODEC_STREAM_CLASSES - 1);
+                while (T > s->ref_codes_T - t0) {
+                    T >>= 1;
+                }
+                for (int k = 0; k < K; k++) {
+                    for (int t = 0; t < T; t++) {
+                        chunk[(size_t) k * (size_t) T + (size_t) t] =
+                            s->ref_codes_ptr[(size_t) k * (size_t) s->ref_codes_T + (size_t) (t0 + t)];
+                    }
+                }
+                if (!pipeline_codec_decode_stream(pc, chunk.data(), T, NULL)) {
+                    return false;
+                }
+                t0 += T;
+            }
+            if (!pipeline_codec_stream_snapshot(pc, key, staging) ||
+                !pipeline_codec_stream_copy_set(pc, staging, set)) {
+                return false;
+            }
+        }
+        s->perf.codec_ms += t_seed.ms();
+    } else if (!pipeline_codec_stream_reset(pc, set)) {
+        return false;
+    }
+]=])
+    set(B [=[
+    const int set = e->codec_M;
+    double seed_ms = 0.0;
+    const bool codec_admit_ok = e->codec_worker->call([&]() {
+        if (s->ref_codes_ptr != NULL) {
+            Timer t_seed;
+            const uint64_t key = pipeline_codec_ref_key(s->ref_codes_ptr, K, s->ref_codes_T);
+            if (!pipeline_codec_stream_restore(pc, key, set)) {
+                const int staging = pt->max_batch;
+                if (!pipeline_codec_stream_reset(pc, staging)) return false;
+                std::vector<int32_t> chunk((size_t) (1 << (CODEC_STREAM_CLASSES - 1)) * (size_t) K);
+                int t0 = 0;
+                while (t0 < s->ref_codes_T) {
+                    int T = 1 << (CODEC_STREAM_CLASSES - 1);
+                    while (T > s->ref_codes_T - t0) T >>= 1;
+                    for (int k = 0; k < K; ++k)
+                        for (int t = 0; t < T; ++t)
+                            chunk[(size_t) k * (size_t) T + (size_t) t] =
+                                s->ref_codes_ptr[(size_t) k * (size_t) s->ref_codes_T + (size_t) (t0 + t)];
+                    if (!pipeline_codec_decode_stream(pc, chunk.data(), T, NULL)) return false;
+                    t0 += T;
+                }
+                if (!pipeline_codec_stream_snapshot(pc, key, staging) ||
+                    !pipeline_codec_stream_copy_set(pc, staging, set)) return false;
+            }
+            seed_ms = t_seed.ms();
+        } else if (!pipeline_codec_stream_reset(pc, set)) {
+            return false;
+        }
+        return true;
+    });
+    if (!codec_admit_ok) return false;
+    s->perf.codec_ms += seed_ms;
+]=])
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${A}" BRAT_CODEC_ADMIT_OWNER_OLD)
+    if(BRAT_CODEC_ADMIT_OWNER_OLD EQUAL -1)
+        message(FATAL_ERROR "BRAT async codec: stateful admission block changed.")
+    endif()
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+        s.ref_codes_store = pipeline_codec_encode(&pt->codec, params->ref_audio_24k, aligned_T, params->dump_dir);
+        if (s.ref_codes_store.empty()) {
+]=])
+    set(B [=[
+        const bool encode_ok = e->codec_worker->call([&]() {
+            s.ref_codes_store = pipeline_codec_encode(&pt->codec, params->ref_audio_24k, aligned_T, params->dump_dir);
+            return !s.ref_codes_store.empty();
+        });
+        if (!encode_ok) {
+]=])
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${A}" BRAT_CODEC_ENCODE_OLD)
+    if(BRAT_CODEC_ENCODE_OLD EQUAL -1)
+        message(FATAL_ERROR "BRAT async codec: reference encoder owner anchor changed.")
+    endif()
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+            Timer              t_codec;
+            std::vector<float> audio =
+                codec_chunked_decode(&pt->codec, codes_kt.data(), num_codebooks, T_dec, chunk_frames, left_ctx_frames);
+            s.perf.codec_ms += t_codec.ms();
+]=])
+    set(B [=[
+            std::vector<float> audio;
+            const bool decode_ok = e->codec_worker->call([&]() {
+                Timer t_codec;
+                audio = codec_chunked_decode(&pt->codec, codes_kt.data(), num_codebooks, T_dec, chunk_frames, left_ctx_frames);
+                s.perf.codec_ms += t_codec.ms();
+                return !audio.empty();
+            });
+            if (!decode_ok) audio.clear();
+]=])
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${A}" BRAT_CODEC_BUFFERED_OLD)
+    if(BRAT_CODEC_BUFFERED_OLD EQUAL -1)
+        message(FATAL_ERROR "BRAT async codec: buffered decode owner anchor changed.")
+    endif()
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+            pipeline_codec_stream_copy_set(&pt->codec, tail, freed);
+]=])
+    set(B [=[
+            const bool compact_ok = e->codec_worker->call([&]() {
+                return pipeline_codec_stream_copy_set(&pt->codec, tail, freed);
+            });
+            if (!compact_ok) {
+                qt_log(QT_LOG_ERROR, "[BRAT_CODEC_ASYNC_ERROR] lane compaction failed freed=%d tail=%d", freed, tail);
+            }
+]=])
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${A}" BRAT_CODEC_COMPACT_OLD)
+    if(BRAT_CODEC_COMPACT_OLD EQUAL -1)
+        message(FATAL_ERROR "BRAT async codec: lane compaction owner anchor changed.")
+    endif()
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
     string(REPLACE "    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
                    "    (void) tts_engine_codec_collect(e, false);\n\n    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
