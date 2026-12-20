@@ -221,6 +221,34 @@ if(PURE_SD_ATOMIC_PATCHED EQUAL -1)
     endif()
     file(WRITE ${PURE_SD_ATOMIC_SOURCE} "${PURE_SD_ATOMIC_TEXT}")
 endif()
+# Android NDK Clang 19 also rejects stdatomic operations on the decoder's
+# ragged-panel scheduler flags. Preserve sequentially-consistent semantics
+# with compiler builtins for these volatile job fields.
+set(PURE_SD_JOB_SOURCE ${PURE_ROOT}/qwen_tts_speech_decoder.c)
+file(READ ${PURE_SD_JOB_SOURCE} PURE_SD_JOB_TEXT)
+set(PURE_SD_JOB_MARKER "BRAT Android ragged panel job flags use volatile storage and __atomic operations.")
+string(FIND "${PURE_SD_JOB_TEXT}" "${PURE_SD_JOB_MARKER}" PURE_SD_JOB_PATCHED)
+if(PURE_SD_JOB_PATCHED EQUAL -1)
+    string(REPLACE
+        "    _Atomic int next_panel;\n    _Atomic int failed;"
+        "    /* ${PURE_SD_JOB_MARKER} */\n    volatile int next_panel;\n    volatile int failed;"
+        PURE_SD_JOB_TEXT "${PURE_SD_JOB_TEXT}")
+    string(REPLACE "atomic_load(&j->failed)" "__atomic_load_n(&j->failed, __ATOMIC_SEQ_CST)" PURE_SD_JOB_TEXT "${PURE_SD_JOB_TEXT}")
+    string(REPLACE "atomic_fetch_add(&j->next_panel, 1)" "__atomic_fetch_add(&j->next_panel, 1, __ATOMIC_SEQ_CST)" PURE_SD_JOB_TEXT "${PURE_SD_JOB_TEXT}")
+    string(REPLACE "atomic_store(&j->failed, 1)" "__atomic_store_n(&j->failed, 1, __ATOMIC_SEQ_CST)" PURE_SD_JOB_TEXT "${PURE_SD_JOB_TEXT}")
+    string(REPLACE "atomic_store(&job.next_panel, 0)" "__atomic_store_n(&job.next_panel, 0, __ATOMIC_SEQ_CST)" PURE_SD_JOB_TEXT "${PURE_SD_JOB_TEXT}")
+    string(REPLACE "atomic_store(&job.failed, 0)" "__atomic_store_n(&job.failed, 0, __ATOMIC_SEQ_CST)" PURE_SD_JOB_TEXT "${PURE_SD_JOB_TEXT}")
+    string(REPLACE "atomic_load(&job.failed)" "__atomic_load_n(&job.failed, __ATOMIC_SEQ_CST)" PURE_SD_JOB_TEXT "${PURE_SD_JOB_TEXT}")
+    string(FIND "${PURE_SD_JOB_TEXT}" "${PURE_SD_JOB_MARKER}" PURE_SD_JOB_PATCHED)
+    string(FIND "${PURE_SD_JOB_TEXT}" "_Atomic int" PURE_SD_JOB_FIELDS_REMAIN)
+    string(FIND "${PURE_SD_JOB_TEXT}" "atomic_load(&j->failed)" PURE_SD_JOB_LOAD_REMAINS)
+    string(FIND "${PURE_SD_JOB_TEXT}" "atomic_store(&job.failed, 0)" PURE_SD_JOB_STORE_REMAINS)
+    if(PURE_SD_JOB_PATCHED EQUAL -1 OR NOT PURE_SD_JOB_FIELDS_REMAIN EQUAL -1 OR NOT PURE_SD_JOB_LOAD_REMAINS EQUAL -1 OR NOT PURE_SD_JOB_STORE_REMAINS EQUAL -1)
+        message(FATAL_ERROR "Failed to apply Android ragged decoder job atomic patch")
+    endif()
+    file(WRITE ${PURE_SD_JOB_SOURCE} "${PURE_SD_JOB_TEXT}")
+endif()
+
 # Cap decoder work to the configured stream quantum. The upstream worker
 # used stream_chunk_frames only as a wake-up threshold, then consumed every
 # queued frame in one call; that can collapse the remaining 47 frames into
