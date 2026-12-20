@@ -156,3 +156,14 @@
 > Align sampler validation and random seed behavior
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:27:55+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`119de65`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/119de6597427ca14119efcf3df487a9a08fb366e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix signed seed bounds in Pure JNI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
