@@ -57,3 +57,14 @@
 > build(pure): replace GGML CMake path with pinned ARM64 Pure engine
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:12:00+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`a24a35f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a24a35f541e728514db781799a4b895d909bb46c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(pure): fetch source-only upstream and resolve pthread target
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
