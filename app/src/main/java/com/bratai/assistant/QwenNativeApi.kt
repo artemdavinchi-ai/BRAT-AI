@@ -53,7 +53,6 @@ internal class JniQwenNativeApi(
             cpuThreads
         }
         require(effectiveThreads in 1..8) { "Pure CPU thread count must be between 1 and 8" }
-        bridge.nativeClearLogs()
         val modelFile = File(talkerPath).canonicalFile
         val codecFile = File(codecPath).canonicalFile
         require(modelFile.name == "model.safetensors") { "Pure requires the main model.safetensors file" }
@@ -63,6 +62,7 @@ internal class JniQwenNativeApi(
             "Pure speech tokenizer must be inside modelDirectory/speech_tokenizer"
         }
         PureQwenNativeBridge.load()
+        bridge.nativeClearLogs()
         // INT4 is the initial device profile: Talker weights are quantized by Pure
         // while the speech tokenizer remains the exact upstream Safetensors asset.
         return bridge.nativeInitialize(modelDirectory.path, effectiveThreads, 0, 1)

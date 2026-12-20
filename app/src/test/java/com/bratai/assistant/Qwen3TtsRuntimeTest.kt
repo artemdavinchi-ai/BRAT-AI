@@ -21,18 +21,19 @@ class Qwen3TtsRuntimeTest {
     fun configurationPinsTheSelectedCustomVoiceCheckpoint() {
         val config = Qwen3TtsRuntimeConfiguration()
 
-        assertEquals("qwen-talker-0.6b-customvoice-Q4_K_M.gguf", config.talkerModelFile)
-        assertEquals("qwen-tokenizer-12hz-Q4_K_M.gguf", config.codecModelFile)
+        assertEquals("model.safetensors", config.talkerModelFile)
+        assertEquals("speech_tokenizer/model.safetensors", config.codecModelFile)
         assertEquals("russian", config.languageCode)
         assertEquals("ryan", config.speakerName)
     }
 
     @Test
-    fun rejectsBaseOrVoiceDesignTalker() {
+    fun rejectsFilesOutsideThePinnedSafetensorsPackageLayout() {
         assertThrows(IllegalArgumentException::class.java) {
-            Qwen3TtsRuntimeConfiguration(
-                talkerModelFile = "qwen-talker-0.6b-base-Q4_K_M.gguf"
-            )
+            Qwen3TtsRuntimeConfiguration(talkerModelFile = "base/model.safetensors")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Qwen3TtsRuntimeConfiguration(codecModelFile = "codec.gguf")
         }
     }
 
@@ -239,8 +240,11 @@ class Qwen3TtsRuntimeTest {
 
     private fun createModelDirectory(): File {
         val root = createTempDir(prefix = "brat-qwen-test")
-        File(root, "qwen-talker-0.6b-customvoice-Q4_K_M.gguf").writeBytes(byteArrayOf(1))
-        File(root, "qwen-tokenizer-12hz-Q4_K_M.gguf").writeBytes(byteArrayOf(1))
+        File(root, "model.safetensors").writeBytes(byteArrayOf(1))
+        File(root, "speech_tokenizer/model.safetensors").apply {
+            parentFile?.mkdirs()
+            writeBytes(byteArrayOf(1))
+        }
         return root
     }
 
@@ -274,6 +278,24 @@ class Qwen3TtsRuntimeTest {
             lastSpeaker = speaker
             lastSampling = sampling
             lastMaxDurationMs = maxDurationMs
+        }
+
+        override fun synthesizeStreaming(
+            handle: Long,
+            text: String,
+            language: String,
+            speaker: String,
+            instruction: String?,
+            sampling: QwenSamplingParameters,
+            maxDurationMs: Long,
+            onChunk: QwenPcmChunkCallback
+        ): QwenStreamingStats {
+            lastSpeaker = speaker
+            lastSampling = sampling
+            lastMaxDurationMs = maxDurationMs
+            val chunk = floatArrayOf(0.1f, 0.2f, 0.3f)
+            if (!onChunk.onPcmChunk(chunk)) error("Test callback rejected PCM")
+            return QwenStreamingStats(3L, 1L, 1L, 3L)
         }
 
         override fun cancel(handle: Long) = Unit

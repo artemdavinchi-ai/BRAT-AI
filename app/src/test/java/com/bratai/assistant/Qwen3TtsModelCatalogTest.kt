@@ -31,9 +31,16 @@ class Qwen3TtsModelCatalogTest {
                 ""
             )
             assertTrue(installed.mkdirs())
-            val configuration = Qwen3TtsRuntimeConfiguration()
-            File(installed, configuration.talkerModelFile).writeBytes(byteArrayOf(1))
-            File(installed, configuration.codecModelFile).writeBytes(byteArrayOf(2))
+            Qwen3TtsModelCatalog.packageDefinition.artifacts.forEach { artifact ->
+                val file = File(installed, artifact.fileName)
+                file.parentFile?.mkdirs()
+                val expectedSize = artifact.expectedSizeBytes
+                if (expectedSize != null) {
+                    java.io.RandomAccessFile(file, "rw").use { it.setLength(expectedSize) }
+                } else {
+                    file.writeBytes(byteArrayOf(1))
+                }
+            }
 
             val registry = Qwen3TtsModelCatalog.createRegistry()
             assertTrue(Qwen3TtsModelCatalog.restoreInstalledModel(root, registry))

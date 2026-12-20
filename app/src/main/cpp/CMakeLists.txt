@@ -51,7 +51,6 @@ set(PURE_SOURCES
     ${PURE_ROOT}/qwen_tts_kernels.c
     ${PURE_ROOT}/qwen_tts_kernels_generic.c
     ${PURE_ROOT}/qwen_tts_kernels_neon.c
-    ${PURE_ROOT}/qwen_tts_dispatch.c
     ${PURE_ROOT}/qwen_tts_costmap.c
     ${PURE_ROOT}/qwen_tts_sd_gemm.c
     ${PURE_ROOT}/qwen_tts_thread.c

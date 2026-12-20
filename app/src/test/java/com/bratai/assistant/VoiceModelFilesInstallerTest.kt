@@ -15,8 +15,12 @@ class VoiceModelFilesInstallerTest {
         val payloadA = "talker-test".toByteArray()
         val payloadB = "codec-test".toByteArray()
         val artifacts = listOf(
-            artifact("qwen-talker-0.6b-customvoice-Q4_K_M.gguf", payloadA),
-            artifact("qwen-tokenizer-12hz-Q4_K_M.gguf", payloadB)
+            artifact("model.safetensors", payloadA),
+            VoiceModelFileArtifact(
+                fileName = "speech_tokenizer/model.safetensors",
+                downloadUrl = "https://example.test/speech.safetensors",
+                sha256 = null
+            )
         )
         val packageDefinition = VoiceModelFilesPackage(
             descriptor = descriptor(),
@@ -24,7 +28,7 @@ class VoiceModelFilesInstallerTest {
             license = license()
         )
         val transport = VoiceModelDownloadTransport { _, destination, _, onProgress ->
-            val payload = if (destination.name.startsWith("qwen-talker-")) payloadA else payloadB
+            val payload = if (destination.parentFile?.name == "speech_tokenizer") payloadB else payloadA
             destination.parentFile?.mkdirs()
             destination.writeBytes(payload)
             onProgress(payload.size.toLong(), payload.size.toLong())
@@ -34,8 +38,8 @@ class VoiceModelFilesInstallerTest {
             .install(packageDefinition)
 
         assertEquals(VoiceModelInstallState.READY, installed.installState)
-        assertTrue(File(installed.modelLocation, "qwen-talker-0.6b-customvoice-Q4_K_M.gguf").isFile)
-        assertTrue(File(installed.modelLocation, "qwen-tokenizer-12hz-Q4_K_M.gguf").isFile)
+        assertTrue(File(installed.modelLocation, "model.safetensors").isFile)
+        assertTrue(File(installed.modelLocation, "speech_tokenizer/model.safetensors").isFile)
         assertEquals(installed.id, registry.get(installed.id)?.id)
     }
 
@@ -46,7 +50,7 @@ class VoiceModelFilesInstallerTest {
         val storage = FileVoiceModelResourceStorage(root)
         val payload = "wrong-payload".toByteArray()
         val artifact = VoiceModelFileArtifact(
-            fileName = "qwen-talker-0.6b-customvoice-Q4_K_M.gguf",
+            fileName = "model.safetensors",
             downloadUrl = "https://example.test/talker.gguf",
             sha256 = "0".repeat(64)
         )
@@ -82,10 +86,7 @@ class VoiceModelFilesInstallerTest {
         version = "test",
         installState = VoiceModelInstallState.NOT_INSTALLED,
         delivery = VoiceModelDelivery.DOWNLOADABLE,
-        runtimeConfiguration = Qwen3TtsRuntimeConfiguration(
-            talkerModelFile = "qwen-talker-0.6b-customvoice-Q4_K_M.gguf",
-            codecModelFile = "qwen-tokenizer-12hz-Q4_K_M.gguf"
-        )
+        runtimeConfiguration = Qwen3TtsRuntimeConfiguration()
     )
 
     private fun license() = VoiceModelLicense(
