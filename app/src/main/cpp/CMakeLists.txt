@@ -35,6 +35,7 @@ configure_file(
     COPYONLY
 )
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_async_codec.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_codec_backend_split.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_talker_optimizations.cmake")
 
 # Expose a measured CPU-thread override without changing the pinned upstream ABI.
