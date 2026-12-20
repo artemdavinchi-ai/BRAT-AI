@@ -120,8 +120,8 @@ static void talker_load_gate_up(WeightCtx * wctx, const GGUFModel & gf, int laye
     if (layer.mlp.gate_up_w) {
         struct ggml_tensor * gate_up = ggml_mul_mat(ctx, layer.mlp.gate_up_w, h2);
         ggml_set_name(gate_up, "brat_talker_gate_up_packed");
-        gate = ggml_view_2d(ctx, gate_up, tw->intermediate_size, T, gate_up->nb[1], 0);
-        up = ggml_view_2d(ctx, gate_up, tw->intermediate_size, T, gate_up->nb[1],
+        gate = ggml_view_2d(ctx, gate_up, tw->intermediate_size, h2->ne[1], gate_up->nb[1], 0);
+        up = ggml_view_2d(ctx, gate_up, tw->intermediate_size, h2->ne[1], gate_up->nb[1],
                           (size_t) tw->intermediate_size * gate_up->nb[0]);
     } else {
         gate = ggml_mul_mat(ctx, layer.mlp.gate_proj_w, h2);
@@ -145,3 +145,8 @@ static void talker_load_gate_up(WeightCtx * wctx, const GGUFModel & gf, int laye
     file(WRITE "${W}" "${WS}")
     file(WRITE "${F}" "${FS}")
 endif()
+
+# Migrate V1 builds that used T in both prefill and batched decode.
+file(READ "${F}" FS)
+string(REPLACE "tw->intermediate_size, T, gate_up->nb[1]" "tw->intermediate_size, h2->ne[1], gate_up->nb[1]" FS "${FS}")
+file(WRITE "${F}" "${FS}")
