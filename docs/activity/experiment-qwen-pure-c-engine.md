@@ -222,3 +222,14 @@
 > Fix C linkage for Pure thread and kernel APIs
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:37:49+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`b433ae8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b433ae8156f2b8814674df544301b072c8df3f81)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Wrap Pure C headers with C linkage in JNI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
