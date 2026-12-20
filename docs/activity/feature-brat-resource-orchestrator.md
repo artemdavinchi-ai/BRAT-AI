@@ -1498,3 +1498,14 @@
 > ci(qwen): validate DAC Q8 SDOT build
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:51:07+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`540b7c5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/540b7c5d724d483eb88c15a29b29c14559085a10)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(qwen): isolate SDOT APK checks from activity log pushes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
