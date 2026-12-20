@@ -1542,3 +1542,14 @@
 > fix(qwen): cache SDOT HWCAP probe safely in C
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:57:44+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`10b2117`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/10b2117567bc441cb12fd7ddbe8856a28d03f992)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): use vector-vector NEON FMA in Snake polynomial
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
