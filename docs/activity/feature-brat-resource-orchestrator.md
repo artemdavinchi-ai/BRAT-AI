@@ -1894,3 +1894,14 @@
 > fix: unpatch K-quant helper before restoring calls
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T20:40:06+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b9ac174`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b9ac174fccc36a41edf317e26e292b70e38f8ca4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Use GGML Android CPU variants for runtime DotProd dispatch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
