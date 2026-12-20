@@ -3,6 +3,8 @@ package com.bratai.assistant
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -26,6 +28,13 @@ class AndroidAudioTrackPlayback(
         @Volatile var thread: Thread? = null
     }
 
+    private data class PcmProducerMessage(
+        val block: PcmAccumulator.Block? = null,
+        val index: Long = 0L,
+        val pcmReadyGapMs: Long = 0L,
+        val finish: Boolean = false
+    )
+
     private class StreamSession(
         val id: Long,
         val track: AudioTrack,
@@ -39,6 +48,9 @@ class AndroidAudioTrackPlayback(
         val cancelled = AtomicBoolean(false)
         val released = AtomicBoolean(false)
         val accumulator = PcmAccumulator(sampleRate, sampleRate * ACCUMULATOR_CAPACITY_MS / 1000)
+        // Bounded handoff: the native callback only enqueues owned PCM; this
+        // dedicated producer thread transfers it into the playback accumulator.
+        val producerQueue = ArrayBlockingQueue<PcmProducerMessage>(PRODUCER_QUEUE_CAPACITY)
         val safetySensor = PcmSafetySensor(sampleRate * START_BUFFER_MS / 1000)
         val writeLock = Any()
         val writtenSamples = AtomicLong(0L)
@@ -50,6 +62,11 @@ class AndroidAudioTrackPlayback(
         val totalQueueWaitNs = AtomicLong(0L)
         val maxQueueWaitNs = AtomicLong(0L)
         val producedChunks = AtomicLong(0L)
+        val submittedChunks = AtomicLong(0L)
+        val producerIngressWaitNs = AtomicLong(0L)
+        val maxProducerQueueDepth = AtomicInteger(0)
+        val finishRequested = AtomicBoolean(false)
+        @Volatile var producerThread: Thread? = null
         val consumedChunks = AtomicLong(0L)
         val audioWriteNs = AtomicLong(0L)
         val playbackStartedNs = AtomicLong(0L)
@@ -57,32 +74,30 @@ class AndroidAudioTrackPlayback(
 
         override fun write(samples: FloatArray): Boolean {
             if (samples.isEmpty()) return true
+            if (cancelled.get() || finishRequested.get()) return false
             val producedAtNs = System.nanoTime()
             val previousProducedAtNs = lastProducedAtNs.getAndSet(producedAtNs)
             val pcmReadyGapMs = if (previousProducedAtNs > 0L) {
                 ((producedAtNs - previousProducedAtNs).coerceAtLeast(0L) / 1_000_000L)
             } else 0L
-            val index = producedChunks.get() + 1L
+            val index = submittedChunks.incrementAndGet()
+            val message = PcmProducerMessage(
+                block = PcmAccumulator.Block(samples, producedAtNs, index),
+                index = index,
+                pcmReadyGapMs = pcmReadyGapMs
+            )
+            val enqueueStartedNs = System.nanoTime()
             return try {
-                val accepted = accumulator.write(PcmAccumulator.Block(samples, producedAtNs, index)) { cancelled.get() }
-                if (!accepted) return false
-                val enqueuedAtNs = System.nanoTime()
-                val waitedMs = (enqueuedAtNs - producedAtNs) / 1_000_000L
-                if (waitedMs > 0L) producerBackpressureMs.addAndGet(waitedMs)
-                val depth = accumulator.queuedBlocks()
-                maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
-                producedChunks.incrementAndGet()
-                journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_BLOCK_ACCUMULATED",
-                    "PCM-блок принят независимым накопителем", mapOf(
-                        "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
-                        "samples" to samples.size.toString(),
-                        "audioDurationMs" to (samples.size * 1000L / sampleRate).toString(),
-                        "bufferedSamples" to accumulator.bufferedSamples().toString(),
-                        "bufferedMs" to accumulator.bufferedMs().toString(),
-                        "bufferedBlocks" to depth.toString(), "producerWaitMs" to waitedMs.toString(),
-                        "pcmReadyGapMs" to pcmReadyGapMs.toString()
-                    ))
-                true
+                while (!cancelled.get()) {
+                    if (producerQueue.offer(message, 100, TimeUnit.MILLISECONDS)) {
+                        val waitedNs = System.nanoTime() - enqueueStartedNs
+                        if (waitedNs > 0L) producerIngressWaitNs.addAndGet(waitedNs)
+                        val depth = producerQueue.size
+                        maxProducerQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
+                        return true
+                    }
+                }
+                false
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
                 false
@@ -90,18 +105,22 @@ class AndroidAudioTrackPlayback(
         }
 
         override fun finish() {
-            if (cancelled.get()) return
-            accumulator.finish()
-            journal?.record(VoiceDiagnosticLevel.INFO, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_FINISHED",
-                "Producer закрыл поток; накопленные PCM-блоки остаются доступны Consumer.",
-                mapOf("traceId" to (traceId ?: ""),
-                    "bufferedSamples" to accumulator.bufferedSamples().toString(),
-                    "bufferedMs" to accumulator.bufferedMs().toString()))
+            if (cancelled.get() || !finishRequested.compareAndSet(false, true)) return
+            try {
+                while (!cancelled.get()) {
+                    if (producerQueue.offer(PcmProducerMessage(finish = true), 100, TimeUnit.MILLISECONDS)) return
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
         }
 
         override fun cancel() {
             if (!cancelled.compareAndSet(false, true)) return
             accumulator.cancel()
+            producerQueue.clear()
+            producerQueue.offer(PcmProducerMessage(finish = true))
+            producerThread?.interrupt()
             thread?.interrupt()
             synchronized(writeLock) {
                 runCatching { track.pause() }
@@ -166,6 +185,7 @@ class AndroidAudioTrackPlayback(
         }
         val worker = Thread({ streamIncremental(session, sampleRate) }, "BRAT-VoiceStream-${session.id}")
         session.thread = worker
+        startPcmProducer(session)
         worker.start()
         traceId?.let { trace ->
             val startThreshold = if (android.os.Build.VERSION.SDK_INT >= 31) {
@@ -182,6 +202,67 @@ class AndroidAudioTrackPlayback(
                     "startBufferMs" to START_BUFFER_MS.toString()))
         }
         return session
+    }
+
+    private fun startPcmProducer(session: StreamSession) {
+        val worker = Thread({
+            try {
+                while (!session.cancelled.get()) {
+                    val message = session.producerQueue.take()
+                    if (message.finish) {
+                        session.accumulator.finish()
+                        session.traceId?.let { trace ->
+                            session.journal?.record(VoiceDiagnosticLevel.INFO, "PCM_PRODUCER", "PCM_PRODUCER_FINISHED",
+                                "Отдельный PCM Producer обработал все принятые блоки и закрыл поток.",
+                                mapOf("traceId" to trace,
+                                    "submittedChunks" to session.submittedChunks.get().toString(),
+                                    "producedChunks" to session.producedChunks.get().toString(),
+                                    "producerQueueDepth" to session.producerQueue.size.toString(),
+                                    "bufferedMs" to session.accumulator.bufferedMs().toString()))
+                        }
+                        return@Thread
+                    }
+                    val block = message.block ?: continue
+                    val transferStartedNs = System.nanoTime()
+                    val accepted = session.accumulator.write(block) { session.cancelled.get() }
+                    val transferElapsedNs = System.nanoTime() - transferStartedNs
+                    if (!accepted) return@Thread
+                    val transferWaitMs = transferElapsedNs / 1_000_000L
+                    if (transferWaitMs > 0L) session.producerBackpressureMs.addAndGet(transferWaitMs)
+                    val depth = session.accumulator.queuedBlocks()
+                    session.maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
+                    session.producedChunks.incrementAndGet()
+                    session.traceId?.let { trace ->
+                        session.journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_PRODUCER", "PCM_BLOCK_TRANSFERRED",
+                            "Отдельный PCM Producer передал блок в накопитель воспроизведения.",
+                            mapOf("traceId" to trace, "chunkIndex" to message.index.toString(),
+                                "samples" to block.samples.size.toString(),
+                                "audioDurationMs" to (block.samples.size * 1000L / session.sampleRate).toString(),
+                                "producerThread" to Thread.currentThread().name,
+                                "producerTransferMs" to transferWaitMs.toString(),
+                                "producerIngressQueueDepth" to session.producerQueue.size.toString(),
+                                "bufferedSamples" to session.accumulator.bufferedSamples().toString(),
+                                "bufferedMs" to session.accumulator.bufferedMs().toString(),
+                                "bufferedBlocks" to depth.toString(),
+                                "pcmReadyGapMs" to message.pcmReadyGapMs.toString()))
+                    }
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } catch (error: Throwable) {
+                if (!session.cancelled.get()) {
+                    session.traceId?.let { trace ->
+                        session.journal?.record(VoiceDiagnosticLevel.ERROR, "PCM_PRODUCER", "PCM_PRODUCER_FAILED",
+                            "Отдельный PCM Producer завершился с ошибкой.",
+                            mapOf("traceId" to trace, "error" to (error.message ?: error.javaClass.simpleName)))
+                    }
+                    session.cancel()
+                    session.onError(error)
+                }
+            }
+        }, "BRAT-PcmProducer-${session.id}")
+        session.producerThread = worker
+        worker.start()
     }
 
     private fun createTrack(sampleRate: Int): AudioTrack {
@@ -394,6 +475,9 @@ class AndroidAudioTrackPlayback(
                             "consumedChunks" to session.consumedChunks.get().toString(),
                             "maxQueueDepth" to session.maxQueueDepth.get().toString(),
                             "maxAccumulatorBufferedMs" to session.accumulator.maxBufferedMs().toString(),
+                            "submittedChunks" to session.submittedChunks.get().toString(),
+                            "producerIngressWaitMs" to (session.producerIngressWaitNs.get() / 1_000_000L).toString(),
+                            "producerIngressQueueMaxDepth" to session.maxProducerQueueDepth.get().toString(),
                             "queueStarvationCount" to session.queueWaitCount.get().toString(),
                             "queueWaitTotalMs" to (session.totalQueueWaitNs.get() / 1_000_000L).toString(),
                             "queueWaitMaxMs" to (session.maxQueueWaitNs.get() / 1_000_000L).toString(),
@@ -482,6 +566,7 @@ class AndroidAudioTrackPlayback(
 
     private companion object {
         const val ACCUMULATOR_CAPACITY_MS = 2500
+        const val PRODUCER_QUEUE_CAPACITY = 2
         // Preserve the selected 400 ms initial reserve; ongoing refill is a
         // separate transport concern and must not silently change this gate.
         const val START_BUFFER_MS = 400
