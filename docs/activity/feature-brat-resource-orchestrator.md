@@ -1366,3 +1366,14 @@
 > Instrument GGML backend selection and actual node execution; enable Vulkan JNI selection
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:59:54+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`70dd6a6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/70dd6a65aa16deefc8eb7a225325572e458e5af0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Capture backend placement telemetry and Vulkan build selection markers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
