@@ -190,6 +190,8 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     PipelineCodec * pc = &pt->codec;
     const int       K  = pt->num_code_groups;
     if (e->codec_pending_n > 0 && !tts_engine_codec_flush(e)) {
+        return false;
+    }
 ]=])
     set(B [=[
     PipelineTTS *   pt = e->pt;
