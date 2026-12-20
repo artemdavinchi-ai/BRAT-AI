@@ -2301,3 +2301,14 @@
 > docs: record separate GGML contexts for safe codec overlap
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:49:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b57c4e8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b57c4e87926a1ba9e8e87ffda5801d32772fcc10)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> cleanup: keep codec admission structural guard without debug dump
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
