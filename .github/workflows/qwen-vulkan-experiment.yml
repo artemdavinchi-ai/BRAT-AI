@@ -40,10 +40,26 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Vulkan shader build dependencies
+      - name: Install Vulkan shader compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y glslc spirv-headers
+          sudo apt-get install -y glslc
+
+      # Ubuntu's spirv-headers package supplies headers but not the CMake
+      # package config required by GGML's find_package(SPIRV-Headers).
+      # Build and install the pinned upstream package for the host CMake
+      # configure step; its headers/config are architecture-independent.
+      - name: Build and install SPIRV-Headers CMake package
+        run: |
+          git clone https://github.com/KhronosGroup/SPIRV-Headers.git "$RUNNER_TEMP/SPIRV-Headers"
+          git -C "$RUNNER_TEMP/SPIRV-Headers" checkout ce4f29cd5a7b810166292fcf2bb0f7fb9918c60e
+          cmake -S "$RUNNER_TEMP/SPIRV-Headers" -B "$RUNNER_TEMP/SPIRV-Headers/build" \
+            -DSPIRV_HEADERS_ENABLE_TESTS=OFF \
+            -DSPIRV_HEADERS_ENABLE_INSTALL=ON \
+            -DCMAKE_INSTALL_PREFIX=/usr/local
+          cmake --build "$RUNNER_TEMP/SPIRV-Headers/build" --parallel 2
+          sudo cmake --install "$RUNNER_TEMP/SPIRV-Headers/build"
+          test -f /usr/local/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake
 
       - name: Install Android SDK components
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
@@ -58,6 +74,7 @@ jobs:
       - name: Build Vulkan experiment APK
         env:
           BRAT_ENABLE_VULKAN: "1"
+          CMAKE_PREFIX_PATH: /usr/local
           BRAT_KEYSTORE_PASSWORD: ${{ secrets.BRAT_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleRelease --stacktrace
 
