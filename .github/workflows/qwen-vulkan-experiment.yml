@@ -46,6 +46,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y glslc
 
+      # GGML's Vulkan backend includes the Vulkan-Hpp C++ wrapper.
+      # glslc and SPIRV-Headers do not provide these headers.
+      - name: Install Vulkan C++ headers
+        run: |
+          git clone https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/Vulkan-Headers"
+          git -C "$RUNNER_TEMP/Vulkan-Headers" checkout 88487f687f3100ebe1d3559a8a34d971ee85b977
+          sudo install -d /usr/local/include
+          sudo cp -a "$RUNNER_TEMP/Vulkan-Headers/include/." /usr/local/include/
+          test -f /usr/local/include/vulkan/vulkan.hpp
+          test -f /usr/local/include/vulkan/vulkan.h
+
       # Ubuntu's spirv-headers package supplies headers but not the CMake
       # package config required by GGML's find_package(SPIRV-Headers).
       # Build and install the pinned upstream package for the host CMake
