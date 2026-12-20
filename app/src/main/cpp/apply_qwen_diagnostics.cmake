@@ -1210,7 +1210,7 @@ if(NOT BRAT_GGML_ARM_QUANTS_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1")
 void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
 ]=])
     set(BRAT_Q8_DOT_INSERT [=[
-#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+#if defined(BRAT_DAC_INT8_SDOT) && defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
 __attribute__((target("arch=armv8.2-a+dotprod")))
 static float brat_q8_0_dot_sdot(int n, const block_q8_0 * x, const block_q8_0 * y) {
     const int nb = n / QK8_0;
@@ -1244,7 +1244,7 @@ static bool brat_q8_0_sdot_available(void) {
 
 // BRAT_Q8_SDOT_NATIVE_V1: runtime-gated native signed-int8 dot product.
 void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
-#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+#if defined(BRAT_DAC_INT8_SDOT) && defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
     if (nrc == 1 && brat_q8_0_sdot_available()) {
         static int logged = 0;
         if (__atomic_exchange_n(&logged, 1, __ATOMIC_RELAXED) == 0) {
