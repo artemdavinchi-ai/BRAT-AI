@@ -343,3 +343,14 @@
 > fix: verify Android decoder atomic patch application
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T02:04:33+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`5f6d475`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5f6d4754e5e9f28ac72e157bb3f85e06df21f091)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: make Pure kernel atomics compatible with Android NDK
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
