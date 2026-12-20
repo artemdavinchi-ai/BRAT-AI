@@ -2004,3 +2004,14 @@
 > capture async codec scheduler events in Event Journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:17:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`bf06741`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bf0674183d6828bc42d9e254a7d2a81c26447cf1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> preserve first PCM latency while overlapping steady-state codec
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
