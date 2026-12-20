@@ -1322,3 +1322,14 @@
 > ci: rebuild Vulkan experiment after Gradle fix
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:29:05+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8d1642a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8d1642ae97daabdc8ba3b0db4342220359112979)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: install Vulkan-Hpp headers for Android build
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
