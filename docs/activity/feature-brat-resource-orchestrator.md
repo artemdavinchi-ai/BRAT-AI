@@ -1938,3 +1938,14 @@
 > Remove final private F16 kernel toggle call from JNI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:15:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f01aadd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f01aadd86712a21ff3cc4a85069fe1b053f5c84e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add result futures to bounded codec worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
