@@ -2444,3 +2444,14 @@
 > fix: validate codec profiler in codec source
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:54:26+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c9f2447`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c9f24478f8fdefa1315a3a1a66128c86f3f514b2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: remove duplicate codec profiler patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
