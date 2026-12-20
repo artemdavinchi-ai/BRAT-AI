@@ -1630,3 +1630,14 @@
 > fix(qwen): quantize DAC transposed-conv weights for SDOT experiment
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T06:43:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`aa3699a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/aa3699ac43c824af6dcf1a42f41cca2b9e94b694)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): remove duplicate DAC quantization patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
