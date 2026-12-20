@@ -3,14 +3,11 @@ set(BRAT_TTS_PIPELINE_CPP "${qwentts_source_SOURCE_DIR}/src/pipeline-tts.cpp")
 if(NOT EXISTS "${BRAT_TTS_PIPELINE_CPP}")
     message(FATAL_ERROR "BRAT async codec: expected pinned pipeline source is missing: ${BRAT_TTS_PIPELINE_CPP}")
 endif()
-file(SIZE "${BRAT_TTS_PIPELINE_CPP}" BRAT_TTS_PIPELINE_SIZE)
 file(READ "${BRAT_TTS_PIPELINE_CPP}" BRAT_TTS_PIPELINE_SOURCE)
 string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_FLUSH_SOURCE_START)
 string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "// Attach a fresh streaming lane" BRAT_CODEC_FLUSH_SOURCE_END)
-message(STATUS "BRAT async codec source: path=${BRAT_TTS_PIPELINE_CPP} bytes=${BRAT_TTS_PIPELINE_SIZE} start=${BRAT_CODEC_FLUSH_SOURCE_START} end=${BRAT_CODEC_FLUSH_SOURCE_END}")
-if(BRAT_CODEC_FLUSH_SOURCE_START EQUAL -1 OR BRAT_CODEC_FLUSH_SOURCE_END EQUAL -1)
-    file(STRINGS "${BRAT_TTS_PIPELINE_CPP}" BRAT_PIPELINE_CODEC_LINES REGEX "tts_engine_codec_flush|Attach a fresh streaming lane")
-    message(STATUS "BRAT async codec source markers: ${BRAT_PIPELINE_CODEC_LINES}")
+if(BRAT_CODEC_FLUSH_SOURCE_START EQUAL -1 OR BRAT_CODEC_FLUSH_SOURCE_END EQUAL -1 OR BRAT_CODEC_FLUSH_SOURCE_END LESS BRAT_CODEC_FLUSH_SOURCE_START)
+    message(FATAL_ERROR "BRAT async codec: pinned qwentts pipeline source layout mismatch: ${BRAT_TTS_PIPELINE_CPP} (start=${BRAT_CODEC_FLUSH_SOURCE_START}, end=${BRAT_CODEC_FLUSH_SOURCE_END}).")
 endif()
 if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
     set(A [=[
@@ -26,8 +23,6 @@ if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
 #include <memory>
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_1)
-    message(STATUS "BRAT async codec checkpoint 1: ${BRAT_CODEC_CHECK_1}")
 
     set(A [=[
 struct TtsEngine {
@@ -49,8 +44,6 @@ struct BratPendingCodecFlush {
 struct TtsEngine {
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_2)
-    message(STATUS "BRAT async codec checkpoint 2: ${BRAT_CODEC_CHECK_2}")
 
     set(A [=[
     std::vector<float *> codec_outs;       // per lane out or NULL
@@ -63,24 +56,16 @@ struct TtsEngine {
 };
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_3)
-    message(STATUS "BRAT async codec checkpoint 3: ${BRAT_CODEC_CHECK_3}")
 
     string(REPLACE "TtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
                    "static bool tts_engine_codec_collect(TtsEngine * e, bool wait);\n\nTtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
-                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_4)
-    message(STATUS "BRAT async codec checkpoint 4: ${BRAT_CODEC_CHECK_4}")
+                   "${BRAT_TTS_PIPELINE_SOURCE}")
     string(REPLACE "    e->codec_outs.assign(maxM, nullptr);\n    e->slots.reserve(maxM);"
                    "    e->codec_outs.assign(maxM, nullptr);\n    e->codec_worker = std::make_unique<BratBoundedSerialWorker>(2);\n    e->slots.reserve(maxM);"
-                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_5)
-    message(STATUS "BRAT async codec checkpoint 5: ${BRAT_CODEC_CHECK_5}")
+                   "${BRAT_TTS_PIPELINE_SOURCE}")
     string(REPLACE "void tts_engine_free(TtsEngine * e) {\n    delete e;\n}"
                    "void tts_engine_free(TtsEngine * e) {\n    if (e == nullptr) return;\n    (void) tts_engine_codec_collect(e, true);\n    if (e->codec_worker) e->codec_worker->shutdown();\n    delete e;\n}"
-                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_6)
-    message(STATUS "BRAT async codec checkpoint 6: ${BRAT_CODEC_CHECK_6}")
+                   "${BRAT_TTS_PIPELINE_SOURCE}")
 
     # Use short literal anchors: CMake list/semicolon handling must not alter
     # the multi-line source while searching a large fetched translation unit.
