@@ -2279,3 +2279,14 @@
 > fix: replace the complete codec admission flush guard
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:48:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`df1972e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/df1972e5f957d89f5df4c6e50a0873e06fbeb7a3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> harden: validate codec backend cleanup is idempotent
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
