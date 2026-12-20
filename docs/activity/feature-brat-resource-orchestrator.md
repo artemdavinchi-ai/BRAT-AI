@@ -1982,3 +1982,14 @@
 > fix: enforce codec worker barriers before lane mutation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:16:11+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`12934f3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/12934f37e5d9e69f9db76931d00ce32cc6a68ded)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: include exception support for worker futures
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
