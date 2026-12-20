@@ -1784,3 +1784,14 @@
 > Migrate cached GGML SDOT patches to the non-DAC-specific flag
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:32:31+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`bcefd7e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bcefd7e3c2210ea2ac3e2f9f910b9069fb4b98ee)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Import native Neural Runtime execution evidence into voice event journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
