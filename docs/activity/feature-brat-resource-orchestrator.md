@@ -2015,3 +2015,14 @@
 > preserve first PCM latency while overlapping steady-state codec
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:19:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3f6e829`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3f6e829d7c265f0c7395902eb949266da201459a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> serialize all stateful codec operations on the worker owner
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
