@@ -70,6 +70,7 @@ if(DEFINED ENV{BRAT_ENABLE_VULKAN} AND "$ENV{BRAT_ENABLE_VULKAN}" STREQUAL "1")
 else()
     set(BRAT_ENABLE_VULKAN OFF)
     set(GGML_VULKAN OFF CACHE BOOL "" FORCE)
+endif()
 
 # Android's Vulkan loader does not export every Vulkan 1.1 entry point as a
 # link-time symbol. Resolve vkGetPhysicalDeviceFeatures2 through the Vulkan-Hpp
