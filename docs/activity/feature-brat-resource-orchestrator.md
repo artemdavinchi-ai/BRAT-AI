@@ -2125,3 +2125,14 @@
 > fix: use stable short anchors for async codec patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:35:20+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`de50a03`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/de50a03ea1a0bb8875dae5c1959f7c7c4bf3549e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diagnose: verify fetched Qwen pipeline source before patching
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
