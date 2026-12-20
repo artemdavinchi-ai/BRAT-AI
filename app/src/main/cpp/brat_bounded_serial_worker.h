@@ -12,6 +12,7 @@
 #include <future>
 #include <mutex>
 #include <thread>
+#include <stdexcept>
 #include <utility>
 
 class BratBoundedSerialWorker {
@@ -33,6 +34,19 @@ public:
         queue_.emplace_back(std::move(task));
         cv_.notify_all();
         return true;
+    }
+
+    template <typename Result>
+    std::future<Result> submit_future(std::function<Result()> task) {
+        auto result = std::make_shared<std::promise<Result>>();
+        std::future<Result> ready = result->get_future();
+        if (!submit([task = std::move(task), result]() mutable {
+                try { result->set_value(task()); }
+                catch (...) { result->set_exception(std::current_exception()); }
+            })) {
+            result->set_exception(std::make_exception_ptr(std::runtime_error("worker is stopping")));
+        }
+        return ready;
     }
 
     bool call(std::function<bool()> task) {
