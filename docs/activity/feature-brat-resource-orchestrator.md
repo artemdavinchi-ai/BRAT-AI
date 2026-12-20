@@ -1740,3 +1740,14 @@
 > Fix streaming runtime call after removing ARM experiment switch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:20:26+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f9ca747`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f9ca7475aa4350fcbfdf5d32eb64927b931dfd4f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Mark the affinity-aware CPU scheduling policy
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
