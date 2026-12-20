@@ -145,3 +145,14 @@
 > Complete A725 kernels and harden JNI cleanup
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:27:47+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`3c39b22`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3c39b2252a9e5d54f69c0f34a44ca2f27206146d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Align sampler validation and random seed behavior
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
