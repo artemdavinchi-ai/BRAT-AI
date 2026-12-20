@@ -1795,3 +1795,14 @@
 > Import native Neural Runtime execution evidence into voice event journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:32:48+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`2402f0e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2402f0ec62ce583985932b9e50c5b60d9ff73b23)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep playback transition documentation attached to playback gate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
