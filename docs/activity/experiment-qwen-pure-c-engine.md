@@ -79,3 +79,14 @@
 > feat(pure): install pinned 2.5GB CustomVoice Safetensors package
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:14:09+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`bd73f45`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bd73f45116cca7f071741f916874805da66157bb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(pure): build ARM64 Pure experiment branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
