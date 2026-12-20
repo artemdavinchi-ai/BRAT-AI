@@ -16,7 +16,7 @@ android {
             abiFilters += setOf("arm64-v8a")
         }
 
-        // Native runtime is a single GGML CPU configuration; no backend/precision switches.
+        // Native runtime uses one GGML CPU backend with runtime-selected Android ISA variants.
         
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
@@ -39,6 +39,13 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // GGML loads its CPU variant .so files from nativeLibraryDir at runtime.
+            useLegacyPackaging = true
         }
     }
 
