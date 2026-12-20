@@ -2290,3 +2290,14 @@
 > harden: validate codec backend cleanup is idempotent
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:49:25+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`92cc0f4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/92cc0f42f4f1060189c4b9e15a4f965f2f485a45)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record separate GGML contexts for safe codec overlap
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
