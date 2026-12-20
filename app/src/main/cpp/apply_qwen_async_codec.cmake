@@ -59,10 +59,10 @@ struct TtsEngine {
                    "void tts_engine_free(TtsEngine * e) {\n    if (e == nullptr) return;\n    (void) tts_engine_codec_collect(e, true);\n    if (e->codec_worker) e->codec_worker->shutdown();\n    delete e;\n}"
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
 
-    set(START "static bool tts_engine_codec_flush(TtsEngine * e) {")
-    set(END "// Attach a fresh streaming lane for an admitted slot:")
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${START}" BRAT_CODEC_FLUSH_START)
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${END}" BRAT_CODEC_FLUSH_END)
+    # Use short literal anchors: CMake list/semicolon handling must not alter
+    # the multi-line source while searching a large fetched translation unit.
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_FLUSH_START)
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "// Attach a fresh streaming lane" BRAT_CODEC_FLUSH_END)
     if(BRAT_CODEC_FLUSH_START EQUAL -1 OR BRAT_CODEC_FLUSH_END EQUAL -1 OR BRAT_CODEC_FLUSH_END LESS BRAT_CODEC_FLUSH_START)
         message(FATAL_ERROR "BRAT async codec: codec flush anchors changed (start=${BRAT_CODEC_FLUSH_START}, end=${BRAT_CODEC_FLUSH_END}).")
     endif()
