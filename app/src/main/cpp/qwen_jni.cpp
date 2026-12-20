@@ -630,6 +630,11 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
     ggml_brat_arm_f16f32_set_enabled(arm_kernel_requested);
+#if defined(__ANDROID__) && defined(__aarch64__)
+    const bool arm_dotprod_available = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
+    qwen_android_log(QT_LOG_INFO,
+        arm_dotprod_available ? "[BRAT_CPU_CAPS] arm_dotprod=1" : "[BRAT_CPU_CAPS] arm_dotprod=0", nullptr);
+#endif
     qwen_android_log(QT_LOG_INFO,
         "[BRAT_ARM_F16F32] native GGML kernel enabled; runtime HWCAP fallback active", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
