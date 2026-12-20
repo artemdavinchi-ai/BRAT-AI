@@ -2246,3 +2246,14 @@
 > harden: verify separate codec backend lifecycle
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:46:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8b0f6b0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8b0f6b0677f515cb5f86ac110af132d321ead46c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diagnose: guard codec admission function scope after source patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
