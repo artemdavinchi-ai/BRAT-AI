@@ -332,10 +332,10 @@ d->conv_pre_w = dac_load_conv_f32(&wctx, gf, "tok_dec.dec.0.conv.weight");
     string(REPLACE "${BRAT_DAC_CALL_OLD}" "${BRAT_DAC_CALL_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
 
     set(BRAT_DAC_C1_OLD [=[
-ru.c1w             = gf_load_conv(&wctx, gf, std::string(rp) + ".conv1.weight");
+ru.c1w = gf_load_conv(&wctx, gf, std::string(rp) + ".conv1.weight");
 ]=])
     set(BRAT_DAC_C1_NEW [=[
-ru.c1w             = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv1.weight");
+ru.c1w = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv1.weight");
 ]=])
     string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C1_OLD}" BRAT_DAC_C1_OFFSET)
     if(BRAT_DAC_C1_OFFSET EQUAL -1)
@@ -344,10 +344,10 @@ ru.c1w             = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv1.weig
     string(REPLACE "${BRAT_DAC_C1_OLD}" "${BRAT_DAC_C1_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
 
     set(BRAT_DAC_C2_OLD [=[
-ru.c2w             = gf_load_conv(&wctx, gf, std::string(rp) + ".conv2.weight");
+ru.c2w = gf_load_conv(&wctx, gf, std::string(rp) + ".conv2.weight");
 ]=])
     set(BRAT_DAC_C2_NEW [=[
-ru.c2w             = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv2.weight");
+ru.c2w = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv2.weight");
 ]=])
     string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C2_OLD}" BRAT_DAC_C2_OFFSET)
     if(BRAT_DAC_C2_OFFSET EQUAL -1)
