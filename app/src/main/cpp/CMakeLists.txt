@@ -3,6 +3,9 @@ project(brat_qwen_android LANGUAGES C CXX)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# Experimental DAC weight quantization; disabled unless explicitly requested.
+option(BRAT_DAC_INT8_SDOT "Use Q8_0 DAC transposed-convolution weights with runtime-gated ARM SDOT" OFF)
+
 include(FetchContent)
 find_package(Threads REQUIRED)
 
@@ -267,6 +270,11 @@ target_include_directories(qwen_core PUBLIC
     "${GGML_SOURCE_DIR}/include"
 )
 target_link_libraries(qwen_core PUBLIC ggml Threads::Threads)
+
+if(BRAT_DAC_INT8_SDOT)
+    target_compile_definitions(qwen_core PRIVATE BRAT_DAC_INT8_SDOT=1)
+    message(STATUS "BRAT DAC experiment: Q8_0 weights + runtime-gated ARM SDOT enabled.")
+endif()
 
 foreach(backend ggml-base ggml-cpu ggml-vulkan)
     if(TARGET ${backend})
