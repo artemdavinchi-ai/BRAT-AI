@@ -1509,3 +1509,14 @@
 > ci(qwen): isolate SDOT APK checks from activity log pushes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:53:21+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c9975b0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c9975b0bb4cf0a3461d1390ff41b4d3d9f5f9e20)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): route DAC Q8 GEMMs through native SDOT dispatch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
