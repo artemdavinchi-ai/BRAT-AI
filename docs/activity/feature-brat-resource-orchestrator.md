@@ -2180,3 +2180,14 @@
 > fix: preserve Qwen source in CMake string replacements
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:39:15+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`75f1d65`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/75f1d65ff4989cf0cf5c5627cd9995f182ac1f96)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: expand source input in remaining codec CMake replacements
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
