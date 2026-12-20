@@ -2268,3 +2268,14 @@
 > fix: release isolated codec backend on every cleanup path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:48:13+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e82801c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e82801c0324fd5cfd3a9e6605a5099aeba750386)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: replace the complete codec admission flush guard
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
