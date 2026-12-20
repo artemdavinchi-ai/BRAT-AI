@@ -1146,3 +1146,14 @@
 > fix(audio): retain convolution gate and ARM kernel markers
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:08:52+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`991b265`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/991b265a6d1a9924c03e0235fe9eef62567b9ecd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(audio): correct convolution gate log line endings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
