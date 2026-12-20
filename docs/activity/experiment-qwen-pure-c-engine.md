@@ -200,3 +200,14 @@
 > Disable unsupported Linux affinity lane on Android
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:35:09+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`6d6c56f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6d6c56f097963e37d07fd6de9f7a97a6fab17c5f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Limit Pure compatibility header to C and C++ sources
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
