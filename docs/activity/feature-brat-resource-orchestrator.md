@@ -2499,3 +2499,14 @@
 > fix: match GEMM task summary within function boundary
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T23:31:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`126ff07`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/126ff073dfd6b934597a312dbf2649a67e9cb7c2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: preserve GEMM function while applying diagnostic patches
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
