@@ -2136,3 +2136,14 @@
 > diagnose: verify fetched Qwen pipeline source before patching
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:37:56+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`1ee4776`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1ee47769e1c914b8db971692e091ec92515aa815)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: restore codec patch and position CMake checkpoints
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
