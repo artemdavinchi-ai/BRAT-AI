@@ -381,7 +381,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     const auto brat_host_begin = brat_total_begin;
     ggml_backend_tensor_set(sg->codes, codes, 0, (size_t) T * (size_t) K * (size_t) M * sizeof(int32_t));
 ]=])
-    string(REPLACE "\${A}" "\${B}" BRAT_TTS_PIPELINE_SOURCE "\${BRAT_TTS_PIPELINE_SOURCE}")
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
     set(A [=[
     enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
@@ -394,7 +394,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     const auto brat_compute_end = std::chrono::steady_clock::now();
     if (st != GGML_STATUS_SUCCESS) {
 ]=])
-    string(REPLACE "\${A}" "\${B}" BRAT_TTS_PIPELINE_SOURCE "\${BRAT_TTS_PIPELINE_SOURCE}")
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
     set(A [=[
     const size_t lane_samples = (size_t) T * (size_t) TOKENIZER_HOP_LENGTH;
@@ -427,7 +427,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
         brat_ms(brat_output_begin, brat_total_end), brat_ms(brat_total_begin, brat_total_end));
     return true;
 ]=])
-    string(REPLACE "\${A}" "\${B}" BRAT_TTS_PIPELINE_SOURCE "\${BRAT_TTS_PIPELINE_SOURCE}")
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
     if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_collect" OR
