@@ -244,3 +244,14 @@
 > Exclude unused GGUF export path from Pure runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:43:16+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`b8399a1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b8399a14e400a4baff4d0d6aaaabdea7c361ceda)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Exclude unused Q8 repack self-test from INT4 runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
