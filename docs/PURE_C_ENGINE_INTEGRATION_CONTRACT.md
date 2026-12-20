@@ -35,7 +35,7 @@ Therefore the existing BRAT pair:
 - `qwen-talker-0.6b-customvoice-Q4_K_M.gguf`
 - `qwen-tokenizer-12hz-Q4_K_M.gguf`
 
-must NOT be passed as if they were a complete Pure model directory. Doing so is an invalid integration. The exact upstream 0.6B CustomVoice Safetensors model layout and tokenizer assets must be obtained and verified, or a separately validated complete Pure-compatible GGUF loading path must be implemented. No silent Base/CustomVoice substitution is allowed.
+must NOT be passed as if they were a complete Pure model directory. Doing so is an invalid integration. The exact upstream 0.6B CustomVoice Safetensors model layout and tokenizer assets have now been pinned in [`PURE_QWEN_06B_MODEL_MANIFEST.md`](PURE_QWEN_06B_MODEL_MANIFEST.md): Hugging Face revision `84120d3482174bce7756cd4bed7a78a57286cbc6`, including both large weight-file SHA-256 values. The package is approximately 2.5 GB decimal (the two Safetensors weights alone are 2,493,919,668 bytes). No silent Base/CustomVoice substitution is allowed.
 
 ## 3. Request contract: reject malformed inputs before native entry
 
