@@ -189,25 +189,37 @@ if(PURE_SD_PATCHED EQUAL -1)
     file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
 endif()
 
-# Android NDK Clang 19's C11 atomic fetch/load builtins reject the pinned
-# decoder's 64-bit atomic statistics fields. Route fetch_add/load through the
-# equivalent compiler builtins; keep sequentially-consistent semantics.
+# Android NDK Clang 19 rejects stdatomic fetch_add/load for this pinned
+# decoder's 64-bit counters. Keep the 64-bit counters volatile and use the
+# compiler's atomic builtins only for those fields; 32-bit job atomics remain C11.
 set(PURE_SD_ATOMIC_SOURCE ${PURE_ROOT}/qwen_tts_speech_decoder.c)
 file(READ ${PURE_SD_ATOMIC_SOURCE} PURE_SD_ATOMIC_TEXT)
-set(PURE_SD_ATOMIC_MARKER "BRAT Android C11 atomic counters use compiler builtins.")
+set(PURE_SD_ATOMIC_MARKER "BRAT Android ragged decoder counters use volatile storage plus __atomic operations.")
 string(FIND "${PURE_SD_ATOMIC_TEXT}" "${PURE_SD_ATOMIC_MARKER}" PURE_SD_ATOMIC_PATCHED)
 if(PURE_SD_ATOMIC_PATCHED EQUAL -1)
     string(REPLACE
-        "#ifdef __AVX2__\n#include <immintrin.h>\n#endif\n\n/* The decoder cache is present"
-        "#ifdef __AVX2__\n#include <immintrin.h>\n#endif\n\n#ifdef __ANDROID__\n/* ${PURE_SD_ATOMIC_MARKER} */\n#undef atomic_fetch_add\n#define atomic_fetch_add(object, operand) __atomic_fetch_add((object), (operand), __ATOMIC_SEQ_CST)\n#undef atomic_load\n#define atomic_load(object) __atomic_load_n((object), __ATOMIC_SEQ_CST)\n#endif\n\n/* The decoder cache is present"
+        "typedef struct {\n    _Atomic long long panels, cols, amx_panels, fallback_panels;\n    _Atomic long long build_ns, prepare_ns, amx_ns, fallback_ns;\n    _Atomic long long build_bytes, prepared_bytes;\n    _Atomic long long scratch_allocs, scratch_bytes;\n    _Atomic long long nc_le32, nc_le64, nc_le96, nc_le128, nc_gt128;\n} sd_rag_atomic_stats_t;"
+        "/* ${PURE_SD_ATOMIC_MARKER} */\ntypedef struct {\n    volatile long long panels, cols, amx_panels, fallback_panels;\n    volatile long long build_ns, prepare_ns, amx_ns, fallback_ns;\n    volatile long long build_bytes, prepared_bytes;\n    volatile long long scratch_allocs, scratch_bytes;\n    volatile long long nc_le32, nc_le64, nc_le96, nc_le128, nc_gt128;\n} sd_rag_atomic_stats_t;"
         PURE_SD_ATOMIC_TEXT "${PURE_SD_ATOMIC_TEXT}")
-    string(FIND "${PURE_SD_ATOMIC_TEXT}" "${PURE_SD_ATOMIC_MARKER}" PURE_SD_ATOMIC_PATCHED)
-    if(PURE_SD_ATOMIC_PATCHED EQUAL -1)
+    string(REPLACE
+        "static void sd_rag_stats_merge(sd_rag_atomic_stats_t *a, const sd_rag_call_stats_t *s) {\n    atomic_fetch_add(&a->panels, s->panels);\n    atomic_fetch_add(&a->cols, s->cols);\n    atomic_fetch_add(&a->amx_panels, s->amx_panels);\n    atomic_fetch_add(&a->fallback_panels, s->fallback_panels);\n    atomic_fetch_add(&a->build_ns, (long long)(s->build_ms * 1e6));\n    atomic_fetch_add(&a->prepare_ns, (long long)(s->prepare_ms * 1e6));\n    atomic_fetch_add(&a->amx_ns, (long long)(s->amx_ms * 1e6));\n    atomic_fetch_add(&a->fallback_ns, (long long)(s->fallback_ms * 1e6));\n    atomic_fetch_add(&a->build_bytes, s->build_bytes);\n    atomic_fetch_add(&a->prepared_bytes, s->prepared_bytes);\n    atomic_fetch_add(&a->scratch_allocs, s->scratch_allocs);\n    atomic_fetch_add(&a->scratch_bytes, s->scratch_bytes);\n    atomic_fetch_add(&a->nc_le32, s->nc_le32);\n    atomic_fetch_add(&a->nc_le64, s->nc_le64);\n    atomic_fetch_add(&a->nc_le96, s->nc_le96);\n    atomic_fetch_add(&a->nc_le128, s->nc_le128);\n    atomic_fetch_add(&a->nc_gt128, s->nc_gt128);\n}"
+        "/* BRAT Android stats increments use __atomic_fetch_add. */\nstatic void sd_rag_stats_merge(sd_rag_atomic_stats_t *a, const sd_rag_call_stats_t *s) {\n    __atomic_fetch_add(&a->panels, s->panels, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->cols, s->cols, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->amx_panels, s->amx_panels, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->fallback_panels, s->fallback_panels, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->build_ns, (long long)(s->build_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->prepare_ns, (long long)(s->prepare_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->amx_ns, (long long)(s->amx_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->fallback_ns, (long long)(s->fallback_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->build_bytes, s->build_bytes, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->prepared_bytes, s->prepared_bytes, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->scratch_allocs, s->scratch_allocs, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->scratch_bytes, s->scratch_bytes, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le32, s->nc_le32, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le64, s->nc_le64, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le96, s->nc_le96, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le128, s->nc_le128, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_gt128, s->nc_gt128, __ATOMIC_SEQ_CST);\n}"
+        PURE_SD_ATOMIC_TEXT "${PURE_SD_ATOMIC_TEXT}")
+    string(REPLACE
+        "        rs.panels = atomic_load(&job.stats.panels);\n        rs.cols = atomic_load(&job.stats.cols);\n        rs.amx_panels = atomic_load(&job.stats.amx_panels);\n        rs.fallback_panels = atomic_load(&job.stats.fallback_panels);\n        rs.build_ms = (double)atomic_load(&job.stats.build_ns) / 1e6;\n        rs.prepare_ms = (double)atomic_load(&job.stats.prepare_ns) / 1e6;\n        rs.amx_ms = (double)atomic_load(&job.stats.amx_ns) / 1e6;\n        rs.fallback_ms = (double)atomic_load(&job.stats.fallback_ns) / 1e6;\n        rs.build_bytes = atomic_load(&job.stats.build_bytes);\n        rs.prepared_bytes = atomic_load(&job.stats.prepared_bytes);\n        rs.scratch_allocs = atomic_load(&job.stats.scratch_allocs);\n        rs.scratch_bytes = atomic_load(&job.stats.scratch_bytes);"
+        "        /* BRAT Android stats snapshots use __atomic_load_n. */\n        rs.panels = __atomic_load_n(&job.stats.panels, __ATOMIC_SEQ_CST);\n        rs.cols = __atomic_load_n(&job.stats.cols, __ATOMIC_SEQ_CST);\n        rs.amx_panels = __atomic_load_n(&job.stats.amx_panels, __ATOMIC_SEQ_CST);\n        rs.fallback_panels = __atomic_load_n(&job.stats.fallback_panels, __ATOMIC_SEQ_CST);\n        rs.build_ms = (double)__atomic_load_n(&job.stats.build_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.prepare_ms = (double)__atomic_load_n(&job.stats.prepare_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.amx_ms = (double)__atomic_load_n(&job.stats.amx_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.fallback_ms = (double)__atomic_load_n(&job.stats.fallback_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.build_bytes = __atomic_load_n(&job.stats.build_bytes, __ATOMIC_SEQ_CST);\n        rs.prepared_bytes = __atomic_load_n(&job.stats.prepared_bytes, __ATOMIC_SEQ_CST);\n        rs.scratch_allocs = __atomic_load_n(&job.stats.scratch_allocs, __ATOMIC_SEQ_CST);\n        rs.scratch_bytes = __atomic_load_n(&job.stats.scratch_bytes, __ATOMIC_SEQ_CST);"
+        PURE_SD_ATOMIC_TEXT "${PURE_SD_ATOMIC_TEXT}")
+    string(REPLACE
+        "        rs.nc_le32 = atomic_load(&job.stats.nc_le32);\n        rs.nc_le64 = atomic_load(&job.stats.nc_le64);\n        rs.nc_le96 = atomic_load(&job.stats.nc_le96);\n        rs.nc_le128 = atomic_load(&job.stats.nc_le128);\n        rs.nc_gt128 = atomic_load(&job.stats.nc_gt128);"
+        "        rs.nc_le32 = __atomic_load_n(&job.stats.nc_le32, __ATOMIC_SEQ_CST);\n        rs.nc_le64 = __atomic_load_n(&job.stats.nc_le64, __ATOMIC_SEQ_CST);\n        rs.nc_le96 = __atomic_load_n(&job.stats.nc_le96, __ATOMIC_SEQ_CST);\n        rs.nc_le128 = __atomic_load_n(&job.stats.nc_le128, __ATOMIC_SEQ_CST);\n        rs.nc_gt128 = __atomic_load_n(&job.stats.nc_gt128, __ATOMIC_SEQ_CST);"
+        PURE_SD_ATOMIC_TEXT "${PURE_SD_ATOMIC_TEXT}")
+    string(FIND "${PURE_SD_ATOMIC_TEXT}" "BRAT Android stats increments use __atomic_fetch_add." PURE_SD_ATOMIC_INCREMENT_PATCHED)
+    string(FIND "${PURE_SD_ATOMIC_TEXT}" "BRAT Android stats snapshots use __atomic_load_n." PURE_SD_ATOMIC_LOAD_PATCHED)
+    if(PURE_SD_ATOMIC_PATCHED EQUAL -1 OR PURE_SD_ATOMIC_INCREMENT_PATCHED EQUAL -1 OR PURE_SD_ATOMIC_LOAD_PATCHED EQUAL -1)
         message(FATAL_ERROR "Failed to apply Android 64-bit decoder atomic compatibility patch")
     endif()
     file(WRITE ${PURE_SD_ATOMIC_SOURCE} "${PURE_SD_ATOMIC_TEXT}")
 endif()
-
 # Cap decoder work to the configured stream quantum. The upstream worker
 # used stream_chunk_frames only as a wake-up threshold, then consumed every
 # queued frame in one call; that can collapse the remaining 47 frames into
