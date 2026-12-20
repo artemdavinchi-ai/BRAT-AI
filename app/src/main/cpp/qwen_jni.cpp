@@ -52,7 +52,9 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_CONV_GATE]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
-        line.find("[BRAT_ARM_F16F32") != std::string::npos;
+        line.find("[BRAT_ARM_F16F32") != std::string::npos ||
+        line.find("[BRAT_BACKEND_") != std::string::npos ||
+        line.find("[BRAT_VULKAN_BUILD]") != std::string::npos;
 }
 
 struct BratQwenHandle {
@@ -299,6 +301,13 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
     if (env->ExceptionCheck()) return 0;
 
     qt_log_set(qwen_android_log, nullptr);
+#if defined(BRAT_ENABLE_VULKAN)
+    qwen_android_log(QT_LOG_INFO,
+        "[BRAT_VULKAN_BUILD] compiled=1 device_selection=best_available cpu_fallback=enabled", nullptr);
+#else
+    qwen_android_log(QT_LOG_INFO,
+        "[BRAT_VULKAN_BUILD] compiled=0 device_selection=CPU", nullptr);
+#endif
 
     if (cpu_threads < 0 || cpu_threads > 8) {
         throw_java(env, "Qwen CPU thread override must be 0 (auto) or 1..8");
