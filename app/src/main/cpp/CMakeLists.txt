@@ -249,17 +249,83 @@ if(NOT BRAT_CODEC_PIPELINE_SOURCE MATCHES "BRAT_BACKEND_DIRECT_V1")
     file(WRITE "${BRAT_CODEC_PIPELINE_CPP}" "${BRAT_CODEC_PIPELINE_SOURCE}")
 endif()
 
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+# BRAT_BACKEND_DL_SEARCH_V1: GGML's Android CPU variants are packaged beside
+# libbrat_qwen.so. Resolve that directory from this loaded module rather than
+# relying on /system/bin/app_process or the process working directory.
+set(BRAT_BACKEND_HEADER "${qwentts_source_SOURCE_DIR}/src/backend.h")
+file(READ "${BRAT_BACKEND_HEADER}" BRAT_BACKEND_HEADER_CONTENT)
+if(NOT BRAT_BACKEND_HEADER_CONTENT MATCHES "BRAT_BACKEND_DL_SEARCH_V1")
+    set(BRAT_BACKEND_DL_INCLUDE_OLD [=[
+#include <thread>
+]=])
+    set(BRAT_BACKEND_DL_INCLUDE_NEW [=[
+#include <thread>
+#include <dlfcn.h>
+#include <cstdint>
+]=])
+    string(FIND "${BRAT_BACKEND_HEADER_CONTENT}" "${BRAT_BACKEND_DL_INCLUDE_OLD}" BRAT_BACKEND_DL_INCLUDE_OFFSET)
+    if(BRAT_BACKEND_DL_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT backend loader: pinned include anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_BACKEND_DL_INCLUDE_OLD}" "${BRAT_BACKEND_DL_INCLUDE_NEW}" BRAT_BACKEND_HEADER_CONTENT "${BRAT_BACKEND_HEADER_CONTENT}")
+
+    set(BRAT_BACKEND_DL_LOAD_OLD [=[
+static void backend_load(void) {
+    static const bool loaded = [] {
+        ggml_log_set(qt_ggml_log, nullptr);
+        ggml_backend_load_all();
+        return true;
+    }();
+    (void) loaded;
+}
+]=])
+    set(BRAT_BACKEND_DL_LOAD_NEW [=[
+/* BRAT_BACKEND_DL_SEARCH_V1 */
+static void backend_load(void) {
+    static const bool loaded = [] {
+        ggml_log_set(qt_ggml_log, nullptr);
+        Dl_info module_info = {};
+        void * module_address = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(&backend_load));
+        if (dladdr(module_address, &module_info) != 0 && module_info.dli_fname != nullptr) {
+            std::string module_dir(module_info.dli_fname);
+            const size_t slash = module_dir.find_last_of('/');
+            if (slash != std::string::npos) {
+                module_dir.resize(slash);
+                qt_log(QT_LOG_INFO, "[BRAT_BACKEND_SEARCH] path=%s", module_dir.c_str());
+                ggml_backend_load_all_from_path(module_dir.c_str());
+                return true;
+            }
+        }
+        qt_log(QT_LOG_WARN, "[BRAT_BACKEND_SEARCH] module directory unavailable; using GGML default paths");
+        ggml_backend_load_all();
+        return true;
+    }();
+    (void) loaded;
+}
+]=])
+    string(FIND "${BRAT_BACKEND_HEADER_CONTENT}" "${BRAT_BACKEND_DL_LOAD_OLD}" BRAT_BACKEND_DL_LOAD_OFFSET)
+    if(BRAT_BACKEND_DL_LOAD_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT backend loader: pinned backend_load implementation changed.")
+    endif()
+    string(REPLACE "${BRAT_BACKEND_DL_LOAD_OLD}" "${BRAT_BACKEND_DL_LOAD_NEW}" BRAT_BACKEND_HEADER_CONTENT "${BRAT_BACKEND_HEADER_CONTENT}")
+    file(WRITE "${BRAT_BACKEND_HEADER}" "${BRAT_BACKEND_HEADER_CONTENT}")
+endif()
+
+set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
 set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_BACKEND_DL ON CACHE BOOL "" FORCE)
+set(GGML_CPU_ALL_VARIANTS ON CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 set(GGML_CUDA OFF CACHE BOOL "" FORCE)
 set(GGML_METAL OFF CACHE BOOL "" FORCE)
 set(GGML_BLAS OFF CACHE BOOL "" FORCE)
 set(GGML_CPU ON CACHE BOOL "" FORCE)
-# Runtime-dispatched ARM kernels for quantized matmuls (safe across arm64 CPUs).
+# GGML ships Android CPU variants with runtime feature scoring (DotProd/FP16/I8MM).
+# GGML_BACKEND_DL loads the best safe variant; no custom hot-loop dispatch.
 set(GGML_CPU_KLEIDIAI ON CACHE BOOL "" FORCE)
 set(GGML_SOURCE_DIR "${qwentts_source_SOURCE_DIR}/ggml" CACHE PATH "" FORCE)
 
@@ -287,21 +353,12 @@ target_include_directories(qwen_core PUBLIC
 )
 target_link_libraries(qwen_core PUBLIC ggml Threads::Threads)
 
-if(NOT TARGET ggml-cpu)
-    message(FATAL_ERROR "BRAT CPU runtime requires the ggml-cpu target.")
+if(NOT TARGET ggml-cpu-android_armv8.0_1)
+    message(FATAL_ERROR "BRAT CPU runtime requires the GGML Android baseline CPU variant.")
 endif()
-# Native Q8_0 SDOT is a standard GGML CPU optimization. DAC remains F32;
-# this definition only enables the Q8_0 dot kernel for tensors already Q8_0.
-target_compile_definitions(ggml-cpu PRIVATE BRAT_GGML_Q8_0_SDOT=1)
-message(STATUS "BRAT GGML CPU: runtime-gated Q8_0 ARM SDOT enabled; DAC precision fixed to F32.")
-
-foreach(backend ggml-base ggml-cpu)
-    if(TARGET ${backend})
-        target_link_libraries(qwen_core PUBLIC ${backend})
-    endif()
-endforeach()
+message(STATUS "BRAT GGML CPU: Android runtime-scored CPU variants enabled; DAC precision fixed to F32.")
 
 add_library(brat_qwen SHARED qwen_jni.cpp)
 target_compile_features(brat_qwen PRIVATE cxx_std_17)
 target_include_directories(brat_qwen PRIVATE "${qwentts_source_SOURCE_DIR}/src")
-target_link_libraries(brat_qwen PRIVATE qwen_core log)
+target_link_libraries(brat_qwen PRIVATE qwen_core log dl)
