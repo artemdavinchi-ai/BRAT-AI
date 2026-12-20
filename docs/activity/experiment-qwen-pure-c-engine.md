@@ -211,3 +211,14 @@
 > Limit Pure compatibility header to C and C++ sources
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:37:26+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`ee08898`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ee08898c91dc50be99a798de5c3b40b5155de81d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix C linkage for Pure thread and kernel APIs
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
