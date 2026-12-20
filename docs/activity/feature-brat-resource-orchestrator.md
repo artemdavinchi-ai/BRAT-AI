@@ -1993,3 +1993,14 @@
 > fix: include exception support for worker futures
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:16:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9607c06`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9607c065405def87d0548664120fdced976f5df2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> capture async codec scheduler events in Event Journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
