@@ -482,7 +482,10 @@ class AndroidAudioTrackPlayback(
 
     private companion object {
         const val ACCUMULATOR_CAPACITY_MS = 2500
-        const val START_BUFFER_MS = 400
+        // The sensor is an availability gate, not a prebuffer policy. Let the
+        // consumer submit the first PCM block immediately; AudioTrack's native
+        // start threshold still governs when frames physically leave the device.
+        const val START_BUFFER_MS = 1
         const val PLAYBACK_HEAD_TIMEOUT_MARGIN_MS = 5000L
         const val PLAYBACK_HEAD_TIMEOUT_MIN_MS = 10000L
     }
