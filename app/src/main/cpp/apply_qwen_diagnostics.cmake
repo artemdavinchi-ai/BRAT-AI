@@ -910,11 +910,14 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
     bool compute_forward(struct ggml_compute_params * params, struct ggml_tensor * dst) override {
         bool handled = false;
         if (dst->op == GGML_OP_MUL_MAT) {
-            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V1: keep Q8_0 on the runtime-gated native DotProd path.
+            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V2: bypass KleidiAI only in the SDOT experiment.
+#if defined(BRAT_DAC_INT8_SDOT)
             if (dst->src[0]->type == GGML_TYPE_Q8_0) {
                 handled = false;
-            } else if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
-                       dst->src[0]->type == GGML_TYPE_Q6_K) {
+            } else
+#endif
+            if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
+                dst->src[0]->type == GGML_TYPE_Q8_0 || dst->src[0]->type == GGML_TYPE_Q6_K) {
                 handled = compute_forward_qx(params, dst);
             } else if (dst->src[0]->type == GGML_TYPE_F32) {
                 handled = compute_forward_f32(params, dst);
@@ -948,11 +951,14 @@ if(NOT BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V1")
             } else if (dst->src[0]->type == GGML_TYPE_F32) {
 ]=])
     set(BRAT_KLEIDIAI_Q8_POSTPATCH_NEW [=[
-            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V1: native GGML handles Q8_0 via runtime-gated DotProd.
+            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V2: bypass KleidiAI only in the SDOT experiment.
+#if defined(BRAT_DAC_INT8_SDOT)
             if (dst->src[0]->type == GGML_TYPE_Q8_0) {
                 handled = false;
-            } else if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
-                       dst->src[0]->type == GGML_TYPE_Q6_K) {
+            } else
+#endif
+            if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
+                dst->src[0]->type == GGML_TYPE_Q8_0 || dst->src[0]->type == GGML_TYPE_Q6_K) {
                 handled = compute_forward_qx(params, dst);
             } else if (dst->src[0]->type == GGML_TYPE_F32) {
 ]=])
