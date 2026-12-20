@@ -1100,7 +1100,7 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_POLY_V1")
                 const float32x4_t vx = vld1q_f32(xc + t);
                 const float32x4_t vax = vmulq_f32(va, vx);
                 const float max_abs = vmaxvq_f32(vabsq_f32(vax));
-                if (!std::isfinite(max_abs) || max_abs > 4096.0f) {
+                if (!std::isfinite(max_abs) || max_abs > 128.0f) {
                     for (int lane = 0; lane < 4; ++lane) {
                         const float xi = xc[t + lane];
                         const float si = sinf(ac * xi);
