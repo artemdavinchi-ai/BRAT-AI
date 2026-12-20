@@ -2,6 +2,12 @@ name: Qwen Vulkan experiment APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/brat-resource-orchestrator
+    paths:
+      - 'app/src/main/cpp/**'
+      - '.github/workflows/qwen-vulkan-experiment.yml'
 
 permissions:
   contents: read
