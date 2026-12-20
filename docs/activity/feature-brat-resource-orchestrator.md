@@ -1388,3 +1388,14 @@
 > Retain backend initialization snapshot in each exported synthesis log
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:06:15+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`4ecb8eb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4ecb8ebe323743e7fc28f831773e1c411a91f3c2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: avoid incomplete ggml graph struct in codec telemetry
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
