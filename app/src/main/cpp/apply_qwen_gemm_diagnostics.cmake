@@ -82,6 +82,17 @@ endif()
 set(BRAT_GEMM_CPU_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
 file(READ "${BRAT_GEMM_CPU_CPP}" BRAT_GEMM_CPU_SOURCE)
 if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
+    # Restrict replacements to ggml_compute_forward_mul_mat; similar pack code
+    # exists in other operators and must not receive GEMM-only instrumentation.
+    set(BRAT_GEMM_FUNC_START "void ggml_compute_forward_mul_mat(")
+    set(BRAT_GEMM_FUNC_END "// ggml_compute_forward_mul_mat_id")
+    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_FUNC_START}" BRAT_GEMM_FUNC_START_OFFSET)
+    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_FUNC_END}" BRAT_GEMM_FUNC_END_OFFSET)
+    if(BRAT_GEMM_FUNC_START_OFFSET EQUAL -1 OR BRAT_GEMM_FUNC_END_OFFSET EQUAL -1 OR BRAT_GEMM_FUNC_END_OFFSET LESS BRAT_GEMM_FUNC_START_OFFSET)
+        message(FATAL_ERROR "BRAT GEMM trace: could not isolate ggml_compute_forward_mul_mat.")
+    endif()
+    math(EXPR BRAT_GEMM_FUNC_LENGTH "${BRAT_GEMM_FUNC_END_OFFSET} - ${BRAT_GEMM_FUNC_START_OFFSET}")
+    string(SUBSTRING "${BRAT_GEMM_CPU_SOURCE}" ${BRAT_GEMM_FUNC_START_OFFSET} ${BRAT_GEMM_FUNC_LENGTH} BRAT_GEMM_FUNC_SOURCE)
     set(BRAT_GEMM_CPU_PROLOGUE_OLD [=[
     const struct ggml_tensor * src0 = dst->src[0];
     const struct ggml_tensor * src1 = dst->src[1];
@@ -98,11 +109,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
 
     const int32_t hint = ggml_get_op_params_i32(dst, 1);
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_CPU_PROLOGUE_OLD}" BRAT_GEMM_CPU_PROLOGUE_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_CPU_PROLOGUE_OLD}" BRAT_GEMM_CPU_PROLOGUE_OFFSET)
     if(BRAT_GEMM_CPU_PROLOGUE_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: ggml_compute_forward_mul_mat prologue changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_CPU_PROLOGUE_OLD}" "${BRAT_GEMM_CPU_PROLOGUE_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_CPU_PROLOGUE_OLD}" "${BRAT_GEMM_CPU_PROLOGUE_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_TILED_OLD [=[
     // If tiled is supported, it will execute the full op here and we return
@@ -132,11 +143,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
         return;
     }
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_TILED_OLD}" BRAT_GEMM_TILED_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_TILED_OLD}" BRAT_GEMM_TILED_OFFSET)
     if(BRAT_GEMM_TILED_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: tiled dispatch anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_TILED_OLD}" "${BRAT_GEMM_TILED_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_TILED_OLD}" "${BRAT_GEMM_TILED_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_KERNEL_OLD [=[
     int64_t           const vec_dot_num_rows = type_traits_cpu[src0->type].nrows;
@@ -158,11 +169,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
 
     // TODO: a more efficient F16 x F16 path can be used here if ggml_prec_get_src(dst, 1) allows converting src1 to F16
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_KERNEL_OLD}" BRAT_GEMM_KERNEL_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_KERNEL_OLD}" BRAT_GEMM_KERNEL_OFFSET)
     if(BRAT_GEMM_KERNEL_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: vec_dot kernel descriptor anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_KERNEL_OLD}" "${BRAT_GEMM_KERNEL_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_KERNEL_OLD}" "${BRAT_GEMM_KERNEL_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_PACK_OLD [=[
     if (src1->type != vec_dot_type) {
@@ -173,11 +184,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
     if (src1->type != vec_dot_type) {
         char * wdata = params->wdata;
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_PACK_OLD}" BRAT_GEMM_PACK_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_PACK_OLD}" BRAT_GEMM_PACK_OFFSET)
     if(BRAT_GEMM_PACK_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: input-pack start anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_PACK_OLD}" "${BRAT_GEMM_PACK_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_PACK_OLD}" "${BRAT_GEMM_PACK_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_PACK_END_OLD [=[
     }
@@ -197,11 +208,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
     if (ith == 0) {
         // Every thread starts at ith, so the first unprocessed chunk is nth.  This save a bit of coordination right at the start.
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_PACK_END_OLD}" BRAT_GEMM_PACK_END_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_PACK_END_OLD}" BRAT_GEMM_PACK_END_OFFSET)
     if(BRAT_GEMM_PACK_END_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: input-pack end anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_PACK_END_OLD}" "${BRAT_GEMM_PACK_END_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_PACK_END_OLD}" "${BRAT_GEMM_PACK_END_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_BARRIER_OLD [=[
     ggml_barrier(params->threadpool);
@@ -218,11 +229,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
 
 #if GGML_USE_LLAMAFILE
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_BARRIER_OLD}" BRAT_GEMM_BARRIER_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_BARRIER_OLD}" BRAT_GEMM_BARRIER_OFFSET)
     if(BRAT_GEMM_BARRIER_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: post-pack barrier anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_BARRIER_OLD}" "${BRAT_GEMM_BARRIER_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_BARRIER_OLD}" "${BRAT_GEMM_BARRIER_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_PLAN_OLD [=[
     const int64_t dr1 = (nr1 + nchunk1 - 1) / nchunk1;
@@ -244,11 +255,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
 
     // The first chunk comes from our thread_id, the rest will get auto-assigned.
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_PLAN_OLD}" BRAT_GEMM_PLAN_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_PLAN_OLD}" BRAT_GEMM_PLAN_OFFSET)
     if(BRAT_GEMM_PLAN_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: chunk-plan anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_PLAN_OLD}" "${BRAT_GEMM_PLAN_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_PLAN_OLD}" "${BRAT_GEMM_PLAN_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_CHUNK_OLD [=[
         ggml_compute_forward_mul_mat_one_chunk(params, dst, src0->type, num_rows_per_vec_dot, ir0_start, ir0_end, ir1_start, ir1_end);
@@ -265,11 +276,11 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
 
         if (nth >= nchunk0 * nchunk1) {
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_CHUNK_OLD}" BRAT_GEMM_CHUNK_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_CHUNK_OLD}" BRAT_GEMM_CHUNK_OFFSET)
     if(BRAT_GEMM_CHUNK_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: per-chunk dot call anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_CHUNK_OLD}" "${BRAT_GEMM_CHUNK_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_CHUNK_OLD}" "${BRAT_GEMM_CHUNK_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
     set(BRAT_GEMM_TASKS_OLD [=[
     ggml_compute_forward_mul_mat_scale(params, dst);
@@ -291,11 +302,14 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
 
 // ggml_compute_forward_mul_mat_id
 ]=])
-    string(FIND "${BRAT_GEMM_CPU_SOURCE}" "${BRAT_GEMM_TASKS_OLD}" BRAT_GEMM_TASKS_OFFSET)
+    string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_TASKS_OLD}" BRAT_GEMM_TASKS_OFFSET)
     if(BRAT_GEMM_TASKS_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT GEMM trace: worker task summary anchor changed.")
     endif()
-    string(REPLACE "${BRAT_GEMM_TASKS_OLD}" "${BRAT_GEMM_TASKS_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GEMM_TASKS_OLD}" "${BRAT_GEMM_TASKS_NEW}" BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_FUNC_SOURCE}")
 
+    string(SUBSTRING "${BRAT_GEMM_CPU_SOURCE}" 0 ${BRAT_GEMM_FUNC_START_OFFSET} BRAT_GEMM_CPU_PREFIX)
+    string(SUBSTRING "${BRAT_GEMM_CPU_SOURCE}" ${BRAT_GEMM_FUNC_END_OFFSET} -1 BRAT_GEMM_CPU_SUFFIX)
+    set(BRAT_GEMM_CPU_SOURCE "${BRAT_GEMM_CPU_PREFIX}${BRAT_GEMM_FUNC_SOURCE}${BRAT_GEMM_CPU_SUFFIX}")
     file(WRITE "${BRAT_GEMM_CPU_CPP}" "${BRAT_GEMM_CPU_SOURCE}")
 endif()
