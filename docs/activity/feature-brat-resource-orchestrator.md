@@ -2169,3 +2169,14 @@
 > fix: place codec source checkpoint after first replacement
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:38:51+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`82d3e29`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/82d3e29bb9986dbcbe4d14d6ce32f6dbeecbe772)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: preserve Qwen source in CMake string replacements
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
