@@ -1333,3 +1333,14 @@
 > ci: install Vulkan-Hpp headers for Android build
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:36:39+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3fdb126`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3fdb126c636bdc312b5cebcefe7829d9a4032d5d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(android): dispatch Vulkan 1.1 queries through instance loader
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
