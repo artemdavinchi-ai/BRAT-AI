@@ -1,6 +1,17 @@
 # BRAT_ASYNC_CODEC_STAGE_V1: bounded stateful codec execution overlapped with Talker.
 set(BRAT_TTS_PIPELINE_CPP "${qwentts_source_SOURCE_DIR}/src/pipeline-tts.cpp")
+if(NOT EXISTS "${BRAT_TTS_PIPELINE_CPP}")
+    message(FATAL_ERROR "BRAT async codec: expected pinned pipeline source is missing: ${BRAT_TTS_PIPELINE_CPP}")
+endif()
+file(SIZE "${BRAT_TTS_PIPELINE_CPP}" BRAT_TTS_PIPELINE_SIZE)
 file(READ "${BRAT_TTS_PIPELINE_CPP}" BRAT_TTS_PIPELINE_SOURCE)
+string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_FLUSH_SOURCE_START)
+string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "// Attach a fresh streaming lane" BRAT_CODEC_FLUSH_SOURCE_END)
+message(STATUS "BRAT async codec source: path=${BRAT_TTS_PIPELINE_CPP} bytes=${BRAT_TTS_PIPELINE_SIZE} start=${BRAT_CODEC_FLUSH_SOURCE_START} end=${BRAT_CODEC_FLUSH_SOURCE_END}")
+if(BRAT_CODEC_FLUSH_SOURCE_START EQUAL -1 OR BRAT_CODEC_FLUSH_SOURCE_END EQUAL -1)
+    file(STRINGS "${BRAT_TTS_PIPELINE_CPP}" BRAT_PIPELINE_CODEC_LINES REGEX "tts_engine_codec_flush|Attach a fresh streaming lane")
+    message(STATUS "BRAT async codec source markers: ${BRAT_PIPELINE_CODEC_LINES}")
+endif()
 if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
     set(A [=[
 #include "timer.h"
