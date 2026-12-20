@@ -2433,3 +2433,14 @@
 > fix: add Codec profiler marker and chrono include
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:51:30+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`dd9261d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dd9261d282bd15b43b5d53e7bc598fecdc47ef43)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: validate codec profiler in codec source
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
