@@ -1454,3 +1454,14 @@
 > perf(qwen): add opt-in DAC Q8 SDOT path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:49:39+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`500778d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/500778d2f3299c4dbbcece5ab06368ce714c2251)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(qwen): add manual DAC Q8 SDOT APK build option
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
