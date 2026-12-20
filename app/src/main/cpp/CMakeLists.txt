@@ -70,7 +70,28 @@ if(DEFINED ENV{BRAT_ENABLE_VULKAN} AND "$ENV{BRAT_ENABLE_VULKAN}" STREQUAL "1")
 else()
     set(BRAT_ENABLE_VULKAN OFF)
     set(GGML_VULKAN OFF CACHE BOOL "" FORCE)
+
+# Android's Vulkan loader does not export every Vulkan 1.1 entry point as a
+# link-time symbol. Resolve vkGetPhysicalDeviceFeatures2 through the Vulkan-Hpp
+# instance dispatcher initialized by ggml_vk_instance_init().
+if(BRAT_ENABLE_VULKAN)
+    set(BRAT_GGML_VULKAN_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-vulkan/ggml-vulkan.cpp")
+    file(READ "${BRAT_GGML_VULKAN_CPP}" BRAT_GGML_VULKAN_SOURCE)
+    string(REGEX MATCHALL "vkGetPhysicalDeviceFeatures2\\(" BRAT_VK_FEATURES2_CALLS "${BRAT_GGML_VULKAN_SOURCE}")
+    list(LENGTH BRAT_VK_FEATURES2_CALLS BRAT_VK_FEATURES2_CALL_COUNT)
+    if(NOT BRAT_VK_FEATURES2_CALL_COUNT EQUAL 3)
+        message(FATAL_ERROR "Android Vulkan patch: expected exactly 3 vkGetPhysicalDeviceFeatures2 calls in pinned GGML, found ${BRAT_VK_FEATURES2_CALL_COUNT}.")
+    endif()
+    string(REPLACE
+        "vkGetPhysicalDeviceFeatures2("
+        "VULKAN_HPP_DEFAULT_DISPATCHER.vkGetPhysicalDeviceFeatures2("
+        BRAT_GGML_VULKAN_SOURCE
+        "${BRAT_GGML_VULKAN_SOURCE}"
+    )
+    file(WRITE "${BRAT_GGML_VULKAN_CPP}" "${BRAT_GGML_VULKAN_SOURCE}")
+    message(STATUS "BRAT Android Vulkan: routed 3 Vulkan 1.1 feature queries through the initialized instance dispatcher.")
 endif()
+
 set(GGML_CUDA OFF CACHE BOOL "" FORCE)
 set(GGML_METAL OFF CACHE BOOL "" FORCE)
 set(GGML_BLAS OFF CACHE BOOL "" FORCE)
