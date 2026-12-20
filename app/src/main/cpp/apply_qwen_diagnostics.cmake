@@ -631,7 +631,7 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
         for (int op = 0; op < GGML_OP_COUNT; ++op) {
             const uint32_t gate_count = threadpool->brat_conv_gate_count[op];
             if (gate_count != 0) {
-                GGML_LOG_INFO("[BRAT_CONV_GATE_SUMMARY] stage=dac op=%s count=%u total_us=%llu\\n",
+                GGML_LOG_INFO("[BRAT_CONV_GATE_SUMMARY] stage=dac op=%s count=%u total_us=%llu\n",
                     ggml_op_name((enum ggml_op) op), gate_count,
                     (unsigned long long) threadpool->brat_codec_op_us[4][op]);
             }
@@ -695,7 +695,7 @@ static void ggml_compute_forward(struct ggml_compute_params * params, struct ggm
     if (brat_dac_conv_gate) {
         const struct ggml_tensor * brat_src0 = tensor->src[0];
         const struct ggml_tensor * brat_src1 = tensor->src[1];
-        GGML_LOG_INFO("[BRAT_CONV_GATE] stage=dac op=%s route=%s src0_type=%s src1_type=%s dst_type=%s src0=[%lld,%lld,%lld,%lld] src1=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld]\\n",
+        GGML_LOG_INFO("[BRAT_CONV_GATE] stage=dac op=%s route=%s src0_type=%s src1_type=%s dst_type=%s src0=[%lld,%lld,%lld,%lld] src1=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld]\n",
             ggml_op_name(tensor->op), brat_extra_handled ? "extra_backend" : "cpu_native",
             brat_src0 != NULL ? ggml_type_name(brat_src0->type) : "none",
             brat_src1 != NULL ? ggml_type_name(brat_src1->type) : "none",
