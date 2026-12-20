@@ -2400,3 +2400,14 @@
 > Validate Codec profiling patch anchors
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:45:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`84e86cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/84e86cbaefc2f3c1e627022a9d6d89764129a5db)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix CMake variable expansion for Codec profiling
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
