@@ -1179,3 +1179,14 @@
 > BRAT: retain DAC F32 verification in profiler export
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:19:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`572685b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/572685b5f52b9c2c58964267ca60785fc17528da)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: correct DAC F32 patch anchors for residual weights
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
