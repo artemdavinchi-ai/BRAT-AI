@@ -366,13 +366,6 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     if(BRAT_CODEC_ADMIT_FUNCTION EQUAL -1 OR BRAT_CODEC_ADMIT_BODY LESS BRAT_CODEC_ADMIT_FUNCTION)
         message(FATAL_ERROR "BRAT async codec: codec admission function boundary was lost during patching (fn=${BRAT_CODEC_ADMIT_FUNCTION}, body=${BRAT_CODEC_ADMIT_BODY}).")
     endif()
-    math(EXPR BRAT_CODEC_ADMIT_SNIPPET_START "${BRAT_CODEC_ADMIT_FUNCTION} - 80")
-    if(BRAT_CODEC_ADMIT_SNIPPET_START LESS 0)
-        set(BRAT_CODEC_ADMIT_SNIPPET_START 0)
-    endif()
-    string(SUBSTRING "${BRAT_TTS_PIPELINE_SOURCE}" ${BRAT_CODEC_ADMIT_SNIPPET_START} 1100 BRAT_CODEC_ADMIT_SNIPPET)
-    message(STATUS "BRAT async codec admission source: ${BRAT_CODEC_ADMIT_SNIPPET}")
-
     if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_collect" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_admit" OR
