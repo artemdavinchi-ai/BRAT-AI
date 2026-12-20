@@ -366,7 +366,37 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     if(BRAT_CODEC_ADMIT_FUNCTION EQUAL -1 OR BRAT_CODEC_ADMIT_BODY LESS BRAT_CODEC_ADMIT_FUNCTION)
         message(FATAL_ERROR "BRAT async codec: codec admission function boundary was lost during patching (fn=${BRAT_CODEC_ADMIT_FUNCTION}, body=${BRAT_CODEC_ADMIT_BODY}).")
     endif()
-    # BRAT_CODEC_PROFILE_V1: phase-level timings, one compact event per stream chunk.
+        if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_collect" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_admit" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_bounded_serial_worker.h" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker = std::make_unique" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "submit_future<BratCodecFlushResult>" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_has_retiring_slot" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "tts_engine_codec_collect\\(e, false\\)" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker->shutdown\\(\\)" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "tts_engine_codec_collect\\(e, true\\)" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_admit_ok" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "encode_ok" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "decode_ok" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "compact_ok" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_PROFILE_V1" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "host_prepare_upload_ms" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "graph_compute_ms" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "output_readback_ms")
+        message(FATAL_ERROR "BRAT async codec patch incomplete; refusing a partial scheduler integration.")
+    endif()
+    file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
+endif()
+
+# BRAT_CODEC_PROFILE_V1: instrument the actual streaming Codec implementation.
+# The decode graph and codec_stream_run() live in pipeline-codec.cpp, not pipeline-tts.cpp.
+set(BRAT_TTS_CODEC_CPP "${qwentts_source_SOURCE_DIR}/src/pipeline-codec.cpp")
+if(NOT EXISTS "${BRAT_TTS_CODEC_CPP}")
+    message(FATAL_ERROR "BRAT codec profiler: expected pinned codec source is missing: ${BRAT_TTS_CODEC_CPP}")
+endif()
+file(READ "${BRAT_TTS_CODEC_CPP}" BRAT_TTS_CODEC_SOURCE)
+if(NOT BRAT_TTS_CODEC_SOURCE MATCHES "BRAT_CODEC_PROFILE_V1")
     set(A [=[
     const int K    = TOKENIZER_NUM_CODEBOOKS;
     const int ring = CODEC_STREAM_RING;
@@ -381,20 +411,26 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     const auto brat_host_begin = brat_total_begin;
     ggml_backend_tensor_set(sg->codes, codes, 0, (size_t) T * (size_t) K * (size_t) M * sizeof(int32_t));
 ]=])
-    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+    string(FIND "${BRAT_TTS_CODEC_SOURCE}" "${A}" BRAT_CODEC_PROFILE_UPLOAD_ANCHOR)
+    if(BRAT_CODEC_PROFILE_UPLOAD_ANCHOR EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: stream upload anchor changed.")
+    endif()
+    string(REPLACE "${A}" "${B}" BRAT_TTS_CODEC_SOURCE "${BRAT_TTS_CODEC_SOURCE}")
 
     set(A [=[
     enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
-    if (st != GGML_STATUS_SUCCESS) {
 ]=])
     set(B [=[
     const auto brat_host_end = std::chrono::steady_clock::now();
     const auto brat_compute_begin = brat_host_end;
     enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
     const auto brat_compute_end = std::chrono::steady_clock::now();
-    if (st != GGML_STATUS_SUCCESS) {
 ]=])
-    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+    string(FIND "${BRAT_TTS_CODEC_SOURCE}" "${A}" BRAT_CODEC_PROFILE_COMPUTE_ANCHOR)
+    if(BRAT_CODEC_PROFILE_COMPUTE_ANCHOR EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: graph compute anchor changed.")
+    endif()
+    string(REPLACE "${A}" "${B}" BRAT_TTS_CODEC_SOURCE "${BRAT_TTS_CODEC_SOURCE}")
 
     set(A [=[
     const size_t lane_samples = (size_t) T * (size_t) TOKENIZER_HOP_LENGTH;
@@ -427,27 +463,17 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
         brat_ms(brat_output_begin, brat_total_end), brat_ms(brat_total_begin, brat_total_end));
     return true;
 ]=])
-    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
-
-    if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_collect" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_admit" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_bounded_serial_worker.h" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker = std::make_unique" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "submit_future<BratCodecFlushResult>" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_has_retiring_slot" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "tts_engine_codec_collect\\(e, false\\)" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker->shutdown\\(\\)" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "tts_engine_codec_collect\\(e, true\\)" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_admit_ok" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "encode_ok" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "decode_ok" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "compact_ok" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_PROFILE_V1" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "host_prepare_upload_ms" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "graph_compute_ms" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "output_readback_ms")
-        message(FATAL_ERROR "BRAT async codec patch incomplete; refusing a partial scheduler integration.")
+    string(FIND "${BRAT_TTS_CODEC_SOURCE}" "${A}" BRAT_CODEC_PROFILE_OUTPUT_ANCHOR)
+    if(BRAT_CODEC_PROFILE_OUTPUT_ANCHOR EQUAL -1)
+        message(FATAL_ERROR "BRAT codec profiler: output readback anchor changed.")
     endif()
-    file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
+    string(REPLACE "${A}" "${B}" BRAT_TTS_CODEC_SOURCE "${BRAT_TTS_CODEC_SOURCE}")
+
+    if(NOT BRAT_TTS_CODEC_SOURCE MATCHES "BRAT_CODEC_PROFILE_V1" OR
+       NOT BRAT_TTS_CODEC_SOURCE MATCHES "host_prepare_upload_ms" OR
+       NOT BRAT_TTS_CODEC_SOURCE MATCHES "graph_compute_ms" OR
+       NOT BRAT_TTS_CODEC_SOURCE MATCHES "output_readback_ms")
+        message(FATAL_ERROR "BRAT codec profiler patch incomplete; refusing an uninstrumented Codec build.")
+    endif()
+    file(WRITE "${BRAT_TTS_CODEC_CPP}" "${BRAT_TTS_CODEC_SOURCE}")
 endif()
