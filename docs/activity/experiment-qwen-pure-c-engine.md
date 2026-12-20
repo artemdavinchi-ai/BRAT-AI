@@ -299,3 +299,14 @@
 > Harden Pure model download and remove obsolete GGML JNI path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T01:51:45+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`a659668`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a65966884b74aa4bc8dbb5d679fcb95c5de20916)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: wire optimized Pure CPU decoder and bounded streaming
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
