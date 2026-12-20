@@ -2378,3 +2378,14 @@
 > Separate PCM transport from sample diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:44:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`cb63a7e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cb63a7e3cdd80cd98499a36693f9c30dfcb32f45)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add phase-level Codec profiling to Event Journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
