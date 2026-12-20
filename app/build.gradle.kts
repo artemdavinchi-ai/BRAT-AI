@@ -16,25 +16,8 @@ android {
             abiFilters += setOf("arm64-v8a")
         }
 
-        // Keep experimental native features opt-in and explicit per CI build.
-        val bratCmakeArguments = mutableListOf<String>()
-        if (System.getenv("BRAT_ENABLE_VULKAN") == "1") {
-            val spirvHeadersDir =
-                System.getenv("SPIRV_HEADERS_CMAKE_DIR")
-                    ?: "/usr/local/share/cmake/SPIRV-Headers"
-            bratCmakeArguments += "-DSPIRV-Headers_DIR=$spirvHeadersDir"
-        }
-        if (System.getenv("BRAT_DAC_INT8_SDOT") == "1") {
-            bratCmakeArguments += "-DBRAT_DAC_INT8_SDOT=ON"
-        }
-        if (bratCmakeArguments.isNotEmpty()) {
-            externalNativeBuild {
-                cmake {
-                    arguments += bratCmakeArguments
-                }
-            }
-        }
-
+        // Native runtime is a single GGML CPU configuration; no backend/precision switches.
+        
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
