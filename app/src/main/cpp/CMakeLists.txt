@@ -122,12 +122,19 @@ target_compile_options(brat_pure PRIVATE
 # portable decoder calls them too. Move only that block outside the guard.
 set(PURE_SD_SOURCE ${PURE_ROOT}/qwen_tts_speech_decoder.c)
 file(READ ${PURE_SD_SOURCE} PURE_SD_TEXT)
-string(REPLACE
-    "#define CONV_TILE_MAX_BYTES (256 * 1024 * 1024)\n"
-    "#define CONV_TILE_MAX_BYTES (256 * 1024 * 1024)\n#endif /* USE_BLAS: arena helpers are backend-independent */\n"
-    PURE_SD_TEXT "${PURE_SD_TEXT}")
-string(REPLACE
-    "int qwen_sd_stream_scratch_grows(const qwen_sd_stream_state_t *st) { return st && st->scratch ? ((sd_arena_t *)st->scratch)->grows : 0; }\n\nstatic int sd_bf16_preup_requested(void);"
-    "int qwen_sd_stream_scratch_grows(const qwen_sd_stream_state_t *st) { return st && st->scratch ? ((sd_arena_t *)st->scratch)->grows : 0; }\n\n#ifdef USE_BLAS\nstatic int sd_bf16_preup_requested(void);"
-    PURE_SD_TEXT "${PURE_SD_TEXT}")
-file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
+string(FIND "${PURE_SD_TEXT}" "USE_BLAS: arena helpers are backend-independent" PURE_SD_PATCHED)
+if(PURE_SD_PATCHED EQUAL -1)
+    string(REPLACE
+        "#define CONV_TILE_MAX_BYTES (256 * 1024 * 1024)\n"
+        "#define CONV_TILE_MAX_BYTES (256 * 1024 * 1024)\n#endif /* USE_BLAS: arena helpers are backend-independent */\n"
+        PURE_SD_TEXT "${PURE_SD_TEXT}")
+    string(REPLACE
+        "int qwen_sd_stream_scratch_grows(const qwen_sd_stream_state_t *st) { return st && st->scratch ? ((sd_arena_t *)st->scratch)->grows : 0; }\n\nstatic int sd_bf16_preup_requested(void);"
+        "int qwen_sd_stream_scratch_grows(const qwen_sd_stream_state_t *st) { return st && st->scratch ? ((sd_arena_t *)st->scratch)->grows : 0; }\n\n#ifdef USE_BLAS\nstatic int sd_bf16_preup_requested(void);"
+        PURE_SD_TEXT "${PURE_SD_TEXT}")
+    string(FIND "${PURE_SD_TEXT}" "USE_BLAS: arena helpers are backend-independent" PURE_SD_PATCHED)
+    if(PURE_SD_PATCHED EQUAL -1)
+        message(FATAL_ERROR "Failed to apply the pinned Pure speech-decoder Android patch")
+    endif()
+    file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
+endif()
