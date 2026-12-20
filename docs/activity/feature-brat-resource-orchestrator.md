@@ -1905,3 +1905,14 @@
 > Use GGML Android CPU variants for runtime DotProd dispatch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T20:40:23+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3695cd8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3695cd804ebc2db2dca250b8cf2c534391370c3a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Place GGML CPU variant modules beside the Android JNI library
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
