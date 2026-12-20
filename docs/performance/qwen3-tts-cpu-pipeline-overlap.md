@@ -1,6 +1,6 @@
 # Qwen3-TTS CPU streaming pipeline: overlap implementation
 
-Status: source integration in progress; not yet compiled or device-validated.
+Status: integrated source work in progress; current PCM handoff change is awaiting CI and device validation. NVIDIA CodePredictor speculative decoding is not yet ported.
 Pinned Qwen source: `ServeurpersoCom/qwentts.cpp`
 `f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`.
 
@@ -34,9 +34,19 @@ The configure-time patcher `apply_qwen_async_codec.cmake` now connects
 - Streaming flushes copy frame IDs and lane callback metadata into owned work
   items. No queued task points into temporary frame vectors or movable slot data.
 - The worker returns owned PCM buffers through futures. The engine thread invokes
-  the existing PCM callback, preserving the JNI callback thread/lifecycle.
-- The FIFO is bounded to two outstanding tasks (running + queued). Submission
-  applies backpressure at that bound; it cannot accumulate an unbounded utterance.
+  the existing JNI callback, preserving the native callback lifecycle.
+- The JNI callback hands the owned `FloatArray` to a separate bounded PCM Producer
+  queue. A dedicated `BRAT-PcmProducer-*` thread transfers blocks into the existing
+  `PcmAccumulator`; the AudioTrack consumer remains on its own playback thread.
+  The native callback no longer performs accumulator locking, buffer-capacity waits,
+  or per-block journal writes. It waits only when the small handoff queue is full,
+  which is explicit bounded backpressure rather than an unbounded producer backlog.
+- The PCM Producer owns accumulator writes and stream finish ordering. End-of-stream
+  is queued behind all accepted blocks; cancellation clears the handoff queue,
+  cancels the accumulator and interrupts both producer and playback workers.
+- The handoff queue is bounded (two blocks); the native Codec worker FIFO is also
+  bounded to two outstanding tasks (running + queued). Neither can accumulate an
+  unbounded utterance.
 - The initial T=1 codec flush is collected immediately to protect first-PCM
   latency. Wider steady-state batches remain asynchronous and can overlap Talker.
 - Admission, reference priming, retirement, lane compaction, buffered decode and
@@ -70,7 +80,9 @@ There are no per-feature APKs or experimental build variants. After the agreed
 runtime integrations are complete, validate one consolidated APK with one
 repeatable Event Journal scenario. Inspect:
 
-- enqueue/start/end/collect timestamps and thread IDs to prove actual overlap;
+- enqueue/start/end/collect timestamps and thread IDs to prove actual compute-stage overlap;
+- PCM callback-to-Producer handoff, Producer thread ID, ingress queue depth/wait,
+  accumulator transfer wait and Consumer starvation;
 - queue depth and worker backpressure;
 - Talker, CodePredictor and Codec wall-clock timings;
 - TTFA, total generation time, native/session RTF;
