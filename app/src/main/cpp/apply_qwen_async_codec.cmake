@@ -25,7 +25,7 @@ if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
 #include <functional>
 #include <memory>
 ]=])
-    # # # string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
     string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_3)
     message(STATUS "BRAT async codec checkpoint BRAT_CODEC_CHECK_3: ${BRAT_CODEC_CHECK_3}")
     string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_2)
@@ -53,6 +53,8 @@ struct BratPendingCodecFlush {
 struct TtsEngine {
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_2)
+    message(STATUS "BRAT async codec checkpoint 2: ${BRAT_CODEC_CHECK_2}")
 
     set(A [=[
     std::vector<float *> codec_outs;       // per lane out or NULL
@@ -65,6 +67,8 @@ struct TtsEngine {
 };
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_3)
+    message(STATUS "BRAT async codec checkpoint 3: ${BRAT_CODEC_CHECK_3}")
 
     string(REPLACE "TtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
                    "static bool tts_engine_codec_collect(TtsEngine * e, bool wait);\n\nTtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
