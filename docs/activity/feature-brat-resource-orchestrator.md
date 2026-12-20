@@ -2334,3 +2334,14 @@
 > feat(voice): decouple PCM producer from native callback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:12:47+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`73d4bd5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/73d4bd561cf3cac9b93b727e0feea9c94e3b828f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): record independent PCM producer boundary
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
