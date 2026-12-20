@@ -47,7 +47,7 @@ internal class JniQwenNativeApi(
     private val bridge: PureQwenNativeBridge = PureQwenNativeBridge()
 ) : QwenNativeApi {
     override fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long {
-        require(cpuThreads in 1..8) { "Pure CPU thread count must be between 1 and 8" }
+        val effectiveThreads = if (cpuThreads == 0)\n            (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 8)\n        else cpuThreads\n        require(effectiveThreads in 1..8) { "Pure CPU thread count must be between 1 and 8" }
         val modelFile = File(talkerPath).canonicalFile
         val codecFile = File(codecPath).canonicalFile
         require(modelFile.name == "model.safetensors") { "Pure requires the main model.safetensors file" }
@@ -59,7 +59,7 @@ internal class JniQwenNativeApi(
         PureQwenNativeBridge.load()
         // INT4 is the initial device profile: Talker weights are quantized by Pure
         // while the speech tokenizer remains the exact upstream Safetensors asset.
-        return bridge.nativeInitialize(modelDirectory.path, cpuThreads, 0, 1)
+        return bridge.nativeInitialize(modelDirectory.path, effectiveThreads, 0, 1)
     }
 
     override fun modelType(handle: Long): String = bridge.nativeModelType(handle)
