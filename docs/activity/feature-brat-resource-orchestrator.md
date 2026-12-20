@@ -1839,3 +1839,14 @@
 > Fix SDOT diagnostic string escapes and cached-source guard
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:48:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a78921a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a78921a80c521ef25fecd2c2c78174add80a734b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Correct SDOT diagnostic newline escapes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
