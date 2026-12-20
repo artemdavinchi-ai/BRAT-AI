@@ -2455,3 +2455,14 @@
 > fix: remove duplicate codec profiler patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T23:23:17+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5d9d988`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5d9d9885a204a0b347eeea4bfc0cdcc6b462c9a2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: add detailed DAC GEMM worker trace
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
