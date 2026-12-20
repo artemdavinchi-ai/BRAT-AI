@@ -1817,3 +1817,14 @@
 > Preserve CPU scheduler initialization evidence across profiler resets
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:48:05+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ab55e37`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ab55e37b28a7a3529be2611390faba6c4a1ce6c8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Instrument cached GGML SDOT dispatch paths
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
