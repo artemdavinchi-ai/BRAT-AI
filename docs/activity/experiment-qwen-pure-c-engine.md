@@ -266,3 +266,14 @@
 > Keep Q8 runtime kernels and strip GGUF-only self-test
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:46:14+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`fb72f97`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fb72f97f7bf47908219ebfae97bb8a8440bf2841)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Enable Android arm64 runtime DOTPROD and I8MM detection
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
