@@ -61,13 +61,13 @@ struct TtsEngine {
 
     set(START "static bool tts_engine_codec_flush(TtsEngine * e) {")
     set(END "// Attach a fresh streaming lane for an admitted slot:")
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${START}" S)
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${END}" E)
-    if(S EQUAL -1 OR E EQUAL -1 OR E LESS S)
-        message(FATAL_ERROR "BRAT async codec: codec flush anchors changed.")
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${START}" BRAT_CODEC_FLUSH_START)
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${END}" BRAT_CODEC_FLUSH_END)
+    if(BRAT_CODEC_FLUSH_START EQUAL -1 OR BRAT_CODEC_FLUSH_END EQUAL -1 OR BRAT_CODEC_FLUSH_END LESS BRAT_CODEC_FLUSH_START)
+        message(FATAL_ERROR "BRAT async codec: codec flush anchors changed (start=${BRAT_CODEC_FLUSH_START}, end=${BRAT_CODEC_FLUSH_END}).")
     endif()
-    math(EXPR L "${E} - ${S}")
-    string(SUBSTRING "${BRAT_TTS_PIPELINE_SOURCE}" ${S} ${L} OLD)
+    math(EXPR L "${BRAT_CODEC_FLUSH_END} - ${BRAT_CODEC_FLUSH_START}")
+    string(SUBSTRING "${BRAT_TTS_PIPELINE_SOURCE}" ${BRAT_CODEC_FLUSH_START} ${L} OLD)
     set(NEW [=[
 static bool tts_engine_codec_flush(TtsEngine * e) {
     PipelineTTS * pt = e->pt;
@@ -75,11 +75,12 @@ static bool tts_engine_codec_flush(TtsEngine * e) {
     while (e->codec_pending_n > 0) {
         int T = 1 << (CODEC_STREAM_CLASSES - 1);
         while (T > e->codec_pending_n) T >>= 1;
-        std::vector<int32_t> codes((size_t) T * M * K);
-        for (int t = 0; t < T; ++t)
-            for (int m = 0; m < M; ++m)
-                for (int k = 0; k < K; ++k)
-                    codes[((size_t)t * M + m) * K + k] =
+        // Match upstream pipeline_codec_decode_stream_batch layout: [lane][codebook][time].
+        std::vector<int32_t> codes((size_t) M * K * T);
+        for (int m = 0; m < M; ++m)
+            for (int k = 0; k < K; ++k)
+                for (int t = 0; t < T; ++t)
+                    codes[((size_t)m * K + k) * T + t] =
                         e->codec_pending[((size_t)t * M + m) * K + k];
 
         BratPendingCodecFlush pending;
