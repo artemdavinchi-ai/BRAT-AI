@@ -285,8 +285,6 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
     set(BRAT_GEMM_TASKS_OLD [=[
     ggml_compute_forward_mul_mat_scale(params, dst);
 }
-
-// ggml_compute_forward_mul_mat_id
 ]=])
     set(BRAT_GEMM_TASKS_NEW [=[
     if (brat_gemm_profile) {
@@ -299,8 +297,6 @@ if(NOT BRAT_GEMM_CPU_SOURCE MATCHES "BRAT_GEMM_KERNEL_TRACE_V1")
     }
     ggml_compute_forward_mul_mat_scale(params, dst);
 }
-
-// ggml_compute_forward_mul_mat_id
 ]=])
     string(FIND "${BRAT_GEMM_FUNC_SOURCE}" "${BRAT_GEMM_TASKS_OLD}" BRAT_GEMM_TASKS_OFFSET)
     if(BRAT_GEMM_TASKS_OFFSET EQUAL -1)
