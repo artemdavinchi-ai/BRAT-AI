@@ -273,6 +273,11 @@ target_link_libraries(qwen_core PUBLIC ggml Threads::Threads)
 
 if(BRAT_DAC_INT8_SDOT)
     target_compile_definitions(qwen_core PRIVATE BRAT_DAC_INT8_SDOT=1)
+    if(TARGET ggml-cpu)
+        target_compile_definitions(ggml-cpu PRIVATE BRAT_DAC_INT8_SDOT=1)
+    else()
+        message(FATAL_ERROR "BRAT DAC experiment requires the ggml-cpu target for ARM SDOT.")
+    endif()
     message(STATUS "BRAT DAC experiment: Q8_0 weights + runtime-gated ARM SDOT enabled.")
 endif()
 
