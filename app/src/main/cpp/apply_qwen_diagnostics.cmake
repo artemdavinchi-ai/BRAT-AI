@@ -910,8 +910,11 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
     bool compute_forward(struct ggml_compute_params * params, struct ggml_tensor * dst) override {
         bool handled = false;
         if (dst->op == GGML_OP_MUL_MAT) {
-            if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
-                dst->src[0]->type == GGML_TYPE_Q8_0 || dst->src[0]->type == GGML_TYPE_Q6_K) {
+            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V1: keep Q8_0 on the runtime-gated native DotProd path.
+            if (dst->src[0]->type == GGML_TYPE_Q8_0) {
+                handled = false;
+            } else if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
+                       dst->src[0]->type == GGML_TYPE_Q6_K) {
                 handled = compute_forward_qx(params, dst);
             } else if (dst->src[0]->type == GGML_TYPE_F32) {
                 handled = compute_forward_f32(params, dst);
@@ -1286,33 +1289,6 @@ if(NOT BRAT_CAUSAL_TRANS_CONV_SOURCE MATCHES "BRAT_DAC_Q8_WEIGHTS_V1")
     endif()
     string(REPLACE "${BRAT_CTW_COPY_OLD}" "${BRAT_CTW_COPY_NEW}" BRAT_CAUSAL_TRANS_CONV_SOURCE "${BRAT_CAUSAL_TRANS_CONV_SOURCE}")
     file(WRITE "${BRAT_CAUSAL_TRANS_CONV_H}" "${BRAT_CAUSAL_TRANS_CONV_SOURCE}")
-endif()
-
-# Keep Q8_0 GEMMs on GGML's native path so the runtime-gated DotProd kernel
-# above is used instead of the generic KleidiAI Q8_0 route.
-set(BRAT_GGML_KLEIDIAI_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/kleidiai/kleidiai.cpp")
-file(READ "${BRAT_GGML_KLEIDIAI_CPP}" BRAT_GGML_KLEIDIAI_SOURCE)
-if(NOT BRAT_GGML_KLEIDIAI_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V1")
-    set(BRAT_KLEIDIAI_Q8_OLD [=[
-            if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
-                dst->src[0]->type == GGML_TYPE_Q8_0 || dst->src[0]->type == GGML_TYPE_Q6_K) {
-                return compute_forward_qx(params, dst);
-]=])
-    set(BRAT_KLEIDIAI_Q8_NEW [=[
-            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V1: let native GGML handle Q8_0.
-            if (dst->src[0]->type == GGML_TYPE_Q8_0) {
-                return false;
-            }
-            if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
-                dst->src[0]->type == GGML_TYPE_Q6_K) {
-                return compute_forward_qx(params, dst);
-]=])
-    string(FIND "${BRAT_GGML_KLEIDIAI_SOURCE}" "${BRAT_KLEIDIAI_Q8_OLD}" BRAT_KLEIDIAI_Q8_OFFSET)
-    if(BRAT_KLEIDIAI_Q8_OFFSET EQUAL -1)
-        message(FATAL_ERROR "BRAT Q8 SDOT: pinned KleidiAI Q8_0 dispatch changed.")
-    endif()
-    string(REPLACE "${BRAT_KLEIDIAI_Q8_OLD}" "${BRAT_KLEIDIAI_Q8_NEW}" BRAT_GGML_KLEIDIAI_SOURCE "${BRAT_GGML_KLEIDIAI_SOURCE}")
-    file(WRITE "${BRAT_GGML_KLEIDIAI_CPP}" "${BRAT_GGML_KLEIDIAI_SOURCE}")
 endif()
 
 # BRAT_CODEC_WORKER disabled: retain upstream synchronous Qwen codec execution.
