@@ -1053,5 +1053,99 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
 endif()
 
 
+
+# ARM NEON SnakeBeta fast path for the fused DAC activation.
+# AArch64 guarantees Advanced SIMD; range-reduction outliers/non-finite values
+# retain the reference sinf path. Polynomial is evaluated on [-pi/2, pi/2].
+set(BRAT_GGML_OPS_CPP "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+file(READ "\${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
+if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_POLY_V1")
+    set(BRAT_OPS_INCLUDE_OLD [=[
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+]=])
+    set(BRAT_OPS_INCLUDE_NEW [=[
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <type_traits>
+#if defined(__ANDROID__) && defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+]=])
+    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_OPS_INCLUDE_OLD}" BRAT_OPS_INCLUDE_OFFSET)
+    if(BRAT_OPS_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT NEON Snake: pinned ops.cpp include block changed.")
+    endif()
+    string(REPLACE "\${BRAT_OPS_INCLUDE_OLD}" "\${BRAT_OPS_INCLUDE_NEW}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_LOOP_OLD [=[
+        for (int64_t t = 0; t < T; t++) {
+            const float xi = type_conversion_table<elem_t>::to_f32(xc[t]);
+            const float si = sinf(ac * xi);
+            yc[t] = type_conversion_table<elem_t>::from_f32(xi + si * si * bc);
+        }
+]=])
+    set(BRAT_SNAKE_LOOP_NEW [=[
+        // BRAT_SNAKE_NEON_POLY_V1: vectorized F32 SnakeBeta; scalar reference fallback.
+#if defined(__ANDROID__) && defined(__aarch64__)
+        if constexpr (std::is_same_v<elem_t, float>) {
+            const float32x4_t va = vdupq_n_f32(ac);
+            const float32x4_t vbc = vdupq_n_f32(bc);
+            const float32x4_t vpi = vdupq_n_f32(3.14159265358979323846f);
+            const float32x4_t vinv_pi = vdupq_n_f32(0.31830988618379067154f);
+            int64_t t = 0;
+            for (; t + 4 <= T; t += 4) {
+                const float32x4_t vx = vld1q_f32(xc + t);
+                const float32x4_t vax = vmulq_f32(va, vx);
+                const float max_abs = vmaxvq_f32(vabsq_f32(vax));
+                if (!std::isfinite(max_abs) || max_abs > 4096.0f) {
+                    for (int lane = 0; lane < 4; ++lane) {
+                        const float xi = xc[t + lane];
+                        const float si = sinf(ac * xi);
+                        yc[t + lane] = xi + si * si * bc;
+                    }
+                    continue;
+                }
+
+                // sin² has period pi: nearest-integer reduction maps to [-pi/2, pi/2].
+                const int32x4_t turns = vcvtnq_s32_f32(vmulq_f32(vax, vinv_pi));
+                const float32x4_t z = vsubq_f32(vax, vmulq_f32(vcvtq_f32_s32(turns), vpi));
+                const float32x4_t z2 = vmulq_f32(z, z);
+                float32x4_t p = vdupq_n_f32(-1.0f / 39916800.0f);
+                p = vfmaq_n_f32(vdupq_n_f32(1.0f / 362880.0f), p, 0.0f); // keep constants explicit for Clang
+                p = vfmaq_f32(vdupq_n_f32(1.0f / 362880.0f), vdupq_n_f32(-1.0f / 39916800.0f), z2);
+                p = vfmaq_n_f32(vdupq_n_f32(-1.0f / 5040.0f), p, 1.0f);
+                p = vfmaq_f32(vdupq_n_f32(1.0f / 120.0f), p, z2);
+                p = vfmaq_n_f32(vdupq_n_f32(-1.0f / 6.0f), p, 1.0f);
+                const float32x4_t vs = vmulq_f32(z, vfmaq_f32(vdupq_n_f32(1.0f), p, z2));
+                const float32x4_t result = vfmaq_f32(vx, vbc, vmulq_f32(vs, vs));
+                vst1q_f32(yc + t, result);
+            }
+            for (; t < T; ++t) {
+                const float xi = xc[t];
+                const float si = sinf(ac * xi);
+                yc[t] = xi + si * si * bc;
+            }
+        } else
+#endif
+        {
+            for (int64_t t = 0; t < T; t++) {
+                const float xi = type_conversion_table<elem_t>::to_f32(xc[t]);
+                const float si = sinf(ac * xi);
+                yc[t] = type_conversion_table<elem_t>::from_f32(xi + si * si * bc);
+            }
+        }
+]=])
+    string(FIND "\${BRAT_GGML_OPS_SOURCE}" "\${BRAT_SNAKE_LOOP_OLD}" BRAT_SNAKE_LOOP_OFFSET)
+    if(BRAT_SNAKE_LOOP_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT NEON Snake: pinned fused SnakeBeta loop changed.")
+    endif()
+    string(REPLACE "\${BRAT_SNAKE_LOOP_OLD}" "\${BRAT_SNAKE_LOOP_NEW}" BRAT_GGML_OPS_SOURCE "\${BRAT_GGML_OPS_SOURCE}")
+    file(WRITE "\${BRAT_GGML_OPS_CPP}" "\${BRAT_GGML_OPS_SOURCE}")
+    message(STATUS "BRAT ARM NEON: fused F32 SnakeBeta polynomial path enabled with scalar fallback.")
+endif()
+
 # BRAT_CODEC_WORKER disabled: retain upstream synchronous Qwen codec execution.
 # The async worker patch caused a native GGML abort in get_rows on rodin.
