@@ -177,7 +177,9 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     PipelineCodec * pc = &pt->codec;
     const int       K  = pt->num_code_groups;
     if (!tts_engine_codec_collect(e, true)) return false;
-    if (e->codec_pending_n > 0 && !tts_engine_codec_flush(e)) {
+    if (e->codec_pending_n > 0) {
+        if (!tts_engine_codec_flush(e) || !tts_engine_codec_collect(e, true)) return false;
+    }
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
@@ -188,8 +190,12 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
                    "    bool brat_has_retiring_slot = false;\n    for (const TtsSlot & slot : e->slots) brat_has_retiring_slot = brat_has_retiring_slot || slot.finished;\n    if (brat_has_retiring_slot) (void) tts_engine_codec_collect(e, true);\n\n    // 6) Retirement: swap-remove keeps the active range consecutive."
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
 
-    if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
-        message(FATAL_ERROR "BRAT async codec patch did not apply.")
+    if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_bounded_serial_worker.h" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker = std::make_unique" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "submit_future<BratCodecFlushResult>" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_has_retiring_slot")
+        message(FATAL_ERROR "BRAT async codec patch incomplete; refusing a partial scheduler integration.")
     endif()
     file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
 endif()
