@@ -1520,3 +1520,14 @@
 > fix(qwen): route DAC Q8 GEMMs through native SDOT dispatch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:53:36+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a14aaa4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a14aaa4c847b5d1ef5d2ea3076f2b4e0d5d8401c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): migrate existing KleidiAI SDOT dispatch patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
