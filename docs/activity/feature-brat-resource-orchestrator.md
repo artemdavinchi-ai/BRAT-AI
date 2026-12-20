@@ -1575,3 +1575,14 @@
 > perf(qwen): gate SDOT kernel behind experiment flag
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T06:23:23+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`2852ed1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2852ed1370efa8916f09073221e6eeba8b341024)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): enable SDOT only in experimental GGML build
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
