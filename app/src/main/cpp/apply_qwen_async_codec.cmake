@@ -194,6 +194,21 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     string(REPLACE "    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
                    "    (void) tts_engine_codec_collect(e, false);\n\n    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+    # Keep first-audio latency intact: the initial T=1 codec chunk is collected
+    # immediately. Wider steady-state batches remain asynchronous and overlap Talker.
+    set(A [=[
+            } else if (e->codec_pending_n >= e->codec_target) {
+                ok = tts_engine_codec_flush(e);
+                if (ok && e->codec_target < (1 << (CODEC_STREAM_CLASSES - 1))) {
+]=])
+    set(B [=[
+            } else if (e->codec_pending_n >= e->codec_target) {
+                ok = tts_engine_codec_flush(e);
+                if (ok && e->codec_target == 1) ok = tts_engine_codec_collect(e, true);
+                if (ok && e->codec_target < (1 << (CODEC_STREAM_CLASSES - 1))) {
+]=])
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
     string(REPLACE "    // 6) Retirement: swap-remove keeps the active range consecutive."
                    "    bool brat_has_retiring_slot = false;\n    for (const TtsSlot & slot : e->slots) brat_has_retiring_slot = brat_has_retiring_slot || slot.finished;\n    if (brat_has_retiring_slot) (void) tts_engine_codec_collect(e, true);\n\n    // 6) Retirement: swap-remove keeps the active range consecutive."
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
