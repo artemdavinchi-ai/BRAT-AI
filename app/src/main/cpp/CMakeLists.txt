@@ -51,6 +51,7 @@ set(PURE_SOURCES
     ${PURE_ROOT}/qwen_tts_kernels.c
     ${PURE_ROOT}/qwen_tts_kernels_generic.c
     ${PURE_ROOT}/qwen_tts_kernels_neon.c
+    ${PURE_ROOT}/qwen_tts_dispatch.c
     ${PURE_ROOT}/qwen_tts_costmap.c
     ${PURE_ROOT}/qwen_tts_sd_gemm.c
     ${PURE_ROOT}/qwen_tts_thread.c
@@ -110,4 +111,22 @@ else()
     target_compile_definitions(brat_pure PRIVATE BRAT_PURE_A725_KERNELS=0)
 endif()
 
-target_compile_options(brat_pure PRIVATE -O3 -ffast-math -fno-math-errno -Wno-unused-parameter)
+target_compile_options(brat_pure PRIVATE
+    -O3 -ffast-math -fno-math-errno -Wno-unused-parameter
+    -include ${CMAKE_CURRENT_SOURCE_DIR}/pure_android_compat.h
+)
+
+# The decoder scratch arena is backend-independent, but this pinned upstream
+# revision accidentally places its definitions inside USE_BLAS while the
+# portable decoder calls them too. Move only that block outside the guard.
+set(PURE_SD_SOURCE ${PURE_ROOT}/qwen_tts_speech_decoder.c)
+file(READ ${PURE_SD_SOURCE} PURE_SD_TEXT)
+string(REPLACE
+    "#define CONV_TILE_MAX_BYTES (256 * 1024 * 1024)\n"
+    "#define CONV_TILE_MAX_BYTES (256 * 1024 * 1024)\n#endif /* USE_BLAS: arena helpers are backend-independent */\n"
+    PURE_SD_TEXT "${PURE_SD_TEXT}")
+string(REPLACE
+    "int qwen_sd_stream_scratch_grows(const qwen_sd_stream_state_t *st) { return st && st->scratch ? ((sd_arena_t *)st->scratch)->grows : 0; }\n\nstatic int sd_bf16_preup_requested(void);"
+    "int qwen_sd_stream_scratch_grows(const qwen_sd_stream_state_t *st) { return st && st->scratch ? ((sd_arena_t *)st->scratch)->grows : 0; }\n\n#ifdef USE_BLAS\nstatic int sd_bf16_preup_requested(void);"
+    PURE_SD_TEXT "${PURE_SD_TEXT}")
+file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")

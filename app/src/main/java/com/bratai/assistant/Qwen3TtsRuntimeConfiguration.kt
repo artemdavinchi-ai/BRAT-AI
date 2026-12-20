@@ -1,11 +1,6 @@
 package com.bratai.assistant
 
-/**
- * Runtime configuration for the native GGML port of Qwen3-TTS.
- *
- * The model is deliberately pinned to the 0.6B CustomVoice family. The
- * talker and codec are separate GGUF files and must be installed together.
- */
+/** Runtime configuration for the pinned 0.6B CustomVoice Safetensors package. */
 data class Qwen3TtsRuntimeConfiguration(
     val talkerModelFile: String = "model.safetensors",
     val codecModelFile: String = "speech_tokenizer/model.safetensors",
@@ -18,8 +13,11 @@ data class Qwen3TtsRuntimeConfiguration(
     init {
         validateModelFileName(talkerModelFile)
         validateModelFileName(codecModelFile)
-        require(talkerModelFile.contains("0.6b-customvoice", ignoreCase = true)) {
-            "Qwen BRAT runtime requires the 0.6B CustomVoice talker, not Base or VoiceDesign"
+        require(talkerModelFile == "model.safetensors") {
+            "Pure requires the main model.safetensors file from the pinned CustomVoice package"
+        }
+        require(codecModelFile == "speech_tokenizer/model.safetensors") {
+            "Pure requires speech_tokenizer/model.safetensors from the same package"
         }
         require(languageCode.matches(Regex("[a-z]+"))) {
             "Qwen language must be a lowercase language name"

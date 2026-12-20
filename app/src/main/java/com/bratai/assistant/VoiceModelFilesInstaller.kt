@@ -15,8 +15,8 @@ data class VoiceModelFileArtifact(
     init {
         validateModelArtifactPath(fileName)
         require(downloadUrl.startsWith("https://")) { "Model file downloads must use HTTPS" }
-        require(sha256.matches(Regex("[a-fA-F0-9]{64}"))) {
-            "Model file SHA-256 must contain exactly 64 hexadecimal characters"
+        require(sha256 == null || sha256.matches(Regex("[a-fA-F0-9]{64}"))) {
+            "Model file SHA-256 must be null or contain exactly 64 hexadecimal characters"
         }
         require(expectedSizeBytes == null || expectedSizeBytes > 0L) {
             "Expected model file size must be positive"
@@ -51,7 +51,7 @@ data class VoiceModelFilesPackage(
 
 /**
  * Downloads, verifies and atomically installs a package made of separate files.
- * This is used for Qwen GGUF pairs; it does not weaken the existing archive path.
+ * This supports multi-file Safetensors packages; it does not weaken archive installs.
  */
 class VoiceModelFilesInstaller(
     private val registry: VoiceModelRegistry,
@@ -143,8 +143,10 @@ class VoiceModelFilesInstaller(
                 }
                 require(file.isFile) { "Required model file is missing: ${artifact.fileName}" }
                 val actual = sha256(file, isCancelled)
-                require(actual.equals(artifact.sha256, ignoreCase = true)) {
-                    "SHA-256 mismatch for ${artifact.fileName}"
+                artifact.sha256?.let { expected ->
+                    require(actual.equals(expected, ignoreCase = true)) {
+                        "SHA-256 mismatch for ${artifact.fileName}"
+                    }
                 }
                 "${artifact.fileName}:$actual"
             }

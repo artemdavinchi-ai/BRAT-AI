@@ -47,7 +47,13 @@ internal class JniQwenNativeApi(
     private val bridge: PureQwenNativeBridge = PureQwenNativeBridge()
 ) : QwenNativeApi {
     override fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long {
-        val effectiveThreads = if (cpuThreads == 0)\n            (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 8)\n        else cpuThreads\n        require(effectiveThreads in 1..8) { "Pure CPU thread count must be between 1 and 8" }
+        val effectiveThreads = if (cpuThreads == 0) {
+            (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 8)
+        } else {
+            cpuThreads
+        }
+        require(effectiveThreads in 1..8) { "Pure CPU thread count must be between 1 and 8" }
+        bridge.nativeClearLogs()
         val modelFile = File(talkerPath).canonicalFile
         val codecFile = File(codecPath).canonicalFile
         require(modelFile.name == "model.safetensors") { "Pure requires the main model.safetensors file" }
@@ -100,6 +106,9 @@ internal class JniQwenNativeApi(
         maxDurationMs: Long,
         onChunk: QwenPcmChunkCallback
     ): QwenStreamingStats {
+        require(sampling.subtalkerTopP == 1.0f) {
+            "Pure C currently exposes subtalker temperature/top-k but not subtalker top-p"
+        }
         val result = bridge.nativeSynthesizeStreaming(
             handle = handle,
             text = text,

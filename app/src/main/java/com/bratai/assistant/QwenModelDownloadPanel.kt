@@ -236,7 +236,7 @@ class QwenModelDownloadPanel(
 
     private fun showNotInstalled() {
         statusText.text = "Модель не установлена"
-        detailText.text = "Для установки потребуется около 860 МБ трафика и места."
+        detailText.text = "Для установки потребуется около 2,5 ГБ трафика и места."
         progressBar.visibility = View.GONE
         cancelButton.visibility = View.GONE
         downloadButton.text = "Скачать модель"
