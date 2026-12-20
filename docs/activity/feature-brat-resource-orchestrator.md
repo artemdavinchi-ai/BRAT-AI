@@ -2026,3 +2026,14 @@
 > serialize all stateful codec operations on the worker owner
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:20:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`1806358`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1806358597f1d6ddf6faa5eb85d7c9efd5416314)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: make packed Talker patch idempotent
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
