@@ -1409,6 +1409,80 @@ if(BRAT_GGML_ARM_QUANTS_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1" AND
     file(WRITE "${BRAT_GGML_ARM_QUANTS_C}" "${BRAT_GGML_ARM_QUANTS_SOURCE}")
 endif()
 
+# Ensure diagnostics are also injected into already-patched FetchContent trees.
+# This keeps incremental Android builds from silently retaining an uninstrumented kernel.
+file(READ "${BRAT_KLEIDIAI_CPP}" BRAT_KLEIDIAI_DIAG_SOURCE)
+if(NOT BRAT_KLEIDIAI_DIAG_SOURCE MATCHES "BRAT_Q8_0_SDOT_CANDIDATE")
+    set(BRAT_Q8_CANDIDATE_OLD [=[
+            if (dst->src[0]->type == GGML_TYPE_Q8_0) {
+                handled = false;
+            } else
+]=])
+    set(BRAT_Q8_CANDIDATE_NEW [=[
+            if (dst->src[0]->type == GGML_TYPE_Q8_0) {
+                static int brat_q8_candidate_logged = 0;
+                if (__atomic_exchange_n(&brat_q8_candidate_logged, 1, __ATOMIC_RELAXED) == 0) {
+                    GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CANDIDATE] src0=%s src1=%s ne0=%lld ne1=%lld\\n",
+                        ggml_type_name(dst->src[0]->type), ggml_type_name(dst->src[1]->type),
+                        (long long) dst->src[0]->ne[0], (long long) dst->src[0]->ne[1]);
+                }
+                handled = false;
+            } else
+]=])
+    string(FIND "${BRAT_KLEIDIAI_DIAG_SOURCE}" "${BRAT_Q8_CANDIDATE_OLD}" BRAT_Q8_CANDIDATE_OFFSET)
+    if(BRAT_Q8_CANDIDATE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 SDOT diagnostics: KleidiAI Q8_0 dispatch anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_Q8_CANDIDATE_OLD}" "${BRAT_Q8_CANDIDATE_NEW}" BRAT_KLEIDIAI_DIAG_SOURCE "${BRAT_KLEIDIAI_DIAG_SOURCE}")
+    file(WRITE "${BRAT_KLEIDIAI_CPP}" "${BRAT_KLEIDIAI_DIAG_SOURCE}")
+endif()
+
+file(READ "${BRAT_GGML_ARM_QUANTS_C}" BRAT_GGML_ARM_QUANTS_DIAG_SOURCE)
+if(BRAT_GGML_ARM_QUANTS_DIAG_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1" AND
+   NOT BRAT_GGML_ARM_QUANTS_DIAG_SOURCE MATCHES "BRAT_Q8_SDOT_DIAGNOSTICS_V1")
+    set(BRAT_Q8_CAP_OLD [=[
+        const int detected = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
+]=])
+    set(BRAT_Q8_CAP_NEW [=[
+        const int detected = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
+        static int capability_logged = 0;
+        if (__atomic_exchange_n(&capability_logged, 1, __ATOMIC_RELAXED) == 0) {
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CAPABILITY] HWCAP_ASIMDDP=%d\\n", detected);
+        }
+]=])
+    string(FIND "${BRAT_GGML_ARM_QUANTS_DIAG_SOURCE}" "${BRAT_Q8_CAP_OLD}" BRAT_Q8_CAP_OFFSET)
+    if(BRAT_Q8_CAP_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 SDOT diagnostics: HWCAP probe anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_Q8_CAP_OLD}" "${BRAT_Q8_CAP_NEW}" BRAT_GGML_ARM_QUANTS_DIAG_SOURCE "${BRAT_GGML_ARM_QUANTS_DIAG_SOURCE}")
+
+    set(BRAT_Q8_CALL_OLD [=[
+    if (nrc == 1 && brat_q8_0_sdot_available()) {
+]=])
+    set(BRAT_Q8_CALL_NEW [=[
+    const bool brat_sdot_capable = brat_q8_0_sdot_available();
+    if (nrc != 1) {
+        static int nrc_fallback_logged = 0;
+        if (__atomic_exchange_n(&nrc_fallback_logged, 1, __ATOMIC_RELAXED) == 0) {
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=nrc_not_one nrc=%d\\n", nrc);
+        }
+    } else if (!brat_sdot_capable) {
+        static int capability_fallback_logged = 0;
+        if (__atomic_exchange_n(&capability_fallback_logged, 1, __ATOMIC_RELAXED) == 0) {
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=dotprod_unavailable\\n");
+        }
+    }
+    if (nrc == 1 && brat_sdot_capable) {
+]=])
+    string(FIND "${BRAT_GGML_ARM_QUANTS_DIAG_SOURCE}" "${BRAT_Q8_CALL_OLD}" BRAT_Q8_CALL_OFFSET)
+    if(BRAT_Q8_CALL_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 SDOT diagnostics: native dispatch condition changed.")
+    endif()
+    string(REPLACE "${BRAT_Q8_CALL_OLD}" "${BRAT_Q8_CALL_NEW}" BRAT_GGML_ARM_QUANTS_DIAG_SOURCE "${BRAT_GGML_ARM_QUANTS_DIAG_SOURCE}")
+    string(REPLACE "BRAT_Q8_SDOT_NATIVE_V1" "BRAT_Q8_SDOT_NATIVE_V1 BRAT_Q8_SDOT_DIAGNOSTICS_V1" BRAT_GGML_ARM_QUANTS_DIAG_SOURCE "${BRAT_GGML_ARM_QUANTS_DIAG_SOURCE}")
+    file(WRITE "${BRAT_GGML_ARM_QUANTS_C}" "${BRAT_GGML_ARM_QUANTS_DIAG_SOURCE}")
+endif()
+
 # DAC precision is fixed to F32. No DAC weights are quantized for SDOT.
 
 # BRAT_CODEC_WORKER disabled: retain upstream synchronous Qwen codec execution.
