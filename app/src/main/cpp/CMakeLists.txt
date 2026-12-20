@@ -37,16 +37,37 @@ static int backend_cpu_n_threads(void) {
 ]=])
     set(QWEN_THREAD_OVERRIDE [=[
 static int backend_cpu_n_threads(void) {
+    cpu_set_t allowed;
+    CPU_ZERO(&allowed);
+    int allowed_count = 0;
+    if (sched_getaffinity(0, sizeof(allowed), &allowed) == 0) {
+        for (int cpu = 0; cpu < CPU_SETSIZE; ++cpu) {
+            if (CPU_ISSET(cpu, &allowed)) ++allowed_count;
+        }
+    }
+    if (allowed_count <= 0) {
+        allowed_count = (int) std::thread::hardware_concurrency();
+    }
+    if (allowed_count <= 0) allowed_count = 1;
+
     const char * configured = std::getenv("BRAT_QWEN_CPU_THREADS");
     if (configured != nullptr && configured[0] != '\0') {
         char * end = nullptr;
         const long requested = std::strtol(configured, &end, 10);
         if (end != configured && *end == '\0' && requested >= 1 && requested <= 64) {
-            return static_cast<int>(requested);
+            int workers = (int) requested;
+            if (workers > allowed_count) workers = allowed_count;
+            qt_log(QT_LOG_INFO, "[BRAT_CPU_SCHEDULER] policy=explicit allowed=%d workers=%d", allowed_count, workers);
+            return workers;
         }
     }
-    int n = (int) std::thread::hardware_concurrency() / 2;
-    return n > 0 ? n : 1;
+
+    // Reserve one allowed CPU for Android audio/UI/system work; GGML owns the rest.
+    int workers = allowed_count >= 4 ? allowed_count - 1 : allowed_count;
+    if (workers > 8) workers = 8;
+    if (workers < 1) workers = 1;
+    qt_log(QT_LOG_INFO, "[BRAT_CPU_SCHEDULER] policy=affinity_reserve_one allowed=%d workers=%d", allowed_count, workers);
+    return workers;
 }
 ]=])
     string(FIND "${QWEN_BACKEND_HEADER_CONTENT}" "${QWEN_THREAD_HEURISTIC}" QWEN_THREAD_HEURISTIC_OFFSET)
@@ -65,6 +86,7 @@ if(NOT BRAT_BACKEND_HEADER_CONTENT MATCHES "BRAT_BACKEND_EXEC_V1")
     set(BRAT_BACKEND_INCLUDE_OLD [=[
 #include "ggml-backend.h"
 #include "qt-error.h"
+#include <sched.h>
 ]=])
     set(BRAT_BACKEND_INCLUDE_NEW [=[
 #include "ggml-backend.h"
