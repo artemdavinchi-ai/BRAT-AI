@@ -1212,3 +1212,14 @@
 > BRAT: scope convolution timings strictly to DAC stage
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:34:29+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`fbf418f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fbf418f5e5c13acf408bf2bc1379e65ef5dd55e2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT Voice: start PCM consumer on first available chunk
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
