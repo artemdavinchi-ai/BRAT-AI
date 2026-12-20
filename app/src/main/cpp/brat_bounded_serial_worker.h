@@ -10,6 +10,7 @@
 #include <functional>
 #include <memory>
 #include <future>
+#include <exception>
 #include <mutex>
 #include <thread>
 #include <stdexcept>
