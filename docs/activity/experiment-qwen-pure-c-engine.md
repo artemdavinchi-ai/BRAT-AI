@@ -277,3 +277,14 @@
 > Enable Android arm64 runtime DOTPROD and I8MM detection
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:48:44+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`532beb3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/532beb34baddca564168ae96adc8c651835ffa6f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix idempotent marker for GGUF-only Q8 self-test patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
