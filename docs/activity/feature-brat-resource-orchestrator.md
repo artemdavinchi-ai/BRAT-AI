@@ -1256,3 +1256,14 @@
 > docs: define isolated Vulkan experiment and safety gate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:13:58+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`63e00d4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/63e00d407a54fce454f3b145fcc09eeb0bd28108)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: run Vulkan experiment build on native runtime changes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
