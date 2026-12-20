@@ -216,39 +216,9 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         __android_log_write(ANDROID_LOG_INFO, "BRAT-QWEN", "[JNI] Qwen worker attached once; retained for worker lifetime");
     }
 
-    // Full PCM boundary snapshot before the JNI copy.
-    double pcm_sum = 0.0;
-    double pcm_sum_squares = 0.0;
-    double pcm_peak = 0.0;
-    float pcm_min = std::numeric_limits<float>::infinity();
-    float pcm_max = -std::numeric_limits<float>::infinity();
-    uint64_t pcm_nan = 0, pcm_inf = 0, pcm_out_of_range = 0;
-    for (int i = 0; i < n_samples; ++i) {
-        const float value = samples[i];
-        if (std::isnan(value)) { ++pcm_nan; continue; }
-        if (!std::isfinite(value)) { ++pcm_inf; continue; }
-        const double absolute = std::abs(static_cast<double>(value));
-        if (absolute > 1.0) ++pcm_out_of_range;
-        if (absolute > pcm_peak) pcm_peak = absolute;
-        if (value < pcm_min) pcm_min = value;
-        if (value > pcm_max) pcm_max = value;
-        pcm_sum += value;
-        pcm_sum_squares += static_cast<double>(value) * value;
-    }
-    const uint64_t pcm_finite = static_cast<uint64_t>(n_samples) - pcm_nan - pcm_inf;
-    const double pcm_rms = pcm_finite > 0 ? std::sqrt(pcm_sum_squares / pcm_finite) : 0.0;
-    char pcm_line[384];
-    std::snprintf(pcm_line, sizeof(pcm_line),
-        "[PCM_JNI] samples=%d min=%.9g max=%.9g peak=%.9g rms=%.9g mean=%.9g nan=%llu inf=%llu out_of_range=%llu first=%.9g last=%.9g thread_hash=%zu",
-        n_samples, pcm_min, pcm_max, pcm_peak, pcm_rms,
-        pcm_finite > 0 ? pcm_sum / pcm_finite : 0.0,
-        static_cast<unsigned long long>(pcm_nan),
-        static_cast<unsigned long long>(pcm_inf),
-        static_cast<unsigned long long>(pcm_out_of_range),
-        samples[0], samples[n_samples - 1],
-        std::hash<std::thread::id>{}(std::this_thread::get_id()));
-    qwen_android_log(QT_LOG_INFO, pcm_line, nullptr);
-
+    // PCM inspection is intentionally performed by the independent Kotlin
+    // PCM Producer after the bounded handoff. Keep this native callback limited
+    // to ownership transfer and JNI delivery so inference does not scan/log PCM.
     bool accepted = false;
     jfloatArray chunk = env->NewFloatArray(static_cast<jsize>(n_samples));
     if (chunk != nullptr) {
