@@ -1718,3 +1718,14 @@
 > Route SDOT execution marker through GGML logging
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:17:55+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b7fef0a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b7fef0abd0059b58fd3f6ca76707699e278d2a41)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Capture runtime markers for all GGML CPU optimizations
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
