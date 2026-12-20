@@ -1850,3 +1850,14 @@
 > Correct SDOT diagnostic newline escapes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:49:19+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`4b077ea`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4b077ea00546cb53bd4acbb3648ce3ba3cd6b638)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Capture SDOT and ARM capability diagnostics in session profiler
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
