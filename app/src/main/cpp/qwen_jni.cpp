@@ -40,6 +40,7 @@ static bool is_backend_snapshot_message(const char * message) {
         line.find("[BRAT_BACKEND_SCHED]") != std::string::npos ||
         line.find("[BRAT_CPU_SCHEDULER]") != std::string::npos ||
         line.find("[BRAT_CODEC_ASYNC_") != std::string::npos ||
+        line.find("[BRAT_CODEC_BACKEND_SPLIT]") != std::string::npos ||
         line.find("[BRAT_TALKER_PACKED_GATE_UP]") != std::string::npos;
 }
 
