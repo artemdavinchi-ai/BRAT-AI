@@ -23,6 +23,12 @@ if(NOT qwen_pure_source_POPULATED)
     FetchContent_Populate(qwen_pure_source)
 endif()
 set(PURE_ROOT ${qwen_pure_source_SOURCE_DIR})
+
+# Upstream Makefile generates this build identity header before compiling kernels.c.
+# CMake must provide the same contract without depending on the Makefile.
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qwen_build_id.h
+    "#define QWEN_BUILD_GIT_REV \"ef339be58a778b062e1c14382347964552eae007\"\n#define QWEN_BUILD_SOURCE_FP \"brat-android-pure-ef339be\"\n#define QWEN_BUILD_SIMD \"armv8.6-a-dotprod-i8mm-bf16\"\n"
+)
 find_package(Threads REQUIRED)
 
 # Build the self-contained Safetensors reader/quantizer shipped by Pure.
@@ -102,6 +108,7 @@ target_include_directories(brat_pure PRIVATE
     ${PURE_ROOT}/vendor
     ${INGOT_ROOT}/include
     ${PURE_ROOT}/third_party/kleidiai
+    ${CMAKE_CURRENT_BINARY_DIR}
 )
 target_link_libraries(brat_pure PRIVATE brat_ingot Threads::Threads m log)
 
@@ -116,6 +123,8 @@ target_compile_options(brat_pure PRIVATE
     -O3 -ffast-math -fno-math-errno -Wno-unused-parameter
     -include ${CMAKE_CURRENT_SOURCE_DIR}/pure_android_compat.h
 )
+# Keep JNI's finite/range validation semantically correct under the kernel fast-math flags.
+set_source_files_properties(pure_jni.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math")
 
 # The decoder scratch arena is backend-independent, but this pinned upstream
 # revision accidentally places its definitions inside USE_BLAS while the
