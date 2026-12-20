@@ -25,7 +25,7 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
 
 # Expose a measured CPU-thread override without changing the pinned upstream ABI.
-# 0 keeps the upstream logical/2 heuristic; 1..64 selects an explicit worker count.
+# 0 selects affinity-aware auto scheduling; 1..64 selects an explicit worker count.
 set(QWEN_BACKEND_HEADER "${qwentts_source_SOURCE_DIR}/src/backend.h")
 file(READ "${QWEN_BACKEND_HEADER}" QWEN_BACKEND_HEADER_CONTENT)
 if(NOT QWEN_BACKEND_HEADER_CONTENT MATCHES "BRAT_QWEN_CPU_THREADS")
@@ -37,6 +37,7 @@ static int backend_cpu_n_threads(void) {
 ]=])
     set(QWEN_THREAD_OVERRIDE [=[
 static int backend_cpu_n_threads(void) {
+    // BRAT_CPU_SCHEDULER_V1: respect the process cpuset and leave one CPU for audio/UI.
     cpu_set_t allowed;
     CPU_ZERO(&allowed);
     int allowed_count = 0;
