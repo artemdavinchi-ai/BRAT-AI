@@ -1,108 +1,89 @@
-# Qwen3-TTS CPU streaming pipeline: overlap design
+# Qwen3-TTS CPU streaming pipeline: overlap implementation
 
-Status: design gate for the next implementation. This document describes the pinned
-`ServeurpersoCom/qwentts.cpp` revision
-`f7e9ad57e01b2fb6a3f55785d683e09a19cc0153` as used by BRAT AI.
+Status: source integration in progress; not yet compiled or device-validated.
+Pinned Qwen source: `ServeurpersoCom/qwentts.cpp`
+`f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`.
 
-## Target schedule
-
-For adjacent codec frames/chunks, the intended steady state is:
+## Intended steady state
 
 - AudioTrack consumes PCM sequence N.
 - The codec worker decodes generated code frames N+1.
-- The Talker + CodePredictor worker generates code frames N+2.
+- The engine thread runs Talker + CodePredictor for frames N+2.
 
-This is a three-stage pipeline, not merely an asynchronous PCM callback. The current
-Android AudioTrack consumer already runs independently, but the pinned Qwen engine
-still performs Talker decode, CodePredictor, and streaming codec flush in one
-`tts_engine_step` sequence. Moving only the JNI callback or enlarging the PCM queue
-does not remove that serialization.
+This is actual stage overlap, not merely an asynchronous PCM callback. AudioTrack
+remains outside Neural Runtime. The codec stage is stateful and must never mutate
+its stream state concurrently.
 
-## Source facts at the pinned revision
+## Current source integration
 
-- `tts_engine_step` performs batched Talker decode, per-slot sampling, CodePredictor,
-  and then `tts_engine_codec_flush` synchronously.
-- `tts_engine_codec_flush` mutates the persistent `PipelineCodec` stream state,
-  dispatches callbacks, and drains pending code rows.
-- Codec stream state is lane-based. Admission resets/restores a lane; retirement
-  compacts lanes with `pipeline_codec_stream_copy_set`.
-- The codec state includes causal convolution contexts, transformer KV state, and
-  DAC carry/overlap state. It must have exactly one mutating owner at a time.
-- The engine also batches slots. Lane membership changes are therefore control-plane
-  events, not just queue payloads.
+The configure-time patcher `apply_qwen_async_codec.cmake` now connects
+`brat_bounded_serial_worker.h` to the pinned Qwen `TtsEngine`:
 
-## Safe implementation shape
+- One dedicated worker owns all runtime `PipelineCodec` operations: streaming
+  batch decode, stream reset/restore/prime/snapshot/copy, reference encoding,
+  and buffered decode. Model load/free remain outside the worker lifecycle.
+- Streaming flushes copy frame IDs and lane callback metadata into owned work
+  items. No queued task points into temporary frame vectors or movable slot data.
+- The worker returns owned PCM buffers through futures. The engine thread invokes
+  the existing PCM callback, preserving the JNI callback thread/lifecycle.
+- The FIFO is bounded to two outstanding tasks (running + queued). Submission
+  applies backpressure at that bound; it cannot accumulate an unbounded utterance.
+- The initial T=1 codec flush is collected immediately to protect first-PCM
+  latency. Wider steady-state batches remain asynchronous and can overlap Talker.
+- Admission, reference priming, retirement, lane compaction, buffered decode and
+  shutdown use barriers. A lane cannot be reset, reused or moved while earlier
+  codec work is pending.
+- The Event Journal receives enqueue, worker begin/end, collection and error
+  markers under the `[BRAT_CODEC_ASYNC_*]` prefix.
 
-1. Keep Talker + CodePredictor as the producer. After a frame is complete, copy its
-   code IDs and immutable routing metadata into an owned, bounded codec-work item.
-   Do not enqueue pointers into temporary vectors or mutable slot storage.
-2. Give the codec stage a single dedicated owner thread. Only that thread may call
-   stream reset/restore/decode/copy/snapshot functions or mutate codec lane state.
-3. Represent lane lifecycle as ordered control events in the same FIFO as frame work:
-   lane reset/restore before first frame; flush/barrier before lane compaction or reuse;
-   EOS/final flush before completion. Never compact a lane while earlier frames for
-   that lane remain queued or in flight.
-4. The codec worker emits completed PCM blocks to the existing bounded playback
-   queue. Preserve per-utterance sequence numbers so callbacks cannot reorder audio.
-5. Apply backpressure at the code-frame queue. The producer may run ahead only by a
-   small bounded number of frames; it must wait when full. Do not solve throughput by
-   buffering the whole utterance.
-6. Cancellation marks a generation/lane epoch. Queued stale work is discarded safely;
-   in-flight codec work completes or reaches a defined cancellation checkpoint.
-   Callback/user-data lifetime must extend until the worker has retired all work for
-   that generation.
-7. Shutdown drains or cancels both queues, joins the codec worker, and only then
-   destroys the engine, codec state, callbacks, or JNI references.
+The Talker path also gains a conditional packed SwiGLU gate/up projection:
+compatible GGUF weights are concatenated and executed by one `ggml_mul_mat`,
+then split into gate/up views. If the two source tensors have incompatible
+shapes or quantization types, the original two-matmul path remains active.
+The journal records packed-path hits and fallbacks.
 
-## Rollout gates
+## Correctness and lifecycle constraints
 
-- First add stage timestamps and queue telemetry: enqueue/dequeue time, queue depth,
-  codec start/end, callback start/end, frame sequence, lane and generation epoch.
-- Keep the new scheduler behind an explicit experimental build/runtime flag.
-- Compare identical text, voice, seed, sampling parameters, thread count and thermal
-  conditions against the synchronous baseline (at least 3-5 runs).
-- Verify sample count, ordering, no duplicated/dropped frames, no underruns, and
-  cancellation/shutdown behavior.
-- Listen to blinded A/B audio and compare waveform/sample output where deterministic.
-  No sampling, weights, quantization, precision, or voice-setting changes are allowed
-  as part of this scheduler work.
-- Promote only if TTFA does not regress materially, total generation time improves,
-  PCM gaps fall, and audio quality is unchanged.
+- Code-frame order and callback order are FIFO.
+- Codec state has one mutating owner thread.
+- Callback user data remains alive until the engine-thread collection barrier.
+- Cancellation is applied when results are collected; a cancelled lane is not
+  compacted until its outstanding work has completed.
+- The first chunk remains a synchronous latency boundary; only steady-state
+  batches overlap.
+- DAC compute remains F32. No sampling, model weights, seed, quantization,
+  voice settings, Android AudioTrack routing or MainActivity behavior is changed.
+- Vulkan is absent from the current CPU-only build.
 
-## CPU contention constraint
+## One consolidated validation
 
-The POCO X7 Pro CPU has a finite shared compute budget. Running Talker and Codec
-concurrently can reduce each stage's individual throughput through contention. The
-scheduler must be benchmarked with controlled thread budgets; do not assume that
-maximum thread count on both workers is optimal. Start with a conservative split and
-measure total wall time, per-stage latency, thermal state, and playback continuity.
+There are no per-feature APKs or experimental build variants. After the agreed
+runtime integrations are complete, validate one consolidated APK with one
+repeatable Event Journal scenario. Inspect:
 
-## Explicit non-goals
+- enqueue/start/end/collect timestamps and thread IDs to prove actual overlap;
+- queue depth and worker backpressure;
+- Talker, CodePredictor and Codec wall-clock timings;
+- TTFA, total generation time, native/session RTF;
+- PCM starvation, underruns, sample count and callback order;
+- cancellation, lane reuse/compaction and shutdown;
+- audio quality against the unchanged baseline.
 
-- No unbounded PCM or code-frame buffering.
-- No changes to model weights, sampling, seed, quantization, precision, or voice.
-- No GPU-only CUDA stream/graph assumptions copied into the Android CPU path.
-- No parallel mutation of the stateful codec.
+If the journal shows a regression, fix the integrated source and rebuild the
+same APK. Do not create a family of component-specific APKs.
 
-## Experimental implementation started (2026-12-19)
+## CPU contention
 
-The BRAT branch now carries an opt-in-by-branch implementation of a bounded,
-single-thread codec owner:
+Overlap is not automatically faster. Talker and Codec share the phone's CPU,
+cache and memory bandwidth. The journal must show whether reduced idle gaps
+outweigh contention. Do not assume that assigning every core to both stages is
+optimal; retain measured, explicit worker budgets.
 
-- `brat_bounded_serial_worker.h` provides one FIFO worker and a maximum of two
-  outstanding tasks (running + queued), applying producer backpressure at that bound.
-- The pinned-source patcher stages the helper into the fetched Qwen source tree.
-- Streaming codec flushes are copied into owned code/audio buffers and submitted to
-  the codec worker. Talker/CodePredictor can continue while the codec worker decodes
-  the previous batch.
-- Codec callbacks execute on the codec worker. A FIFO barrier is required before
-  slot retirement so callback user data remains alive until all earlier PCM delivery
-  completes. Callback cancellation and decode timing are handed back to the engine
-  thread through a result queue.
-- Stream reset/restore/prime/snapshot/copy operations, reference encoding, and
-  buffered decode are serialized through the same worker to avoid concurrent access
-  to the codec object. Lane compaction is queued after prior decode work.
+## Not yet integrated
 
-This is an initial implementation, not yet validated. CI must confirm the configure-
-time patcher and native compilation; device tests must then verify callback ordering,
-queue backpressure, cancellation, shutdown, PCM continuity, TTFA/RTF, and audio quality.
+NVIDIA CodePredictor speculative decoding remains a separate porting task. The
+NVIDIA algorithm uses later RVQ heads to draft, a wider multi-token verification
+pass, and exact probabilistic accept/residual/bonus sampling. Its documented
+greedy-decoding caveat must be preserved: greedy mode falls back to the existing
+autoregressive path. No speculative path is considered complete until its CPU
+GGML verifier and sampling semantics are integrated and validated.
