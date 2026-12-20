@@ -288,3 +288,14 @@
 > Fix idempotent marker for GGUF-only Q8 self-test patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:53:54+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`cde336b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cde336b4906336b2e5066bbf3eb7fa8d33b4ce4a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Harden Pure model download and remove obsolete GGML JNI path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
