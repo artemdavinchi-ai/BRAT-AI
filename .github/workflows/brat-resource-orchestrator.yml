@@ -5,6 +5,12 @@ on:
     branches:
       - feature/brat-resource-orchestrator
   workflow_dispatch:
+    inputs:
+      dac_int8_sdot:
+        description: "Build experimental DAC Q8_0 + runtime-gated ARM SDOT APK"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,12 +53,13 @@ jobs:
       - name: Run resource policy tests and assemble signed Release APK
         env:
           BRAT_KEYSTORE_PASSWORD: ${{ secrets.BRAT_KEYSTORE_PASSWORD }}
+          BRAT_DAC_INT8_SDOT: ${{ inputs.dac_int8_sdot && '1' || '0' }}
         run: gradle :app:testDebugUnitTest :app:assembleRelease --stacktrace
 
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: brat-resource-orchestrator-release-${{ github.sha }}
+          name: brat-resource-orchestrator-release-${{ github.sha }}${{ inputs.dac_int8_sdot && '-dac-q8-sdot' || '' }}
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
