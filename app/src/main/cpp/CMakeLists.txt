@@ -53,6 +53,7 @@ set(PURE_SOURCES
     ${PURE_ROOT}/qwen_tts_code_predictor.c
     ${PURE_ROOT}/qwen_tts_speech_decoder.c
     ${PURE_ROOT}/qwen_tts_kernels.c
+    ${PURE_ROOT}/qwen_tts_q8repack.c
     ${PURE_ROOT}/qwen_tts_kernels_generic.c
     ${PURE_ROOT}/qwen_tts_kernels_neon.c
     ${PURE_ROOT}/qwen_tts_costmap.c
@@ -145,6 +146,23 @@ if(PURE_SD_PATCHED EQUAL -1)
         message(FATAL_ERROR "Failed to apply the pinned Pure speech-decoder Android patch")
     endif()
     file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
+endif()
+
+# Keep Q8 repack's runtime NEON/DOTPROD/I8MM kernels, but remove only its
+# optional GGUF-file self-test; the Android model package is Safetensors-only.
+set(PURE_Q8R_SOURCE ${PURE_ROOT}/qwen_tts_q8repack.c)
+file(READ ${PURE_Q8R_SOURCE} PURE_Q8R_TEXT)
+string(FIND "${PURE_Q8R_TEXT}" "${patchMarker}" PURE_Q8R_PATCHED)
+if(PURE_Q8R_PATCHED EQUAL -1)
+    string(FIND "${PURE_Q8R_TEXT}" "#include \"ingot/gguf.h\"" PURE_Q8R_START)
+    string(FIND "${PURE_Q8R_TEXT}" "static double q8r_now_ms(void)" PURE_Q8R_END)
+    if(PURE_Q8R_START LESS 0 OR PURE_Q8R_END LESS 0 OR PURE_Q8R_END LESS PURE_Q8R_START)
+        message(FATAL_ERROR "Failed to isolate the optional GGUF Q8-repack self-test")
+    endif()
+    string(SUBSTRING "${PURE_Q8R_TEXT}" 0 ${PURE_Q8R_START} PURE_Q8R_PREFIX)
+    string(SUBSTRING "${PURE_Q8R_TEXT}" ${PURE_Q8R_END} -1 PURE_Q8R_SUFFIX)
+    set(PURE_Q8R_TEXT "${PURE_Q8R_PREFIX}/* ${patchMarker} */\n\n${PURE_Q8R_SUFFIX}")
+    file(WRITE ${PURE_Q8R_SOURCE} "${PURE_Q8R_TEXT}")
 endif()
 
 # Android defines __linux__, but Bionic does not expose the GNU cpu_set_t/
