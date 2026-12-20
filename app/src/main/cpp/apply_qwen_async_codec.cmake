@@ -26,12 +26,8 @@ if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
 #include <memory>
 ]=])
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_3)
-    message(STATUS "BRAT async codec checkpoint BRAT_CODEC_CHECK_3: ${BRAT_CODEC_CHECK_3}")
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_2)
-    message(STATUS "BRAT async codec checkpoint BRAT_CODEC_CHECK_2: ${BRAT_CODEC_CHECK_2}")
     string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_1)
-    message(STATUS "BRAT async codec checkpoint BRAT_CODEC_CHECK_1: ${BRAT_CODEC_CHECK_1}")
+    message(STATUS "BRAT async codec checkpoint 1: ${BRAT_CODEC_CHECK_1}")
 
     set(A [=[
 struct TtsEngine {
