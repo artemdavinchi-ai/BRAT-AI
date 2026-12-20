@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(brat_qwen_android LANGUAGES C CXX)
 
+# Keep dynamically loaded GGML CPU variant modules beside libbrat_qwen.so.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 
