@@ -354,3 +354,14 @@
 > fix: make Pure kernel atomics compatible with Android NDK
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T02:07:28+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`e3062bb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e3062bb1c6b5aa92a14e13e866050a11a862f1c2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: adapt ragged decoder job atomics for Android NDK
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
