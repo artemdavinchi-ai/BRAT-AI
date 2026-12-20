@@ -18,8 +18,12 @@ FetchContent_Declare(
     GIT_TAG ef339be58a778b062e1c14382347964552eae007
     GIT_SHALLOW FALSE
 )
-FetchContent_MakeAvailable(qwen_pure_source)
+FetchContent_GetProperties(qwen_pure_source)
+if(NOT qwen_pure_source_POPULATED)
+    FetchContent_Populate(qwen_pure_source)
+endif()
 set(PURE_ROOT ${qwen_pure_source_SOURCE_DIR})
+find_package(Threads REQUIRED)
 
 # Build the self-contained Safetensors reader/quantizer shipped by Pure.
 set(INGOT_ROOT ${PURE_ROOT}/third_party/ingot)
@@ -47,7 +51,6 @@ set(PURE_SOURCES
     ${PURE_ROOT}/qwen_tts_kernels.c
     ${PURE_ROOT}/qwen_tts_kernels_generic.c
     ${PURE_ROOT}/qwen_tts_kernels_neon.c
-    ${PURE_ROOT}/qwen_tts_dispatch.c
     ${PURE_ROOT}/qwen_tts_costmap.c
     ${PURE_ROOT}/qwen_tts_sd_gemm.c
     ${PURE_ROOT}/qwen_tts_thread.c
