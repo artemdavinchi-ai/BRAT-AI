@@ -2070,3 +2070,14 @@
 > verify every codec state operation is worker-owned
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:22:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f0ac798`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f0ac798dde32051e1b7b43d320f441ef36a2b4c2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> log Talker gate-up compatibility fallback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
