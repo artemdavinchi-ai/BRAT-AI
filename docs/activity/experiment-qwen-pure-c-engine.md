@@ -233,3 +233,14 @@
 > Wrap Pure C headers with C linkage in JNI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:41:03+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`7055052`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/70550523c909c4e743d457c00b0ccfe75cef0c65)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Exclude unused GGUF export path from Pure runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
