@@ -1465,3 +1465,14 @@
 > ci(qwen): add manual DAC Q8 SDOT APK build option
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:50:06+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a79d994`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a79d994f984ad60aecd5fad0dc32fd23969d0bcb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): format Q8 SDOT diagnostic log line
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
