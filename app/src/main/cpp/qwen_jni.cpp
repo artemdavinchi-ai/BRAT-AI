@@ -623,7 +623,6 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
         arm_dotprod_available ? "[BRAT_CPU_CAPS] arm_dotprod=1" : "[BRAT_CPU_CAPS] arm_dotprod=0", nullptr);
 #endif
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
-    ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
     const int64_t finished_ns = monotonic_time_ns();
