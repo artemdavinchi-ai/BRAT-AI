@@ -2048,3 +2048,14 @@
 > capture packed Talker kernel selection in Event Journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:21:05+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6d82082`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6d820829cd082429d1e9c8f1007203413325b557)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: make Talker CMake patcher syntax explicit
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
