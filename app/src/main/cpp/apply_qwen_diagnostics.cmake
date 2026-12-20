@@ -937,6 +937,33 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
     file(WRITE "${BRAT_KLEIDIAI_CPP}" "${BRAT_KLEIDIAI_SOURCE}")
 endif()
 
+# Migrate already-patched KleidiAI source trees too: earlier BRAT diagnostic
+# builds may contain BRAT_KLEIDIAI_HIT without the Q8_0 native-dispatch guard.
+file(READ "${BRAT_KLEIDIAI_CPP}" BRAT_KLEIDIAI_Q8_SOURCE)
+if(NOT BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V1")
+    set(BRAT_KLEIDIAI_Q8_POSTPATCH_OLD [=[
+            if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
+                dst->src[0]->type == GGML_TYPE_Q8_0 || dst->src[0]->type == GGML_TYPE_Q6_K) {
+                handled = compute_forward_qx(params, dst);
+            } else if (dst->src[0]->type == GGML_TYPE_F32) {
+]=])
+    set(BRAT_KLEIDIAI_Q8_POSTPATCH_NEW [=[
+            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V1: native GGML handles Q8_0 via runtime-gated DotProd.
+            if (dst->src[0]->type == GGML_TYPE_Q8_0) {
+                handled = false;
+            } else if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
+                       dst->src[0]->type == GGML_TYPE_Q6_K) {
+                handled = compute_forward_qx(params, dst);
+            } else if (dst->src[0]->type == GGML_TYPE_F32) {
+]=])
+    string(FIND "${BRAT_KLEIDIAI_Q8_SOURCE}" "${BRAT_KLEIDIAI_Q8_POSTPATCH_OLD}" BRAT_KLEIDIAI_Q8_POSTPATCH_OFFSET)
+    if(BRAT_KLEIDIAI_Q8_POSTPATCH_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 SDOT: existing KleidiAI diagnostic dispatch could not be migrated.")
+    endif()
+    string(REPLACE "${BRAT_KLEIDIAI_Q8_POSTPATCH_OLD}" "${BRAT_KLEIDIAI_Q8_POSTPATCH_NEW}" BRAT_KLEIDIAI_Q8_SOURCE "${BRAT_KLEIDIAI_Q8_SOURCE}")
+    file(WRITE "${BRAT_KLEIDIAI_CPP}" "${BRAT_KLEIDIAI_Q8_SOURCE}")
+endif()
+
 # Experimental ARMv8.2 FP16-vector F16 x F32 dot path.
 # It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
 set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
