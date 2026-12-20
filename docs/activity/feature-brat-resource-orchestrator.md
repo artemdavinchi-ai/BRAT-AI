@@ -2477,3 +2477,14 @@
 > diag: retain GEMM trace events in journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T23:25:59+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`df5d45d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/df5d45d61231566712891ba749a61bcc3268a01d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: scope GEMM tracing to mul_mat function
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
