@@ -1168,3 +1168,14 @@
 > BRAT: promote DAC convolution weights to F32 and log compute paths
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:18:24+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7672aa9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7672aa96d032f8c78d806d2f88152e0490799dfb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: retain DAC F32 verification in profiler export
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
