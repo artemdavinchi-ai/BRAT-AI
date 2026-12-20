@@ -2103,3 +2103,14 @@
 > docs: align Neural Runtime charter with CPU-only integration
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:27:37+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`237b5c6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/237b5c66c3279c78814b6d0aebc5a995c1e8fec8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: align async codec patch with pinned upstream layout
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
