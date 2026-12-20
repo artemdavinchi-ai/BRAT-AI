@@ -1971,3 +1971,14 @@
 > wire bounded codec worker into Qwen source patching
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:16:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`31384a1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/31384a1f90128dbe606a10d8235eab9f08cf6238)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: enforce codec worker barriers before lane mutation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
