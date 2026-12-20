@@ -2367,3 +2367,14 @@
 > perf(voice): profile PCM blocks on producer worker
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:34:17+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`113f721`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/113f7215c5d5dba5deb6b8183bdbc9cfb2cf3cee)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Separate PCM transport from sample diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
