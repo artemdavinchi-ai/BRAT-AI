@@ -1773,3 +1773,14 @@
 > Fix CMake conditional terminator in CPU scheduler patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:23:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`acdf858`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/acdf8584a5a4265759165e2cf77299a5107b80da)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Migrate cached GGML SDOT patches to the non-DAC-specific flag
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
