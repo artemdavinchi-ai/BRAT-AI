@@ -1531,3 +1531,14 @@
 > fix(qwen): migrate existing KleidiAI SDOT dispatch patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:55:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`44f7246`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/44f724663b6a50e024b14212009de4b2e31cf63d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): cache SDOT HWCAP probe safely in C
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
