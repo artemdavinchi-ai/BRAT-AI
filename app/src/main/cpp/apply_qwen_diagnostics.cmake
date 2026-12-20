@@ -1484,20 +1484,16 @@ if(BRAT_GGML_ARM_QUANTS_DIAG_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1" AND
 endif()
 
 
-# Runtime-dispatched ARM DotProd for the K-quant kernels used by Q4_K_M models.
-# The Q8_0-only BRAT kernel above is not sufficient for Q4_K/Q5_K/Q6_K weights:
-# these kernels multiply K-quant weights by Q8_K activations.
+# K-quant SDOT dispatch is temporarily disabled for a controlled RTF regression bisect.
+# Keep upstream ggml_vdotq_s32 kernels intact. The Q8_0 SDOT path above is unchanged.
+# Also undo the V1 patch in an already-configured FetchContent tree: CMake/Gradle
+# caches may preserve the previously modified quants.c between builds.
 file(READ "${BRAT_GGML_ARM_QUANTS_C}" BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE)
-if(NOT BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE MATCHES "BRAT_ARM_DOTPROD_KERNEL_V1")
-    set(BRAT_DOTPROD_HELPER_OLD [=[
-    return cached != 0;
-}
-#endif
-]=])
-    set(BRAT_DOTPROD_HELPER_NEW [=[
-    return cached != 0;
-}
+if(BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE MATCHES "BRAT_ARM_DOTPROD_KERNEL_V1")
+    string(REPLACE "brat_arm_vdotq_s32(" "ggml_vdotq_s32("
+        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
 
+    set(BRAT_DOTPROD_HELPER_REMOVE [=[
 // BRAT_ARM_DOTPROD_KERNEL_V1: runtime-gated native DotProd for K-quant kernels.
 __attribute__((target("arch=armv8.2-a+dotprod")))
 static int32x4_t brat_arm_dotprod_vdotq_s32(int32x4_t acc, int8x16_t a, int8x16_t b) {
@@ -1508,52 +1504,18 @@ static inline int32x4_t brat_arm_vdotq_s32(int32x4_t acc, int8x16_t a, int8x16_t
     if (brat_q8_0_sdot_available()) {
         static int logged = 0;
         if (__atomic_exchange_n(&logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_ARM_DOTPROD_HIT] kernel=QK_quant_dot\n");
+            GGML_LOG_INFO("[BRAT_ARM_DOTPROD_HIT] kernel=QK_quant_dot\\n");
         }
         return brat_arm_dotprod_vdotq_s32(acc, a, b);
     }
     return ggml_vdotq_s32(acc, a, b);
 }
-#endif
 ]=])
-    string(FIND "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}" "${BRAT_DOTPROD_HELPER_OLD}" BRAT_DOTPROD_HELPER_OFFSET)
-    if(BRAT_DOTPROD_HELPER_OFFSET EQUAL -1)
-        message(FATAL_ERROR "BRAT ARM DotProd: native SDOT capability helper anchor changed.")
+    string(FIND "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}" "${BRAT_DOTPROD_HELPER_REMOVE}" BRAT_DOTPROD_REMOVE_OFFSET)
+    if(BRAT_DOTPROD_REMOVE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT ARM DotProd bisect: cached helper block changed; refusing a partial unpatch.")
     endif()
-    string(REPLACE "${BRAT_DOTPROD_HELPER_OLD}" "${BRAT_DOTPROD_HELPER_NEW}" BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-
-    string(REPLACE
-        "ggml_vdotq_s32(ggml_vdotq_s32(mzero, q4bytes.val[0], q8bytes.val[0]), q4bytes.val[1], q8bytes.val[1])"
-        "brat_arm_vdotq_s32(brat_arm_vdotq_s32(mzero, q4bytes.val[0], q8bytes.val[0]), q4bytes.val[1], q8bytes.val[1])"
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-    string(REPLACE
-        "ggml_vdotq_s32(ggml_vdotq_s32(mzero, q5bytes.val[0], q8bytes.val[0]), q5bytes.val[1], q8bytes.val[1])"
-        "brat_arm_vdotq_s32(brat_arm_vdotq_s32(mzero, q5bytes.val[0], q8bytes.val[0]), q5bytes.val[1], q8bytes.val[1])"
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-    string(REPLACE
-        "ggml_vdotq_s32(ggml_vdotq_s32(mzero, q5bytes.val[2], q8bytes.val[2]), q5bytes.val[3], q8bytes.val[3])"
-        "brat_arm_vdotq_s32(brat_arm_vdotq_s32(mzero, q5bytes.val[2], q8bytes.val[2]), q5bytes.val[3], q8bytes.val[3])"
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-    string(REPLACE
-        "ggml_vdotq_s32(vzero, q6bytes.val[0], q8bytes.val[0])"
-        "brat_arm_vdotq_s32(vzero, q6bytes.val[0], q8bytes.val[0])"
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-    string(REPLACE
-        "ggml_vdotq_s32(vzero, q6bytes.val[1], q8bytes.val[1])"
-        "brat_arm_vdotq_s32(vzero, q6bytes.val[1], q8bytes.val[1])"
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-    string(REPLACE
-        "ggml_vdotq_s32(vzero, q6bytes.val[2], q8bytes.val[2])"
-        "brat_arm_vdotq_s32(vzero, q6bytes.val[2], q8bytes.val[2])"
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-    string(REPLACE
-        "ggml_vdotq_s32(vzero, q6bytes.val[3], q8bytes.val[3])"
-        "brat_arm_vdotq_s32(vzero, q6bytes.val[3], q8bytes.val[3])"
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
+    string(REPLACE "${BRAT_DOTPROD_HELPER_REMOVE}" "" BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE
+        "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
     file(WRITE "${BRAT_GGML_ARM_QUANTS_C}" "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
 endif()
-
-# DAC precision is fixed to F32. No DAC weights are quantized for SDOT.
-
-# BRAT_CODEC_WORKER disabled: retain upstream synchronous Qwen codec execution.
-# The async worker patch caused a native GGML abort in get_rows on rodin.
