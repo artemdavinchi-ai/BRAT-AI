@@ -1883,3 +1883,14 @@
 > perf: route K-quant dot products through runtime SDOT
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T20:26:18+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d5822c2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d5822c2cdd9e1267f3c24feff758f1aa654f528c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: unpatch K-quant helper before restoring calls
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
