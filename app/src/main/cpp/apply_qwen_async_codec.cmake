@@ -366,6 +366,69 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     if(BRAT_CODEC_ADMIT_FUNCTION EQUAL -1 OR BRAT_CODEC_ADMIT_BODY LESS BRAT_CODEC_ADMIT_FUNCTION)
         message(FATAL_ERROR "BRAT async codec: codec admission function boundary was lost during patching (fn=${BRAT_CODEC_ADMIT_FUNCTION}, body=${BRAT_CODEC_ADMIT_BODY}).")
     endif()
+    # BRAT_CODEC_PROFILE_V1: phase-level timings, one compact event per stream chunk.
+    set(A [=[
+    const int K    = TOKENIZER_NUM_CODEBOOKS;
+    const int ring = CODEC_STREAM_RING;
+
+    ggml_backend_tensor_set(sg->codes, codes, 0, (size_t) T * (size_t) K * (size_t) M * sizeof(int32_t));
+]=])
+    set(B [=[
+    const int K    = TOKENIZER_NUM_CODEBOOKS;
+    const int ring = CODEC_STREAM_RING;
+
+    const auto brat_total_begin = std::chrono::steady_clock::now();
+    const auto brat_host_begin = brat_total_begin;
+    ggml_backend_tensor_set(sg->codes, codes, 0, (size_t) T * (size_t) K * (size_t) M * sizeof(int32_t));
+]=])
+    string(REPLACE "\${A}" "\${B}" BRAT_TTS_PIPELINE_SOURCE "\${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+    enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
+    if (st != GGML_STATUS_SUCCESS) {
+]=])
+    set(B [=[
+    const auto brat_host_end = std::chrono::steady_clock::now();
+    const auto brat_compute_begin = brat_host_end;
+    enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
+    const auto brat_compute_end = std::chrono::steady_clock::now();
+    if (st != GGML_STATUS_SUCCESS) {
+]=])
+    string(REPLACE "\${A}" "\${B}" BRAT_TTS_PIPELINE_SOURCE "\${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+    const size_t lane_samples = (size_t) T * (size_t) TOKENIZER_HOP_LENGTH;
+    for (int m = 0; m < M; m++) {
+        if (audio_out && audio_out[m]) {
+            ggml_backend_tensor_get(sg->out, audio_out[m], (size_t) m * lane_samples * sizeof(float),
+                                    lane_samples * sizeof(float));
+        }
+        pc->stream_pos[(size_t) (set0 + m)] += T;
+    }
+    return true;
+]=])
+    set(B [=[
+    const size_t lane_samples = (size_t) T * (size_t) TOKENIZER_HOP_LENGTH;
+    const auto brat_output_begin = brat_compute_end;
+    for (int m = 0; m < M; m++) {
+        if (audio_out && audio_out[m]) {
+            ggml_backend_tensor_get(sg->out, audio_out[m], (size_t) m * lane_samples * sizeof(float),
+                                    lane_samples * sizeof(float));
+        }
+        pc->stream_pos[(size_t) (set0 + m)] += T;
+    }
+    const auto brat_total_end = std::chrono::steady_clock::now();
+    const auto brat_ms = [](auto a, auto b) {
+        return std::chrono::duration<double, std::milli>(b - a).count();
+    };
+    qt_log(QT_LOG_INFO, "[BRAT_CODEC_PROFILE] phase=stream_chunk T=%d M=%d set0=%d codes_bytes=%zu pcm_samples=%zu host_prepare_upload_ms=%.3f graph_compute_ms=%.3f output_readback_ms=%.3f total_ms=%.3f status=ok",
+        T, M, set0, (size_t)T * (size_t)K * (size_t)M * sizeof(int32_t), lane_samples * (size_t)M,
+        brat_ms(brat_host_begin, brat_host_end), brat_ms(brat_compute_begin, brat_compute_end),
+        brat_ms(brat_output_begin, brat_total_end), brat_ms(brat_total_begin, brat_total_end));
+    return true;
+]=])
+    string(REPLACE "\${A}" "\${B}" BRAT_TTS_PIPELINE_SOURCE "\${BRAT_TTS_PIPELINE_SOURCE}")
+
     if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_collect" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_admit" OR
