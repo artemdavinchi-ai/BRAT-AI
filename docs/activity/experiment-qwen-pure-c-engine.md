@@ -321,3 +321,14 @@
 > fix: use Android-safe atomics for decoder statistics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T01:57:40+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`8bbd8a0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8bbd8a0b9c1c0655b6cd0fdd79f43c6ed883477b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: use Android-safe atomic operations for ragged decoder stats
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
