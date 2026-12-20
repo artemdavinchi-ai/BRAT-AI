@@ -7,8 +7,8 @@ package com.bratai.assistant
  * talker and codec are separate GGUF files and must be installed together.
  */
 data class Qwen3TtsRuntimeConfiguration(
-    val talkerModelFile: String = "qwen-talker-0.6b-customvoice-Q4_K_M.gguf",
-    val codecModelFile: String = "qwen-tokenizer-12hz-Q4_K_M.gguf",
+    val talkerModelFile: String = "model.safetensors",
+    val codecModelFile: String = "speech_tokenizer/model.safetensors",
     val languageCode: String = "russian",
     val speakerName: String = "ryan",
     val instruction: String? = null,
