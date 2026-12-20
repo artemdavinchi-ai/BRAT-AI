@@ -28,9 +28,23 @@ include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
 # 0 selects affinity-aware auto scheduling; 1..64 selects an explicit worker count.
 set(QWEN_BACKEND_HEADER "${qwentts_source_SOURCE_DIR}/src/backend.h")
 file(READ "${QWEN_BACKEND_HEADER}" QWEN_BACKEND_HEADER_CONTENT)
-if(NOT QWEN_BACKEND_HEADER_CONTENT MATCHES "BRAT_QWEN_CPU_THREADS")
+if(NOT QWEN_BACKEND_HEADER_CONTENT MATCHES "BRAT_CPU_SCHEDULER_V1")
     set(QWEN_THREAD_HEURISTIC [=[
 static int backend_cpu_n_threads(void) {
+    int n = (int) std::thread::hardware_concurrency() / 2;
+    return n > 0 ? n : 1;
+}
+]=])
+    set(QWEN_THREAD_OLD [=[
+static int backend_cpu_n_threads(void) {
+    const char * configured = std::getenv("BRAT_QWEN_CPU_THREADS");
+    if (configured != nullptr && configured[0] != '\0') {
+        char * end = nullptr;
+        const long requested = std::strtol(configured, &end, 10);
+        if (end != configured && *end == '\0' && requested >= 1 && requested <= 64) {
+            return static_cast<int>(requested);
+        }
+    }
     int n = (int) std::thread::hardware_concurrency() / 2;
     return n > 0 ? n : 1;
 }
@@ -72,12 +86,25 @@ static int backend_cpu_n_threads(void) {
 }
 ]=])
     string(FIND "${QWEN_BACKEND_HEADER_CONTENT}" "${QWEN_THREAD_HEURISTIC}" QWEN_THREAD_HEURISTIC_OFFSET)
-    if(QWEN_THREAD_HEURISTIC_OFFSET EQUAL -1)
-        message(FATAL_ERROR "Pinned qwentts.cpp backend_cpu_n_threads implementation changed; review the thread override patch.")
+    if(NOT QWEN_THREAD_HEURISTIC_OFFSET EQUAL -1)
+        string(REPLACE "${QWEN_THREAD_HEURISTIC}" "${QWEN_THREAD_OVERRIDE}" QWEN_BACKEND_HEADER_CONTENT "${QWEN_BACKEND_HEADER_CONTENT}")
+    else()
+        string(FIND "${QWEN_BACKEND_HEADER_CONTENT}" "${QWEN_THREAD_OLD}" QWEN_THREAD_OLD_OFFSET)
+        if(QWEN_THREAD_OLD_OFFSET EQUAL -1)
+            message(FATAL_ERROR "Pinned qwentts.cpp backend_cpu_n_threads implementation changed; review the CPU scheduler migration.")
+        endif()
+        string(REPLACE "${QWEN_THREAD_OLD}" "${QWEN_THREAD_OVERRIDE}" QWEN_BACKEND_HEADER_CONTENT "${QWEN_BACKEND_HEADER_CONTENT}")
     endif()
-    string(REPLACE "${QWEN_THREAD_HEURISTIC}" "${QWEN_THREAD_OVERRIDE}" QWEN_BACKEND_HEADER_CONTENT "${QWEN_BACKEND_HEADER_CONTENT}")
     file(WRITE "${QWEN_BACKEND_HEADER}" "${QWEN_BACKEND_HEADER_CONTENT}")
 endif()
+
+# sched_getaffinity is used by the CPU worker policy even when older BRAT
+# telemetry patches are already present in a reused FetchContent directory.
+file(READ "${QWEN_BACKEND_HEADER}" QWEN_BACKEND_HEADER_CONTENT)
+if(NOT QWEN_BACKEND_HEADER_CONTENT MATCHES "#include <sched.h>")
+    string(REPLACE "#include <thread>" "#include <thread>\n#include <sched.h>" QWEN_BACKEND_HEADER_CONTENT "${QWEN_BACKEND_HEADER_CONTENT}")
+    file(WRITE "${QWEN_BACKEND_HEADER}" "${QWEN_BACKEND_HEADER_CONTENT}")
+endif())
 
 # BRAT_BACKEND_TELEMETRY_V1: instrument the pinned Qwen backend registry and
 # the GGML scheduler's actual per-node execution device.
@@ -87,7 +114,6 @@ if(NOT BRAT_BACKEND_HEADER_CONTENT MATCHES "BRAT_BACKEND_EXEC_V1")
     set(BRAT_BACKEND_INCLUDE_OLD [=[
 #include "ggml-backend.h"
 #include "qt-error.h"
-#include <sched.h>
 ]=])
     set(BRAT_BACKEND_INCLUDE_NEW [=[
 #include "ggml-backend.h"
