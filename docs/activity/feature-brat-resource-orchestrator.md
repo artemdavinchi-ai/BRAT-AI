@@ -2213,3 +2213,14 @@
 > harden: validate codec lifecycle and suppress cancelled callbacks
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:45:58+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ad58cbd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ad58cbd43de05ea18327d8947dd08041fd10f764)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: isolate codec backend for safe stage overlap
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
