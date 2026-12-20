@@ -1201,3 +1201,14 @@
 > BRAT: keep DAC biases in F32 alongside convolution weights
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:20:13+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`78fd4db`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/78fd4dbc32362285a06e9f43ac4b229369c0423e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: scope convolution timings strictly to DAC stage
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
