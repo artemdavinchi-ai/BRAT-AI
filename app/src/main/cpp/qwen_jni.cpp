@@ -72,6 +72,7 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
         line.find("[BRAT_BACKEND_") != std::string::npos ||
+        line.find("[BRAT_CODEC_BACKEND_SPLIT]") != std::string::npos ||
         line.find("[BRAT_STATEFUL_DECODER_HIT]") != std::string::npos ||
         line.find("[BRAT_SNAKE_NEON_HIT]") != std::string::npos ||
         line.find("[BRAT_Q8_0_SDOT_") != std::string::npos ||
