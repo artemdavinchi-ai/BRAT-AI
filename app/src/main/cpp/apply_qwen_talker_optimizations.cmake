@@ -36,7 +36,9 @@ static struct ggml_tensor * gf_load_pair_fused(WeightCtx * wctx, const GGUFModel
 static struct ggml_tensor * gf_load_conv(WeightCtx * wctx, const GGUFModel & gf, const std::string & name) {
 ]=])
     string(FIND "${GS}" "${A}" POS)
-    if(POS EQUAL -1) message(FATAL_ERROR "BRAT packed gate/up: GGUF loader anchor changed.") endif()
+    if(POS EQUAL -1)
+        message(FATAL_ERROR "BRAT packed gate/up: GGUF loader anchor changed.")
+    endif()
     string(REPLACE "${A}" "${B}" GS "${GS}")
 
     set(A [=[
@@ -56,7 +58,9 @@ struct TalkerMLP {
 };
 ]=])
     string(FIND "${WS}" "${A}" POS)
-    if(POS EQUAL -1) message(FATAL_ERROR "BRAT packed gate/up: TalkerMLP declaration changed.") endif()
+    if(POS EQUAL -1)
+        message(FATAL_ERROR "BRAT packed gate/up: TalkerMLP declaration changed.")
+    endif()
     string(REPLACE "${A}" "${B}" WS "${WS}")
 
     set(A [=[
@@ -77,7 +81,9 @@ static void talker_load_gate_up(WeightCtx * wctx, const GGUFModel & gf, int laye
  // Q, K and V of h [H, cols] as [hd, heads, cols]. With the fused weight
 ]=])
     string(FIND "${WS}" "${A}" POS)
-    if(POS EQUAL -1) message(FATAL_ERROR "BRAT packed gate/up: Talker loader insertion anchor changed.") endif()
+    if(POS EQUAL -1)
+        message(FATAL_ERROR "BRAT packed gate/up: Talker loader insertion anchor changed.")
+    endif()
     string(REPLACE "${A}" "${B}" WS "${WS}")
 
     set(A [=[
@@ -95,7 +101,9 @@ static void talker_load_gate_up(WeightCtx * wctx, const GGUFModel & gf, int laye
         }
 ]=])
     string(FIND "${WS}" "${A}" POS)
-    if(POS EQUAL -1) message(FATAL_ERROR "BRAT packed gate/up: Talker weight-load anchor changed.") endif()
+    if(POS EQUAL -1)
+        message(FATAL_ERROR "BRAT packed gate/up: Talker weight-load anchor changed.")
+    endif()
     string(REPLACE "${A}" "${B}" WS "${WS}")
 
     set(A [=[
@@ -119,7 +127,9 @@ static void talker_load_gate_up(WeightCtx * wctx, const GGUFModel & gf, int laye
     struct ggml_tensor * gu = ggml_swiglu_split(ctx, gate, up);
 ]=])
     string(FIND "${FS}" "${A}" POS)
-    if(POS EQUAL -1) message(FATAL_ERROR "BRAT packed gate/up: Talker MLP graph anchor changed.") endif()
+    if(POS EQUAL -1)
+        message(FATAL_ERROR "BRAT packed gate/up: Talker MLP graph anchor changed.")
+    endif()
     string(REPLACE "${A}" "${B}" FS "${FS}")
 
     if(NOT GS MATCHES "gf_load_pair_fused" OR
