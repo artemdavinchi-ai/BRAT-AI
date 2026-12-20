@@ -2158,3 +2158,14 @@
 > diagnose: isolate CMake source mutation step
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:38:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f10b223`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f10b223c726e1a2a92da61e66f614c31ef938204)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: place codec source checkpoint after first replacement
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
