@@ -279,6 +279,23 @@ bool pipeline_codec_decode_stream_batch]=])
     string(REPLACE "${BRAT_STREAM_RETURN_OLD}" "${BRAT_STREAM_RETURN_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
 endif()
 
+# Record proof that the production on_chunk route enters the persistent batched decoder.
+if(NOT BRAT_CODEC_SOURCE MATCHES "BRAT_STATEFUL_DECODER_HIT_V1")
+    set(BRAT_STATEFUL_STREAM_OLD [=[
+    CodecStreamGraph * sg = codec_stream_graph_ensure(pc, cls, M, false);
+]=])
+    set(BRAT_STATEFUL_STREAM_NEW [=[
+    // BRAT_STATEFUL_DECODER_HIT_V1: persistent conv/KV/overlap state, batched stream graph.
+    qt_log(QT_LOG_INFO, "[BRAT_STATEFUL_DECODER_HIT] path=stream_batch T=%d M=%d persistent_state=1", T, M);
+    CodecStreamGraph * sg = codec_stream_graph_ensure(pc, cls, M, false);
+]=])
+    string(FIND "${BRAT_CODEC_SOURCE}" "${BRAT_STATEFUL_STREAM_OLD}" BRAT_STATEFUL_STREAM_OFFSET)
+    if(BRAT_STATEFUL_STREAM_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Stateful Decoder: pinned streaming batch entry point changed.")
+    endif()
+    string(REPLACE "${BRAT_STATEFUL_STREAM_OLD}" "${BRAT_STATEFUL_STREAM_NEW}" BRAT_CODEC_SOURCE "${BRAT_CODEC_SOURCE}")
+endif()
+
 file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 
 
