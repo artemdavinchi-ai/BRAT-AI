@@ -43,6 +43,16 @@ android {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
+
+            // Android Gradle Plugin invokes CMake with an Android toolchain that
+            // may not search host package prefixes. Pass the host package config
+            // directory explicitly for the opt-in Vulkan experiment.
+            if (System.getenv("BRAT_ENABLE_VULKAN") == "1") {
+                val spirvHeadersDir =
+                    System.getenv("SPIRV_HEADERS_CMAKE_DIR")
+                        ?: "/usr/local/share/cmake/SPIRV-Headers"
+                arguments += listOf("-DSPIRV-Headers_DIR=$spirvHeadersDir")
+            }
         }
     }
 
