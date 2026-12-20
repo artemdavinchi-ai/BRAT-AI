@@ -2257,3 +2257,14 @@
 > diagnose: guard codec admission function scope after source patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:47:29+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`2464464`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2464464b22e963dcd56f3c1a84ca880c202450a4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: release isolated codec backend on every cleanup path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
