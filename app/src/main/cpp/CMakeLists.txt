@@ -259,6 +259,45 @@ if(PURE_OPENBLAS_PATCHED EQUAL -1)
     file(WRITE ${PURE_KERNEL_SOURCE} "${PURE_KERNEL_TEXT}")
 endif()
 
+# Android NDK Clang 19 exposes several upstream job fields as volatile through
+# its stdatomic compatibility layer. Use compiler atomic builtins for those
+# fields, and a CAS helper for the two floating-point timing markers.
+set(PURE_KERNEL_ATOMIC_SOURCE ${PURE_ROOT}/qwen_tts_kernels.c)
+file(READ ${PURE_KERNEL_ATOMIC_SOURCE} PURE_KERNEL_ATOMIC_TEXT)
+set(PURE_KERNEL_ATOMIC_MARKER "BRAT Android kernel atomics use compiler builtins for job counters and timing stats.")
+string(FIND "${PURE_KERNEL_ATOMIC_TEXT}" "${PURE_KERNEL_ATOMIC_MARKER}" PURE_KERNEL_ATOMIC_PATCHED)
+if(PURE_KERNEL_ATOMIC_PATCHED EQUAL -1)
+    string(REPLACE "_Atomic int" "volatile int" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE
+        "static _Atomic double g_mm_wb_t0, g_mm_wb_t1;"
+        "/* ${PURE_KERNEL_ATOMIC_MARKER} */\nstatic volatile double g_mm_wb_t0, g_mm_wb_t1;\nstatic inline double qwen_atomic_load_double(const volatile double *p) { double v; __atomic_load(p, &v, __ATOMIC_RELAXED); return v; }\nstatic inline void qwen_atomic_store_double(volatile double *p, double v) { __atomic_store(p, &v, __ATOMIC_RELAXED); }\nstatic inline int qwen_atomic_compare_exchange_double(volatile double *p, double *expected, double desired) { return __atomic_compare_exchange(p, expected, &desired, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED); }"
+        PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_load_explicit(&g_mm_wb_t0, memory_order_relaxed)" "qwen_atomic_load_double(&g_mm_wb_t0)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_load_explicit(&g_mm_wb_t1, memory_order_relaxed)" "qwen_atomic_load_double(&g_mm_wb_t1)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_compare_exchange_strong_explicit(&g_mm_wb_t0, &expect, now,\n                                                memory_order_relaxed, memory_order_relaxed)" "qwen_atomic_compare_exchange_double(&g_mm_wb_t0, &expect, now)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_store_explicit(&g_mm_wb_t1, qwen_mm_now_s(), memory_order_relaxed)" "qwen_atomic_store_double(&g_mm_wb_t1, qwen_mm_now_s())" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_store_explicit(&g_mm_wb_t0, 0.0, memory_order_relaxed)" "qwen_atomic_store_double(&g_mm_wb_t0, 0.0)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_store_explicit(&g_mm_wb_t1, 0.0, memory_order_relaxed)" "qwen_atomic_store_double(&g_mm_wb_t1, 0.0)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_fetch_add(&counter, 1)" "__atomic_fetch_add(&counter, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_fetch_add(&j->entered, 1)" "__atomic_fetch_add(&j->entered, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_fetch_add(&j->next_panel, 1)" "__atomic_fetch_add(&j->next_panel, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_fetch_add(&j->next, 1)" "__atomic_fetch_add(&j->next, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_fetch_add(&j->next_block, 1)" "__atomic_fetch_add(&j->next_block, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_store(&job.next_panel, 0)" "__atomic_store_n(&job.next_panel, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_store(&job.entered, 0)" "__atomic_store_n(&job.entered, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_store(&job.next, 0)" "__atomic_store_n(&job.next, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_store(&job.next_block, 0)" "__atomic_store_n(&job.next_block, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(REPLACE "atomic_load(&job.entered)" "__atomic_load_n(&job.entered, __ATOMIC_SEQ_CST)" PURE_KERNEL_ATOMIC_TEXT "${PURE_KERNEL_ATOMIC_TEXT}")
+    string(FIND "${PURE_KERNEL_ATOMIC_TEXT}" "${PURE_KERNEL_ATOMIC_MARKER}" PURE_KERNEL_ATOMIC_PATCHED)
+    string(FIND "${PURE_KERNEL_ATOMIC_TEXT}" "_Atomic int" PURE_KERNEL_ATOMIC_FIELDS_REMAIN)
+    string(FIND "${PURE_KERNEL_ATOMIC_TEXT}" "atomic_fetch_add(&j->entered, 1)" PURE_KERNEL_ATOMIC_FETCH_REMAINS)
+    string(FIND "${PURE_KERNEL_ATOMIC_TEXT}" "atomic_store(&job.entered, 0)" PURE_KERNEL_ATOMIC_STORE_REMAINS)
+    if(PURE_KERNEL_ATOMIC_PATCHED EQUAL -1 OR NOT PURE_KERNEL_ATOMIC_FIELDS_REMAIN EQUAL -1 OR NOT PURE_KERNEL_ATOMIC_FETCH_REMAINS EQUAL -1 OR NOT PURE_KERNEL_ATOMIC_STORE_REMAINS EQUAL -1)
+        message(FATAL_ERROR "Failed to apply Android kernel atomic compatibility patch")
+    endif()
+    file(WRITE ${PURE_KERNEL_ATOMIC_SOURCE} "${PURE_KERNEL_ATOMIC_TEXT}")
+endif()
+
 # Android's older UAPI headers may omit runtime DOTPROD/I8MM bits. Supply the
 # documented Linux arm64 values so compiled KleidiAI kernels are not silently
 # disabled by feature detection.
