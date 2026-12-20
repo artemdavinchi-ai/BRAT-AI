@@ -165,6 +165,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
             slot->perf.codec_ms += result.ms;
             if (!result.ok) {
                 slot->finished = true;
+                slot->has_frame = false;
                 slot->fin_status = QT_STATUS_GENERATE_FAILED;
             } else {
                 auto & callback = pending.callbacks[(size_t)m];
@@ -172,6 +173,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
                     !callback(result.audio[(size_t)m].data(), pending.T * TOKENIZER_HOP_LENGTH)) {
                     qt_log(QT_LOG_INFO, "[Pipeline] on_chunk callback aborted the synthesis (lane %d)", m);
                     slot->finished = true;
+                    slot->has_frame = false;
                     slot->fin_status = QT_STATUS_CANCELLED;
                 }
             }
@@ -335,8 +337,8 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
     endif()
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
-    string(REPLACE "    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
-                   "    (void) tts_engine_codec_collect(e, false);\n\n    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
+    string(REPLACE "    // 3) Batched code predictor over all N lanes in lockstep. Lanes"
+                   "    (void) tts_engine_codec_collect(e, false);\n\n    // 3) Batched code predictor over all N lanes in lockstep. Lanes"
                    BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
     # Keep first-audio latency intact: the initial T=1 codec chunk is collected
     # immediately. Wider steady-state batches remain asynchronous and overlap Talker.
@@ -362,6 +364,8 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker = std::make_unique" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "submit_future<BratCodecFlushResult>" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_has_retiring_slot" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "tts_engine_codec_collect\\(e, false\\)" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker->shutdown\\(\\)" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_admit_ok" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "encode_ok" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "decode_ok" OR
