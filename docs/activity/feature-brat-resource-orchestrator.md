@@ -2092,3 +2092,14 @@
 > docs: record integrated bounded codec worker and Talker packing
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:23:06+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9142861`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/914286174bcf2e682a69ce24c19a9fe93b214dfb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: align Neural Runtime charter with CPU-only integration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
