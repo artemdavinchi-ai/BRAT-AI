@@ -1355,3 +1355,14 @@
 > fix(cmake): close Vulkan option branch before Android patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:59:48+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`725760b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/725760b61411575ed346b2c067b98f3d2c5c7cb1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Instrument GGML backend selection and actual node execution; enable Vulkan JNI selection
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
