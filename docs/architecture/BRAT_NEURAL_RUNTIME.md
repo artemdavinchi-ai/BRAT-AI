@@ -55,7 +55,7 @@ Reports:
 Capabilities must distinguish detected, usable, tested and benchmarked. A detected Vulkan device is not proof that a useful Vulkan inference backend exists.
 
 ### D. Backend Contract
-A backend advertises supported operations, tensor types/layouts, quantization formats, memory domains, synchronization model, streaming support and limitations. Initial backend remains the existing GGML CPU implementation. Later candidates are separate adapters, not conditional branches spread through workload code.
+A backend advertises supported operations, tensor types/layouts, quantization formats, memory domains, synchronization model, streaming support and limitations. GGML is an untrusted candidate, not the presumed foundation. The current Qwen+GGML path is a reference point for comparison only. Before it becomes the first production backend, it must pass the backend viability gate in Phase 0. Alternative runtimes must be tested against the same workload and model semantics. Later candidates are separate adapters, not conditional branches spread through workload code.
 
 Potential backends are evaluated independently:
 - GGML CPU (including runtime-dispatched KleidiAI kernels);
@@ -117,15 +117,19 @@ Do not force a single native binary or backend across all operating systems. Sha
 
 ## 6. Initial implementation sequence
 
-### Phase 0 — Baseline and inventory
-- Freeze the current Qwen path as the correctness/performance reference.
+### Phase 0 — Backend viability gate (must pass before architecture adoption)
+- Treat the current Qwen+GGML path as a candidate, not as the trusted foundation.
+- Verify model loading, output correctness and numerical stability independently of performance.
+- Establish whether the observed latency and streaming failures originate in Qwen orchestration, GGML kernels, JNI/PCM transfer, or audio consumption.
 - Record exact source revisions, model hashes, build flags and runtime settings.
-- Inventory actual GGML/KleidiAI kernel dispatch and existing diagnostics.
+- Inventory actual GGML/KleidiAI kernel dispatch; an enabled CMake option is not evidence that optimized kernels execute.
+- Run the same workload and quality checks through at least one genuinely independent execution path where model compatibility permits. Do not compare different model variants or different synthesis settings as if they were backend-only changes.
 - Define repeatable benchmark corpus and output validation.
-- Establish baseline on POCO X7 Pro: cold/warm latency, RTF, TTFA/first chunk, memory, thermal behavior and audio starvation.
+- Establish POCO X7 Pro cold/warm latency, RTF, TTFA/first chunk, memory, thermal behavior and audio starvation.
+- Decision gate: keep GGML, replace it, or retain it only as a compatibility fallback based on correctness and repeated measurements.
 
 ### Phase 1 — Minimal runtime contracts
-Introduce only the contracts required to wrap the current backend:
+After Phase 0 selects a viable execution path, introduce only the contracts required to host it:
 - DeviceProfile / Capability;
 - ModelDescriptor / WorkloadDescriptor;
 - BackendDescriptor;
@@ -133,7 +137,7 @@ Introduce only the contracts required to wrap the current backend:
 - RuntimeSession;
 - StageMetrics / RunReport.
 
-The existing GGML path remains the only production backend. The first migration must not change numerical behavior or audio output.
+The selected backend is not predetermined. The first migration must preserve verified numerical behavior and audio output.
 
 ### Phase 2 — Qwen workload adapter
 Move Qwen-specific orchestration behind a workload adapter. Preserve the existing model files and inference path initially. Add stage-level timing and explicit model/runtime version reporting.
@@ -172,4 +176,4 @@ Each backend or optimization must pass:
 
 ## 9. First concrete milestone
 
-Deliver a read-only runtime inventory and benchmark baseline, then introduce the minimal contracts around the existing GGML backend without changing the execution path. The first measurable performance experiment after that is Q8_0 versus the current Q4_K_M under the same benchmark protocol, followed by isolated LiteRT and decoder-kernel experiments.
+Deliver the backend viability gate first: establish whether GGML is actually suitable, isolate the source of latency/streaming failure, and compare an independent execution path under equivalent workload conditions. Only then introduce minimal runtime contracts around the selected backend. Quantization experiments such as Q8_0 versus Q4_K_M come after backend correctness and attribution are established.
