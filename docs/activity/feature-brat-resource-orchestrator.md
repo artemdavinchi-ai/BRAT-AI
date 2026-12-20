@@ -2202,3 +2202,14 @@
 > fix: restore output variable in async codec CMake replacements
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:41:32+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`dbcad66`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dbcad663832ec71b18f57609c17244acff80d3e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> harden: validate codec lifecycle and suppress cancelled callbacks
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
