@@ -1410,3 +1410,14 @@
 > perf(qwen): enable guarded ARM NEON fp16 dot kernel
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:41:18+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e0454d2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e0454d26b95b66367cf83885352e096a5d260c40)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): use guarded ARM NEON kernel in production streaming
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
