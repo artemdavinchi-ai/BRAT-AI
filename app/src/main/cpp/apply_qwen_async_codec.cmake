@@ -352,7 +352,11 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_bounded_serial_worker.h" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker = std::make_unique" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "submit_future<BratCodecFlushResult>" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_has_retiring_slot")
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_has_retiring_slot" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_admit_ok" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "encode_ok" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "decode_ok" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "compact_ok")
         message(FATAL_ERROR "BRAT async codec patch incomplete; refusing a partial scheduler integration.")
     endif()
     file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
