@@ -117,6 +117,12 @@ Do not force a single native binary or backend across all operating systems. Sha
 
 ## 6. Initial implementation sequence
 
+### Immediate experiment: Android Vulkan (isolated build)
+
+The current Android production build explicitly selects `CPU` and compiles GGML with Vulkan disabled. A manual workflow, `.github/workflows/qwen-vulkan-experiment.yml`, builds a separate APK with the GGML Vulkan backend enabled. In that APK only, Qwen asks GGML to select its best available device; the startup log must confirm the actual selected backend. A Vulkan-enabled build is not evidence that inference ran on the GPU.
+
+The Vulkan experiment is deliberately opt-in and does not change the default CPU build. It must be rejected if it crashes, silently falls back without being reported, produces incorrect audio, or regresses stability. Upstream `llama.cpp` has a reported Qwen3-TTS Vulkan `GET_ROWS` view-offset assertion and unsupported-op fallback; that report is a risk signal, not proof that this pinned `qwentts.cpp` GGML revision has the same defect. Validate this exact pinned revision and exact device.
+
 ### Phase 0 — Backend viability gate (must pass before architecture adoption)
 - Treat the current Qwen+GGML path as a candidate, not as the trusted foundation.
 - Verify model loading, output correctness and numerical stability independently of performance.
