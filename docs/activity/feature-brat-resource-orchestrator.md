@@ -2235,3 +2235,14 @@
 > telemetry: retain codec backend split marker in Event Journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:46:48+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7038117`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7038117ae619ab43a65b8ea7ae2f9e505a2b14f2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> harden: verify separate codec backend lifecycle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
