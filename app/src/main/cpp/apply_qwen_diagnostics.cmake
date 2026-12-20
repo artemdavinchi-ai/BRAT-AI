@@ -932,7 +932,7 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
             if (dst->src[0]->type == GGML_TYPE_Q8_0) {
                 static int brat_q8_candidate_logged = 0;
                 if (__atomic_exchange_n(&brat_q8_candidate_logged, 1, __ATOMIC_RELAXED) == 0) {
-                    GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CANDIDATE] src0=%s src1=%s ne0=%lld ne1=%lld\\n",
+                    GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CANDIDATE] src0=%s src1=%s ne0=%lld ne1=%lld\n",
                         ggml_type_name(dst->src[0]->type), ggml_type_name(dst->src[1]->type),
                         (long long) dst->src[0]->ne[0], (long long) dst->src[0]->ne[1]);
                 }
@@ -1358,7 +1358,7 @@ static bool brat_q8_0_sdot_available(void) {
         const int detected = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
         static int capability_logged = 0;
         if (__atomic_exchange_n(&capability_logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CAPABILITY] HWCAP_ASIMDDP=%d\\n", detected);
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CAPABILITY] HWCAP_ASIMDDP=%d\n", detected);
         }
         int expected = -1;
         (void) __atomic_compare_exchange_n(&available, &expected, detected, 0,
@@ -1376,12 +1376,12 @@ void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
     if (nrc != 1) {
         static int nrc_fallback_logged = 0;
         if (__atomic_exchange_n(&nrc_fallback_logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=nrc_not_one nrc=%d\\n", nrc);
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=nrc_not_one nrc=%d\n", nrc);
         }
     } else if (!brat_sdot_capable) {
         static int capability_fallback_logged = 0;
         if (__atomic_exchange_n(&capability_fallback_logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=dotprod_unavailable\\n");
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=dotprod_unavailable\n");
         }
     }
     if (nrc == 1 && brat_sdot_capable) {
@@ -1422,7 +1422,7 @@ if(NOT BRAT_KLEIDIAI_DIAG_SOURCE MATCHES "BRAT_Q8_0_SDOT_CANDIDATE")
             if (dst->src[0]->type == GGML_TYPE_Q8_0) {
                 static int brat_q8_candidate_logged = 0;
                 if (__atomic_exchange_n(&brat_q8_candidate_logged, 1, __ATOMIC_RELAXED) == 0) {
-                    GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CANDIDATE] src0=%s src1=%s ne0=%lld ne1=%lld\\n",
+                    GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CANDIDATE] src0=%s src1=%s ne0=%lld ne1=%lld\n",
                         ggml_type_name(dst->src[0]->type), ggml_type_name(dst->src[1]->type),
                         (long long) dst->src[0]->ne[0], (long long) dst->src[0]->ne[1]);
                 }
@@ -1447,7 +1447,7 @@ if(BRAT_GGML_ARM_QUANTS_DIAG_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1" AND
         const int detected = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
         static int capability_logged = 0;
         if (__atomic_exchange_n(&capability_logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CAPABILITY] HWCAP_ASIMDDP=%d\\n", detected);
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_CAPABILITY] HWCAP_ASIMDDP=%d\n", detected);
         }
 ]=])
     string(FIND "${BRAT_GGML_ARM_QUANTS_DIAG_SOURCE}" "${BRAT_Q8_CAP_OLD}" BRAT_Q8_CAP_OFFSET)
@@ -1464,12 +1464,12 @@ if(BRAT_GGML_ARM_QUANTS_DIAG_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1" AND
     if (nrc != 1) {
         static int nrc_fallback_logged = 0;
         if (__atomic_exchange_n(&nrc_fallback_logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=nrc_not_one nrc=%d\\n", nrc);
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=nrc_not_one nrc=%d\n", nrc);
         }
     } else if (!brat_sdot_capable) {
         static int capability_fallback_logged = 0;
         if (__atomic_exchange_n(&capability_fallback_logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=dotprod_unavailable\\n");
+            GGML_LOG_INFO("[BRAT_Q8_0_SDOT_FALLBACK] reason=dotprod_unavailable\n");
         }
     }
     if (nrc == 1 && brat_sdot_capable) {
