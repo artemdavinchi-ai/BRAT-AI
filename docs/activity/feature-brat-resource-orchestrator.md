@@ -1674,3 +1674,14 @@
 > Remove Vulkan runtime selection and diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:15:35+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`02a5d36`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/02a5d3639a08931dc34c05f71da51b9d7fa06d8f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Remove ARM kernel switch from native API
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
