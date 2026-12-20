@@ -2488,3 +2488,14 @@
 > fix: scope GEMM tracing to mul_mat function
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T23:28:12+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`44a2764`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/44a27648dbb53a5648433ffba0f45cd7eb17f154)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: match GEMM task summary within function boundary
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
