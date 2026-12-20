@@ -34,27 +34,36 @@ if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_BACKEND_SPLIT_V1")
     endif()
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
+    # Route every partial-load cleanup and normal teardown through one owner-aware helper.
+    string(REPLACE "pipeline_codec_free(&pt->codec);" "brat_pipeline_codec_free(pt);" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
     set(A [=[
-    pipeline_codec_free(&pt->codec);
+bool pipeline_tts_load(PipelineTTS * pt,
 ]=])
     set(B [=[
+static void brat_pipeline_codec_free(PipelineTTS * pt) {
     BackendPair codec_bp = pt->codec.bp;
     pipeline_codec_free(&pt->codec);
     if (codec_bp.backend && codec_bp.backend != pt->bp.backend) {
         backend_release(codec_bp.backend, codec_bp.cpu_backend);
     }
+    pt->codec.bp = {};
+    pt->codec.backend = NULL;
+}
+
+bool pipeline_tts_load(PipelineTTS * pt,
 ]=])
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${A}" BRAT_CODEC_BACKEND_FREE_OLD)
-    if(BRAT_CODEC_BACKEND_FREE_OLD EQUAL -1)
-        message(FATAL_ERROR "BRAT codec backend split: codec free anchor changed.")
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${A}" BRAT_CODEC_BACKEND_HELPER_ANCHOR)
+    if(BRAT_CODEC_BACKEND_HELPER_ANCHOR EQUAL -1)
+        message(FATAL_ERROR "BRAT codec backend split: helper insertion anchor changed.")
     endif()
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "codec_threads = backend_cpu_n_threads() / 2" BRAT_CODEC_THREADS_MARKER)
-    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "backend_release(codec_bp.backend, codec_bp.cpu_backend)" BRAT_CODEC_RELEASE_MARKER)
-    if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_BACKEND_SPLIT_V1" OR
-       BRAT_CODEC_THREADS_MARKER EQUAL -1 OR BRAT_CODEC_RELEASE_MARKER EQUAL -1)
-        message(FATAL_ERROR "BRAT codec backend split patch incomplete.")
+    string(REGEX MATCHALL "pipeline_codec_free\\(&pt->codec\\);" BRAT_CODEC_FREE_CALLS "${BRAT_TTS_PIPELINE_SOURCE}")
+    list(LENGTH BRAT_CODEC_FREE_CALLS BRAT_CODEC_FREE_CALL_COUNT)
+    if(BRAT_CODEC_FREE_CALL_COUNT LESS 1 OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_pipeline_codec_free\\(pt\\)")
+        message(FATAL_ERROR "BRAT codec backend split: codec backend release path incomplete.")
     endif()
     file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
 endif()
