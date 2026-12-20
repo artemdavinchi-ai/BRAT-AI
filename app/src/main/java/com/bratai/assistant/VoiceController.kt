@@ -368,45 +368,85 @@ class VoiceController(
 
 
     /**
-     * Bridges native GGML/Qwen profiler output into the same session journal as
-     * Voice System events. EXECUTED requires a native hit marker, not mere availability.
+     * Imports every native diagnostic line into the request journal.
+     * Do not filter by known marker names: new engine stages must remain visible
+     * without requiring another Kotlin release just to recognize their prefix.
      */
     private fun recordNativeRuntimeDiagnostics(operation: Operation, lines: List<String>) {
-        val relevant = lines.filter { line ->
-            line.contains("[BRAT_") || line.contains("[Perf]") ||
-                line.contains("[CodecPerf]") || line.contains("[CodecStreamPerf]") ||
-                line.contains("[PCM_JNI]") || line.contains("TTFA")
+        val limit = 65_536
+        lines.take(limit).forEachIndexed { index, line ->
+            val marker = Regex("\\[([A-Za-z0-9_]+)]").find(line)?.groupValues?.getOrNull(1)
+            val eventName = "NATIVE_${marker ?: "RAW_LINE"}"
+            journal?.record(
+                level = when {
+                    line.contains("ERROR", ignoreCase = true) || line.contains("failed", ignoreCase = true) ->
+                        VoiceDiagnosticLevel.ERROR
+                    line.contains("WARN", ignoreCase = true) || line.contains("warning", ignoreCase = true) ->
+                        VoiceDiagnosticLevel.WARNING
+                    else -> VoiceDiagnosticLevel.INFO
+                },
+                component = "NATIVE_RUNTIME",
+                event = eventName,
+                message = line,
+                attributes = mapOf(
+                    "nativeLineIndex" to index.toString(),
+                    "requestId" to operation.requestId.toString()
+                ),
+                traceId = operation.traceId,
+                spanId = "native-${operation.requestId}",
+                parentSpanId = "request-${operation.requestId}",
+                source = "native_runtime"
+            )
         }
-        val limit = 300
-        relevant.take(limit).forEachIndexed { index, line ->
-            val marker = Regex("\\[([A-Z0-9_]+)]").find(line)?.groupValues?.getOrNull(1)
-            record(operation, "NATIVE_${marker ?: "PROFILER_EVENT"}", line,
-                mapOf("source" to "native_profiler", "nativeLineIndex" to index.toString()))
+        if (lines.size > limit) {
+            journal?.record(
+                level = VoiceDiagnosticLevel.WARNING,
+                component = "NATIVE_RUNTIME",
+                event = "NATIVE_LOG_LINES_OMITTED",
+                message = "Native diagnostic buffer exceeded the Kotlin import limit.",
+                attributes = mapOf(
+                    "captured" to limit.toString(),
+                    "omitted" to (lines.size - limit).toString()
+                ),
+                traceId = operation.traceId,
+                source = "native_runtime"
+            )
         }
-        if (relevant.size > limit) {
-            record(operation, "NATIVE_PROFILER_LINES_OMITTED",
-                "Native profiler emitted more relevant lines than the per-session journal import limit.",
-                mapOf("captured" to limit.toString(), "omitted" to (relevant.size - limit).toString()))
+
+        val errors = lines.count {
+            it.contains("ERROR", ignoreCase = true) || it.contains("failed", ignoreCase = true)
         }
-        val checks = listOf(
-            "STATEFUL_DECODER" to "[BRAT_STATEFUL_DECODER_HIT]",
-            "NEON_SNAKEBETA" to "[BRAT_SNAKE_NEON_HIT]",
-            "SDOT_Q8_0" to "[BRAT_Q8_0_SDOT_HIT]",
-            "CPU_SCHEDULER" to "[BRAT_CPU_SCHEDULER]"
+        val warnings = lines.count {
+            it.contains("WARN", ignoreCase = true) || it.contains("warning", ignoreCase = true)
+        }
+        val stageLines = lines.filter {
+            it.contains("Talker step", ignoreCase = true) ||
+                it.contains("Code Predictor", ignoreCase = true) ||
+                it.contains("Codec head", ignoreCase = true) ||
+                it.contains("Speech decoder", ignoreCase = true) ||
+                it.contains("[STAGE]") || it.contains("[F2STAGE]")
+        }
+        val summary = mapOf(
+            "nativeLines" to lines.size.toString(),
+            "importedLines" to minOf(lines.size, limit).toString(),
+            "errorLines" to errors.toString(),
+            "warningLines" to warnings.toString(),
+            "stageTimingLines" to stageLines.size.toString(),
+            "ttfaLines" to lines.count { it.contains("TTFA", ignoreCase = true) || it.contains("first audio", ignoreCase = true) }.toString(),
+            "frameSummary" to lines.firstOrNull { it.contains("Generated ", ignoreCase = true) && it.contains("frames") }.orEmpty(),
+            "rtfSummary" to lines.firstOrNull { it.contains("RTF", ignoreCase = true) }.orEmpty()
         )
-        checks.forEach { (mechanism, marker) ->
-            val hits = lines.count { it.contains(marker) }
-            record(operation, "MECHANISM_VERIFICATION",
-                if (hits > 0) "$mechanism реально выполнил работу в этом сеансе" else "$mechanism: выполнение не подтверждено журналом этого сеанса",
-                mapOf("mechanism" to mechanism, "status" to if (hits > 0) "EXECUTED" else "NOT_OBSERVED",
-                    "nativeMarker" to marker, "hitCount" to hits.toString()))
-        }
-        val backendExec = lines.count { it.contains("[BRAT_BACKEND_EXEC]") }
-        val f32 = lines.count { it.contains("[BRAT_DAC_F32_") }
-        record(operation, "NATIVE_RUNTIME_SESSION_SUMMARY", "Сводка фактических событий Neural Runtime",
-            mapOf("nativeLines" to lines.size.toString(), "relevantLines" to relevant.size.toString(),
-                "backendGraphNodesExecuted" to backendExec.toString(), "dacF32Markers" to f32.toString(),
-                "profilerDropped" to lines.firstOrNull { it.contains("[BRAT_PROFILER_DROPPED]") }.orEmpty()))
+        journal?.record(
+            level = if (errors > 0) VoiceDiagnosticLevel.WARNING else VoiceDiagnosticLevel.INFO,
+            component = "NATIVE_RUNTIME",
+            event = "NATIVE_RUNTIME_SESSION_SUMMARY",
+            message = "Complete native diagnostic stream imported; summary is derived from raw lines.",
+            attributes = summary,
+            traceId = operation.traceId,
+            spanId = "native-summary-${operation.requestId}",
+            parentSpanId = "request-${operation.requestId}",
+            source = "native_runtime"
+        )
     }
     private fun qwenSynthesisSettings(model: VoiceModelDescriptor): Map<String, String> {
         if (runtime !is Qwen3TtsRuntime) {
