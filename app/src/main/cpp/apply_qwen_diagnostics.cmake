@@ -281,6 +281,95 @@ endif()
 
 file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 
+
+# BRAT_DAC_FULL_F32_V1: keep DAC convolution weights in F32 from model load
+# through CONV_2D / MUL_MAT / COL2IM execution. Other model components retain
+# the existing F16 convolution policy.
+set(BRAT_DAC_CPP "${qwentts_source_SOURCE_DIR}/src/dac-decoder-v2.h")
+file(READ "${BRAT_DAC_CPP}" BRAT_DAC_SOURCE)
+if(NOT BRAT_DAC_SOURCE MATCHES "BRAT_DAC_FULL_F32_V1")
+    set(BRAT_DAC_LOAD_ANCHOR [=[
+static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {
+]=])
+    set(BRAT_DAC_LOAD_INSERT [=[
+/* BRAT_DAC_FULL_F32_V1 */
+static struct ggml_tensor * dac_load_conv_f32(WeightCtx * wctx, const GGUFModel & gf, const std::string & name) {
+    const struct ggml_tensor * source = ggml_get_tensor(gf.meta, name.c_str());
+    if (source == nullptr) {
+        qt_throw("[DAC] convolution weight '%s' is missing", name.c_str());
+    }
+    struct ggml_tensor * tensor = gf_load_tensor_f32(wctx, gf, name);
+    if (tensor == nullptr || tensor->type != GGML_TYPE_F32) {
+        qt_throw("[DAC] convolution weight '%s' could not be promoted to F32 (source=%s runtime=%s)",
+                 name.c_str(), ggml_type_name(source->type),
+                 tensor != nullptr ? ggml_type_name(tensor->type) : "null");
+    }
+    qt_log(QT_LOG_INFO, "[BRAT_DAC_WEIGHT] name=%s source_type=%s runtime_type=%s elements=%lld conversion=%s",
+           name.c_str(), ggml_type_name(source->type), ggml_type_name(tensor->type),
+           (long long) ggml_nelements(tensor),
+           source->type == GGML_TYPE_F32 ? "none" : "widen_to_f32");
+    return tensor;
+}
+
+static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_LOAD_ANCHOR}" BRAT_DAC_LOAD_OFFSET)
+    if(BRAT_DAC_LOAD_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: pinned dac_decoder_load insertion point changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_LOAD_ANCHOR}" "${BRAT_DAC_LOAD_INSERT}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_CALL_OLD [=[
+d->conv_pre_w = gf_load_conv(&wctx, gf, "tok_dec.dec.0.conv.weight");
+]=])
+    set(BRAT_DAC_CALL_NEW [=[
+d->conv_pre_w = dac_load_conv_f32(&wctx, gf, "tok_dec.dec.0.conv.weight");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_CALL_OLD}" BRAT_DAC_CALL_OFFSET)
+    if(BRAT_DAC_CALL_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: pre-conv weight load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_CALL_OLD}" "${BRAT_DAC_CALL_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_C1_OLD [=[
+ru.c1w             = gf_load_conv(&wctx, gf, std::string(rp) + ".conv1.weight");
+]=])
+    set(BRAT_DAC_C1_NEW [=[
+ru.c1w             = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv1.weight");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C1_OLD}" BRAT_DAC_C1_OFFSET)
+    if(BRAT_DAC_C1_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: residual conv1 weight load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_C1_OLD}" "${BRAT_DAC_C1_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_C2_OLD [=[
+ru.c2w             = gf_load_conv(&wctx, gf, std::string(rp) + ".conv2.weight");
+]=])
+    set(BRAT_DAC_C2_NEW [=[
+ru.c2w             = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv2.weight");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C2_OLD}" BRAT_DAC_C2_OFFSET)
+    if(BRAT_DAC_C2_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: residual conv2 weight load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_C2_OLD}" "${BRAT_DAC_C2_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_POST_OLD [=[
+d->conv_post_w = gf_load_conv(&wctx, gf, "tok_dec.dec.6.conv.weight");
+]=])
+    set(BRAT_DAC_POST_NEW [=[
+d->conv_post_w = dac_load_conv_f32(&wctx, gf, "tok_dec.dec.6.conv.weight");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_POST_OLD}" BRAT_DAC_POST_OFFSET)
+    if(BRAT_DAC_POST_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: post-conv weight load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_POST_OLD}" "${BRAT_DAC_POST_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    file(WRITE "${BRAT_DAC_CPP}" "${BRAT_DAC_SOURCE}")
+endif()
+
 # Profile the three internal phases of every codec CONV_2D node. This separates
 # patch gathering (im2col), GEMM, and output scatter without changing math.
 set(BRAT_GGML_OPS_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
@@ -634,6 +723,9 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
                 GGML_LOG_INFO("[BRAT_CONV_GATE_SUMMARY] stage=dac op=%s count=%u total_us=%llu\n",
                     ggml_op_name((enum ggml_op) op), gate_count,
                     (unsigned long long) threadpool->brat_codec_op_us[4][op]);
+                GGML_LOG_INFO("[BRAT_DAC_F32_SUMMARY] stage=dac op=%s count=%u graph_total_us=%llu\n",
+                    ggml_op_name((enum ggml_op) op), gate_count,
+                    (unsigned long long) threadpool->brat_codec_op_us[4][op]);
             }
         }
         for (int stage = 0; stage < 6; ++stage) {
@@ -682,7 +774,9 @@ static void ggml_compute_forward(struct ggml_compute_params * params, struct ggm
         tensor->op == GGML_OP_CONV_2D_DW ||
         tensor->op == GGML_OP_CONV_3D ||
         tensor->op == GGML_OP_CONV_TRANSPOSE_2D ||
-        tensor->op == GGML_OP_CONV_TRANSPOSE_1D;
+        tensor->op == GGML_OP_CONV_TRANSPOSE_1D ||
+        tensor->op == GGML_OP_MUL_MAT ||
+        tensor->op == GGML_OP_COL2IM_1D;
     struct ggml_threadpool * brat_tp = (struct ggml_threadpool *) params->threadpool;
     const bool brat_dac_conv_gate = brat_conv_gate_op && params->ith == 0 &&
         brat_tp != NULL && brat_tp->brat_codec_profile && brat_tp->brat_codec_stage == 4;
@@ -710,6 +804,18 @@ static void ggml_compute_forward(struct ggml_compute_params * params, struct ggm
             (long long) (brat_src1 != NULL ? brat_src1->ne[3] : 0),
             (long long) tensor->ne[0], (long long) tensor->ne[1],
             (long long) tensor->ne[2], (long long) tensor->ne[3]);
+        const bool brat_dac_f32 = brat_src0 != NULL &&
+            brat_src0->type == GGML_TYPE_F32 &&
+            (brat_src1 == NULL || brat_src1->type == GGML_TYPE_F32) &&
+            tensor->type == GGML_TYPE_F32;
+        GGML_LOG_INFO("[BRAT_DAC_F32_OP] stage=dac op=%s route=%s src0_name=%s src0_type=%s src1_type=%s output_type=%s compute_type=%s accumulator_type=%s\n",
+            ggml_op_name(tensor->op), brat_extra_handled ? "extra_backend" : "cpu_native",
+            brat_src0 != NULL ? brat_src0->name : "none",
+            brat_src0 != NULL ? ggml_type_name(brat_src0->type) : "none",
+            brat_src1 != NULL ? ggml_type_name(brat_src1->type) : "none",
+            ggml_type_name(tensor->type),
+            brat_dac_f32 ? "F32" : "NOT_F32",
+            brat_dac_f32 ? "F32" : "NOT_F32");
     }
     if (brat_extra_handled) {
 ]=])
