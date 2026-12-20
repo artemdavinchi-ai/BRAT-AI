@@ -147,3 +147,22 @@ if(PURE_SD_PATCHED EQUAL -1)
     endif()
     file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
 endif()
+
+# Android defines __linux__, but Bionic does not expose the GNU cpu_set_t/
+# affinity API used by Pure's optional decoder-lane pinning. That lane is not
+# part of the Android execution path; keep the normal pthread pool and compile
+# the affinity-only helpers out on Android.
+set(PURE_THREAD_SOURCE ${PURE_ROOT}/qwen_tts_thread.c)
+file(READ ${PURE_THREAD_SOURCE} PURE_THREAD_TEXT)
+string(FIND "${PURE_THREAD_TEXT}" "!defined(__ANDROID__)" PURE_THREAD_PATCHED)
+if(PURE_THREAD_PATCHED EQUAL -1)
+    string(REPLACE
+        "#if defined(__linux__)\n"
+        "#if defined(__linux__) && !defined(__ANDROID__)\n"
+        PURE_THREAD_TEXT "${PURE_THREAD_TEXT}")
+    string(FIND "${PURE_THREAD_TEXT}" "!defined(__ANDROID__)" PURE_THREAD_PATCHED)
+    if(PURE_THREAD_PATCHED EQUAL -1)
+        message(FATAL_ERROR "Failed to disable the Linux-only CPU-affinity lane on Android")
+    endif()
+    file(WRITE ${PURE_THREAD_SOURCE} "${PURE_THREAD_TEXT}")
+endif()
