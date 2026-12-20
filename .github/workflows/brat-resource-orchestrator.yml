@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feature/brat-resource-orchestrator
+    paths-ignore:
+      - "docs/activity/**"
   workflow_dispatch:
     inputs:
       dac_int8_sdot:
