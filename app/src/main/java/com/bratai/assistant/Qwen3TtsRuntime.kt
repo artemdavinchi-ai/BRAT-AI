@@ -107,7 +107,6 @@ class Qwen3TtsRuntime internal constructor(
         sampling: QwenSamplingParameters,
         speakerOverride: String? = null,
         maxDurationMsOverride: Long? = null,
-        experimentalArmF16F32: Boolean = false,
         onChunk: (FloatArray) -> Boolean
     ): QwenStreamingStats = synthesizeStreamingInternal(
         text,
@@ -115,7 +114,6 @@ class Qwen3TtsRuntime internal constructor(
         sampling.boundedForDiagnosticText(text),
         speakerOverride,
         maxDurationMsOverride ?: QwenSamplingParameters.diagnosticTimeoutMs(text),
-        experimentalArmF16F32,
         onChunk
     )
 
@@ -125,7 +123,6 @@ class Qwen3TtsRuntime internal constructor(
         sampling: QwenSamplingParameters,
         speakerOverride: String?,
         maxDurationMs: Long,
-        experimentalArmF16F32: Boolean = false,
         onChunk: (FloatArray) -> Boolean
     ): QwenStreamingStats {
         require(text.isNotBlank()) { "Qwen synthesis text must not be blank" }
@@ -144,7 +141,6 @@ class Qwen3TtsRuntime internal constructor(
                 instruction = configuration.instruction,
                 sampling = sampling,
                 maxDurationMs = maxDurationMs,
-                experimentalArmF16F32 = experimentalArmF16F32,
                 onChunk = QwenPcmChunkCallback { samples ->
                     !cancellation.isCancelled() && onChunk(samples)
                 }
