@@ -104,7 +104,7 @@ file(READ "${QWEN_BACKEND_HEADER}" QWEN_BACKEND_HEADER_CONTENT)
 if(NOT QWEN_BACKEND_HEADER_CONTENT MATCHES "#include <sched.h>")
     string(REPLACE "#include <thread>" "#include <thread>\n#include <sched.h>" QWEN_BACKEND_HEADER_CONTENT "${QWEN_BACKEND_HEADER_CONTENT}")
     file(WRITE "${QWEN_BACKEND_HEADER}" "${QWEN_BACKEND_HEADER_CONTENT}")
-endif())
+endif()
 
 # BRAT_BACKEND_TELEMETRY_V1: instrument the pinned Qwen backend registry and
 # the GGML scheduler's actual per-node execution device.
