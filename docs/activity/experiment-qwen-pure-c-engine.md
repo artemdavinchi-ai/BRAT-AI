@@ -90,3 +90,14 @@
 > ci(pure): build ARM64 Pure experiment branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:14:46+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`f4f546d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f4f546d10294377e041726e25b339f6b6cbafc3b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(pure): retain model-load diagnostics until first journal drain
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
