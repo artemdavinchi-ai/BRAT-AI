@@ -7,7 +7,7 @@ data class Qwen3TtsRuntimeConfiguration(
     val languageCode: String = "russian",
     val speakerName: String = "ryan",
     val instruction: String? = null,
-    /** 0 keeps upstream auto selection; 1..8 enables measured device-specific tuning. */
+    /** 0 selects availableProcessors - 1 (clamped to 1..8); 1..8 overrides it. */
     val cpuThreads: Int = 0
 ) : VoiceRuntimeConfiguration {
     init {

@@ -37,11 +37,11 @@ data class QwenSamplingParameters(
     }
 
     init {
-        require(seed >= -1L) { "Seed must be -1 (upstream random) or non-negative" }
-        require(temperature >= 0f && subtalkerTemperature >= 0f)
+        require(seed in -1L..0xFFFF_FFFFL) { "Seed must be -1 (random) or a 32-bit unsigned integer" }
+        require(temperature in 0.0001f..2f && subtalkerTemperature in 0.0001f..2f)
         require(topK >= 0 && subtalkerTopK >= 0)
-        require(topP in 0f..1f && subtalkerTopP in 0f..1f)
-        require(repetitionPenalty > 0f)
-        require(maxNewTokens > 0)
+        require(topP in 0.0001f..1f && subtalkerTopP in 0.0001f..1f)
+        require(repetitionPenalty in 1f..2f)
+        require(maxNewTokens in 1..8192)
     }
 }
