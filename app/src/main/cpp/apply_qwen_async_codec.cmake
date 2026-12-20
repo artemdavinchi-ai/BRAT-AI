@@ -161,7 +161,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
             if (!job) continue;
             TtsSlot * slot = nullptr;
             for (TtsSlot & candidate : e->slots) if (candidate.job == job) { slot = &candidate; break; }
-            if (!slot) continue;
+            if (!slot || slot->fin_status == QT_STATUS_CANCELLED) continue;
             slot->perf.codec_ms += result.ms;
             if (!result.ok) {
                 slot->finished = true;
@@ -360,12 +360,14 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
                    BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
     if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "static bool tts_engine_codec_collect" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_bounded_serial_worker.h" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker = std::make_unique" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "submit_future<BratCodecFlushResult>" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_has_retiring_slot" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "tts_engine_codec_collect\\(e, false\\)" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_worker->shutdown\\(\\)" OR
+       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "tts_engine_codec_collect\\(e, true\\)" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_admit_ok" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "encode_ok" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "decode_ok" OR
