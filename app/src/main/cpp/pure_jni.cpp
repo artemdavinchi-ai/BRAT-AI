@@ -24,6 +24,7 @@ JavaVM* g_vm = nullptr;
 std::mutex g_engine_mutex;
 std::mutex g_log_mutex;
 std::mutex g_capture_mutex;
+struct Engine;
 std::unordered_map<jlong, std::shared_ptr<Engine>> g_engines;
 bool g_engine_releasing = false;
 jlong g_next_handle = 1;
@@ -306,6 +307,15 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
     state.callback = env->NewGlobalRef(callback);
     jclass cb_cls = env->GetObjectClass(callback);
     state.method = cb_cls ? env->GetMethodID(cb_cls,"onPcmChunk","([F)Z") : nullptr;
+    if (!state.callback || !cb_cls || !state.method) {
+        if (state.callback) env->DeleteGlobalRef(state.callback);
+        if (cb_cls) env->DeleteLocalRef(cb_cls);
+        free(e->ctx->instruct);
+        e->ctx->instruct = previous_instruction;
+        env->ReleaseStringUTFChars(text,t); env->ReleaseStringUTFChars(language,l);
+        env->ReleaseStringUTFChars(speaker,sp); if(ins) env->ReleaseStringUTFChars(instruction,ins);
+        return nullptr;
+    }
     const int previous_stream = e->ctx->stream;
     const int previous_chunk_frames = e->ctx->stream_chunk_frames;
     auto previous_audio_cb = e->ctx->audio_cb;
@@ -353,6 +363,7 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeRelease(JNIEnv*, jobject, j
         auto it = g_engines.find(handle);
         if (it == g_engines.end()) return;
         e = it->second;
+        e->cancel_epoch.fetch_add(1);
         g_engines.erase(it);
         g_engine_releasing = true;
     }
