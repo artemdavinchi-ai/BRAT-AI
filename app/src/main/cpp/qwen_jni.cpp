@@ -24,7 +24,6 @@
 #endif
 #endif
 
-extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled);
 
 static JavaVM * g_java_vm = nullptr;
 static std::mutex g_qt_synthesis_mutex;
@@ -69,7 +68,6 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_CONV_GATE]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
-        line.find("[BRAT_ARM_F16F32") != std::string::npos ||
         line.find("[BRAT_BACKEND_") != std::string::npos ||
         line.find("[BRAT_STATEFUL_DECODER_HIT]") != std::string::npos ||
         line.find("[BRAT_SNAKE_NEON_HIT]") != std::string::npos ||
@@ -480,8 +478,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     params.cancel = cancellation_requested;
     params.cancel_user_data = handle;
 
-    // Diagnostic calls opt into profiling and the experimental ARM F16xF32 kernel.
-    // Production synthesis keeps the stock GGML arithmetic path.
+    // Diagnostic calls opt into profiling; GGML owns CPU-kernel selection.
     if (max_duration_ms > 0) {
         setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
     } else {
@@ -490,18 +487,12 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
-    // Enable the guarded ARMv8.2 FP16-vector x F32 dot kernel. The kernel
-    // checks HWCAP_ASIMDHP at runtime and falls back to stock GGML when absent.
-    // Keep the switch scoped to synthesis so other native work is unaffected.
-    ggml_brat_arm_f16f32_set_enabled(true);
-    qwen_android_log(QT_LOG_INFO, "[BRAT_CPU_NEON] arm_f16f32=enabled runtime_hwcaps_guard=active", nullptr);
 #if defined(__ANDROID__) && defined(__aarch64__)
     const bool arm_dotprod_available = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
     qwen_android_log(QT_LOG_INFO,
         arm_dotprod_available ? "[BRAT_CPU_CAPS] arm_dotprod=1" : "[BRAT_CPU_CAPS] arm_dotprod=0", nullptr);
 #endif
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
-    ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
@@ -621,22 +612,16 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     params.on_chunk = qwen_stream_chunk;
     params.on_chunk_user_data = &stream_callback;
 
-    // Kernel selection is a direct native control consumed inside GGML's
-    // F16xF32 dot implementation; environment variables are not used for dispatch.
-    constexpr bool arm_kernel_requested = true;
     if (max_duration_ms > 0) setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
     else unsetenv("BRAT_QWEN_CODEC_PROFILE");
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
-    ggml_brat_arm_f16f32_set_enabled(arm_kernel_requested);
 #if defined(__ANDROID__) && defined(__aarch64__)
     const bool arm_dotprod_available = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
     qwen_android_log(QT_LOG_INFO,
         arm_dotprod_available ? "[BRAT_CPU_CAPS] arm_dotprod=1" : "[BRAT_CPU_CAPS] arm_dotprod=0", nullptr);
 #endif
-    qwen_android_log(QT_LOG_INFO,
-        "[BRAT_ARM_F16F32] native GGML kernel enabled; runtime HWCAP fallback active", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
