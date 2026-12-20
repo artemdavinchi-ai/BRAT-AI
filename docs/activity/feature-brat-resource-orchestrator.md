@@ -1641,3 +1641,14 @@
 > fix(qwen): remove duplicate DAC quantization patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:14:46+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`47aaae6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/47aaae646d98f84dfdc705a618747d7fd1b88fff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Separate GGML Q8 SDOT from fixed-F32 DAC
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
