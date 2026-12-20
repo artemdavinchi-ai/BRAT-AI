@@ -7,7 +7,8 @@ data class QwenStreamingStats(
     val chunkCount: Long,
     val firstChunkMs: Long,
     val nativeDurationMs: Long,
-    val profilerLines: List<String> = emptyList()
+    val profilerLines: List<String> = emptyList(),
+    val generatedSampleCount: Long = sampleCount
 )
 
 fun interface QwenPcmChunkCallback {
@@ -137,22 +138,36 @@ internal class JniQwenNativeApi(
             callback = onChunk
         )
         val logs = bridge.nativeDrainLogs().toList()
-        check(result.size == 5) {
+        check(result.size == 6) {
             "Pure JNI returned an incomplete statistics record. Native log tail: " +
                 logs.takeLast(40).joinToString("\n").takeLast(6000)
         }
         if (result[4] != 0L) {
+            val status = when (result[4]) {
+                -1001L -> "generation budget exceeded"
+                -1002L -> "request cancelled"
+                -1003L -> "JNI callback exception"
+                -1004L -> "PCM consumer rejected a chunk"
+                -1005L -> "decoder produced no PCM"
+                -1006L -> "generated PCM and accepted PCM counts differ"
+                else -> "native engine error"
+            }
             throw IllegalStateException(
-                "Pure synthesis failed with native return code ${result[4]}. Native log tail: " +
+                "Pure synthesis failed: $status (native code ${result[4]}). Native log tail: " +
                     logs.takeLast(80).joinToString("\n").takeLast(12_000)
             )
+        }
+        check(result[0] == result[5]) {
+            "Pure delivered ${result[0]} PCM samples but decoder generated ${result[5]}. " +
+                logs.takeLast(40).joinToString("\n").takeLast(6000)
         }
         return QwenStreamingStats(
             sampleCount = result[0],
             chunkCount = result[1],
             firstChunkMs = result[2],
             nativeDurationMs = result[3],
-            profilerLines = logs
+            profilerLines = logs,
+            generatedSampleCount = result[5]
         )
     }
 

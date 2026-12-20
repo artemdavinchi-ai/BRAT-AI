@@ -16,7 +16,7 @@ class PureQwenNativeBridge {
     external fun nativeLanguages(handle: Long): Array<String>
     external fun nativeSpeakers(handle: Long): Array<String>
 
-    /** [samples, chunks, firstChunkMs, nativeDurationMs, nativeReturnCode]. */
+    /** [acceptedSamples, acceptedChunks, firstChunkMs, nativeDurationMs, nativeReturnCode, generatedSamples]. */
     external fun nativeSynthesizeStreaming(
         handle: Long,
         text: String,

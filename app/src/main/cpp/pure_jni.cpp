@@ -18,7 +18,14 @@
 extern "C" {
 #include "qwen_tts.h"
 #include "qwen_tts_thread.h"
+#include "qwen_tts_kleidi.h"
 void qwen_set_threads(int n);
+int qwen_get_threads(void);
+int qwen_blas_own_effective(void);
+int qwen_blas_threads_now(void);
+int qwen_sd_int8_enabled(void);
+int qwen_sd_bf16_preup_active(void);
+const char* qwen_sd_decoder_mode(void);
 }
 
 namespace {
@@ -129,6 +136,10 @@ struct CallbackState {
     Engine* engine = nullptr;
     uint64_t cancel_epoch = 0;
     jlong max_duration_ms = 0;
+    std::atomic<bool> timed_out{false};
+    std::atomic<bool> cancelled{false};
+    std::atomic<bool> callback_rejected{false};
+    std::atomic<bool> callback_exception{false};
 };
 
 int64_t monotonic_ns() {
@@ -139,29 +150,64 @@ int64_t monotonic_ns() {
 
 int pure_cancel_callback(void* opaque) {
     auto* s = static_cast<CallbackState*>(opaque);
-    if (!s || !s->engine || s->engine->cancel_epoch.load() != s->cancel_epoch) return 1;
-    return s->max_duration_ms > 0 &&
-        (monotonic_ns() - s->started_ns) / 1000000LL >= s->max_duration_ms;
+    if (!s || !s->engine) return 1;
+    if (s->engine->cancel_epoch.load() != s->cancel_epoch) {
+        s->cancelled.store(true);
+        return 1;
+    }
+    if (s->max_duration_ms > 0 &&
+        (monotonic_ns() - s->started_ns) / 1000000LL >= s->max_duration_ms) {
+        s->timed_out.store(true);
+        return 1;
+    }
+    return 0;
 }
 
 int pcm_callback(const float* pcm, int count, void* opaque) {
     auto* s = static_cast<CallbackState*>(opaque);
-    if (!pcm || count <= 0 || pure_cancel_callback(s)) return 1;
+    if (!s) return 1;
+    if (!pcm || count <= 0) {
+        s->callback_exception.store(true);
+        return 1;
+    }
+    if (!s->engine || s->engine->cancel_epoch.load() != s->cancel_epoch) {
+        s->cancelled.store(true);
+        return 1;
+    }
     JNIEnv* env = nullptr;
     bool attached = false;
-    if (g_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
-        if (g_vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return 1;
+    if (!g_vm || g_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+        if (!g_vm || g_vm->AttachCurrentThread(&env, nullptr) != JNI_OK) {
+            s->callback_exception.store(true);
+            return 1;
+        }
         attached = true;
     }
     jfloatArray chunk = env->NewFloatArray(count);
-    if (!chunk) { if (attached) g_vm->DetachCurrentThread(); return 1; }
+    if (!chunk) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        s->callback_exception.store(true);
+        if (attached) g_vm->DetachCurrentThread();
+        return 1;
+    }
     env->SetFloatArrayRegion(chunk, 0, count, pcm);
     jboolean accepted = JNI_FALSE;
     if (!env->ExceptionCheck()) accepted = env->CallBooleanMethod(s->callback, s->method, chunk);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        s->callback_exception.store(true);
+        accepted = JNI_FALSE;
+    }
     env->DeleteLocalRef(chunk);
-    if (env->ExceptionCheck()) { env->ExceptionClear(); accepted = JNI_FALSE; }
     if (attached) g_vm->DetachCurrentThread();
-    if (accepted != JNI_TRUE) return 1;
+    if (s->engine->cancel_epoch.load() != s->cancel_epoch) {
+        s->cancelled.store(true);
+        return 1;
+    }
+    if (accepted != JNI_TRUE) {
+        s->callback_rejected.store(true);
+        return 1;
+    }
     if (s->chunks.fetch_add(1) == 0) {
         s->first_ms.store((monotonic_ns() - s->started_ns) / 1000000LL);
     }
@@ -197,14 +243,34 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeInitialize(
     std::lock_guard<std::mutex> serial(g_engine_mutex);
     if (g_engine_releasing || !g_engines.empty()) return 0;
     StderrCapture capture;
+    // The A725 DotProd decoder path is opt-in upstream; enable it for this
+    // device experiment and emit phase/scratch measurements for the same run.
+    setenv("QWEN_SD_INT8", "1", 1);
+    setenv("QWEN_SD_PHASE", "1", 1);
+    setenv("QWEN_SD_SCRATCH_STATS", "1", 1);
     qwen_set_threads(threads);
-    qwen_threadpool_start(threads);
     qwen_tts_ctx_t* ctx = qwen_tts_load_ex(root.c_str(), 0, use_int8 ? 1 : 0, use_int4 ? 1 : 0);
     if (!ctx || ctx->is_base_model || ctx->voice_design || ctx->config.num_layers != 28) {
         if (ctx) qwen_tts_unload(ctx);
         qwen_threadpool_stop();
         return 0;
     }
+    int q4_count = 0, i8_count = 0, bf16_count = 0;
+    size_t q4_bytes = 0, i8_bytes = 0, bf16_bytes = 0;
+    qwen_kleidi_stats_by_kind(&q4_count, &q4_bytes, &i8_count, &i8_bytes, &bf16_count, &bf16_bytes);
+    fprintf(stderr,
+        "[BRAT_PURE] effective_config threads=%d a725_kernels_compiled=%d "
+        "kleidi_supported=%d kleidi_enabled=%d kleidi_bf16_enabled=%d "
+        "decoder_mode=%s decoder_int8=%d decoder_bf16_preup=%d "
+        "blas_engine_owned=%d openblas_threads=%d\n",
+        qwen_get_threads(), BRAT_PURE_A725_KERNELS,
+        qwen_kleidi_supported(), qwen_kleidi_enabled(), qwen_kleidi_bf16_enabled(),
+        qwen_sd_decoder_mode(), qwen_sd_int8_enabled(), qwen_sd_bf16_preup_active(),
+        qwen_blas_own_effective(), qwen_blas_threads_now());
+    fprintf(stderr,
+        "[BRAT_PURE] kleidi_packed q4_count=%d q4_bytes=%zu i8_count=%d i8_bytes=%zu "
+        "bf16_count=%d bf16_bytes=%zu\n",
+        q4_count, q4_bytes, i8_count, i8_bytes, bf16_count, bf16_bytes);
     auto engine = std::make_shared<Engine>();
     engine->ctx = ctx;
     engine->threads = threads;
@@ -330,11 +396,29 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
     e->ctx->cancel_cb = pure_cancel_callback;
     e->ctx->cancel_cb_userdata = &state;
     e->ctx->stream = 1;
-    if (e->ctx->stream_chunk_frames <= 0) e->ctx->stream_chunk_frames = 2;
+    // Pure emits a 2-frame first chunk internally, then this 10-frame quantum.
+    e->ctx->stream_chunk_frames = 10;
+    fprintf(stderr, "[BRAT_PURE] stream_config first_chunk_frames=2 chunk_frames=10 generation_budget_ms=%lld\n",
+        static_cast<long long>(max_duration_ms));
     qwen_tts_set_audio_callback(e->ctx,pcm_callback,&state);
     float* output = nullptr;
     int output_count = 0;
     int rc = state.method ? qwen_tts_generate(e->ctx,t,&output,&output_count) : -1;
+    if (rc == 0) {
+        if (state.timed_out.load()) rc = -1001;              // generation budget exceeded
+        else if (state.cancelled.load() || e->cancel_epoch.load() != request_epoch) rc = -1002;
+        else if (state.callback_exception.load()) rc = -1003;
+        else if (state.callback_rejected.load()) rc = -1004;
+        else if (output_count <= 0 || state.samples.load() <= 0) rc = -1005;
+        else if (state.samples.load() != output_count) rc = -1006; // generated vs delivered PCM mismatch
+    }
+    fprintf(stderr,
+        "[BRAT_PURE] request_result rc=%d generated_samples=%d accepted_samples=%lld "
+        "accepted_chunks=%lld timed_out=%d cancelled=%d callback_rejected=%d callback_exception=%d\n",
+        rc, output_count, static_cast<long long>(state.samples.load()),
+        static_cast<long long>(state.chunks.load()), state.timed_out.load() ? 1 : 0,
+        state.cancelled.load() ? 1 : 0, state.callback_rejected.load() ? 1 : 0,
+        state.callback_exception.load() ? 1 : 0);
     qwen_tts_set_audio_callback(e->ctx,previous_audio_cb,previous_audio_userdata);
     e->ctx->cancel_cb = previous_cancel_cb;
     e->ctx->cancel_cb_userdata = previous_cancel_userdata;
@@ -348,10 +432,11 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
     env->ReleaseStringUTFChars(text,t); env->ReleaseStringUTFChars(language,l);
     env->ReleaseStringUTFChars(speaker,sp); if(ins) env->ReleaseStringUTFChars(instruction,ins);
 
-    jlong values[5] = {state.samples.load(),state.chunks.load(),state.first_ms.load(),
-        (monotonic_ns()-state.started_ns)/1000000LL,rc};
-    jlongArray result = env->NewLongArray(5);
-    env->SetLongArrayRegion(result,0,5,values);
+    jlong values[6] = {state.samples.load(),state.chunks.load(),state.first_ms.load(),
+        (monotonic_ns()-state.started_ns)/1000000LL,rc,static_cast<jlong>(output_count)};
+    jlongArray result = env->NewLongArray(6);
+    if (!result) return nullptr;
+    env->SetLongArrayRegion(result,0,6,values);
     return result;
 }
 

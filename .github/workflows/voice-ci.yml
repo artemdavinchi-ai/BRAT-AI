@@ -23,7 +23,7 @@ jobs:
   voice-tests:
     name: Voice System unit-test gate
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
 
     steps:
       - name: Checkout

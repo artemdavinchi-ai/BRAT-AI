@@ -31,6 +31,38 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qwen_build_id.h
 )
 find_package(Threads REQUIRED)
 
+# Pure's supported CPU decoder path requires CBLAS. Build a pinned, static,
+# Android-compatible OpenBLAS; never silently fall back to scalar decoder GEMMs.
+FetchContent_Declare(
+    openblas_source
+    GIT_REPOSITORY https://github.com/OpenMathLib/OpenBLAS.git
+    GIT_TAG e0166008be8e466242aa76b2ff75ce3f0fbf574a
+    GIT_SHALLOW FALSE
+)
+FetchContent_GetProperties(openblas_source)
+if(NOT openblas_source_POPULATED)
+    FetchContent_Populate(openblas_source)
+endif()
+set(BRAT_OPENBLAS_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/openblas-build")
+function(brat_add_openblas)
+    set(BUILD_STATIC_LIBS ON)
+    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_WITHOUT_LAPACK ON)
+    set(BUILD_WITHOUT_LAPACKE ON)
+    set(ONLY_CBLAS ON)
+    set(NOFORTRAN ON)
+    set(USE_THREAD ON)
+    set(USE_OPENMP OFF)
+    set(NUM_THREADS 8)
+    set(TARGET CORTEXA76)
+    set(NO_AFFINITY ON)
+    set(NO_WARMUP ON)
+    set(BUILD_TESTING OFF)
+    set(BUILD_BENCHMARKS OFF)
+    add_subdirectory("${openblas_source_SOURCE_DIR}" "${BRAT_OPENBLAS_BINARY_DIR}" EXCLUDE_FROM_ALL)
+endfunction()
+brat_add_openblas()
+
 # Build only the Safetensors reader and quantization support needed for inference.
 set(INGOT_ROOT ${PURE_ROOT}/third_party/ingot)
 add_library(brat_ingot STATIC
@@ -105,9 +137,18 @@ target_include_directories(brat_pure PRIVATE
     ${PURE_ROOT}/vendor
     ${INGOT_ROOT}/include
     ${PURE_ROOT}/third_party/kleidiai
+    ${openblas_source_SOURCE_DIR}
+    ${BRAT_OPENBLAS_BINARY_DIR}
+    ${BRAT_OPENBLAS_BINARY_DIR}/include
+    ${BRAT_OPENBLAS_BINARY_DIR}/generated
     ${CMAKE_CURRENT_BINARY_DIR}
 )
-target_link_libraries(brat_pure PRIVATE brat_ingot Threads::Threads m log)
+target_link_libraries(brat_pure PRIVATE brat_ingot Threads::Threads m log openblas)
+target_compile_definitions(brat_pure PRIVATE
+    USE_BLAS=1
+    USE_OPENBLAS=1
+    BRAT_PURE_OPENBLAS_LINKED=1
+)
 
 if(BRAT_HAS_A725_DOT_I8MM_BF16 AND ANDROID_ABI STREQUAL "arm64-v8a")
     target_compile_options(brat_pure PRIVATE -march=armv8.6-a+dotprod+i8mm+bf16)
@@ -146,6 +187,63 @@ if(PURE_SD_PATCHED EQUAL -1)
         message(FATAL_ERROR "Failed to apply the pinned Pure speech-decoder Android patch")
     endif()
     file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
+endif()
+
+# Cap decoder work to the configured stream quantum. The upstream worker
+# used stream_chunk_frames only as a wake-up threshold, then consumed every
+# queued frame in one call; that can collapse the remaining 47 frames into
+# one huge decoder batch after the 2-frame first chunk.
+set(PURE_TTS_SOURCE ${PURE_ROOT}/qwen_tts.c)
+file(READ ${PURE_TTS_SOURCE} PURE_TTS_TEXT)
+set(PURE_TTS_CHUNK_MARKER "BRAT Android Pure decoder chunks are hard-capped to the configured frame quantum.")
+string(FIND "${PURE_TTS_TEXT}" "${PURE_TTS_CHUNK_MARKER}" PURE_TTS_CHUNK_PATCHED)
+if(PURE_TTS_CHUNK_PATCHED EQUAL -1)
+    string(REPLACE
+        "        avail = dt->write_pos - dt->read_pos;\n        is_done = dt->done;"
+        "        avail = dt->write_pos - dt->read_pos;\n        /* ${PURE_TTS_CHUNK_MARKER} */\n        if (avail > target) avail = target;\n        is_done = dt->done;"
+        PURE_TTS_TEXT "${PURE_TTS_TEXT}")
+    string(FIND "${PURE_TTS_TEXT}" "${PURE_TTS_CHUNK_MARKER}" PURE_TTS_CHUNK_PATCHED)
+    if(PURE_TTS_CHUNK_PATCHED EQUAL -1)
+        message(FATAL_ERROR "Failed to cap Pure streaming decoder frame batches")
+    endif()
+    file(WRITE ${PURE_TTS_SOURCE} "${PURE_TTS_TEXT}")
+endif()
+
+# Static archives do not necessarily extract objects referenced only by weak
+# symbols. Make OpenBLAS thread-control references strong in this Android build.
+set(PURE_KERNEL_SOURCE ${PURE_ROOT}/qwen_tts_kernels.c)
+file(READ ${PURE_KERNEL_SOURCE} PURE_KERNEL_TEXT)
+set(PURE_OPENBLAS_MARKER "BRAT Android OpenBLAS strong thread-control references.")
+string(FIND "${PURE_KERNEL_TEXT}" "${PURE_OPENBLAS_MARKER}" PURE_OPENBLAS_PATCHED)
+if(PURE_OPENBLAS_PATCHED EQUAL -1)
+    string(REPLACE
+        "#if defined(__GNUC__) && !defined(__APPLE__)\nextern void openblas_set_num_threads(int) __attribute__((weak));\nextern int  openblas_get_num_threads(void) __attribute__((weak));\n#endif"
+        "/* ${PURE_OPENBLAS_MARKER} */\n#if defined(BRAT_PURE_OPENBLAS_LINKED)\nextern void openblas_set_num_threads(int);\nextern int  openblas_get_num_threads(void);\n#elif defined(__GNUC__) && !defined(__APPLE__)\nextern void openblas_set_num_threads(int) __attribute__((weak));\nextern int  openblas_get_num_threads(void) __attribute__((weak));\n#endif"
+        PURE_KERNEL_TEXT "${PURE_KERNEL_TEXT}")
+    string(FIND "${PURE_KERNEL_TEXT}" "${PURE_OPENBLAS_MARKER}" PURE_OPENBLAS_PATCHED)
+    if(PURE_OPENBLAS_PATCHED EQUAL -1)
+        message(FATAL_ERROR "Failed to force static OpenBLAS thread-control symbol extraction")
+    endif()
+    file(WRITE ${PURE_KERNEL_SOURCE} "${PURE_KERNEL_TEXT}")
+endif()
+
+# Android's older UAPI headers may omit runtime DOTPROD/I8MM bits. Supply the
+# documented Linux arm64 values so compiled KleidiAI kernels are not silently
+# disabled by feature detection.
+set(PURE_KLEIDI_SOURCE ${PURE_ROOT}/qwen_tts_kleidi.c)
+file(READ ${PURE_KLEIDI_SOURCE} PURE_KLEIDI_HWCAP_TEXT)
+set(PURE_KLEIDI_HWCAP_MARKER "BRAT Android arm64 KleidiAI HWCAP2 definitions.")
+string(FIND "${PURE_KLEIDI_HWCAP_TEXT}" "${PURE_KLEIDI_HWCAP_MARKER}" PURE_KLEIDI_HWCAP_PATCHED)
+if(PURE_KLEIDI_HWCAP_PATCHED EQUAL -1)
+    string(REPLACE
+        "#if defined(__aarch64__) || defined(__arm__)\n#include <asm/hwcap.h>\n#endif"
+        "#if (defined(__aarch64__) || defined(__arm__)) && !defined(__ANDROID__)\n#include <asm/hwcap.h>\n#endif\n#if defined(__ANDROID__) && defined(__aarch64__)\n/* ${PURE_KLEIDI_HWCAP_MARKER} */\n#ifndef HWCAP_ASIMDDP\n#define HWCAP_ASIMDDP (1UL << 20)\n#endif\n#ifndef HWCAP2_I8MM\n#define HWCAP2_I8MM (1UL << 13)\n#endif\n#ifndef AT_HWCAP2\n#define AT_HWCAP2 26\n#endif\n#endif"
+        PURE_KLEIDI_HWCAP_TEXT "${PURE_KLEIDI_HWCAP_TEXT}")
+    string(FIND "${PURE_KLEIDI_HWCAP_TEXT}" "${PURE_KLEIDI_HWCAP_MARKER}" PURE_KLEIDI_HWCAP_PATCHED)
+    if(PURE_KLEIDI_HWCAP_PATCHED EQUAL -1)
+        message(FATAL_ERROR "Failed to enable Android arm64 KleidiAI runtime feature detection")
+    endif()
+    file(WRITE ${PURE_KLEIDI_SOURCE} "${PURE_KLEIDI_HWCAP_TEXT}")
 endif()
 
 # Bionic exposes getauxval but not asm/hwcap.h; use the Linux arm64 UAPI

@@ -121,7 +121,9 @@ The journal must be bounded, JSONL-exportable, escaped correctly, and report dro
 
 ### Gate D — Android build
 - arm64-v8a Android NDK build only.
-- CPU-only first; no Metal/CUDA/OpenBLAS/desktop ISA flags.
+- CPU-only first; no Metal/CUDA or other GPU backends. OpenBLAS CBLAS is required for the supported CPU decoder path; do not silently compile the non-BLAS scalar fallback.
+- Android links a pinned static OpenBLAS build. The engine owns the thread budget: OpenBLAS stays at one thread while Pure partitions large SGEMM work across its configured CPU pool.
+- A725 build flags may enable NEON/DOTPROD/I8MM/BF16 only; never SME/SME2.
 - Build one unified CPU Release APK; CI is validation only.
 - Do not ask for installation until CI passes and the exact APK artifact is verified.
 
@@ -154,3 +156,17 @@ No benchmark result is valid unless the model manifest, build identity, and requ
 ## 8. Explicit non-goals
 
 No changes to response generation, speech recognition, command routing, conversation memory, UI, or unrelated BRAT subsystems. No cloud inference. No comparison runs against the old engine inside the Pure measurement harness. No speculative performance claims.
+
+
+## First POCO X7 Pro log audit
+
+The first two device sessions generated 49 codec frames (3.9 s nominal audio), but Android accepted only one 3,840-sample callback block (160 ms). The logs also showed a 161–177 s decoder drain and 43.82–48.73 Pure RTF.
+
+The source audit identified four integration defects addressed by the experiment branch:
+
+1. The Android CMake target omitted `USE_BLAS` and OpenBLAS even though the pinned Pure CPU build requires CBLAS. This selected the decoder's scalar/naive fallback while the build still compiled ARM kernels.
+2. The Pure decoder worker used `stream_chunk_frames` only as a queue wake-up threshold and consumed all available frames in one decode call. Android now caps each call to the configured quantum (first chunk remains two frames, subsequent chunks ten).
+3. JNI applied the Talker generation deadline again inside the PCM callback. A decoder block arriving after that deadline was rejected even when all codec frames had already been generated. Deadline, explicit cancellation, and PCM-consumer rejection are now separate outcomes.
+4. JNI previously reported only callback-accepted samples, so Android RTF could be inflated by a truncated callback. The bridge now reports both generated and accepted sample counts, rejects mismatches, and logs effective BLAS/KleidiAI/decoder configuration and packed weight counts.
+
+AudioTrack did write the received PCM and reported no underruns in these sessions; it is not the leading cause. The next single-device run must report full callback coverage, decoder phase timings, scratch-arena reservation, actual OpenBLAS thread count, KAI packed weights, and the native decoder mode.

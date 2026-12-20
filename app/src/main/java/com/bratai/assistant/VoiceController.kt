@@ -323,13 +323,18 @@ class VoiceController(
                     recordNativeRuntimeDiagnostics(operation, stats.profilerLines)
                     activeStream.finish()
                     val synthesisMs = elapsedMs(synthesisStarted)
-                    val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
+                    val generatedAudioDurationMs = stats.generatedSampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
+                    val acceptedAudioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
                     record(operation, "SYNTHESIS_COMPLETED", "Qwen завершил потоковую генерацию", mapOf(
                         "durationMs" to synthesisMs.toString(),
                         "sampleCount" to stats.sampleCount.toString(),
+                        "generatedSampleCount" to stats.generatedSampleCount.toString(),
                         "sampleRate" to Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE.toString(),
-                        "audioDurationMs" to audioDurationMs.toString(),
-                        "realTimeFactor" to if (audioDurationMs > 0L) String.format(java.util.Locale.US, "%.3f", synthesisMs.toDouble() / audioDurationMs) else "n/a",
+                        "audioDurationMs" to generatedAudioDurationMs.toString(),
+                        "acceptedAudioDurationMs" to acceptedAudioDurationMs.toString(),
+                        "realTimeFactor" to if (generatedAudioDurationMs > 0L) String.format(java.util.Locale.US, "%.3f", stats.nativeDurationMs.toDouble() / generatedAudioDurationMs) else "n/a",
+                        "pipelineRealTimeFactor" to if (generatedAudioDurationMs > 0L) String.format(java.util.Locale.US, "%.3f", synthesisMs.toDouble() / generatedAudioDurationMs) else "n/a",
+                        "callbackCoverage" to if (stats.generatedSampleCount > 0L) String.format(java.util.Locale.US, "%.3f", stats.sampleCount.toDouble() / stats.generatedSampleCount) else "n/a",
                         "chunkCount" to stats.chunkCount.toString(),
                         "firstChunkMs" to stats.firstChunkMs.toString(),
                         "nativeDurationMs" to stats.nativeDurationMs.toString()
