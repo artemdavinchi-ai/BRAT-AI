@@ -2323,3 +2323,14 @@
 > fix: validate codec cleanup with literal source checks
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:12:07+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c678c0f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c678c0f9cc3b9bd8d017363cff108abf11b9d5dd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): decouple PCM producer from native callback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
