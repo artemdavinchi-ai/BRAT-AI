@@ -98,6 +98,9 @@ static void talker_load_gate_up(WeightCtx * wctx, const GGUFModel & gf, int laye
             qt_log(QT_LOG_INFO, "[BRAT_TALKER_PACKED_GATE_UP] layer=%d type=%s rows=%lld",
                 l, ggml_type_name(layer.mlp.gate_up_w->type),
                 (long long) layer.mlp.gate_up_w->ne[1]);
+        } else {
+            qt_log(QT_LOG_INFO, "[BRAT_TALKER_GATE_UP_FALLBACK] layer=%d gate=%s up=%s",
+                l, ggml_type_name(layer.mlp.gate_proj_w->type), ggml_type_name(layer.mlp.up_proj_w->type));
         }
 ]=])
     string(FIND "${WS}" "${A}" POS)
