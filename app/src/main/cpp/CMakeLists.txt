@@ -183,10 +183,9 @@ if(NOT BRAT_CODEC_PIPELINE_SOURCE MATCHES "BRAT_BACKEND_DIRECT_V1")
     // BRAT_BACKEND_DIRECT_V1: this streaming graph bypasses ggml_backend_sched.
     ggml_backend_dev_t brat_direct_dev = ggml_backend_get_device(pc->backend);
     qt_log(QT_LOG_INFO,
-        "[BRAT_BACKEND_DIRECT] stage=codec_stream backend=%s device=%s nodes=%d",
+        "[BRAT_BACKEND_DIRECT] stage=codec_stream backend=%s device=%s",
         ggml_backend_name(pc->backend),
-        brat_direct_dev ? ggml_backend_dev_name(brat_direct_dev) : "NO_DEVICE",
-        sg->gf->n_nodes);
+        brat_direct_dev ? ggml_backend_dev_name(brat_direct_dev) : "NO_DEVICE");
     enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
     qt_log(QT_LOG_INFO,
         "[BRAT_BACKEND_DIRECT_RESULT] stage=codec_stream status=%d",
