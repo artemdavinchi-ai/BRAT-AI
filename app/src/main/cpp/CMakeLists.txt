@@ -27,6 +27,15 @@ endif()
 # Instrument the pinned Qwen/GGML sources for opt-in codec diagnostics.
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
 
+# Install the bounded worker header into the pinned FetchContent source before
+# the qwen_core target is compiled, then apply the single-owner codec pipeline.
+configure_file(
+    "${CMAKE_CURRENT_LIST_DIR}/brat_bounded_serial_worker.h"
+    "${qwentts_source_SOURCE_DIR}/src/brat_bounded_serial_worker.h"
+    COPYONLY
+)
+include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_async_codec.cmake")
+
 # Expose a measured CPU-thread override without changing the pinned upstream ABI.
 # 0 selects affinity-aware auto scheduling; 1..64 selects an explicit worker count.
 set(QWEN_BACKEND_HEADER "${qwentts_source_SOURCE_DIR}/src/backend.h")
