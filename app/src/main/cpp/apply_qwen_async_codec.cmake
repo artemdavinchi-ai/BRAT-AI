@@ -59,13 +59,13 @@ struct TtsEngine {
 
     string(REPLACE "TtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
                    "static bool tts_engine_codec_collect(TtsEngine * e, bool wait);\n\nTtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
-                   "${BRAT_TTS_PIPELINE_SOURCE}")
+                   BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
     string(REPLACE "    e->codec_outs.assign(maxM, nullptr);\n    e->slots.reserve(maxM);"
                    "    e->codec_outs.assign(maxM, nullptr);\n    e->codec_worker = std::make_unique<BratBoundedSerialWorker>(2);\n    e->slots.reserve(maxM);"
-                   "${BRAT_TTS_PIPELINE_SOURCE}")
+                   BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
     string(REPLACE "void tts_engine_free(TtsEngine * e) {\n    delete e;\n}"
                    "void tts_engine_free(TtsEngine * e) {\n    if (e == nullptr) return;\n    (void) tts_engine_codec_collect(e, true);\n    if (e->codec_worker) e->codec_worker->shutdown();\n    delete e;\n}"
-                   "${BRAT_TTS_PIPELINE_SOURCE}")
+                   BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
     # Use short literal anchors: CMake list/semicolon handling must not alter
     # the multi-line source while searching a large fetched translation unit.
@@ -337,7 +337,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
 
     string(REPLACE "    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
                    "    (void) tts_engine_codec_collect(e, false);\n\n    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
-                   "${BRAT_TTS_PIPELINE_SOURCE}")
+                   BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
     # Keep first-audio latency intact: the initial T=1 codec chunk is collected
     # immediately. Wider steady-state batches remain asynchronous and overlap Talker.
     set(A [=[
@@ -355,7 +355,7 @@ static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
 
     string(REPLACE "    // 6) Retirement: swap-remove keeps the active range consecutive."
                    "    bool brat_has_retiring_slot = false;\n    for (const TtsSlot & slot : e->slots) brat_has_retiring_slot = brat_has_retiring_slot || slot.finished;\n    if (brat_has_retiring_slot) (void) tts_engine_codec_collect(e, true);\n\n    // 6) Retirement: swap-remove keeps the active range consecutive."
-                   "${BRAT_TTS_PIPELINE_SOURCE}")
+                   BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
     if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1" OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_bounded_serial_worker.h" OR
