@@ -55,13 +55,13 @@ jobs:
       - name: Run resource policy tests and assemble signed Release APK
         env:
           BRAT_KEYSTORE_PASSWORD: ${{ secrets.BRAT_KEYSTORE_PASSWORD }}
-          BRAT_DAC_INT8_SDOT: ${{ inputs.dac_int8_sdot && '1' || '0' }}
+          BRAT_DAC_INT8_SDOT: "0"
         run: gradle :app:testDebugUnitTest :app:assembleRelease --stacktrace
 
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: brat-resource-orchestrator-release-${{ github.sha }}${{ inputs.dac_int8_sdot && '-dac-q8-sdot' || '' }}
+          name: brat-resource-orchestrator-release-${{ github.sha }}
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
