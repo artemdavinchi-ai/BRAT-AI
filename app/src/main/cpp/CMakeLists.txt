@@ -59,7 +59,6 @@ set(PURE_SOURCES
     ${PURE_ROOT}/qwen_tts_sd_gemm.c
     ${PURE_ROOT}/qwen_tts_thread.c
     ${PURE_ROOT}/qwen_tts_kleidi.c
-    ${PURE_ROOT}/qwen_tts_q8repack.c
     ${PURE_ROOT}/qwen_tts_audio.c
     ${PURE_ROOT}/qwen_tts_emotion.c
     ${PURE_ROOT}/qwen_tts_compose.c
