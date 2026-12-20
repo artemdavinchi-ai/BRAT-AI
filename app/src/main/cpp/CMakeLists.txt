@@ -26,6 +26,7 @@ endif()
 
 # Instrument the pinned Qwen/GGML sources for opt-in codec diagnostics.
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_gemm_diagnostics.cmake")
 
 # Install the bounded worker header into the pinned FetchContent source before
 # the qwen_core target is compiled, then apply the single-owner codec pipeline.
