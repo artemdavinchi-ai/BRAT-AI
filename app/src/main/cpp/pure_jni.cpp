@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <vector>
 #include <thread>
+#include <ctime>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -21,6 +22,7 @@ namespace {
 JavaVM* g_vm = nullptr;
 std::mutex g_engine_mutex;
 std::mutex g_log_mutex;
+std::mutex g_capture_mutex;
 std::unordered_map<jlong, struct Engine*> g_engines;
 jlong g_next_handle = 1;
 std::vector<std::string> g_logs;
@@ -68,7 +70,7 @@ void append_log_line(std::string line) {
 
 class StderrCapture {
 public:
-    StderrCapture() {
+    StderrCapture() : capture_lock_(g_capture_mutex) {
         fflush(stderr);
         if (pipe(pipe_) != 0) return;
         saved_ = dup(STDERR_FILENO);
@@ -117,6 +119,7 @@ private:
     bool active_ = false;
     uint64_t dropped_local_ = 0;
     std::thread reader_;
+    std::unique_lock<std::mutex> capture_lock_;
 };
 
 Engine* get_engine(jlong handle) {
@@ -288,6 +291,8 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
     jclass cb_cls = env->GetObjectClass(callback);
     state.method = env->GetMethodID(cb_cls,"onPcmChunk","([F)Z");
     state.started_ns = monotonic_ns();
+    e->ctx->stream = 1;
+    if (e->ctx->stream_chunk_frames <= 0) e->ctx->stream_chunk_frames = 2;
     qwen_tts_set_audio_callback(e->ctx,pcm_callback,&state);
     float* output = nullptr;
     int output_count = 0;
