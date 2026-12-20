@@ -178,3 +178,14 @@
 > Make Pure decoder source patch idempotent
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:30:07+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`953c290`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/953c2903c9a79631b1110b30d8611612f13e9350)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Generate pinned Pure build identity header in CMake
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
