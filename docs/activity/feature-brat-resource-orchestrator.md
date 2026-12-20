@@ -1190,3 +1190,14 @@
 > BRAT: correct DAC F32 patch anchors for residual weights
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:19:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3d668c0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3d668c052dc6ee61087323ba9713a517a1811985)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: keep DAC biases in F32 alongside convolution weights
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
