@@ -1,0 +1,195 @@
+# BRAT_ASYNC_CODEC_STAGE_V1: bounded stateful codec execution overlapped with Talker.
+set(BRAT_TTS_PIPELINE_CPP "${qwentts_source_SOURCE_DIR}/src/pipeline-tts.cpp")
+file(READ "${BRAT_TTS_PIPELINE_CPP}" BRAT_TTS_PIPELINE_SOURCE)
+if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
+    set(A [=[
+#include "timer.h"
+]=])
+    set(B [=[
+#include "timer.h"
+#include "brat_bounded_serial_worker.h"
+#include <chrono>
+#include <deque>
+#include <future>
+#include <functional>
+#include <memory>
+]=])
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+struct TtsEngine {
+]=])
+    set(B [=[
+/* BRAT_ASYNC_CODEC_STAGE_V1 */
+struct BratCodecFlushResult {
+    bool ok = false;
+    double ms = 0.0;
+    std::vector<std::vector<float>> audio;
+};
+struct BratPendingCodecFlush {
+    std::future<BratCodecFlushResult> future;
+    int T = 0;
+    int M = 0;
+    std::vector<TtsJob *> jobs;
+    std::vector<std::function<bool(const float *, int)>> callbacks;
+};
+struct TtsEngine {
+]=])
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+    std::vector<float *> codec_outs;       // per lane out or NULL
+};
+]=])
+    set(B [=[
+    std::vector<float *> codec_outs;       // per lane out or NULL
+    std::unique_ptr<BratBoundedSerialWorker> codec_worker;
+    std::deque<BratPendingCodecFlush> codec_flushes;
+};
+]=])
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    string(REPLACE "TtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
+                   "static bool tts_engine_codec_collect(TtsEngine * e, bool wait);\n\nTtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
+                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+    string(REPLACE "    e->codec_outs.assign(maxM, nullptr);\n    e->slots.reserve(maxM);"
+                   "    e->codec_outs.assign(maxM, nullptr);\n    e->codec_worker = std::make_unique<BratBoundedSerialWorker>(2);\n    e->slots.reserve(maxM);"
+                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+    string(REPLACE "void tts_engine_free(TtsEngine * e) {\n    delete e;\n}"
+                   "void tts_engine_free(TtsEngine * e) {\n    if (e == nullptr) return;\n    (void) tts_engine_codec_collect(e, true);\n    if (e->codec_worker) e->codec_worker->shutdown();\n    delete e;\n}"
+                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+
+    set(START "static bool tts_engine_codec_flush(TtsEngine * e) {")
+    set(END "// Attach a fresh streaming lane for an admitted slot:")
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${START}" S)
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "${END}" E)
+    if(S EQUAL -1 OR E EQUAL -1 OR E LESS S)
+        message(FATAL_ERROR "BRAT async codec: codec flush anchors changed.")
+    endif()
+    math(EXPR L "${E} - ${S}")
+    string(SUBSTRING "${BRAT_TTS_PIPELINE_SOURCE}" ${S} ${L} OLD)
+    set(NEW [=[
+static bool tts_engine_codec_flush(TtsEngine * e) {
+    PipelineTTS * pt = e->pt;
+    const int M = e->codec_M, K = pt->num_code_groups, hop = TOKENIZER_HOP_LENGTH;
+    while (e->codec_pending_n > 0) {
+        int T = 1 << (CODEC_STREAM_CLASSES - 1);
+        while (T > e->codec_pending_n) T >>= 1;
+        std::vector<int32_t> codes((size_t) T * M * K);
+        for (int t = 0; t < T; ++t)
+            for (int m = 0; m < M; ++m)
+                for (int k = 0; k < K; ++k)
+                    codes[((size_t)t * M + m) * K + k] =
+                        e->codec_pending[((size_t)t * M + m) * K + k];
+
+        BratPendingCodecFlush pending;
+        pending.T = T; pending.M = M;
+        pending.jobs.resize((size_t)M, nullptr);
+        pending.callbacks.resize((size_t)M);
+        std::vector<uint8_t> wants((size_t)M, 0);
+        for (int m = 0; m < M; ++m) {
+            TtsSlot * slot = tts_engine_codec_lane_slot(e, m);
+            if (!slot) continue;
+            pending.jobs[(size_t)m] = slot->job;
+            const auto * params = slot->job->params;
+            if (e->codec_live[(size_t)m] && slot->fin_status != QT_STATUS_CANCELLED && params->on_chunk) {
+                wants[(size_t)m] = 1;
+                const auto callback = params->on_chunk;
+                void * user = params->on_chunk_user_data;
+                pending.callbacks[(size_t)m] = [callback, user](const float * pcm, int n) {
+                    return callback(pcm, n, user);
+                };
+            }
+        }
+        pending.future = e->codec_worker->submit_future<BratCodecFlushResult>(
+            [pt, codes = std::move(codes), wants = std::move(wants), T, M, hop]() mutable {
+                BratCodecFlushResult result;
+                result.audio.resize((size_t)M);
+                std::vector<float *> outputs((size_t)M, nullptr);
+                for (int m = 0; m < M; ++m) if (wants[(size_t)m]) {
+                    result.audio[(size_t)m].resize((size_t)T * hop);
+                    outputs[(size_t)m] = result.audio[(size_t)m].data();
+                }
+                const auto begin = std::chrono::steady_clock::now();
+                result.ok = pipeline_codec_decode_stream_batch(&pt->codec, codes.data(), T, M, outputs.data());
+                result.ms = std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - begin).count();
+                return result;
+            });
+        e->codec_flushes.emplace_back(std::move(pending));
+        e->codec_pending_n -= T;
+        if (e->codec_pending_n > 0)
+            std::memmove(e->codec_pending.data(), e->codec_pending.data() + (size_t)T * M * K,
+                (size_t)e->codec_pending_n * M * K * sizeof(int32_t));
+    }
+    return true;
+}
+
+static bool tts_engine_codec_collect(TtsEngine * e, bool wait) {
+    bool ok = true;
+    while (!e->codec_flushes.empty()) {
+        auto & front = e->codec_flushes.front();
+        if (!wait && front.future.wait_for(std::chrono::seconds(0)) != std::future_status::ready) break;
+        BratPendingCodecFlush pending = std::move(front);
+        e->codec_flushes.pop_front();
+        BratCodecFlushResult result;
+        try { result = pending.future.get(); } catch (...) { result.ok = false; }
+        if (!result.ok) {
+            ok = false;
+            qt_set_error("BRAT async codec worker: streaming decode failed");
+            qt_log(QT_LOG_ERROR, "[BRAT_CODEC_ASYNC_ERROR] T=%d M=%d", pending.T, pending.M);
+        }
+        for (int m = 0; m < pending.M; ++m) {
+            TtsJob * job = pending.jobs[(size_t)m];
+            if (!job) continue;
+            TtsSlot * slot = nullptr;
+            for (TtsSlot & candidate : e->slots) if (candidate.job == job) { slot = &candidate; break; }
+            if (!slot) continue;
+            slot->perf.codec_ms += result.ms;
+            if (!result.ok) {
+                slot->finished = true;
+                slot->fin_status = QT_STATUS_GENERATE_FAILED;
+            } else {
+                auto & callback = pending.callbacks[(size_t)m];
+                if (callback && !result.audio[(size_t)m].empty() &&
+                    !callback(result.audio[(size_t)m].data(), pending.T * TOKENIZER_HOP_LENGTH)) {
+                    qt_log(QT_LOG_INFO, "[Pipeline] on_chunk callback aborted the synthesis (lane %d)", m);
+                    slot->finished = true;
+                    slot->fin_status = QT_STATUS_CANCELLED;
+                }
+            }
+        }
+    }
+    return ok;
+}
+
+]=])
+    string(REPLACE "${OLD}" "${NEW}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    set(A [=[
+    PipelineTTS *   pt = e->pt;
+    PipelineCodec * pc = &pt->codec;
+    const int       K  = pt->num_code_groups;
+    if (e->codec_pending_n > 0 && !tts_engine_codec_flush(e)) {
+]=])
+    set(B [=[
+    PipelineTTS *   pt = e->pt;
+    PipelineCodec * pc = &pt->codec;
+    const int       K  = pt->num_code_groups;
+    if (!tts_engine_codec_collect(e, true)) return false;
+    if (e->codec_pending_n > 0 && !tts_engine_codec_flush(e)) {
+]=])
+    string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
+
+    string(REPLACE "    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
+                   "    (void) tts_engine_codec_collect(e, false);\n\n    // 2) Cancel poll and per slot c0 sampling: suppression, repetition"
+                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+    string(REPLACE "    // 6) Retirement: swap-remove keeps the active range consecutive."
+                   "    bool brat_has_retiring_slot = false;\n    for (const TtsSlot & slot : e->slots) brat_has_retiring_slot = brat_has_retiring_slot || slot.finished;\n    if (brat_has_retiring_slot) (void) tts_engine_codec_collect(e, true);\n\n    // 6) Retirement: swap-remove keeps the active range consecutive."
+                   BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+
+    if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_ASYNC_CODEC_STAGE_V1")
+        message(FATAL_ERROR "BRAT async codec patch did not apply.")
+    endif()
+    file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
+endif()
