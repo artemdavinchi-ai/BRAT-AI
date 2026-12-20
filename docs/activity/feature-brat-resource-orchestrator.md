@@ -1949,3 +1949,14 @@
 > feat: add result futures to bounded codec worker
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:15:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8b39e8e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8b39e8eb7dab478ef433dfecb58f9c5de9f4705e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: implement bounded asynchronous codec stage
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
