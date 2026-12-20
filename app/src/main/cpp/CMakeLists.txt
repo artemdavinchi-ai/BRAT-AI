@@ -148,6 +148,23 @@ if(PURE_SD_PATCHED EQUAL -1)
     file(WRITE ${PURE_SD_SOURCE} "${PURE_SD_TEXT}")
 endif()
 
+# Bionic exposes getauxval but not asm/hwcap.h; use the Linux arm64 UAPI
+# bit assignments so runtime DOTPROD/I8MM dispatch remains enabled on A725.
+set(PURE_Q8R_SOURCE ${PURE_ROOT}/qwen_tts_q8repack.c)
+file(READ ${PURE_Q8R_SOURCE} PURE_Q8R_HWCAP_TEXT)
+string(FIND "${PURE_Q8R_HWCAP_TEXT}" "HWCAP2_I8MM (1UL << 13)" PURE_Q8R_HWCAP_PATCHED)
+if(PURE_Q8R_HWCAP_PATCHED EQUAL -1)
+    string(REPLACE
+        "#if defined(__aarch64__) || defined(__arm__)\n#include <asm/hwcap.h>\n#endif"
+        "#if (defined(__aarch64__) || defined(__arm__)) && !defined(__ANDROID__)\n#include <asm/hwcap.h>\n#endif\n#if defined(__ANDROID__) && defined(__aarch64__)\n#ifndef HWCAP_ASIMDDP\n#define HWCAP_ASIMDDP (1UL << 20)\n#endif\n#ifndef HWCAP2_I8MM\n#define HWCAP2_I8MM (1UL << 13)\n#endif\n#ifndef AT_HWCAP2\n#define AT_HWCAP2 26\n#endif\n#endif"
+        PURE_Q8R_HWCAP_TEXT "${PURE_Q8R_HWCAP_TEXT}")
+    string(FIND "${PURE_Q8R_HWCAP_TEXT}" "HWCAP2_I8MM (1UL << 13)" PURE_Q8R_HWCAP_PATCHED)
+    if(PURE_Q8R_HWCAP_PATCHED EQUAL -1)
+        message(FATAL_ERROR "Failed to provide Android arm64 DOTPROD/I8MM HWCAP constants")
+    endif()
+    file(WRITE ${PURE_Q8R_SOURCE} "${PURE_Q8R_HWCAP_TEXT}")
+endif()
+
 # Keep Q8 repack's runtime NEON/DOTPROD/I8MM kernels, but remove only its
 # optional GGUF-file self-test; the Android model package is Safetensors-only.
 set(PURE_Q8R_SOURCE ${PURE_ROOT}/qwen_tts_q8repack.c)
