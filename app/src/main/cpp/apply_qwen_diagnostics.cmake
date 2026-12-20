@@ -451,6 +451,8 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_codec_op_us")
     bool         brat_codec_profile;
     uint64_t     brat_codec_op_us[6][GGML_OP_COUNT];
     uint32_t     brat_codec_op_count[6][GGML_OP_COUNT];
+    int32_t      brat_codec_stage;
+    uint32_t     brat_conv_gate_count[GGML_OP_COUNT];
 
     enum ggml_status ec;
 ]=])
@@ -530,6 +532,7 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
             } else if (strcmp(node->name, "brat_codec_stage_dac") == 0) {
                 brat_codec_stage = 5;
             }
+            tp->brat_codec_stage = brat_codec_stage;
         }
     }
 ]=])
@@ -555,6 +558,7 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
             } else if (strcmp(node->name, "brat_codec_stage_dac") == 0) {
                 brat_codec_stage = 5;
             }
+            tp->brat_codec_stage = brat_codec_stage;
         }
     }
 ]=])
@@ -601,6 +605,8 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
     }
     memset(threadpool->brat_codec_op_us, 0, sizeof(threadpool->brat_codec_op_us));
     memset(threadpool->brat_codec_op_count, 0, sizeof(threadpool->brat_codec_op_count));
+    memset(threadpool->brat_conv_gate_count, 0, sizeof(threadpool->brat_conv_gate_count));
+    threadpool->brat_codec_stage = 0;
 
 #ifdef GGML_USE_OPENMP
 ]=])
@@ -622,6 +628,14 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
         static const char * stage_names[6] = {
             "quantizer", "preconv", "transformer", "upsample", "dac", "post"
         };
+        for (int op = 0; op < GGML_OP_COUNT; ++op) {
+            const uint32_t gate_count = threadpool->brat_conv_gate_count[op];
+            if (gate_count != 0) {
+                GGML_LOG_INFO("[BRAT_CONV_GATE_SUMMARY] stage=dac op=%s count=%u total_us=%llu\\n",
+                    ggml_op_name((enum ggml_op) op), gate_count,
+                    (unsigned long long) threadpool->brat_codec_op_us[4][op]);
+            }
+        }
         for (int stage = 0; stage < 6; ++stage) {
             for (int op = 0; op < GGML_OP_COUNT; ++op) {
                 const uint32_t count = threadpool->brat_codec_op_count[stage][op];
@@ -641,6 +655,69 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
         message(FATAL_ERROR "BRAT codec profiler: pinned ggml graph return block changed.")
     endif()
     string(REPLACE "${BRAT_REPORT_OLD}" "${BRAT_REPORT_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
+
+
+    # BRAT_CONV_GATE_V1: observe every DAC convolution before backend/native dispatch.
+    set(BRAT_CONV_GATE_OLD [=[
+static void ggml_compute_forward(struct ggml_compute_params * params, struct ggml_tensor * tensor) {
+    GGML_ASSERT(params);
+
+    if (tensor->op == GGML_OP_NONE || ggml_is_empty(tensor)) {
+        return;
+    }
+
+    // extra_buffer op?
+    if (ggml_cpu_extra_compute_forward(params, tensor)) {
+]=])
+    set(BRAT_CONV_GATE_NEW [=[
+static void ggml_compute_forward(struct ggml_compute_params * params, struct ggml_tensor * tensor) {
+    GGML_ASSERT(params);
+
+    if (tensor->op == GGML_OP_NONE || ggml_is_empty(tensor)) {
+        return;
+    }
+
+    const bool brat_conv_gate_op =
+        tensor->op == GGML_OP_CONV_2D ||
+        tensor->op == GGML_OP_CONV_2D_DW ||
+        tensor->op == GGML_OP_CONV_3D ||
+        tensor->op == GGML_OP_CONV_TRANSPOSE_2D ||
+        tensor->op == GGML_OP_CONV_TRANSPOSE_1D;
+    struct ggml_threadpool * brat_tp = (struct ggml_threadpool *) params->threadpool;
+    const bool brat_dac_conv_gate = brat_conv_gate_op && params->ith == 0 &&
+        brat_tp != NULL && brat_tp->brat_codec_profile && brat_tp->brat_codec_stage == 4;
+    if (brat_dac_conv_gate) {
+        brat_tp->brat_conv_gate_count[tensor->op]++;
+    }
+
+    // extra_buffer op?
+    const bool brat_extra_handled = ggml_cpu_extra_compute_forward(params, tensor);
+    if (brat_dac_conv_gate) {
+        const struct ggml_tensor * brat_src0 = tensor->src[0];
+        const struct ggml_tensor * brat_src1 = tensor->src[1];
+        GGML_LOG_INFO("[BRAT_CONV_GATE] stage=dac op=%s route=%s src0_type=%s src1_type=%s dst_type=%s src0=[%lld,%lld,%lld,%lld] src1=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld]\\n",
+            ggml_op_name(tensor->op), brat_extra_handled ? "extra_backend" : "cpu_native",
+            brat_src0 != NULL ? ggml_type_name(brat_src0->type) : "none",
+            brat_src1 != NULL ? ggml_type_name(brat_src1->type) : "none",
+            ggml_type_name(tensor->type),
+            (long long) (brat_src0 != NULL ? brat_src0->ne[0] : 0),
+            (long long) (brat_src0 != NULL ? brat_src0->ne[1] : 0),
+            (long long) (brat_src0 != NULL ? brat_src0->ne[2] : 0),
+            (long long) (brat_src0 != NULL ? brat_src0->ne[3] : 0),
+            (long long) (brat_src1 != NULL ? brat_src1->ne[0] : 0),
+            (long long) (brat_src1 != NULL ? brat_src1->ne[1] : 0),
+            (long long) (brat_src1 != NULL ? brat_src1->ne[2] : 0),
+            (long long) (brat_src1 != NULL ? brat_src1->ne[3] : 0),
+            (long long) tensor->ne[0], (long long) tensor->ne[1],
+            (long long) tensor->ne[2], (long long) tensor->ne[3]);
+    }
+    if (brat_extra_handled) {
+]=])
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_CONV_GATE_OLD}" BRAT_CONV_GATE_OFFSET)
+    if(BRAT_CONV_GATE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Conv Gate: pinned ggml compute-forward dispatch block changed.")
+    endif()
+    string(REPLACE "${BRAT_CONV_GATE_OLD}" "${BRAT_CONV_GATE_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
     file(WRITE "${BRAT_GGML_CPU_CPP}" "${BRAT_GGML_CPU_SOURCE}")
 endif()
