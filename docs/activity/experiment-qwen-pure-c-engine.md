@@ -167,3 +167,14 @@
 > Fix signed seed bounds in Pure JNI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:28:22+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`c7e451e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c7e451e0136ff37f53e9f1c4fdf12c1690c58c81)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Make Pure decoder source patch idempotent
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
