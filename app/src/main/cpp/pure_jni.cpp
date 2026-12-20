@@ -16,8 +16,10 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include "qwen_tts.h"
+extern "C" {
 #include "qwen_tts_thread.h"
-#include "qwen_tts_kernels.h"
+void qwen_set_threads(int n);
+}
 
 namespace {
 JavaVM* g_vm = nullptr;
