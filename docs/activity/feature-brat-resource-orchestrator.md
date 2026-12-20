@@ -1432,3 +1432,14 @@
 > fix(qwen): correct NEON SnakeBeta polynomial Horner chain
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:46:59+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`db6d439`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/db6d439a7d3e8bb614da2c6304eda5241846bd84)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): bound NEON SnakeBeta range reduction error
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
