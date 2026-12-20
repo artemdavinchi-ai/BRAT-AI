@@ -230,7 +230,7 @@ class Qwen3TtsRuntime internal constructor(
     }
 
     companion object {
-        const val RUNTIME_ID = "qwen3-tts-ggml"
+        const val RUNTIME_ID = "qwen3-tts-pure-c"
         const val OUTPUT_SAMPLE_RATE = 24_000
     }
 }
