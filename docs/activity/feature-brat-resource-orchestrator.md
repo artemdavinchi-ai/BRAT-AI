@@ -1696,3 +1696,14 @@
 > Enable NEON SnakeBeta fusion for batched streaming graphs
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:17:15+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3d9bf13`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3d9bf13202e66749c927668139ba2bfb96b84163)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add affinity-aware GGML CPU worker scheduling
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
