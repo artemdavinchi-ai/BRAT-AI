@@ -15,8 +15,8 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
-#include "qwen_tts.h"
 extern "C" {
+#include "qwen_tts.h"
 #include "qwen_tts_thread.h"
 void qwen_set_threads(int n);
 }
