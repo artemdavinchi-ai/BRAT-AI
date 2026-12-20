@@ -943,7 +943,7 @@ endif()
 # Migrate already-patched KleidiAI source trees too: earlier BRAT diagnostic
 # builds may contain BRAT_KLEIDIAI_HIT without the Q8_0 native-dispatch guard.
 file(READ "${BRAT_KLEIDIAI_CPP}" BRAT_KLEIDIAI_Q8_SOURCE)
-if(NOT BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V1")
+if(NOT BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V2")
     set(BRAT_KLEIDIAI_Q8_POSTPATCH_OLD [=[
             if (dst->src[0]->type == GGML_TYPE_Q4_0 || dst->src[0]->type == GGML_TYPE_Q4_K ||
                 dst->src[0]->type == GGML_TYPE_Q8_0 || dst->src[0]->type == GGML_TYPE_Q6_K) {
