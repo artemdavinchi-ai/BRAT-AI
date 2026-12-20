@@ -1553,3 +1553,14 @@
 > fix(qwen): use vector-vector NEON FMA in Snake polynomial
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T06:22:35+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`820dee4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/820dee45a00be44b5f4703da5d799cdb5e10bdd8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): isolate baseline and SDOT experiment builds
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
