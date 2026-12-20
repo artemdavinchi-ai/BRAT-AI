@@ -2345,3 +2345,14 @@
 > docs(voice): record independent PCM producer boundary
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:13:39+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9fb67f0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9fb67f03c51faa4098eacec7fec56aa15892e23c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(voice): move PCM diagnostics off native callback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
