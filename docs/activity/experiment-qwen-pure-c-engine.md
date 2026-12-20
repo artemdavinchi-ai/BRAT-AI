@@ -332,3 +332,14 @@
 > fix: use Android-safe atomic operations for ragged decoder stats
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T01:58:23+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`b0d7813`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b0d7813e21ee71e09ba61510ce8f73081c591440)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: verify Android decoder atomic patch application
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
