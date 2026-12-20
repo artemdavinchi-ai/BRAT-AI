@@ -1234,3 +1234,14 @@
 > docs: define BRAT Neural Runtime architecture charter
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:12:21+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b325084`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b325084dd8015d75d5e45da3d0a8003cf9bd4df2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: require backend viability gate before adopting GGML
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
