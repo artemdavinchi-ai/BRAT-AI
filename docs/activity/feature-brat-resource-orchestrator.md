@@ -1872,3 +1872,14 @@
 > fix: report DotProd capability on streaming synthesis
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T20:02:46+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`24e00bf`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/24e00bf125635f53846443d2bda9718315d50c5e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: route K-quant dot products through runtime SDOT
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
