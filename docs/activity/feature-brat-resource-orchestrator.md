@@ -2422,3 +2422,14 @@
 > fix: instrument Codec in pipeline-codec.cpp
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T22:48:43+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5b0e5c8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5b0e5c8e256e1a51ee736566f06209ec1a57b04e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: add Codec profiler marker and chrono include
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
