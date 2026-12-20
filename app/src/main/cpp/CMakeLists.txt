@@ -27,7 +27,7 @@ set(PURE_ROOT ${qwen_pure_source_SOURCE_DIR})
 # Upstream Makefile generates this build identity header before compiling kernels.c.
 # CMake must provide the same contract without depending on the Makefile.
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qwen_build_id.h
-    "#define QWEN_BUILD_GIT_REV \"ef339be58a778b062e1c14382347964552eae007\"\n#define QWEN_BUILD_SOURCE_FP \"brat-android-pure-ef339be\"\n#define QWEN_BUILD_SIMD \"armv8.6-a-dotprod-i8mm-bf16\"\n"
+    "#define QWEN_BUILD_GIT_REV \"ef339be58a778b062e1c14382347964552eae007\"\n#define QWEN_BUILD_SOURCE_FP \"brat-android-pure-ef339be\"\n#define QWEN_BUILD_SIMD \"armv8.6-a-dotprod-i8mm-bf16\"\n#define QWEN_SIMD_PROFILE \"armv8.6-a-dotprod-i8mm-bf16\"\n"
 )
 find_package(Threads REQUIRED)
 

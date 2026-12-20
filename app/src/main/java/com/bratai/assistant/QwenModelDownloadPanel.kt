@@ -207,7 +207,7 @@ class QwenModelDownloadPanel(
             }
             VoiceModelInstallState.VERIFYING -> {
                 statusText.text = "Проверяю контрольные суммы…"
-                detailText.text = "SHA-256 для каждого файла"
+                detailText.text = "SHA-256 для двух больших файлов весов"
                 progressBar.isIndeterminate = true
             }
             VoiceModelInstallState.INSTALLING -> {
@@ -245,7 +245,7 @@ class QwenModelDownloadPanel(
 
     private fun showInstalled() {
         statusText.text = "Модель установлена"
-        detailText.text = "Оба файла найдены. Контрольные суммы проверялись при установке; движок пока не загружен в память."
+        detailText.text = "Все 11 файлов пакета найдены. SHA-256 двух весовых файлов проверены при установке; движок пока не загружен в память."
         progressBar.isIndeterminate = false
         progressBar.progress = 1000
         progressBar.visibility = View.VISIBLE

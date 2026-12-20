@@ -5,7 +5,7 @@ import java.io.FileInputStream
 import java.security.MessageDigest
 import java.util.concurrent.CancellationException
 
-/** One independently downloaded and SHA-256 verified file in a model package. */
+/** One independently downloaded model file with an optional expected SHA-256. */
 data class VoiceModelFileArtifact(
     val fileName: String,
     val downloadUrl: String,
@@ -174,7 +174,7 @@ class VoiceModelFilesInstaller(
     private fun sha256(file: File, isCancelled: () -> Boolean): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            val buffer = ByteArray(1024 * 1024)
             while (true) {
                 checkCancelled(isCancelled)
                 val count = input.read(buffer)

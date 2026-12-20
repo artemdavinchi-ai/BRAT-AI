@@ -4,7 +4,7 @@ import java.io.File
 import java.util.concurrent.CancellationException
 
 /**
- * BRAT adapter for Qwen3-TTS CustomVoice running locally through GGML.
+ * BRAT adapter for Qwen3-TTS CustomVoice running locally through Pure C and Safetensors.
  *
  * Production synthesis streams decoded PCM chunks into the playback sink.
  */
@@ -36,7 +36,7 @@ class Qwen3TtsRuntime internal constructor(
 
         val talker = resolveModelFile(modelDirectory, configuration.talkerModelFile)
         val codec = resolveModelFile(modelDirectory, configuration.codecModelFile)
-        // Profile-specific descriptors may share one installed GGUF pair.
+        // Profile-specific descriptors may share one installed Safetensors package.
         // The resident native model is keyed by its actual immutable artifacts,
         // not by the logical voice profile that selected them.
         val key = "${model.version}:${talker.path}:${codec.path}:threads=${configuration.cpuThreads}"

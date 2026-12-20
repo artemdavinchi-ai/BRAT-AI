@@ -94,6 +94,7 @@ class HttpUrlConnectionVoiceModelDownloadTransport(
                     }
 
                     var downloaded = 0L
+                    var lastProgressNanos = 0L
                     BufferedInputStream(connection.inputStream).use { input ->
                         BufferedOutputStream(FileOutputStream(destination, false)).use { output ->
                             val buffer = ByteArray(64 * 1024)
@@ -109,7 +110,14 @@ class HttpUrlConnectionVoiceModelDownloadTransport(
                                 }
                                 downloaded += increment
                                 output.write(buffer, 0, count)
-                                onProgress(downloaded, contentLength)
+
+                                val nowNanos = System.nanoTime()
+                                if (lastProgressNanos == 0L ||
+                                    nowNanos - lastProgressNanos >= PROGRESS_INTERVAL_NANOS
+                                ) {
+                                    onProgress(downloaded, contentLength)
+                                    lastProgressNanos = nowNanos
+                                }
                             }
                         }
                     }
@@ -120,6 +128,7 @@ class HttpUrlConnectionVoiceModelDownloadTransport(
                         }
                     }
                     checkCancelled(isCancelled)
+                    onProgress(downloaded, contentLength)
                     return
                 } finally {
                     connection.disconnect()
@@ -140,6 +149,8 @@ class HttpUrlConnectionVoiceModelDownloadTransport(
     }
 
     companion object {
+        private const val PROGRESS_INTERVAL_NANOS = 250_000_000L
+
         private val REDIRECT_CODES = setOf(
             HttpURLConnection.HTTP_MOVED_PERM,
             HttpURLConnection.HTTP_MOVED_TEMP,

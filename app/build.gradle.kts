@@ -16,7 +16,7 @@ android {
             abiFilters += setOf("arm64-v8a")
         }
 
-        // Native runtime uses one GGML CPU backend with runtime-selected Android ISA variants.
+        // Native runtime ships one Pure C arm64 library with A725 NEON/DOTPROD/I8MM/BF16 kernels.
         
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
@@ -44,7 +44,7 @@ android {
 
     packaging {
         jniLibs {
-            // GGML loads its CPU variant .so files from nativeLibraryDir at runtime.
+            // Keep the Pure C shared library extractable for System.loadLibrary.
             useLegacyPackaging = true
         }
     }
