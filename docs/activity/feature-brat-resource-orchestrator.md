@@ -1608,3 +1608,14 @@
 > fix(qwen): recognize gated KleidiAI dispatch patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T06:27:07+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9cc265f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9cc265f2974c8aa08bd3d4b6a35a2cba79ede63c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): launch isolated SDOT benchmark build
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
