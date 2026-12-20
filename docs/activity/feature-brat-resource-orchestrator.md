@@ -1223,3 +1223,14 @@
 > BRAT Voice: start PCM consumer on first available chunk
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:10:37+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`48badb6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/48badb65ba1b12219b7df014a553ab5fe92a64b0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define BRAT Neural Runtime architecture charter
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
