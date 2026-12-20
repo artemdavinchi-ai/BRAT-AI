@@ -255,3 +255,14 @@
 > Exclude unused Q8 repack self-test from INT4 runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:45:55+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`fbf056d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fbf056dfced7708da160b08aac1deb68cbc0f12b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep Q8 runtime kernels and strip GGUF-only self-test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
