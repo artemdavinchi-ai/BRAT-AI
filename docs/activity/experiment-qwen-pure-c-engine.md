@@ -101,3 +101,14 @@
 > fix(pure): retain model-load diagnostics until first journal drain
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:22:00+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`ad50531`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ad50531b41187f240d4a48a7d069218ae5f62e0f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Pure C Android compile and model package contracts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
