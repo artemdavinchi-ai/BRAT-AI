@@ -1927,3 +1927,14 @@
 > Package GGML CPU variants for runtime loading in the single APK
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T20:50:26+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`761880b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/761880b1c0e0d431a3a77403b088c9844aaa5c05)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Remove final private F16 kernel toggle call from JNI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
