@@ -1,7 +1,7 @@
 # BRAT Neural Runtime
 ## Architecture charter — v0.1
 
-Status: proposed foundation, implementation not yet started.
+Status: active implementation. Initial workload: integrated CPU-first Qwen3-TTS runtime.
 Target branch: feature/brat-resource-orchestrator.
 Initial workload: Qwen3-TTS 0.6B CustomVoice.
 Primary target: Android ARM64, with portable contracts for desktop and other mobile platforms.
@@ -55,13 +55,12 @@ Reports:
 Capabilities must distinguish detected, usable, tested and benchmarked. A detected Vulkan device is not proof that a useful Vulkan inference backend exists.
 
 ### D. Backend Contract
-A backend advertises supported operations, tensor types/layouts, quantization formats, memory domains, synchronization model, streaming support and limitations. GGML is an untrusted candidate, not the presumed foundation. The current Qwen+GGML path is a reference point for comparison only. Before it becomes the first production backend, it must pass the backend viability gate in Phase 0. Alternative runtimes must be tested against the same workload and model semantics. Later candidates are separate adapters, not conditional branches spread through workload code.
+A backend advertises supported operations, tensor types/layouts, quantization formats, memory domains, synchronization model, streaming support and limitations. The current Qwen3-TTS implementation uses GGML CPU as its integrated execution backend. This is a workload decision for the current milestone, not a claim that GGML must own every future BRAT workload. Alternative runtimes must be tested against the same workload and model semantics before they can replace or supplement this path. Later candidates are separate adapters, not conditional branches spread through workload code.
 
 Potential backends are evaluated independently:
 - GGML CPU (including runtime-dispatched KleidiAI kernels);
 - LiteRT / LiteRT-LM;
 - ONNX Runtime / XNNPACK;
-- Vulkan compute;
 - Android NNAPI or vendor NPU interfaces where supported;
 - platform-native backends on desktop or iOS in future.
 
@@ -117,11 +116,21 @@ Do not force a single native binary or backend across all operating systems. Sha
 
 ## 6. Initial implementation sequence
 
-### Immediate experiment: Android Vulkan (isolated build)
+### Current Android milestone: CPU-only integrated runtime
 
-The current Android production build explicitly selects `CPU` and compiles GGML with Vulkan disabled. A manual workflow, `.github/workflows/qwen-vulkan-experiment.yml`, builds a separate APK with the GGML Vulkan backend enabled. In that APK only, Qwen asks GGML to select its best available device; the startup log must confirm the actual selected backend. A Vulkan-enabled build is not evidence that inference ran on the GPU.
+The current Android build is CPU-only. GGML CPU runtime-scored variants are packaged
+inside the same APK and loaded from the app's native library directory. The Talker,
+CodePredictor and Stateful Codec use the same integrated runtime; there are no
+Vulkan targets, Vulkan experiment APKs, or parallel backend builds in this milestone.
 
-The Vulkan experiment is deliberately opt-in and does not change the default CPU build. It must be rejected if it crashes, silently falls back without being reported, produces incorrect audio, or regresses stability. Upstream `llama.cpp` has a reported Qwen3-TTS Vulkan `GET_ROWS` view-offset assertion and unsupported-op fallback; that report is a risk signal, not proof that this pinned `qwentts.cpp` GGML revision has the same defect. Validate this exact pinned revision and exact device.
+DAC compute precision is fixed to F32. SDOT remains an operation-specific CPU
+optimization where the selected GGML kernel and model tensor types actually use it;
+it is not a global DAC precision or quantization mode. Runtime capability markers
+must distinguish hardware support from an observed kernel hit.
+
+The current streaming milestone uses a bounded stateful Codec worker and overlaps
+steady-state Codec decode with Talker/CodePredictor work where dependencies allow.
+AudioTrack and Android routing remain outside Neural Runtime.
 
 ### Phase 0 — Backend viability gate (must pass before architecture adoption)
 - Treat the current Qwen+GGML path as a candidate, not as the trusted foundation.
@@ -149,7 +158,7 @@ The selected backend is not predetermined. The first migration must preserve ver
 Move Qwen-specific orchestration behind a workload adapter. Preserve the existing model files and inference path initially. Add stage-level timing and explicit model/runtime version reporting.
 
 ### Phase 3 — Evidence-based backend experiments
-Run isolated comparisons for Q8_0, LiteRT/LiteRT-LM graph strategies, XNNPACK, GGML/KleidiAI and Vulkan. Port optimizations only when their model compatibility, numerical quality, memory footprint and device performance are demonstrated.
+After the integrated CPU runtime is stable, compare alternative CPU execution strategies such as LiteRT/LiteRT-LM and XNNPACK under identical model semantics. Port optimizations only when numerical quality, memory footprint and sustained device performance are demonstrated. Vulkan is not part of the current Android configuration or build.
 
 ### Phase 4 — Planner
 Add deterministic plan selection first, then optional automatic selection from validated device benchmarks. Keep a manual override for diagnostics and regression testing.
@@ -182,4 +191,4 @@ Each backend or optimization must pass:
 
 ## 9. First concrete milestone
 
-Deliver the backend viability gate first: establish whether GGML is actually suitable, isolate the source of latency/streaming failure, and compare an independent execution path under equivalent workload conditions. Only then introduce minimal runtime contracts around the selected backend. Quantization experiments such as Q8_0 versus Q4_K_M come after backend correctness and attribution are established.
+Deliver one integrated CPU-first Qwen runtime: activate the selected GGML CPU variants, preserve Stateful Codec, connect bounded stage scheduling, and integrate the verified CodePredictor/Talker optimizations. Use one consolidated APK and one Event Journal scenario to attribute performance and streaming behavior. Alternative runtime comparisons and quantization experiments follow only after this path is correct and measured.
