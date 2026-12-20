@@ -1157,3 +1157,14 @@
 > fix(audio): correct convolution gate log line endings
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:18:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0b8e0f4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0b8e0f4a23fa029a87809ca2362d07b2ebd81b69)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: promote DAC convolution weights to F32 and log compute paths
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
