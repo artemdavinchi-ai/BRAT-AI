@@ -315,7 +315,13 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
     qt_init_default_params(&params);
     params.talker_path = talker.c_str();
     params.codec_path = codec.c_str();
+#if defined(BRAT_ENABLE_VULKAN)
+    // Experimental APK: let GGML choose the best available device (Vulkan or CPU).
+    // The selected backend is emitted by backend_init and must be checked on-device.
+    params.device = nullptr;
+#else
     params.device = "CPU";
+#endif
     params.use_fa = false;
     params.max_batch = 1;
 
