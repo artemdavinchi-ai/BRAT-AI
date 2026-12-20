@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -23,7 +24,8 @@ JavaVM* g_vm = nullptr;
 std::mutex g_engine_mutex;
 std::mutex g_log_mutex;
 std::mutex g_capture_mutex;
-std::unordered_map<jlong, struct Engine*> g_engines;
+std::unordered_map<jlong, std::shared_ptr<Engine>> g_engines;
+bool g_engine_releasing = false;
 jlong g_next_handle = 1;
 std::vector<std::string> g_logs;
 size_t g_log_bytes = 0;
@@ -34,7 +36,7 @@ constexpr size_t kMaxLogLines = 65536;
 struct Engine {
     qwen_tts_ctx_t* ctx = nullptr;
     std::mutex request_mutex;
-    std::atomic<bool> cancelled{false};
+    std::atomic<uint64_t> cancel_epoch{0};
     int threads = 1;
 };
 
@@ -42,20 +44,6 @@ bool required_file(const std::string& root, const char* relative) {
     std::string path = root + "/" + relative;
     struct stat st {};
     return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0;
-}
-
-bool metadata_is_custom_voice(const std::string& root) {
-    std::string path = root + "/config.json";
-    FILE* f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    char data[16384];
-    size_t n = fread(data, 1, sizeof(data) - 1, f);
-    fclose(f);
-    data[n] = 0;
-    return strstr(data, "\"tts_model_size\"") &&
-           strstr(data, "\"0b6\"") &&
-           strstr(data, "\"tts_model_type\"") &&
-           strstr(data, "\"custom_voice\"");
 }
 
 void append_log_line(std::string line) {
@@ -122,10 +110,10 @@ private:
     std::unique_lock<std::mutex> capture_lock_;
 };
 
-Engine* get_engine(jlong handle) {
+std::shared_ptr<Engine> get_engine(jlong handle) {
     std::lock_guard<std::mutex> lock(g_engine_mutex);
     auto it = g_engines.find(handle);
-    return it == g_engines.end() ? nullptr : it->second;
+    return it == g_engines.end() ? std::shared_ptr<Engine>{} : it->second;
 }
 
 struct CallbackState {
@@ -136,6 +124,8 @@ struct CallbackState {
     std::atomic<jlong> first_ms{-1};
     int64_t started_ns = 0;
     Engine* engine = nullptr;
+    uint64_t cancel_epoch = 0;
+    jlong max_duration_ms = 0;
 };
 
 int64_t monotonic_ns() {
@@ -144,9 +134,16 @@ int64_t monotonic_ns() {
     return int64_t(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
 }
 
+int pure_cancel_callback(void* opaque) {
+    auto* s = static_cast<CallbackState*>(opaque);
+    if (!s || !s->engine || s->engine->cancel_epoch.load() != s->cancel_epoch) return 1;
+    return s->max_duration_ms > 0 &&
+        (monotonic_ns() - s->started_ns) / 1000000LL >= s->max_duration_ms;
+}
+
 int pcm_callback(const float* pcm, int count, void* opaque) {
     auto* s = static_cast<CallbackState*>(opaque);
-    if (!pcm || count <= 0 || s->engine->cancelled.load()) return 1;
+    if (!pcm || count <= 0 || pure_cancel_callback(s)) return 1;
     JNIEnv* env = nullptr;
     bool attached = false;
     if (g_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
@@ -192,9 +189,10 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeInitialize(
         "speech_tokenizer/config.json","speech_tokenizer/configuration.json",
         "speech_tokenizer/model.safetensors","speech_tokenizer/preprocessor_config.json"};
     for (const char* f : files) if (!required_file(root, f)) return 0;
-    if (!metadata_is_custom_voice(root)) return 0;
+    if (root.size() >= sizeof(((qwen_tts_ctx_t*)nullptr)->model_dir)) return 0;
 
     std::lock_guard<std::mutex> serial(g_engine_mutex);
+    if (g_engine_releasing || !g_engines.empty()) return 0;
     StderrCapture capture;
     qwen_set_threads(threads);
     qwen_threadpool_start(threads);
@@ -204,7 +202,7 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeInitialize(
         qwen_threadpool_stop();
         return 0;
     }
-    auto* engine = new Engine();
+    auto engine = std::make_shared<Engine>();
     engine->ctx = ctx;
     engine->threads = threads;
     jlong id = g_next_handle++;
@@ -214,8 +212,10 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeInitialize(
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_bratai_assistant_PureQwenNativeBridge_nativeModelType(JNIEnv* env, jobject, jlong handle) {
-    Engine* e = get_engine(handle);
-    return e && e->ctx && !e->ctx->is_base_model && !e->ctx->voice_design
+    auto e = get_engine(handle);
+    if (!e) return to_jstring(env, "unknown");
+    std::lock_guard<std::mutex> lock(e->request_mutex);
+    return e->ctx && !e->ctx->is_base_model && !e->ctx->voice_design
         ? to_jstring(env, "custom_voice") : to_jstring(env, "unknown");
 }
 
@@ -231,9 +231,11 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeLanguages(JNIEnv* env, jobj
 
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_com_bratai_assistant_PureQwenNativeBridge_nativeSpeakers(JNIEnv* env, jobject, jlong handle) {
-    Engine* e = get_engine(handle);
+    auto e = get_engine(handle);
     jclass cls = env->FindClass("java/lang/String");
-    if (!e || !e->ctx) return env->NewObjectArray(0, cls, nullptr);
+    if (!e) return env->NewObjectArray(0, cls, nullptr);
+    std::lock_guard<std::mutex> lock(e->request_mutex);
+    if (!e->ctx) return env->NewObjectArray(0, cls, nullptr);
     jobjectArray out = env->NewObjectArray(e->ctx->spk_count, cls, nullptr);
     for (int i=0;i<e->ctx->spk_count;i++) env->SetObjectArrayElement(out,i,to_jstring(env,e->ctx->spk_names[i]));
     return out;
@@ -244,14 +246,14 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
     JNIEnv* env, jobject, jlong handle, jstring text, jstring language, jstring speaker,
     jstring instruction, jlong seed, jfloat temperature, jint top_k, jfloat top_p,
     jfloat repetition_penalty, jfloat cp_temperature, jint cp_top_k, jint max_tokens,
-    jobject callback) {
-    Engine* e = get_engine(handle);
+    jlong max_duration_ms, jobject callback) {
+    auto e = get_engine(handle);
     if (!e || !text || !language || !speaker || !callback ||
         !std::isfinite(temperature) || !std::isfinite(top_p) ||
         !std::isfinite(repetition_penalty) || !std::isfinite(cp_temperature) ||
         temperature <= 0 || temperature > 2 || top_p <= 0 || top_p > 1 ||
         repetition_penalty < 1 || repetition_penalty > 2 || top_k < 0 ||
-        cp_top_k < 0 || max_tokens < 1 || max_tokens > 8192) return nullptr;
+        cp_top_k < 0 || max_tokens < 1 || max_tokens > 8192 || max_duration_ms < 0) return nullptr;
 
     const char* t = env->GetStringUTFChars(text,nullptr);
     const char* l = env->GetStringUTFChars(language,nullptr);
@@ -262,8 +264,13 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
         if(sp) env->ReleaseStringUTFChars(speaker,sp); if(ins) env->ReleaseStringUTFChars(instruction,ins);
         return nullptr;
     }
+    const uint64_t request_epoch = e->cancel_epoch.load();
     std::lock_guard<std::mutex> request(e->request_mutex);
-    e->cancelled.store(false);
+    if (!e->ctx || e->cancel_epoch.load() != request_epoch) {
+        env->ReleaseStringUTFChars(text,t); env->ReleaseStringUTFChars(language,l);
+        env->ReleaseStringUTFChars(speaker,sp); if(ins) env->ReleaseStringUTFChars(instruction,ins);
+        return nullptr;
+    }
     int speaker_id = qwen_tts_resolve_speaker(e->ctx, sp);
     if (speaker_id < 0) {
         env->ReleaseStringUTFChars(text,t); env->ReleaseStringUTFChars(language,l);
@@ -283,26 +290,46 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
     e->ctx->cp_top_k = cp_top_k;
     e->ctx->max_tokens = max_tokens;
     char* previous_instruction = e->ctx->instruct;
-    e->ctx->instruct = (ins && *ins) ? strdup(ins) : nullptr;
+    char* request_instruction = (ins && *ins) ? strdup(ins) : nullptr;
+    if (ins && *ins && !request_instruction) {
+        env->ReleaseStringUTFChars(text,t); env->ReleaseStringUTFChars(language,l);
+        env->ReleaseStringUTFChars(speaker,sp); env->ReleaseStringUTFChars(instruction,ins);
+        return nullptr;
+    }
+    e->ctx->instruct = request_instruction;
 
     CallbackState state;
-    state.engine = e;
+    state.engine = e.get();
+    state.cancel_epoch = request_epoch;
+    state.max_duration_ms = max_duration_ms;
+    state.started_ns = monotonic_ns();
     state.callback = env->NewGlobalRef(callback);
     jclass cb_cls = env->GetObjectClass(callback);
-    state.method = env->GetMethodID(cb_cls,"onPcmChunk","([F)Z");
-    state.started_ns = monotonic_ns();
+    state.method = cb_cls ? env->GetMethodID(cb_cls,"onPcmChunk","([F)Z") : nullptr;
+    const int previous_stream = e->ctx->stream;
+    const int previous_chunk_frames = e->ctx->stream_chunk_frames;
+    auto previous_audio_cb = e->ctx->audio_cb;
+    void* previous_audio_userdata = e->ctx->audio_cb_userdata;
+    auto previous_cancel_cb = e->ctx->cancel_cb;
+    void* previous_cancel_userdata = e->ctx->cancel_cb_userdata;
+    e->ctx->cancel_cb = pure_cancel_callback;
+    e->ctx->cancel_cb_userdata = &state;
     e->ctx->stream = 1;
     if (e->ctx->stream_chunk_frames <= 0) e->ctx->stream_chunk_frames = 2;
     qwen_tts_set_audio_callback(e->ctx,pcm_callback,&state);
     float* output = nullptr;
     int output_count = 0;
     int rc = state.method ? qwen_tts_generate(e->ctx,t,&output,&output_count) : -1;
-    qwen_tts_set_audio_callback(e->ctx,nullptr,nullptr);
+    qwen_tts_set_audio_callback(e->ctx,previous_audio_cb,previous_audio_userdata);
+    e->ctx->cancel_cb = previous_cancel_cb;
+    e->ctx->cancel_cb_userdata = previous_cancel_userdata;
+    e->ctx->stream = previous_stream;
+    e->ctx->stream_chunk_frames = previous_chunk_frames;
     free(output);
     free(e->ctx->instruct);
     e->ctx->instruct = previous_instruction;
     if (state.callback) env->DeleteGlobalRef(state.callback);
-    env->DeleteLocalRef(cb_cls);
+    if (cb_cls) env->DeleteLocalRef(cb_cls);
     env->ReleaseStringUTFChars(text,t); env->ReleaseStringUTFChars(language,l);
     env->ReleaseStringUTFChars(speaker,sp); if(ins) env->ReleaseStringUTFChars(instruction,ins);
 
@@ -315,17 +342,29 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_bratai_assistant_PureQwenNativeBridge_nativeCancel(JNIEnv*, jobject, jlong handle) {
-    Engine* e = get_engine(handle); if (e) e->cancelled.store(true);
+    auto e = get_engine(handle); if (e) e->cancel_epoch.fetch_add(1);
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_bratai_assistant_PureQwenNativeBridge_nativeRelease(JNIEnv*, jobject, jlong handle) {
-    std::lock_guard<std::mutex> serial(g_engine_mutex);
-    auto it = g_engines.find(handle); if (it == g_engines.end()) return;
-    Engine* e = it->second; g_engines.erase(it);
-    { std::lock_guard<std::mutex> req(e->request_mutex); if (e->ctx) qwen_tts_unload(e->ctx); }
-    delete e;
-    qwen_threadpool_stop();
+    std::shared_ptr<Engine> e;
+    {
+        std::lock_guard<std::mutex> serial(g_engine_mutex);
+        auto it = g_engines.find(handle);
+        if (it == g_engines.end()) return;
+        e = it->second;
+        g_engines.erase(it);
+        g_engine_releasing = true;
+    }
+    {
+        std::lock_guard<std::mutex> req(e->request_mutex);
+        if (e->ctx) { qwen_tts_unload(e->ctx); e->ctx = nullptr; }
+    }
+    {
+        std::lock_guard<std::mutex> serial(g_engine_mutex);
+        if (g_engines.empty()) qwen_threadpool_stop();
+        g_engine_releasing = false;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL

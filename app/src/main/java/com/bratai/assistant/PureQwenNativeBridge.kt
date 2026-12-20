@@ -31,6 +31,7 @@ class PureQwenNativeBridge {
         subtalkerTemperature: Float,
         subtalkerTopK: Int,
         maxNewTokens: Int,
+        maxDurationMs: Long,
         callback: QwenPcmChunkCallback
     ): LongArray
 

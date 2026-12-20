@@ -123,6 +123,7 @@ internal class JniQwenNativeApi(
             subtalkerTemperature = sampling.subtalkerTemperature,
             subtalkerTopK = sampling.subtalkerTopK,
             maxNewTokens = sampling.maxNewTokens,
+            maxDurationMs = maxDurationMs,
             callback = onChunk
         )
         val logs = bridge.nativeDrainLogs().toList()
