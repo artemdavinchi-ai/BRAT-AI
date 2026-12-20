@@ -1490,9 +1490,6 @@ endif()
 # caches may preserve the previously modified quants.c between builds.
 file(READ "${BRAT_GGML_ARM_QUANTS_C}" BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE)
 if(BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE MATCHES "BRAT_ARM_DOTPROD_KERNEL_V1")
-    string(REPLACE "brat_arm_vdotq_s32(" "ggml_vdotq_s32("
-        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
-
     set(BRAT_DOTPROD_HELPER_REMOVE [=[
 // BRAT_ARM_DOTPROD_KERNEL_V1: runtime-gated native DotProd for K-quant kernels.
 __attribute__((target("arch=armv8.2-a+dotprod")))
@@ -1517,5 +1514,7 @@ static inline int32x4_t brat_arm_vdotq_s32(int32x4_t acc, int8x16_t a, int8x16_t
     endif()
     string(REPLACE "${BRAT_DOTPROD_HELPER_REMOVE}" "" BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE
         "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
+    string(REPLACE "brat_arm_vdotq_s32(" "ggml_vdotq_s32("
+        BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
     file(WRITE "${BRAT_GGML_ARM_QUANTS_C}" "${BRAT_GGML_ARM_QUANTS_DOTPROD_SOURCE}")
 endif()
