@@ -46,3 +46,14 @@
 > docs(pure): bind integration gate to verified model manifest
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:11:55+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`b8c0fcb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b8c0fcb10a2b307728724fa15b3e82e5a06aed2d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(pure): replace GGML CMake path with pinned ARM64 Pure engine
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
