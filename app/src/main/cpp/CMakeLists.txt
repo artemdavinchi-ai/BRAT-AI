@@ -326,6 +326,76 @@ if(PURE_KERNEL_ATOMIC_PATCHED EQUAL -1)
     file(WRITE ${PURE_KERNEL_ATOMIC_SOURCE} "${PURE_KERNEL_ATOMIC_TEXT}")
 endif()
 
+# Reapply source rewrites unconditionally. Gradle/CMake may configure the same
+# FetchContent tree more than once; a marker from an earlier configure must not
+# cause later atomic-operation replacements to be skipped.
+set(PURE_SD_REAPPLY_SOURCE ${PURE_ROOT}/qwen_tts_speech_decoder.c)
+file(READ ${PURE_SD_REAPPLY_SOURCE} PURE_SD_REAPPLY_TEXT)
+string(REPLACE
+    "typedef struct {\n    _Atomic long long panels, cols, amx_panels, fallback_panels;\n    _Atomic long long build_ns, prepare_ns, amx_ns, fallback_ns;\n    _Atomic long long build_bytes, prepared_bytes;\n    _Atomic long long scratch_allocs, scratch_bytes;\n    _Atomic long long nc_le32, nc_le64, nc_le96, nc_le128, nc_gt128;\n} sd_rag_atomic_stats_t;"
+    "/* BRAT Android 64-bit decoder counters use __atomic builtins. */\ntypedef struct {\n    volatile long long panels, cols, amx_panels, fallback_panels;\n    volatile long long build_ns, prepare_ns, amx_ns, fallback_ns;\n    volatile long long build_bytes, prepared_bytes;\n    volatile long long scratch_allocs, scratch_bytes;\n    volatile long long nc_le32, nc_le64, nc_le96, nc_le128, nc_gt128;\n} sd_rag_atomic_stats_t;"
+    PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE
+    "static void sd_rag_stats_merge(sd_rag_atomic_stats_t *a, const sd_rag_call_stats_t *s) {\n    atomic_fetch_add(&a->panels, s->panels);\n    atomic_fetch_add(&a->cols, s->cols);\n    atomic_fetch_add(&a->amx_panels, s->amx_panels);\n    atomic_fetch_add(&a->fallback_panels, s->fallback_panels);\n    atomic_fetch_add(&a->build_ns, (long long)(s->build_ms * 1e6));\n    atomic_fetch_add(&a->prepare_ns, (long long)(s->prepare_ms * 1e6));\n    atomic_fetch_add(&a->amx_ns, (long long)(s->amx_ms * 1e6));\n    atomic_fetch_add(&a->fallback_ns, (long long)(s->fallback_ms * 1e6));\n    atomic_fetch_add(&a->build_bytes, s->build_bytes);\n    atomic_fetch_add(&a->prepared_bytes, s->prepared_bytes);\n    atomic_fetch_add(&a->scratch_allocs, s->scratch_allocs);\n    atomic_fetch_add(&a->scratch_bytes, s->scratch_bytes);\n    atomic_fetch_add(&a->nc_le32, s->nc_le32);\n    atomic_fetch_add(&a->nc_le64, s->nc_le64);\n    atomic_fetch_add(&a->nc_le96, s->nc_le96);\n    atomic_fetch_add(&a->nc_le128, s->nc_le128);\n    atomic_fetch_add(&a->nc_gt128, s->nc_gt128);\n}"
+    "/* BRAT Android stats increments use __atomic_fetch_add. */\nstatic void sd_rag_stats_merge(sd_rag_atomic_stats_t *a, const sd_rag_call_stats_t *s) {\n    __atomic_fetch_add(&a->panels, s->panels, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->cols, s->cols, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->amx_panels, s->amx_panels, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->fallback_panels, s->fallback_panels, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->build_ns, (long long)(s->build_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->prepare_ns, (long long)(s->prepare_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->amx_ns, (long long)(s->amx_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->fallback_ns, (long long)(s->fallback_ms * 1e6), __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->build_bytes, s->build_bytes, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->prepared_bytes, s->prepared_bytes, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->scratch_allocs, s->scratch_allocs, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->scratch_bytes, s->scratch_bytes, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le32, s->nc_le32, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le64, s->nc_le64, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le96, s->nc_le96, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_le128, s->nc_le128, __ATOMIC_SEQ_CST);\n    __atomic_fetch_add(&a->nc_gt128, s->nc_gt128, __ATOMIC_SEQ_CST);\n}"
+    PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE
+    "        rs.panels = atomic_load(&job.stats.panels);\n        rs.cols = atomic_load(&job.stats.cols);\n        rs.amx_panels = atomic_load(&job.stats.amx_panels);\n        rs.fallback_panels = atomic_load(&job.stats.fallback_panels);\n        rs.build_ms = (double)atomic_load(&job.stats.build_ns) / 1e6;\n        rs.prepare_ms = (double)atomic_load(&job.stats.prepare_ns) / 1e6;\n        rs.amx_ms = (double)atomic_load(&job.stats.amx_ns) / 1e6;\n        rs.fallback_ms = (double)atomic_load(&job.stats.fallback_ns) / 1e6;\n        rs.build_bytes = atomic_load(&job.stats.build_bytes);\n        rs.prepared_bytes = atomic_load(&job.stats.prepared_bytes);\n        rs.scratch_allocs = atomic_load(&job.stats.scratch_allocs);\n        rs.scratch_bytes = atomic_load(&job.stats.scratch_bytes);"
+    "        /* BRAT Android stats snapshots use __atomic_load_n. */\n        rs.panels = __atomic_load_n(&job.stats.panels, __ATOMIC_SEQ_CST);\n        rs.cols = __atomic_load_n(&job.stats.cols, __ATOMIC_SEQ_CST);\n        rs.amx_panels = __atomic_load_n(&job.stats.amx_panels, __ATOMIC_SEQ_CST);\n        rs.fallback_panels = __atomic_load_n(&job.stats.fallback_panels, __ATOMIC_SEQ_CST);\n        rs.build_ms = (double)__atomic_load_n(&job.stats.build_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.prepare_ms = (double)__atomic_load_n(&job.stats.prepare_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.amx_ms = (double)__atomic_load_n(&job.stats.amx_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.fallback_ms = (double)__atomic_load_n(&job.stats.fallback_ns, __ATOMIC_SEQ_CST) / 1e6;\n        rs.build_bytes = __atomic_load_n(&job.stats.build_bytes, __ATOMIC_SEQ_CST);\n        rs.prepared_bytes = __atomic_load_n(&job.stats.prepared_bytes, __ATOMIC_SEQ_CST);\n        rs.scratch_allocs = __atomic_load_n(&job.stats.scratch_allocs, __ATOMIC_SEQ_CST);\n        rs.scratch_bytes = __atomic_load_n(&job.stats.scratch_bytes, __ATOMIC_SEQ_CST);"
+    PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE
+    "        rs.nc_le32 = atomic_load(&job.stats.nc_le32);\n        rs.nc_le64 = atomic_load(&job.stats.nc_le64);\n        rs.nc_le96 = atomic_load(&job.stats.nc_le96);\n        rs.nc_le128 = atomic_load(&job.stats.nc_le128);\n        rs.nc_gt128 = atomic_load(&job.stats.nc_gt128);"
+    "        rs.nc_le32 = __atomic_load_n(&job.stats.nc_le32, __ATOMIC_SEQ_CST);\n        rs.nc_le64 = __atomic_load_n(&job.stats.nc_le64, __ATOMIC_SEQ_CST);\n        rs.nc_le96 = __atomic_load_n(&job.stats.nc_le96, __ATOMIC_SEQ_CST);\n        rs.nc_le128 = __atomic_load_n(&job.stats.nc_le128, __ATOMIC_SEQ_CST);\n        rs.nc_gt128 = __atomic_load_n(&job.stats.nc_gt128, __ATOMIC_SEQ_CST);"
+    PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE "    _Atomic int next_panel;\n    _Atomic int failed;" "    /* BRAT Android ragged panel job flags use volatile storage and __atomic operations. */\n    volatile int next_panel;\n    volatile int failed;" PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE "atomic_load(&j->failed)" "__atomic_load_n(&j->failed, __ATOMIC_SEQ_CST)" PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE "atomic_fetch_add(&j->next_panel, 1)" "__atomic_fetch_add(&j->next_panel, 1, __ATOMIC_SEQ_CST)" PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE "atomic_store(&j->failed, 1)" "__atomic_store_n(&j->failed, 1, __ATOMIC_SEQ_CST)" PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE "atomic_store(&job.next_panel, 0)" "__atomic_store_n(&job.next_panel, 0, __ATOMIC_SEQ_CST)" PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE "atomic_store(&job.failed, 0)" "__atomic_store_n(&job.failed, 0, __ATOMIC_SEQ_CST)" PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+string(REPLACE "atomic_load(&job.failed)" "__atomic_load_n(&job.failed, __ATOMIC_SEQ_CST)" PURE_SD_REAPPLY_TEXT "${PURE_SD_REAPPLY_TEXT}")
+file(WRITE ${PURE_SD_REAPPLY_SOURCE} "${PURE_SD_REAPPLY_TEXT}")
+file(READ ${PURE_SD_REAPPLY_SOURCE} PURE_SD_REAPPLY_VERIFY)
+string(FIND "${PURE_SD_REAPPLY_VERIFY}" "atomic_load(&j->failed)" PURE_SD_REAPPLY_OLD_LOAD)
+string(FIND "${PURE_SD_REAPPLY_VERIFY}" "atomic_store(&job.failed, 0)" PURE_SD_REAPPLY_OLD_STORE)
+string(FIND "${PURE_SD_REAPPLY_VERIFY}" "atomic_fetch_add(&a->panels, s->panels)" PURE_SD_REAPPLY_OLD_STATS)
+if(NOT PURE_SD_REAPPLY_OLD_LOAD EQUAL -1 OR NOT PURE_SD_REAPPLY_OLD_STORE EQUAL -1 OR NOT PURE_SD_REAPPLY_OLD_STATS EQUAL -1)
+    message(FATAL_ERROR "Android Speech Decoder atomic reapply did not reach source file")
+endif()
+
+set(PURE_KERNEL_REAPPLY_SOURCE ${PURE_ROOT}/qwen_tts_kernels.c)
+file(READ ${PURE_KERNEL_REAPPLY_SOURCE} PURE_KERNEL_REAPPLY_TEXT)
+string(REPLACE "_Atomic int" "volatile int" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE
+    "static _Atomic double g_mm_wb_t0, g_mm_wb_t1;"
+    "/* BRAT Android kernel atomics use compiler builtins for job counters and timing stats. */\nstatic volatile double g_mm_wb_t0, g_mm_wb_t1;\nstatic inline double qwen_atomic_load_double(const volatile double *p) { double v; __atomic_load(p, &v, __ATOMIC_RELAXED); return v; }\nstatic inline void qwen_atomic_store_double(volatile double *p, double v) { __atomic_store(p, &v, __ATOMIC_RELAXED); }\nstatic inline int qwen_atomic_compare_exchange_double(volatile double *p, double *expected, double desired) { return __atomic_compare_exchange(p, expected, &desired, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED); }"
+    PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_load_explicit(&g_mm_wb_t0, memory_order_relaxed)" "qwen_atomic_load_double(&g_mm_wb_t0)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_load_explicit(&g_mm_wb_t1, memory_order_relaxed)" "qwen_atomic_load_double(&g_mm_wb_t1)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_compare_exchange_strong_explicit(&g_mm_wb_t0, &expect, now,\n                                                memory_order_relaxed, memory_order_relaxed)" "qwen_atomic_compare_exchange_double(&g_mm_wb_t0, &expect, now)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_store_explicit(&g_mm_wb_t1, qwen_mm_now_s(), memory_order_relaxed)" "qwen_atomic_store_double(&g_mm_wb_t1, qwen_mm_now_s())" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_store_explicit(&g_mm_wb_t0, 0.0, memory_order_relaxed)" "qwen_atomic_store_double(&g_mm_wb_t0, 0.0)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_store_explicit(&g_mm_wb_t1, 0.0, memory_order_relaxed)" "qwen_atomic_store_double(&g_mm_wb_t1, 0.0)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_fetch_add(&counter, 1)" "__atomic_fetch_add(&counter, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_fetch_add(&j->entered, 1)" "__atomic_fetch_add(&j->entered, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_fetch_add(&j->next_panel, 1)" "__atomic_fetch_add(&j->next_panel, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_fetch_add(&j->next, 1)" "__atomic_fetch_add(&j->next, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_fetch_add(&j->next_block, 1)" "__atomic_fetch_add(&j->next_block, 1, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_store(&job.next_panel, 0)" "__atomic_store_n(&job.next_panel, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_store(&job.entered, 0)" "__atomic_store_n(&job.entered, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_store(&job.next, 0)" "__atomic_store_n(&job.next, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_store(&job.next_block, 0)" "__atomic_store_n(&job.next_block, 0, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+string(REPLACE "atomic_load(&job.entered)" "__atomic_load_n(&job.entered, __ATOMIC_SEQ_CST)" PURE_KERNEL_REAPPLY_TEXT "${PURE_KERNEL_REAPPLY_TEXT}")
+file(WRITE ${PURE_KERNEL_REAPPLY_SOURCE} "${PURE_KERNEL_REAPPLY_TEXT}")
+file(READ ${PURE_KERNEL_REAPPLY_SOURCE} PURE_KERNEL_REAPPLY_VERIFY)
+string(FIND "${PURE_KERNEL_REAPPLY_VERIFY}" "_Atomic int" PURE_KERNEL_REAPPLY_OLD_FIELD)
+string(FIND "${PURE_KERNEL_REAPPLY_VERIFY}" "atomic_fetch_add(&j->entered, 1)" PURE_KERNEL_REAPPLY_OLD_FETCH)
+string(FIND "${PURE_KERNEL_REAPPLY_VERIFY}" "atomic_load_explicit(&g_mm_wb_t0, memory_order_relaxed)" PURE_KERNEL_REAPPLY_OLD_DOUBLE)
+if(NOT PURE_KERNEL_REAPPLY_OLD_FIELD EQUAL -1 OR NOT PURE_KERNEL_REAPPLY_OLD_FETCH EQUAL -1 OR NOT PURE_KERNEL_REAPPLY_OLD_DOUBLE EQUAL -1)
+    message(FATAL_ERROR "Android Pure kernel atomic reapply did not reach source file")
+endif()
+message(STATUS "BRAT Android atomic source patches are reapplied and verified on every configure.")
+
 # Android's older UAPI headers may omit runtime DOTPROD/I8MM bits. Supply the
 # documented Linux arm64 values so compiled KleidiAI kernels are not silently
 # disabled by feature detection.
