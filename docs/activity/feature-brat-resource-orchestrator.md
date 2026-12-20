@@ -1729,3 +1729,14 @@
 > Capture runtime markers for all GGML CPU optimizations
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:19:56+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d676142`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d676142ce4b571f8e70de5845bf9c0b59a48b113)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix streaming runtime call after removing ARM experiment switch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
