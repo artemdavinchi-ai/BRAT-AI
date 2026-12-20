@@ -1399,3 +1399,14 @@
 > fix: avoid incomplete ggml graph struct in codec telemetry
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:41:03+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6e98f4b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6e98f4bace0792935d601e222535b099a22c8b4a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): enable guarded ARM NEON fp16 dot kernel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
