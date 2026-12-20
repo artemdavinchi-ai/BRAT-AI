@@ -56,6 +56,121 @@ static int backend_cpu_n_threads(void) {
     file(WRITE "${QWEN_BACKEND_HEADER}" "${QWEN_BACKEND_HEADER_CONTENT}")
 endif()
 
+# BRAT_BACKEND_TELEMETRY_V1: instrument the pinned Qwen backend registry and
+# the GGML scheduler's actual per-node execution device.
+set(BRAT_BACKEND_HEADER "${qwentts_source_SOURCE_DIR}/src/backend.h")
+file(READ "${BRAT_BACKEND_HEADER}" BRAT_BACKEND_HEADER_CONTENT)
+if(NOT BRAT_BACKEND_HEADER_CONTENT MATCHES "BRAT_BACKEND_EXEC_V1")
+    set(BRAT_BACKEND_INCLUDE_OLD [=[
+#include "ggml-backend.h"
+#include "qt-error.h"
+]=])
+    set(BRAT_BACKEND_INCLUDE_NEW [=[
+#include "ggml-backend.h"
+#include "qt-error.h"
+
+// BRAT_BACKEND_EXEC_V1: called by GGML after each scheduled graph node executes.
+static bool brat_backend_eval_callback(struct ggml_tensor * tensor, bool ask, void *) {
+    if (ask || tensor == NULL) return true;
+    const char * device_name = "NO_BUFFER";
+    if (tensor->buffer != NULL) {
+        ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(tensor->buffer);
+        ggml_backend_dev_t device = buft ? ggml_backend_buft_get_device(buft) : NULL;
+        if (device != NULL) device_name = ggml_backend_dev_name(device);
+    }
+    qt_log(QT_LOG_INFO,
+        "[BRAT_BACKEND_EXEC] node=%s op=%s device=%s tensor_type=%s bytes=%zu",
+        tensor->name[0] ? tensor->name : "(unnamed)",
+        ggml_op_name(tensor->op), device_name,
+        ggml_type_name(tensor->type), ggml_nbytes(tensor));
+    return true;
+}
+]=])
+    string(FIND "${BRAT_BACKEND_HEADER_CONTENT}" "${BRAT_BACKEND_INCLUDE_OLD}" BRAT_BACKEND_INCLUDE_OFFSET)
+    if(BRAT_BACKEND_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT backend telemetry: pinned backend.h include block changed.")
+    endif()
+    string(REPLACE "${BRAT_BACKEND_INCLUDE_OLD}" "${BRAT_BACKEND_INCLUDE_NEW}" BRAT_BACKEND_HEADER_CONTENT "${BRAT_BACKEND_HEADER_CONTENT}")
+
+    set(BRAT_BACKEND_INIT_OLD [=[
+    BackendPair bp = {};
+]=])
+    set(BRAT_BACKEND_INIT_NEW [=[
+    // Snapshot every registered device before selection. Detection is not proof
+    // of execution; BRAT_BACKEND_EXEC records the actual device per graph node.
+    for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
+        ggml_backend_dev_t dev = ggml_backend_dev_get(i);
+        struct ggml_backend_dev_props props = {};
+        ggml_backend_dev_get_props(dev, &props);
+        qt_log(QT_LOG_INFO,
+            "[BRAT_BACKEND_DEVICE] index=%zu name=%s type=%d description=%s memory_free=%zu memory_total=%zu",
+            i, ggml_backend_dev_name(dev), (int) props.type,
+            props.description ? props.description : "",
+            props.memory_free, props.memory_total);
+    }
+
+    BackendPair bp = {};
+]=])
+    string(FIND "${BRAT_BACKEND_HEADER_CONTENT}" "${BRAT_BACKEND_INIT_OLD}" BRAT_BACKEND_INIT_OFFSET)
+    if(BRAT_BACKEND_INIT_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT backend telemetry: pinned backend_init insertion point changed.")
+    endif()
+    string(REPLACE "${BRAT_BACKEND_INIT_OLD}" "${BRAT_BACKEND_INIT_NEW}" BRAT_BACKEND_HEADER_CONTENT "${BRAT_BACKEND_HEADER_CONTENT}")
+
+    set(BRAT_BACKEND_SELECTED_OLD [=[
+    bp.has_gpu = !best_is_cpu;
+    qt_log(QT_LOG_INFO, "[Load] %s backend: %s (CPU threads: %d)", label, ggml_backend_name(bp.backend), n_threads);
+]=])
+    set(BRAT_BACKEND_SELECTED_NEW [=[
+    bp.has_gpu = !best_is_cpu;
+    ggml_backend_dev_t selected_dev = ggml_backend_get_device(bp.backend);
+    ggml_backend_dev_t cpu_dev = ggml_backend_get_device(bp.cpu_backend);
+    qt_log(QT_LOG_INFO,
+        "[BRAT_BACKEND_SELECTED] label=%s backend=%s device=%s cpu_backend=%s cpu_device=%s gpu_candidate=%s",
+        label, ggml_backend_name(bp.backend),
+        selected_dev ? ggml_backend_dev_name(selected_dev) : "NO_DEVICE",
+        ggml_backend_name(bp.cpu_backend),
+        cpu_dev ? ggml_backend_dev_name(cpu_dev) : "NO_DEVICE",
+        bp.has_gpu ? "true" : "false");
+    qt_log(QT_LOG_INFO, "[Load] %s backend: %s (CPU threads: %d)", label, ggml_backend_name(bp.backend), n_threads);
+]=])
+    string(FIND "${BRAT_BACKEND_HEADER_CONTENT}" "${BRAT_BACKEND_SELECTED_OLD}" BRAT_BACKEND_SELECTED_OFFSET)
+    if(BRAT_BACKEND_SELECTED_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT backend telemetry: pinned backend selection block changed.")
+    endif()
+    string(REPLACE "${BRAT_BACKEND_SELECTED_OLD}" "${BRAT_BACKEND_SELECTED_NEW}" BRAT_BACKEND_HEADER_CONTENT "${BRAT_BACKEND_HEADER_CONTENT}")
+
+    set(BRAT_BACKEND_SCHED_OLD [=[
+    if (!sched) {
+        qt_log(QT_LOG_ERROR, "[Load] failed to create scheduler");
+        return nullptr;
+    }
+    return sched;
+]=])
+    set(BRAT_BACKEND_SCHED_NEW [=[
+    if (!sched) {
+        qt_log(QT_LOG_ERROR, "[Load] failed to create scheduler");
+        return nullptr;
+    }
+    ggml_backend_sched_set_eval_callback(sched, brat_backend_eval_callback, nullptr);
+    for (int i = 0; i < ggml_backend_sched_get_n_backends(sched); ++i) {
+        ggml_backend_t backend = ggml_backend_sched_get_backend(sched, i);
+        ggml_backend_dev_t dev = backend ? ggml_backend_get_device(backend) : nullptr;
+        qt_log(QT_LOG_INFO,
+            "[BRAT_BACKEND_SCHED] index=%d backend=%s device=%s priority=%d",
+            i, backend ? ggml_backend_name(backend) : "NULL",
+            dev ? ggml_backend_dev_name(dev) : "NO_DEVICE", i);
+    }
+    return sched;
+]=])
+    string(FIND "${BRAT_BACKEND_HEADER_CONTENT}" "${BRAT_BACKEND_SCHED_OLD}" BRAT_BACKEND_SCHED_OFFSET)
+    if(BRAT_BACKEND_SCHED_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT backend telemetry: pinned scheduler creation block changed.")
+    endif()
+    string(REPLACE "${BRAT_BACKEND_SCHED_OLD}" "${BRAT_BACKEND_SCHED_NEW}" BRAT_BACKEND_HEADER_CONTENT "${BRAT_BACKEND_HEADER_CONTENT}")
+    file(WRITE "${BRAT_BACKEND_HEADER}" "${BRAT_BACKEND_HEADER_CONTENT}")
+endif()
+
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -135,3 +250,11 @@ add_library(brat_qwen SHARED qwen_jni.cpp)
 target_compile_features(brat_qwen PRIVATE cxx_std_17)
 target_include_directories(brat_qwen PRIVATE "${qwentts_source_SOURCE_DIR}/src")
 target_link_libraries(brat_qwen PRIVATE qwen_core log)
+# The JNI device-selection branch is compiled only for the Vulkan experiment.
+# Without this definition GGML_VULKAN can be linked while JNI still forces CPU.
+if(BRAT_ENABLE_VULKAN)
+    target_compile_definitions(brat_qwen PRIVATE BRAT_ENABLE_VULKAN=1)
+    message(STATUS "BRAT Vulkan experiment: JNI auto-device selection enabled.")
+else()
+    message(STATUS "BRAT Vulkan experiment: JNI explicitly selects CPU.")
+endif()
