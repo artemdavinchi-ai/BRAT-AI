@@ -254,7 +254,7 @@ Java_com_bratai_assistant_PureQwenNativeBridge_nativeSynthesizeStreaming(
         !std::isfinite(repetition_penalty) || !std::isfinite(cp_temperature) ||
         temperature <= 0 || temperature > 2 || top_p <= 0 || top_p > 1 ||
         repetition_penalty < 1 || repetition_penalty > 2 || cp_temperature <= 0 || cp_temperature > 2 ||
-        seed < -1 || static_cast<uint64_t>(seed) > 0xFFFFFFFFULL || top_k < 0 ||
+        seed < -1 || seed > 0xFFFFFFFFLL || top_k < 0 ||
         cp_top_k < 0 || max_tokens < 1 || max_tokens > 8192 || max_duration_ms < 0) return nullptr;
 
     const char* t = env->GetStringUTFChars(text,nullptr);
