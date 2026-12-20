@@ -1245,3 +1245,14 @@
 > docs: require backend viability gate before adopting GGML
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:13:53+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ed74d23`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ed74d2382cccb1176131523acc9f4f5e311380dc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define isolated Vulkan experiment and safety gate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
