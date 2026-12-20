@@ -1861,3 +1861,14 @@
 > Capture SDOT and ARM capability diagnostics in session profiler
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T20:02:41+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`1046e9d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1046e9d6af6ca9e08eb2fffe879ef9b3a6236cb3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: report DotProd capability on streaming synthesis
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
