@@ -100,7 +100,6 @@ internal class JniQwenNativeApi(
         maxDurationMs: Long,
         onChunk: QwenPcmChunkCallback
     ): QwenStreamingStats {
-        bridge.nativeClearLogs()
         val result = bridge.nativeSynthesizeStreaming(
             handle = handle,
             text = text,
