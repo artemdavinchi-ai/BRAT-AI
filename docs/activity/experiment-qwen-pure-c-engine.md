@@ -68,3 +68,14 @@
 > fix(pure): fetch source-only upstream and resolve pthread target
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:13:30+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`4dbfd56`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4dbfd56b668e1dda4f161b3c7c77456c6f95c691)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(pure): install pinned 2.5GB CustomVoice Safetensors package
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
