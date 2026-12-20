@@ -1278,3 +1278,14 @@
 > ci: install SPIRV-Headers CMake package for Vulkan build
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:21:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c0a4d0b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c0a4d0b66e3fb00c6994e044aa60f40ba0ad1190)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: pass SPIRV-Headers package path to Android CMake
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
