@@ -293,7 +293,7 @@ static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_back
 ]=])
     set(BRAT_DAC_LOAD_INSERT [=[
 /* BRAT_DAC_FULL_F32_V1 */
-static struct ggml_tensor * dac_load_conv_f32(WeightCtx * wctx, const GGUFModel & gf, const std::string & name) {
+static struct ggml_tensor * dac_load_f32(WeightCtx * wctx, const GGUFModel & gf, const std::string & name) {
     const struct ggml_tensor * source = ggml_get_tensor(gf.meta, name.c_str());
     if (source == nullptr) {
         qt_throw("[DAC] convolution weight '%s' is missing", name.c_str());
@@ -323,7 +323,7 @@ static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_back
 d->conv_pre_w = gf_load_conv(&wctx, gf, "tok_dec.dec.0.conv.weight");
 ]=])
     set(BRAT_DAC_CALL_NEW [=[
-d->conv_pre_w = dac_load_conv_f32(&wctx, gf, "tok_dec.dec.0.conv.weight");
+d->conv_pre_w = dac_load_f32(&wctx, gf, "tok_dec.dec.0.conv.weight");
 ]=])
     string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_CALL_OLD}" BRAT_DAC_CALL_OFFSET)
     if(BRAT_DAC_CALL_OFFSET EQUAL -1)
@@ -335,7 +335,7 @@ d->conv_pre_w = dac_load_conv_f32(&wctx, gf, "tok_dec.dec.0.conv.weight");
 ru.c1w = gf_load_conv(&wctx, gf, std::string(rp) + ".conv1.weight");
 ]=])
     set(BRAT_DAC_C1_NEW [=[
-ru.c1w = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv1.weight");
+ru.c1w = dac_load_f32(&wctx, gf, std::string(rp) + ".conv1.weight");
 ]=])
     string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C1_OLD}" BRAT_DAC_C1_OFFSET)
     if(BRAT_DAC_C1_OFFSET EQUAL -1)
@@ -347,7 +347,7 @@ ru.c1w = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv1.weight");
 ru.c2w = gf_load_conv(&wctx, gf, std::string(rp) + ".conv2.weight");
 ]=])
     set(BRAT_DAC_C2_NEW [=[
-ru.c2w = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv2.weight");
+ru.c2w = dac_load_f32(&wctx, gf, std::string(rp) + ".conv2.weight");
 ]=])
     string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C2_OLD}" BRAT_DAC_C2_OFFSET)
     if(BRAT_DAC_C2_OFFSET EQUAL -1)
@@ -359,13 +359,73 @@ ru.c2w = dac_load_conv_f32(&wctx, gf, std::string(rp) + ".conv2.weight");
 d->conv_post_w = gf_load_conv(&wctx, gf, "tok_dec.dec.6.conv.weight");
 ]=])
     set(BRAT_DAC_POST_NEW [=[
-d->conv_post_w = dac_load_conv_f32(&wctx, gf, "tok_dec.dec.6.conv.weight");
+d->conv_post_w = dac_load_f32(&wctx, gf, "tok_dec.dec.6.conv.weight");
 ]=])
     string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_POST_OLD}" BRAT_DAC_POST_OFFSET)
     if(BRAT_DAC_POST_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT DAC F32: post-conv weight load call changed.")
     endif()
     string(REPLACE "${BRAT_DAC_POST_OLD}" "${BRAT_DAC_POST_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_PRE_B_OLD [=[
+d->conv_pre_b = gf_load_tensor(&wctx, gf, "tok_dec.dec.0.conv.bias");
+]=])
+    set(BRAT_DAC_PRE_B_NEW [=[
+d->conv_pre_b = dac_load_f32(&wctx, gf, "tok_dec.dec.0.conv.bias");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_PRE_B_OLD}" BRAT_DAC_PRE_B_OFFSET)
+    if(BRAT_DAC_PRE_B_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: pre-conv bias load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_PRE_B_OLD}" "${BRAT_DAC_PRE_B_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_TCB_OLD [=[
+b.tcb = gf_load_tensor(&wctx, gf, std::string(prefix) + ".conv_t.bias");
+]=])
+    set(BRAT_DAC_TCB_NEW [=[
+b.tcb = dac_load_f32(&wctx, gf, std::string(prefix) + ".conv_t.bias");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_TCB_OLD}" BRAT_DAC_TCB_OFFSET)
+    if(BRAT_DAC_TCB_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: transposed-conv bias load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_TCB_OLD}" "${BRAT_DAC_TCB_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_C1_B_OLD [=[
+ru.c1b = gf_load_tensor(&wctx, gf, std::string(rp) + ".conv1.bias");
+]=])
+    set(BRAT_DAC_C1_B_NEW [=[
+ru.c1b = dac_load_f32(&wctx, gf, std::string(rp) + ".conv1.bias");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C1_B_OLD}" BRAT_DAC_C1_B_OFFSET)
+    if(BRAT_DAC_C1_B_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: residual conv1 bias load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_C1_B_OLD}" "${BRAT_DAC_C1_B_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_C2_B_OLD [=[
+ru.c2b = gf_load_tensor(&wctx, gf, std::string(rp) + ".conv2.bias");
+]=])
+    set(BRAT_DAC_C2_B_NEW [=[
+ru.c2b = dac_load_f32(&wctx, gf, std::string(rp) + ".conv2.bias");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_C2_B_OLD}" BRAT_DAC_C2_B_OFFSET)
+    if(BRAT_DAC_C2_B_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: residual conv2 bias load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_C2_B_OLD}" "${BRAT_DAC_C2_B_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+
+    set(BRAT_DAC_POST_B_OLD [=[
+d->conv_post_b = gf_load_tensor(&wctx, gf, "tok_dec.dec.6.conv.bias");
+]=])
+    set(BRAT_DAC_POST_B_NEW [=[
+d->conv_post_b = dac_load_f32(&wctx, gf, "tok_dec.dec.6.conv.bias");
+]=])
+    string(FIND "${BRAT_DAC_SOURCE}" "${BRAT_DAC_POST_B_OLD}" BRAT_DAC_POST_B_OFFSET)
+    if(BRAT_DAC_POST_B_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F32: post-conv bias load call changed.")
+    endif()
+    string(REPLACE "${BRAT_DAC_POST_B_OLD}" "${BRAT_DAC_POST_B_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
 
     file(WRITE "${BRAT_DAC_CPP}" "${BRAT_DAC_SOURCE}")
 endif()
