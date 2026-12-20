@@ -1504,7 +1504,7 @@ static inline int32x4_t brat_arm_vdotq_s32(int32x4_t acc, int8x16_t a, int8x16_t
     if (brat_q8_0_sdot_available()) {
         static int logged = 0;
         if (__atomic_exchange_n(&logged, 1, __ATOMIC_RELAXED) == 0) {
-            GGML_LOG_INFO("[BRAT_ARM_DOTPROD_HIT] kernel=QK_quant_dot\\n");
+            GGML_LOG_INFO("[BRAT_ARM_DOTPROD_HIT] kernel=QK_quant_dot\n");
         }
         return brat_arm_dotprod_vdotq_s32(acc, a, b);
     }
