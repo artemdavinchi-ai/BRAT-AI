@@ -65,6 +65,7 @@ static bool is_profiler_message(const char * message) {
         line.find("[CodecStreamPerf]") != std::string::npos ||
         line.find("[BRAT_CODEC_PROFILE]") != std::string::npos ||
         line.find("[BRAT_CONV_PROFILE]") != std::string::npos ||
+        line.find("[BRAT_GEMM_") != std::string::npos ||
         line.find("[BRAT_DAC_F32_OP]") != std::string::npos ||
         line.find("[BRAT_DAC_F32_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_DAC_WEIGHT]") != std::string::npos ||
