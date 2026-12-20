@@ -35,3 +35,14 @@
 > docs(pure): pin complete 0.6B CustomVoice Safetensors package
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:11:15+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`92a8315`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/92a83152bbde47219a0feebdee20be92079fe3ee)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(pure): bind integration gate to verified model manifest
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
