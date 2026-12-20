@@ -537,7 +537,6 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     jfloat subtalker_top_p,
     jint max_new_tokens,
     jlong max_duration_ms,
-    jboolean experimental_arm_f16f32,
     jobject callback_receiver
 ) {
     auto * handle = get_handle(env, handle_value);
@@ -605,26 +604,19 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
 
     // Kernel selection is a direct native control consumed inside GGML's
     // F16xF32 dot implementation; environment variables are not used for dispatch.
-    const bool arm_kernel_requested =
-        max_duration_ms > 0 && experimental_arm_f16f32 == JNI_TRUE;
+    constexpr bool arm_kernel_requested = true;
     if (max_duration_ms > 0) setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
     else unsetenv("BRAT_QWEN_CODEC_PROFILE");
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
     ggml_brat_arm_f16f32_set_enabled(arm_kernel_requested);
-    qwen_android_log(QT_LOG_INFO, arm_kernel_requested
-        ? "[BRAT_ARM_F16F32] native GGML kernel switch enabled"
-        : "[BRAT_ARM_F16F32] native GGML stock kernel selected", nullptr);
+    qwen_android_log(QT_LOG_INFO,
+        "[BRAT_ARM_F16F32] native GGML kernel enabled; runtime HWCAP fallback active", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
-    char arm_kernel_report[160];
-    std::snprintf(arm_kernel_report, sizeof(arm_kernel_report),
-        "[BRAT_ARM_F16F32] result requested=%s; execution marker is emitted once per GGML worker",
-        arm_kernel_requested ? "true" : "false");
-    qwen_android_log(QT_LOG_INFO, arm_kernel_report, nullptr);
     const int64_t finished_ns = monotonic_time_ns();
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
     const bool cancelled = handle->cancelled.load(std::memory_order_relaxed);
