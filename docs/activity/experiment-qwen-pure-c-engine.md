@@ -123,3 +123,14 @@
 > Align Pure Safetensors tests and JNI initialization order
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:24:33+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`a4b0775`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a4b07757ba80fbd2a61477dd60c2121306db99ab)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Harden Pure JNI lifetime cancellation and deadlines
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
