@@ -1443,3 +1443,14 @@
 > perf(qwen): bound NEON SnakeBeta range reduction error
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:48:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`323ed49`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/323ed49e309caad44693f9331d41c39bc56d04a6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): add opt-in DAC Q8 SDOT path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
