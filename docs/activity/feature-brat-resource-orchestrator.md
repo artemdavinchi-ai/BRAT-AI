@@ -1828,3 +1828,14 @@
 > Instrument cached GGML SDOT dispatch paths
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:48:20+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ae15b7b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ae15b7b03ed95307bd78f5c2d2c2f3fe213483e0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix SDOT diagnostic string escapes and cached-source guard
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
