@@ -1421,3 +1421,14 @@
 > perf(qwen): use guarded ARM NEON kernel in production streaming
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T05:46:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a03371c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a03371c3198c08f0d6cef3e36ae828f8ce971d8c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): correct NEON SnakeBeta polynomial Horner chain
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
