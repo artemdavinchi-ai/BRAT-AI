@@ -1300,3 +1300,14 @@
 > ci: expose SPIRV-Headers config path to Android build
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:23:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c5c3970`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c5c3970213ad6553791c47d5a676e77e1ff29511)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: scope Vulkan CMake args to default config
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
