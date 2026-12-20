@@ -2466,3 +2466,14 @@
 > diag: add detailed DAC GEMM worker trace
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T23:23:29+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`2586e5d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2586e5d4e8c38d241b20b81d89ebb74149072ce8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: retain GEMM trace events in journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
