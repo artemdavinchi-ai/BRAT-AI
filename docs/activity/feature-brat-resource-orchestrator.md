@@ -1311,3 +1311,14 @@
 > ci: scope Vulkan CMake args to default config
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:23:42+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d559250`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d55925009cc1519205a399d571a49e72c4f191f4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: rebuild Vulkan experiment after Gradle fix
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
