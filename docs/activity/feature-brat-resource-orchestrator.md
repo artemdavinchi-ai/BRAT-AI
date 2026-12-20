@@ -1762,3 +1762,14 @@
 > Fix backend header patch and make CPU scheduler migration-safe
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:23:10+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ca93a06`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ca93a06697adc1197046a1c952e6622cf2adc49c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix CMake conditional terminator in CPU scheduler patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
