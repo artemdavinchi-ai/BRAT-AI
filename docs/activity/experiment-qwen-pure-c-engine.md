@@ -310,3 +310,14 @@
 > fix: wire optimized Pure CPU decoder and bounded streaming
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T01:56:35+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`f915611`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f915611642a0f79da2225ecde1e5f041b16d91db)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: use Android-safe atomics for decoder statistics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
