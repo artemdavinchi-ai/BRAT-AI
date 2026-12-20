@@ -2147,3 +2147,14 @@
 > fix: restore codec patch and position CMake checkpoints
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:38:19+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7142922`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7142922f4f2819ade0385db6fe248555f8538306)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diagnose: isolate CMake source mutation step
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
