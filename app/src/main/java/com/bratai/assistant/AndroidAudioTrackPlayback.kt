@@ -35,6 +35,17 @@ class AndroidAudioTrackPlayback(
         val finish: Boolean = false
     )
 
+    private data class PcmDiagnosticMessage(
+        val block: PcmAccumulator.Block? = null,
+        val index: Long = 0L,
+        val pcmReadyGapMs: Long = 0L,
+        val producerTransferMs: Long = 0L,
+        val producerQueueDepth: Int = 0,
+        val accumulatorDepth: Int = 0,
+        val bufferedSamples: Int = 0,
+        val finish: Boolean = false
+    )
+
     private class StreamSession(
         val id: Long,
         val track: AudioTrack,
@@ -51,6 +62,9 @@ class AndroidAudioTrackPlayback(
         // Bounded handoff: the native callback only enqueues owned PCM; this
         // dedicated producer thread transfers it into the playback accumulator.
         val producerQueue = ArrayBlockingQueue<PcmProducerMessage>(PRODUCER_QUEUE_CAPACITY)
+        // Bounded and lossy: diagnostics must never backpressure PCM transport.
+        val diagnosticQueue = ArrayBlockingQueue<PcmDiagnosticMessage>(DIAGNOSTIC_QUEUE_CAPACITY)
+        val diagnosticDrops = AtomicLong(0L)
         val safetySensor = PcmSafetySensor(sampleRate * START_BUFFER_MS / 1000)
         val writeLock = Any()
         val writtenSamples = AtomicLong(0L)
@@ -67,6 +81,7 @@ class AndroidAudioTrackPlayback(
         val maxProducerQueueDepth = AtomicInteger(0)
         val finishRequested = AtomicBoolean(false)
         @Volatile var producerThread: Thread? = null
+        @Volatile var diagnosticThread: Thread? = null
         val consumedChunks = AtomicLong(0L)
         val audioWriteNs = AtomicLong(0L)
         val playbackStartedNs = AtomicLong(0L)
@@ -119,8 +134,10 @@ class AndroidAudioTrackPlayback(
             if (!cancelled.compareAndSet(false, true)) return
             accumulator.cancel()
             producerQueue.clear()
+            diagnosticQueue.clear()
             producerQueue.offer(PcmProducerMessage(finish = true))
             producerThread?.interrupt()
+            diagnosticThread?.interrupt()
             thread?.interrupt()
             synchronized(writeLock) {
                 runCatching { track.pause() }
@@ -185,6 +202,7 @@ class AndroidAudioTrackPlayback(
         }
         val worker = Thread({ streamIncremental(session, sampleRate) }, "BRAT-VoiceStream-${session.id}")
         session.thread = worker
+        startPcmDiagnostics(session)
         startPcmProducer(session)
         worker.start()
         traceId?.let { trace ->
@@ -204,6 +222,80 @@ class AndroidAudioTrackPlayback(
         return session
     }
 
+    /**
+     * PCM inspection is intentionally outside both transport workers.
+     * Its bounded queue may drop telemetry, never audio.
+     */
+    private fun startPcmDiagnostics(session: StreamSession) {
+        if (session.traceId == null || session.journal == null) return
+        val worker = Thread({
+            try {
+                while (!session.cancelled.get()) {
+                    val message = session.diagnosticQueue.take()
+                    if (message.finish) {
+                        session.journal.record(VoiceDiagnosticLevel.INFO, "PCM_DIAGNOSTICS",
+                            "PCM_DIAGNOSTICS_FINISHED", "PCM diagnostics finished.",
+                            mapOf("traceId" to session.traceId,
+                                "diagnosticDrops" to session.diagnosticDrops.get().toString()))
+                        return@Thread
+                    }
+                    val block = message.block ?: continue
+                    var sum = 0.0
+                    var squares = 0.0
+                    var peak = 0.0
+                    var minimum = Float.POSITIVE_INFINITY
+                    var maximum = Float.NEGATIVE_INFINITY
+                    var nan = 0
+                    var infinite = 0
+                    var outOfRange = 0
+                    for (sample in block.samples) {
+                        if (sample.isNaN()) { nan++; continue }
+                        if (sample.isInfinite()) { infinite++; continue }
+                        val absolute = kotlin.math.abs(sample.toDouble())
+                        if (absolute > 1.0) outOfRange++
+                        if (absolute > peak) peak = absolute
+                        if (sample < minimum) minimum = sample
+                        if (sample > maximum) maximum = sample
+                        sum += sample.toDouble()
+                        squares += sample.toDouble() * sample.toDouble()
+                    }
+                    val finite = block.samples.size - nan - infinite
+                    session.journal.record(VoiceDiagnosticLevel.DEBUG, "PCM_DIAGNOSTICS",
+                        "PCM_BLOCK_ANALYZED", "PCM block analyzed outside audio transport.",
+                        mapOf("traceId" to session.traceId, "chunkIndex" to message.index.toString(),
+                            "samples" to block.samples.size.toString(),
+                            "audioDurationMs" to (block.samples.size * 1000L / session.sampleRate).toString(),
+                            "diagnosticThread" to Thread.currentThread().name,
+                            "producerTransferMs" to message.producerTransferMs.toString(),
+                            "producerIngressQueueDepth" to message.producerQueueDepth.toString(),
+                            "bufferedSamplesAtTransfer" to message.bufferedSamples.toString(),
+                            "bufferedBlocksAtTransfer" to message.accumulatorDepth.toString(),
+                            "pcmReadyGapMs" to message.pcmReadyGapMs.toString(),
+                            "pcmMin" to minimum.toString(), "pcmMax" to maximum.toString(),
+                            "pcmPeak" to peak.toString(),
+                            "pcmRms" to (if (finite > 0) kotlin.math.sqrt(squares / finite) else 0.0).toString(),
+                            "pcmMean" to (if (finite > 0) sum / finite else 0.0).toString(),
+                            "pcmNan" to nan.toString(), "pcmInf" to infinite.toString(),
+                            "pcmOutOfRange" to outOfRange.toString(),
+                            "pcmFirst" to block.samples.first().toString(),
+                            "pcmLast" to block.samples.last().toString()))
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } catch (error: Throwable) {
+                if (!session.cancelled.get()) runCatching {
+                    session.journal.record(VoiceDiagnosticLevel.WARNING, "PCM_DIAGNOSTICS",
+                        "PCM_DIAGNOSTICS_FAILED", "PCM diagnostics failed without stopping playback.",
+                        mapOf("traceId" to session.traceId,
+                            "error" to (error.message ?: error.javaClass.simpleName),
+                            "diagnosticDrops" to session.diagnosticDrops.get().toString()))
+                }
+            }
+        }, "BRAT-PcmDiagnostics-" + session.id)
+        session.diagnosticThread = worker
+        worker.start()
+    }
+
     private fun startPcmProducer(session: StreamSession) {
         val worker = Thread({
             try {
@@ -211,6 +303,9 @@ class AndroidAudioTrackPlayback(
                     val message = session.producerQueue.take()
                     if (message.finish) {
                         session.accumulator.finish()
+                        if (session.traceId != null && session.journal != null) {
+                            session.diagnosticQueue.offer(PcmDiagnosticMessage(finish = true))
+                        }
                         session.traceId?.let { trace ->
                             session.journal?.record(VoiceDiagnosticLevel.INFO, "PCM_PRODUCER", "PCM_PRODUCER_FINISHED",
                                 "Отдельный PCM Producer обработал все принятые блоки и закрыл поток.",
@@ -230,59 +325,22 @@ class AndroidAudioTrackPlayback(
                     val transferWaitMs = transferElapsedNs / 1_000_000L
                     if (transferWaitMs > 0L) session.producerBackpressureMs.addAndGet(transferWaitMs)
                     val depth = session.accumulator.queuedBlocks()
+                    val bufferedSamples = session.accumulator.bufferedSamples()
                     session.maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
                     session.producedChunks.incrementAndGet()
-                    var pcmSum = 0.0
-                    var pcmSumSquares = 0.0
-                    var pcmPeak = 0.0
-                    var pcmMin = Float.POSITIVE_INFINITY
-                    var pcmMax = Float.NEGATIVE_INFINITY
-                    var pcmNan = 0
-                    var pcmInf = 0
-                    var pcmOutOfRange = 0
-                    for (sample in block.samples) {
-                        if (sample.isNaN()) {
-                            pcmNan++
-                            continue
-                        }
-                        if (sample.isInfinite()) {
-                            pcmInf++
-                            continue
-                        }
-                        val absolute = kotlin.math.abs(sample.toDouble())
-                        if (absolute > 1.0) pcmOutOfRange++
-                        if (absolute > pcmPeak) pcmPeak = absolute
-                        if (sample < pcmMin) pcmMin = sample
-                        if (sample > pcmMax) pcmMax = sample
-                        pcmSum += sample
-                        pcmSumSquares += sample.toDouble() * sample.toDouble()
-                    }
-                    val pcmFinite = block.samples.size - pcmNan - pcmInf
-                    val pcmMean = if (pcmFinite > 0) pcmSum / pcmFinite else 0.0
-                    val pcmRms = if (pcmFinite > 0) kotlin.math.sqrt(pcmSumSquares / pcmFinite) else 0.0
-                    session.traceId?.let { trace ->
-                        session.journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_PRODUCER", "PCM_BLOCK_TRANSFERRED",
-                            "Отдельный PCM Producer передал блок в накопитель воспроизведения.",
-                            mapOf("traceId" to trace, "chunkIndex" to message.index.toString(),
-                                "samples" to block.samples.size.toString(),
-                                "audioDurationMs" to (block.samples.size * 1000L / session.sampleRate).toString(),
-                                "producerThread" to Thread.currentThread().name,
-                                "producerTransferMs" to transferWaitMs.toString(),
-                                "producerIngressQueueDepth" to session.producerQueue.size.toString(),
-                                "bufferedSamples" to session.accumulator.bufferedSamples().toString(),
-                                "bufferedMs" to session.accumulator.bufferedMs().toString(),
-                                "bufferedBlocks" to depth.toString(),
-                                "pcmReadyGapMs" to message.pcmReadyGapMs.toString(),
-                                "pcmMin" to pcmMin.toString(),
-                                "pcmMax" to pcmMax.toString(),
-                                "pcmPeak" to pcmPeak.toString(),
-                                "pcmRms" to pcmRms.toString(),
-                                "pcmMean" to pcmMean.toString(),
-                                "pcmNan" to pcmNan.toString(),
-                                "pcmInf" to pcmInf.toString(),
-                                "pcmOutOfRange" to pcmOutOfRange.toString(),
-                                "pcmFirst" to block.samples.first().toString(),
-                                "pcmLast" to block.samples.last().toString()))
+                    if (session.traceId != null && session.journal != null) {
+                        val diagnostic = PcmDiagnosticMessage(
+                            block = block, index = message.index,
+                            pcmReadyGapMs = message.pcmReadyGapMs,
+                            producerTransferMs = transferWaitMs,
+                            producerQueueDepth = session.producerQueue.size,
+                            accumulatorDepth = depth, bufferedSamples = bufferedSamples
+                        )
+                        // Keep one slot free for the terminal marker. Only
+                        // telemetry is lossy; the PCM block is already accepted.
+                        if (session.diagnosticQueue.remainingCapacity() > 1) {
+                            if (!session.diagnosticQueue.offer(diagnostic)) session.diagnosticDrops.incrementAndGet()
+                        } else session.diagnosticDrops.incrementAndGet()
                     }
                 }
             } catch (_: InterruptedException) {
@@ -462,21 +520,6 @@ class AndroidAudioTrackPlayback(
                 session.audioWriteNs.addAndGet(writeNs)
                 session.consumedChunks.incrementAndGet()
                 session.traceId?.let { trace ->
-                    val edgeWindow = minOf(sampleRate / 100, chunk.size).coerceAtLeast(1)
-                    var firstSquares = 0.0
-                    var lastSquares = 0.0
-                    var firstPeak = 0.0f
-                    var lastPeak = 0.0f
-                    for (i in 0 until edgeWindow) {
-                        val first = kotlin.math.abs(chunk[i])
-                        val last = kotlin.math.abs(chunk[chunk.size - edgeWindow + i])
-                        firstSquares += first.toDouble() * first.toDouble()
-                        lastSquares += last.toDouble() * last.toDouble()
-                        if (first > firstPeak) firstPeak = first
-                        if (last > lastPeak) lastPeak = last
-                    }
-                    val firstRms = kotlin.math.sqrt(firstSquares / edgeWindow)
-                    val lastRms = kotlin.math.sqrt(lastSquares / edgeWindow)
                     session.journal?.record(VoiceDiagnosticLevel.DEBUG, "AUDIO_TRACK", "PCM_CHUNK_CONSUMED",
                         "AudioTrack записал PCM-чанк", mapOf(
                             "traceId" to trace, "chunkIndex" to queuedChunk.index.toString(),
@@ -493,11 +536,7 @@ class AndroidAudioTrackPlayback(
                             "playbackHeadBeforeWriteSamples" to playbackHeadBeforeWrite.toString(),
                             "bufferedFramesBeforeWrite" to bufferedFramesBeforeWrite.toString(),
                             "bufferedMsBeforeWrite" to (bufferedFramesBeforeWrite * 1000L / sampleRate).toString(),
-                            "playbackHeadSamples" to playbackHeadAfterWrite.toString(),
-                            "first10msRms" to firstRms.toString(),
-                            "last10msRms" to lastRms.toString(),
-                            "first10msPeak" to firstPeak.toString(),
-                            "last10msPeak" to lastPeak.toString()
+                            "playbackHeadSamples" to playbackHeadAfterWrite.toString()
                         ))
                 }
             }
@@ -605,6 +644,7 @@ class AndroidAudioTrackPlayback(
     private companion object {
         const val ACCUMULATOR_CAPACITY_MS = 2500
         const val PRODUCER_QUEUE_CAPACITY = 2
+        const val DIAGNOSTIC_QUEUE_CAPACITY = 9
         // Preserve the selected 400 ms initial reserve; ongoing refill is a
         // separate transport concern and must not silently change this gate.
         const val START_BUFFER_MS = 400
