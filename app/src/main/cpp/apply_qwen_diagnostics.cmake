@@ -987,6 +987,13 @@ if(NOT BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V2")
     file(WRITE "${BRAT_KLEIDIAI_CPP}" "${BRAT_KLEIDIAI_Q8_SOURCE}")
 endif()
 
+# Migrate previously patched FetchContent trees from the retired DAC-wide SDOT flag.
+if(BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V2" AND
+   BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_DAC_INT8_SDOT")
+    string(REPLACE "BRAT_DAC_INT8_SDOT" "BRAT_GGML_Q8_0_SDOT" BRAT_KLEIDIAI_Q8_SOURCE "${BRAT_KLEIDIAI_Q8_SOURCE}")
+    file(WRITE "${BRAT_KLEIDIAI_CPP}" "${BRAT_KLEIDIAI_Q8_SOURCE}")
+endif()
+
 # Experimental ARMv8.2 FP16-vector F16 x F32 dot path.
 # It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
 set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
@@ -1370,6 +1377,13 @@ void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
         message(FATAL_ERROR "BRAT Q8 SDOT: pinned Q8_0 dot function signature changed.")
     endif()
     string(REPLACE "${BRAT_Q8_DOT_ANCHOR}" "${BRAT_Q8_DOT_INSERT}" BRAT_GGML_ARM_QUANTS_SOURCE "${BRAT_GGML_ARM_QUANTS_SOURCE}")
+    file(WRITE "${BRAT_GGML_ARM_QUANTS_C}" "${BRAT_GGML_ARM_QUANTS_SOURCE}")
+endif()
+
+# Migrate an already-patched native Q8 dot kernel away from the retired DAC flag.
+if(BRAT_GGML_ARM_QUANTS_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1" AND
+   BRAT_GGML_ARM_QUANTS_SOURCE MATCHES "BRAT_DAC_INT8_SDOT")
+    string(REPLACE "BRAT_DAC_INT8_SDOT" "BRAT_GGML_Q8_0_SDOT" BRAT_GGML_ARM_QUANTS_SOURCE "${BRAT_GGML_ARM_QUANTS_SOURCE}")
     file(WRITE "${BRAT_GGML_ARM_QUANTS_C}" "${BRAT_GGML_ARM_QUANTS_SOURCE}")
 endif()
 
