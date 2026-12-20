@@ -2114,3 +2114,14 @@
 > fix: align async codec patch with pinned upstream layout
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:31:14+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`16944c8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/16944c832dbbb4c24a0e5337e3c9d59ff21be193)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: use stable short anchors for async codec patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
