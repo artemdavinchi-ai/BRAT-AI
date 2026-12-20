@@ -910,8 +910,8 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
     bool compute_forward(struct ggml_compute_params * params, struct ggml_tensor * dst) override {
         bool handled = false;
         if (dst->op == GGML_OP_MUL_MAT) {
-            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V2: bypass KleidiAI only in the SDOT experiment.
-#if defined(BRAT_DAC_INT8_SDOT)
+            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V2: route Q8_0 through native SDOT when available.
+#if defined(BRAT_GGML_Q8_0_SDOT)
             if (dst->src[0]->type == GGML_TYPE_Q8_0) {
                 handled = false;
             } else
@@ -951,8 +951,8 @@ if(NOT BRAT_KLEIDIAI_Q8_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_DISPATCH_V2")
             } else if (dst->src[0]->type == GGML_TYPE_F32) {
 ]=])
     set(BRAT_KLEIDIAI_Q8_POSTPATCH_NEW [=[
-            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V2: bypass KleidiAI only in the SDOT experiment.
-#if defined(BRAT_DAC_INT8_SDOT)
+            // BRAT_Q8_SDOT_NATIVE_DISPATCH_V2: route Q8_0 through native SDOT when available.
+#if defined(BRAT_GGML_Q8_0_SDOT)
             if (dst->src[0]->type == GGML_TYPE_Q8_0) {
                 handled = false;
             } else
@@ -1217,7 +1217,7 @@ if(NOT BRAT_GGML_ARM_QUANTS_SOURCE MATCHES "BRAT_Q8_SDOT_NATIVE_V1")
 void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
 ]=])
     set(BRAT_Q8_DOT_INSERT [=[
-#if defined(BRAT_DAC_INT8_SDOT) && defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+#if defined(BRAT_GGML_Q8_0_SDOT) && defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
 __attribute__((target("arch=armv8.2-a+dotprod")))
 static float brat_q8_0_dot_sdot(int n, const block_q8_0 * x, const block_q8_0 * y) {
     const int nb = n / QK8_0;
@@ -1251,7 +1251,7 @@ static bool brat_q8_0_sdot_available(void) {
 
 // BRAT_Q8_SDOT_NATIVE_V1: runtime-gated native signed-int8 dot product.
 void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
-#if defined(BRAT_DAC_INT8_SDOT) && defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+#if defined(BRAT_GGML_Q8_0_SDOT) && defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
     if (nrc == 1 && brat_q8_0_sdot_available()) {
         static int logged = 0;
         if (__atomic_exchange_n(&logged, 1, __ATOMIC_RELAXED) == 0) {
@@ -1270,70 +1270,7 @@ void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
     file(WRITE "${BRAT_GGML_ARM_QUANTS_C}" "${BRAT_GGML_ARM_QUANTS_SOURCE}")
 endif()
 
-# Convert only DAC transposed-convolution weights to Q8_0 for the experimental
-# INT8 path. Activations are quantized by GGML's existing Q8_0 RHS path.
-set(BRAT_CAUSAL_TRANS_CONV_H "${qwentts_source_SOURCE_DIR}/src/causal-trans-conv.h")
-file(READ "${BRAT_CAUSAL_TRANS_CONV_H}" BRAT_CAUSAL_TRANS_CONV_SOURCE)
-if(NOT BRAT_CAUSAL_TRANS_CONV_SOURCE MATCHES "BRAT_DAC_Q8_WEIGHTS_V1")
-    set(BRAT_CTW_ALLOC_OLD [=[
-    struct ggml_tensor * dst = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_F32, IC, K * OC);
-    ggml_set_name(dst, name.c_str());
-
-    const void * raw  = gf_get_data(gf, name.c_str());
-    auto         buf  = std::make_unique<float[]>((size_t) IC * (size_t) K * (size_t) OC);
-    float *      dstp = buf.get();
-]=])
-    set(BRAT_CTW_ALLOC_NEW [=[
-    // BRAT_DAC_Q8_WEIGHTS_V1: opt-in Q8_0 weights for DAC transposed conv GEMMs.
-#if defined(BRAT_DAC_INT8_SDOT)
-    constexpr ggml_type weight_type = GGML_TYPE_Q8_0;
-#else
-    constexpr ggml_type weight_type = GGML_TYPE_F32;
-#endif
-    struct ggml_tensor * dst = ggml_new_tensor_2d(wctx->ctx, weight_type, IC, K * OC);
-    ggml_set_name(dst, name.c_str());
-
-    const void * raw  = gf_get_data(gf, name.c_str());
-    auto         buf  = std::make_unique<float[]>((size_t) IC * (size_t) K * (size_t) OC);
-    float *      dstp = buf.get();
-]=])
-    string(FIND "${BRAT_CAUSAL_TRANS_CONV_SOURCE}" "${BRAT_CTW_ALLOC_OLD}" BRAT_CTW_ALLOC_OFFSET)
-    if(BRAT_CTW_ALLOC_OFFSET EQUAL -1)
-        message(FATAL_ERROR "BRAT DAC Q8: pinned transposed-conv weight allocation changed.")
-    endif()
-    string(REPLACE "${BRAT_CTW_ALLOC_OLD}" "${BRAT_CTW_ALLOC_NEW}" BRAT_CAUSAL_TRANS_CONV_SOURCE "${BRAT_CAUSAL_TRANS_CONV_SOURCE}")
-
-    set(BRAT_CTW_COPY_OLD [=[
-    wctx->pending.push_back({ dst, dstp, (size_t) IC * (size_t) K * (size_t) OC * sizeof(float), 0 });
-    wctx->staging.push_back(std::move(buf));
-    return dst;
-]=])
-    set(BRAT_CTW_COPY_NEW [=[
-#if defined(BRAT_DAC_INT8_SDOT)
-    const size_t q8_bytes = ggml_nbytes(dst);
-    auto q8_buf = std::make_unique<float[]>((q8_bytes + sizeof(float) - 1) / sizeof(float));
-    const size_t q8_written = ggml_quantize_chunk(GGML_TYPE_Q8_0, dstp, q8_buf.get(), 0, (int64_t) K * OC, IC, nullptr);
-    if (q8_written != q8_bytes) {
-        qt_throw("[CausalTransConv] Q8_0 quantization size mismatch for '%s': %zu != %zu",
-                 name.c_str(), q8_written, q8_bytes);
-    }
-    wctx->pending.push_back({ dst, q8_buf.get(), q8_bytes, 0 });
-    wctx->staging.push_back(std::move(q8_buf));
-    qt_log(QT_LOG_INFO, "[BRAT_DAC_INT8] weight=%s type=Q8_0 rows=%d row_width=%d bytes=%zu",
-           name.c_str(), K * OC, IC, q8_bytes);
-#else
-    wctx->pending.push_back({ dst, dstp, (size_t) IC * (size_t) K * (size_t) OC * sizeof(float), 0 });
-    wctx->staging.push_back(std::move(buf));
-#endif
-    return dst;
-]=])
-    string(FIND "${BRAT_CAUSAL_TRANS_CONV_SOURCE}" "${BRAT_CTW_COPY_OLD}" BRAT_CTW_COPY_OFFSET)
-    if(BRAT_CTW_COPY_OFFSET EQUAL -1)
-        message(FATAL_ERROR "BRAT DAC Q8: pinned transposed-conv weight staging changed.")
-    endif()
-    string(REPLACE "${BRAT_CTW_COPY_OLD}" "${BRAT_CTW_COPY_NEW}" BRAT_CAUSAL_TRANS_CONV_SOURCE "${BRAT_CAUSAL_TRANS_CONV_SOURCE}")
-    file(WRITE "${BRAT_CAUSAL_TRANS_CONV_H}" "${BRAT_CAUSAL_TRANS_CONV_SOURCE}")
-endif()
+# DAC precision is fixed to F32. No DAC weights are quantized for SDOT.
 
 # BRAT_CODEC_WORKER disabled: retain upstream synchronous Qwen codec execution.
 # The async worker patch caused a native GGML abort in get_rows on rodin.
