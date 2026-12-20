@@ -4,6 +4,7 @@ project(brat_qwen_android LANGUAGES C CXX)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # Experimental DAC weight quantization; disabled unless explicitly requested.
+# Keep Q8_0 KleidiAI bypass and native SDOT kernel exclusive to the experiment build.
 option(BRAT_DAC_INT8_SDOT "Use Q8_0 DAC transposed-convolution weights with runtime-gated ARM SDOT" OFF)
 
 include(FetchContent)
