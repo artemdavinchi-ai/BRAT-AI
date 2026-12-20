@@ -2191,3 +2191,14 @@
 > fix: expand source input in remaining codec CMake replacements
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:41:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`df480b2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/df480b24b0fb62ac65cae63df44640c50b5ee66b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: restore output variable in async codec CMake replacements
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
