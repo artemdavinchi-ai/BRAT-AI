@@ -65,7 +65,17 @@ internal class JniQwenNativeApi(
         bridge.nativeClearLogs()
         // INT4 is the initial device profile: Talker weights are quantized by Pure
         // while the speech tokenizer remains the exact upstream Safetensors asset.
-        return bridge.nativeInitialize(modelDirectory.path, effectiveThreads, 0, 1)
+        val handle = bridge.nativeInitialize(modelDirectory.path, effectiveThreads, 0, 1)
+        if (handle == 0L) {
+            val diagnostics = bridge.nativeDrainLogs().takeLast(80).joinToString("\n").takeLast(12_000)
+            throw IllegalStateException(
+                buildString {
+                    append("Pure C failed to load the pinned Safetensors model package")
+                    if (diagnostics.isNotBlank()) append("\n").append(diagnostics)
+                }
+            )
+        }
+        return handle
     }
 
     override fun modelType(handle: Long): String = bridge.nativeModelType(handle)
@@ -127,8 +137,16 @@ internal class JniQwenNativeApi(
             callback = onChunk
         )
         val logs = bridge.nativeDrainLogs().toList()
-        check(result.size == 5) { "Pure JNI returned an incomplete statistics record" }
-        check(result[4] == 0L) { "Pure synthesis failed with native return code ${result[4]}" }
+        check(result.size == 5) {
+            "Pure JNI returned an incomplete statistics record. Native log tail: " +
+                logs.takeLast(40).joinToString("\n").takeLast(6000)
+        }
+        if (result[4] != 0L) {
+            throw IllegalStateException(
+                "Pure synthesis failed with native return code ${result[4]}. Native log tail: " +
+                    logs.takeLast(80).joinToString("\n").takeLast(12_000)
+            )
+        }
         return QwenStreamingStats(
             sampleCount = result[0],
             chunkCount = result[1],
