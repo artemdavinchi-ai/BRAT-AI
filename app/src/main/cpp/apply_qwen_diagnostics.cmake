@@ -1227,8 +1227,18 @@ static float brat_q8_0_dot_sdot(int n, const block_q8_0 * x, const block_q8_0 * 
 }
 
 static bool brat_q8_0_sdot_available(void) {
-    static const bool available = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
-    return available;
+    // C11 does not permit a function call in a static initializer; cache the
+    // HWCAP probe with atomics because GGML worker threads enter this in parallel.
+    static int available = -1;
+    int cached = __atomic_load_n(&available, __ATOMIC_RELAXED);
+    if (cached < 0) {
+        const int detected = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
+        int expected = -1;
+        (void) __atomic_compare_exchange_n(&available, &expected, detected, 0,
+                                           __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+        cached = __atomic_load_n(&available, __ATOMIC_RELAXED);
+    }
+    return cached != 0;
 }
 #endif
 
