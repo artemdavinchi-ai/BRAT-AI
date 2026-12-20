@@ -31,14 +31,12 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qwen_build_id.h
 )
 find_package(Threads REQUIRED)
 
-# Build the self-contained Safetensors reader/quantizer shipped by Pure.
+# Build only the Safetensors reader and quantization support needed for inference.
 set(INGOT_ROOT ${PURE_ROOT}/third_party/ingot)
 add_library(brat_ingot STATIC
     ${INGOT_ROOT}/src/dtype.c
-    ${INGOT_ROOT}/src/gguf.c
     ${INGOT_ROOT}/src/safetensors.c
     ${INGOT_ROOT}/src/wfile.c
-    ${INGOT_ROOT}/src/write.c
     ${INGOT_ROOT}/src/cpu.c
     ${INGOT_ROOT}/src/dequant.c
     ${INGOT_ROOT}/src/dequant_iq.c
@@ -62,7 +60,6 @@ set(PURE_SOURCES
     ${PURE_ROOT}/qwen_tts_thread.c
     ${PURE_ROOT}/qwen_tts_kleidi.c
     ${PURE_ROOT}/qwen_tts_q8repack.c
-    ${PURE_ROOT}/qwen_tts_q4export.c
     ${PURE_ROOT}/qwen_tts_audio.c
     ${PURE_ROOT}/qwen_tts_emotion.c
     ${PURE_ROOT}/qwen_tts_compose.c
