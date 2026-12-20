@@ -1091,6 +1091,11 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_POLY_V1")
         // BRAT_SNAKE_NEON_POLY_V1: vectorized F32 SnakeBeta; scalar reference fallback.
 #if defined(__ANDROID__) && defined(__aarch64__)
         if constexpr (std::is_same_v<elem_t, float>) {
+            static thread_local bool brat_snake_neon_hit_reported = false;
+            if (!brat_snake_neon_hit_reported) {
+                GGML_LOG_INFO("[BRAT_SNAKE_NEON_HIT] path=F32_polynomial_sin2\n");
+                brat_snake_neon_hit_reported = true;
+            }
             const float32x4_t va = vdupq_n_f32(ac);
             const float32x4_t vbc = vdupq_n_f32(bc);
             const float32x4_t vpi = vdupq_n_f32(3.14159265358979323846f);
