@@ -171,6 +171,35 @@ static bool brat_backend_eval_callback(struct ggml_tensor * tensor, bool ask, vo
     file(WRITE "${BRAT_BACKEND_HEADER}" "${BRAT_BACKEND_HEADER_CONTENT}")
 endif()
 
+# Instrument the direct streaming-codec graph path too. It bypasses the scheduler,
+# so scheduler eval callbacks alone would leave this execution path invisible.
+set(BRAT_CODEC_PIPELINE_CPP "${qwentts_source_SOURCE_DIR}/src/pipeline-codec.cpp")
+file(READ "${BRAT_CODEC_PIPELINE_CPP}" BRAT_CODEC_PIPELINE_SOURCE)
+if(NOT BRAT_CODEC_PIPELINE_SOURCE MATCHES "BRAT_BACKEND_DIRECT_V1")
+    set(BRAT_CODEC_DIRECT_OLD [=[
+    enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
+]=])
+    set(BRAT_CODEC_DIRECT_NEW [=[
+    // BRAT_BACKEND_DIRECT_V1: this streaming graph bypasses ggml_backend_sched.
+    ggml_backend_dev_t brat_direct_dev = ggml_backend_get_device(pc->backend);
+    qt_log(QT_LOG_INFO,
+        "[BRAT_BACKEND_DIRECT] stage=codec_stream backend=%s device=%s nodes=%d",
+        ggml_backend_name(pc->backend),
+        brat_direct_dev ? ggml_backend_dev_name(brat_direct_dev) : "NO_DEVICE",
+        sg->gf->n_nodes);
+    enum ggml_status st = ggml_backend_graph_compute(pc->backend, sg->gf);
+    qt_log(QT_LOG_INFO,
+        "[BRAT_BACKEND_DIRECT_RESULT] stage=codec_stream status=%d",
+        (int) st);
+]=])
+    string(FIND "${BRAT_CODEC_PIPELINE_SOURCE}" "${BRAT_CODEC_DIRECT_OLD}" BRAT_CODEC_DIRECT_OFFSET)
+    if(BRAT_CODEC_DIRECT_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT direct backend telemetry: pinned codec stream compute call changed.")
+    endif()
+    string(REPLACE "${BRAT_CODEC_DIRECT_OLD}" "${BRAT_CODEC_DIRECT_NEW}" BRAT_CODEC_PIPELINE_SOURCE "${BRAT_CODEC_PIPELINE_SOURCE}")
+    file(WRITE "${BRAT_CODEC_PIPELINE_CPP}" "${BRAT_CODEC_PIPELINE_SOURCE}")
+endif()
+
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
