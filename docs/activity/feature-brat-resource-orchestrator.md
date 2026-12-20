@@ -1135,3 +1135,14 @@
 > feat(audio): add unified DAC convolution gate telemetry
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:08:40+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`47ab796`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/47ab7961389411ae6015e84f7afa88a6af81179d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(audio): retain convolution gate and ARM kernel markers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
