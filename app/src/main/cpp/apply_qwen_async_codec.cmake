@@ -73,12 +73,18 @@ struct TtsEngine {
     string(REPLACE "TtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
                    "static bool tts_engine_codec_collect(TtsEngine * e, bool wait);\n\nTtsEngine * tts_engine_new(PipelineTTS * pt, BPETokenizer * tok) {"
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_4)
+    message(STATUS "BRAT async codec checkpoint 4: ${BRAT_CODEC_CHECK_4}")
     string(REPLACE "    e->codec_outs.assign(maxM, nullptr);\n    e->slots.reserve(maxM);"
                    "    e->codec_outs.assign(maxM, nullptr);\n    e->codec_worker = std::make_unique<BratBoundedSerialWorker>(2);\n    e->slots.reserve(maxM);"
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_5)
+    message(STATUS "BRAT async codec checkpoint 5: ${BRAT_CODEC_CHECK_5}")
     string(REPLACE "void tts_engine_free(TtsEngine * e) {\n    delete e;\n}"
                    "void tts_engine_free(TtsEngine * e) {\n    if (e == nullptr) return;\n    (void) tts_engine_codec_collect(e, true);\n    if (e->codec_worker) e->codec_worker->shutdown();\n    delete e;\n}"
                    BRAT_TTS_PIPELINE_SOURCE BRAT_TTS_PIPELINE_SOURCE)
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "static bool tts_engine_codec_flush" BRAT_CODEC_CHECK_6)
+    message(STATUS "BRAT async codec checkpoint 6: ${BRAT_CODEC_CHECK_6}")
 
     # Use short literal anchors: CMake list/semicolon handling must not alter
     # the multi-line source while searching a large fetched translation unit.
