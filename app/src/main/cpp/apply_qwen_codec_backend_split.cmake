@@ -12,7 +12,9 @@ if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_BACKEND_SPLIT_V1")
     // BRAT_CODEC_BACKEND_SPLIT_V1: the codec owns a distinct backend context.
     BackendPair codec_bp = {};
     if (bp.has_gpu) {
-        codec_bp = backend_init("Codec", ggml_backend_name(bp.backend));
+        ggml_backend_dev_t codec_device = ggml_backend_get_device(bp.backend);
+        const char * codec_device_name = codec_device ? ggml_backend_dev_name(codec_device) : ggml_backend_name(bp.backend);
+        codec_bp = backend_init("Codec", codec_device_name);
     } else {
         int codec_threads = backend_cpu_n_threads() / 2;
         if (codec_threads < 1) codec_threads = 1;
@@ -48,9 +50,10 @@ if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_BACKEND_SPLIT_V1")
     endif()
     string(REPLACE "${A}" "${B}" BRAT_TTS_PIPELINE_SOURCE "${BRAT_TTS_PIPELINE_SOURCE}")
 
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "codec_threads = backend_cpu_n_threads() / 2" BRAT_CODEC_THREADS_MARKER)
+    string(FIND "${BRAT_TTS_PIPELINE_SOURCE}" "backend_release(codec_bp.backend, codec_bp.cpu_backend)" BRAT_CODEC_RELEASE_MARKER)
     if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_BACKEND_SPLIT_V1" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "codec_threads = backend_cpu_n_threads\(\) / 2" OR
-       NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "backend_release\\(codec_bp.backend, codec_bp.cpu_backend\\)")
+       BRAT_CODEC_THREADS_MARKER EQUAL -1 OR BRAT_CODEC_RELEASE_MARKER EQUAL -1)
         message(FATAL_ERROR "BRAT codec backend split patch incomplete.")
     endif()
     file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
