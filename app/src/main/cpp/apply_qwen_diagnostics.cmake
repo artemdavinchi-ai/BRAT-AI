@@ -1189,6 +1189,92 @@ endif()
 
 
 
+# Extend the fused SnakeBeta CPU kernel to the batched streaming codec graph.
+# The stream graph is [T, C, M]; the reference offline graph is [T, C].
+set(BRAT_GGML_CPU_DISPATCH_C "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
+file(READ "${BRAT_GGML_CPU_DISPATCH_C}" BRAT_GGML_CPU_DISPATCH_SOURCE)
+if(NOT BRAT_GGML_CPU_DISPATCH_SOURCE MATCHES "BRAT_SNAKE_NEON_BATCH_FUSE_V1")
+    set(BRAT_SNAKE_DIM_OLD [=[
+            const bool dim_ok =
+                x->ne[2] == 1 && x->ne[3] == 1 &&
+                add->ne[2] == 1 && add->ne[3] == 1 &&
+                a->ne[2] == 1 && a->ne[3] == 1 &&
+                inv_b->ne[2] == 1 && inv_b->ne[3] == 1;
+]=])
+    set(BRAT_SNAKE_DIM_NEW [=[
+            // BRAT_SNAKE_NEON_BATCH_FUSE_V1: allow the stream lane dimension M.
+            const bool dim_ok =
+                x->ne[3] == 1 && add->ne[3] == 1 &&
+                a->ne[2] == 1 && a->ne[3] == 1 &&
+                inv_b->ne[2] == 1 && inv_b->ne[3] == 1;
+]=])
+    string(FIND "${BRAT_GGML_CPU_DISPATCH_SOURCE}" "${BRAT_SNAKE_DIM_OLD}" BRAT_SNAKE_DIM_OFFSET)
+    if(BRAT_SNAKE_DIM_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch fusion: pinned GGML fusion dimension guard changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_DIM_OLD}" "${BRAT_SNAKE_DIM_NEW}" BRAT_GGML_CPU_DISPATCH_SOURCE "${BRAT_GGML_CPU_DISPATCH_SOURCE}")
+    file(WRITE "${BRAT_GGML_CPU_DISPATCH_C}" "${BRAT_GGML_CPU_DISPATCH_SOURCE}")
+endif()
+
+set(BRAT_GGML_OPS_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+file(READ "${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
+if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_BATCH_KERNEL_V1")
+    set(BRAT_SNAKE_M_OLD [=[
+    const int64_t C = x->ne[1];
+]=])
+    set(BRAT_SNAKE_M_NEW [=[
+    const int64_t C = x->ne[1];
+    const int64_t M = x->ne[2];
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_M_OLD}" BRAT_SNAKE_M_OFFSET)
+    if(BRAT_SNAKE_M_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch kernel: pinned fused handler shape block changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_M_OLD}" "${BRAT_SNAKE_M_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_BATCH_LOOP_OLD [=[
+    for (int64_t c = ith; c < C; c += nth) {
+        const float ac = ad[c];
+        const float bc = bd[c];
+        const elem_t * xc = xd + c * T;
+        elem_t       * yc = yd + c * T;
+]=])
+    set(BRAT_SNAKE_BATCH_LOOP_NEW [=[
+    // BRAT_SNAKE_NEON_BATCH_KERNEL_V1: process every independent stream lane.
+    for (int64_t m = 0; m < M; ++m) {
+      for (int64_t c = ith; c < C; c += nth) {
+        const float ac = ad[c];
+        const float bc = bd[c];
+        const elem_t * xc = xd + (m * C + c) * T;
+        elem_t       * yc = yd + (m * C + c) * T;
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_BATCH_LOOP_OLD}" BRAT_SNAKE_BATCH_LOOP_OFFSET)
+    if(BRAT_SNAKE_BATCH_LOOP_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch kernel: fused channel loop changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_BATCH_LOOP_OLD}" "${BRAT_SNAKE_BATCH_LOOP_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_BATCH_END_OLD [=[
+    }
+}
+
+void ggml_compute_forward_snake_fused(
+]=])
+    set(BRAT_SNAKE_BATCH_END_NEW [=[
+      }
+    }
+}
+
+void ggml_compute_forward_snake_fused(
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_BATCH_END_OLD}" BRAT_SNAKE_BATCH_END_OFFSET)
+    if(BRAT_SNAKE_BATCH_END_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch kernel: fused handler ending changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_BATCH_END_OLD}" "${BRAT_SNAKE_BATCH_END_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+    file(WRITE "${BRAT_GGML_OPS_CPP}" "${BRAT_GGML_OPS_SOURCE}")
+endif()
+
 # Native ARM DotProd path for Q8_0 x Q8_0 dot products.
 # The path is selected only after the Android HWCAP_ASIMDDP runtime check.
 set(BRAT_GGML_ARM_QUANTS_C "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/arch/arm/quants.c")
