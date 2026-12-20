@@ -47,6 +47,7 @@ struct TalkerMLP {
 };
 ]=])
     set(B [=[
+/* BRAT_TALKER_PACKED_GATE_UP_V1 */
 struct TalkerMLP {
     struct ggml_tensor * gate_up_w;
     struct ggml_tensor * gate_proj_w;
