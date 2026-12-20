@@ -397,6 +397,17 @@ if(NOT EXISTS "${BRAT_TTS_CODEC_CPP}")
 endif()
 file(READ "${BRAT_TTS_CODEC_CPP}" BRAT_TTS_CODEC_SOURCE)
 if(NOT BRAT_TTS_CODEC_SOURCE MATCHES "BRAT_CODEC_PROFILE_V1")
+
+    set(A [=[
+#include <cmath>
+]=])
+    set(B [=[
+#include <cmath>
+#include <chrono>
+]=])
+    string(REPLACE "${A}" "${B}" BRAT_TTS_CODEC_SOURCE "${BRAT_TTS_CODEC_SOURCE}")
+    string(REPLACE "static bool codec_stream_run(" "/* BRAT_CODEC_PROFILE_V1 */\nstatic bool codec_stream_run(" BRAT_TTS_CODEC_SOURCE "${BRAT_TTS_CODEC_SOURCE}")
+
     set(A [=[
     const int K    = TOKENIZER_NUM_CODEBOOKS;
     const int ring = CODEC_STREAM_RING;
