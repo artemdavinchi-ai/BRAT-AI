@@ -9,7 +9,7 @@ import java.util.concurrent.CancellationException
 data class VoiceModelFileArtifact(
     val fileName: String,
     val downloadUrl: String,
-    val sha256: String,
+    val sha256: String?,
     val expectedSizeBytes: Long? = null
 ) {
     init {
