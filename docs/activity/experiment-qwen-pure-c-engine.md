@@ -24,3 +24,14 @@
 > diagnostics: retain every native engine log line per request
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:11:09+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`f20f220`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f20f220b859064cdb7cc04ae74de34a96199da10)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(pure): pin complete 0.6B CustomVoice Safetensors package
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
