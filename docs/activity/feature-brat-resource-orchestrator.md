@@ -1685,3 +1685,14 @@
 > Remove ARM kernel switch from native API
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:16:36+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`902d62e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/902d62e176dbd5a1624f1e435317affc5af3048e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Enable NEON SnakeBeta fusion for batched streaming graphs
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
