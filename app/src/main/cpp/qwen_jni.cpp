@@ -17,6 +17,13 @@
 #include <thread>
 #include <functional>
 
+#if defined(__ANDROID__) && defined(__aarch64__)
+#include <sys/auxv.h>
+#ifndef HWCAP_ASIMDDP
+#define HWCAP_ASIMDDP (1UL << 20)
+#endif
+#endif
+
 extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled);
 
 static JavaVM * g_java_vm = nullptr;
@@ -486,6 +493,11 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     // Keep the switch scoped to synthesis so other native work is unaffected.
     ggml_brat_arm_f16f32_set_enabled(true);
     qwen_android_log(QT_LOG_INFO, "[BRAT_CPU_NEON] arm_f16f32=enabled runtime_hwcaps_guard=active", nullptr);
+#if defined(__ANDROID__) && defined(__aarch64__)
+    const bool arm_dotprod_available = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
+    qwen_android_log(QT_LOG_INFO,
+        arm_dotprod_available ? "[BRAT_CPU_CAPS] arm_dotprod=1" : "[BRAT_CPU_CAPS] arm_dotprod=0", nullptr);
+#endif
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
