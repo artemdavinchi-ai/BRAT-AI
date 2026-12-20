@@ -368,11 +368,6 @@ class VoiceController(
 
 
     /**
-     * Serializes the transition into playback with stop/cancel/new-request commands.
-     * Without this gate, a stop issued from the PLAYING callback could stop an idle
-     * player, after which this worker would still start the cancelled audio.
-     */
-    /**
      * Bridges native GGML/Qwen profiler output into the same session journal as
      * Voice System events. EXECUTED requires a native hit marker, not mere availability.
      */
@@ -439,6 +434,11 @@ class VoiceController(
         )
     }
 
+    /**
+     * Serializes the transition into playback with stop/cancel/new-request commands.
+     * Without this gate, a stop issued from the PLAYING callback could stop an idle
+     * player, after which this worker would still start the cancelled audio.
+     */
     private fun startPlayback(operation: Operation, audio: VoiceAudio) {
         synchronized(commandLock) {
             val mayStart = synchronized(lock) {
