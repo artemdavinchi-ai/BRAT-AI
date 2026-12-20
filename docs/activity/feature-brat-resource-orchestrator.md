@@ -1597,3 +1597,14 @@
 > perf(qwen): preserve KleidiAI in baseline builds
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T06:24:10+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`31c1d05`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/31c1d05220a36b3f51d640e4bd41f14b8b6c4c6d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): recognize gated KleidiAI dispatch patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
