@@ -1586,3 +1586,14 @@
 > perf(qwen): enable SDOT only in experimental GGML build
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T06:23:51+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9f3fadf`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9f3fadffdf22090daf23c377827c9cf4dcf74be5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): preserve KleidiAI in baseline builds
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
