@@ -1751,3 +1751,14 @@
 > Mark the affinity-aware CPU scheduling policy
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:23:01+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`bf5cbb1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bf5cbb1e14da91033292a5bd68244effe3dff052)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix backend header patch and make CPU scheduler migration-safe
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
