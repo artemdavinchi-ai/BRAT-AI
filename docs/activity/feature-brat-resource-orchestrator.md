@@ -2081,3 +2081,14 @@
 > log Talker gate-up compatibility fallback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T21:22:44+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b1bb49d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b1bb49df875363c2d45557ca070fd127b33f4434)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record integrated bounded codec worker and Talker packing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
