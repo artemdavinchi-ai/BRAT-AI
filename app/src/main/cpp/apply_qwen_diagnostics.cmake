@@ -1149,10 +1149,10 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_POLY_V1")
                 const float32x4_t z = vsubq_f32(vax, vmulq_f32(vcvtq_f32_s32(turns), vpi));
                 const float32x4_t z2 = vmulq_f32(z, z);
                 float32x4_t p = vdupq_n_f32(-1.0f / 39916800.0f);
-                p = vfmaq_n_f32(vdupq_n_f32(1.0f / 362880.0f), p, z2);
-                p = vfmaq_n_f32(vdupq_n_f32(-1.0f / 5040.0f), p, z2);
-                p = vfmaq_n_f32(vdupq_n_f32(1.0f / 120.0f), p, z2);
-                p = vfmaq_n_f32(vdupq_n_f32(-1.0f / 6.0f), p, z2);
+                p = vfmaq_f32(vdupq_n_f32(1.0f / 362880.0f), p, z2);
+                p = vfmaq_f32(vdupq_n_f32(-1.0f / 5040.0f), p, z2);
+                p = vfmaq_f32(vdupq_n_f32(1.0f / 120.0f), p, z2);
+                p = vfmaq_f32(vdupq_n_f32(-1.0f / 6.0f), p, z2);
                 const float32x4_t vs = vmulq_f32(z, vfmaq_f32(vdupq_n_f32(1.0f), p, z2));
                 const float32x4_t result = vfmaq_f32(vx, vbc, vmulq_f32(vs, vs));
                 vst1q_f32(yc + t, result);
