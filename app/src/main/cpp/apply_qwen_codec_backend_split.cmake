@@ -61,9 +61,18 @@ bool pipeline_tts_load(PipelineTTS * pt,
 
     string(REGEX MATCHALL "pipeline_codec_free\\(&pt->codec\\);" BRAT_CODEC_FREE_CALLS "${BRAT_TTS_PIPELINE_SOURCE}")
     list(LENGTH BRAT_CODEC_FREE_CALLS BRAT_CODEC_FREE_CALL_COUNT)
-    if(BRAT_CODEC_FREE_CALL_COUNT LESS 1 OR
+    if(NOT BRAT_CODEC_FREE_CALL_COUNT EQUAL 1 OR
        NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_pipeline_codec_free\\(pt\\)")
         message(FATAL_ERROR "BRAT codec backend split: codec backend release path incomplete.")
     endif()
     file(WRITE "${BRAT_TTS_PIPELINE_CPP}" "${BRAT_TTS_PIPELINE_SOURCE}")
+endif()
+
+file(READ "${BRAT_TTS_PIPELINE_CPP}" BRAT_TTS_PIPELINE_SOURCE)
+string(REGEX MATCHALL "pipeline_codec_free\\(&pt->codec\\);" BRAT_CODEC_FREE_CALLS "${BRAT_TTS_PIPELINE_SOURCE}")
+list(LENGTH BRAT_CODEC_FREE_CALLS BRAT_CODEC_FREE_CALL_COUNT)
+if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_BACKEND_SPLIT_V1" OR
+   NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "brat_pipeline_codec_free\\(pt\\)" OR
+   NOT BRAT_CODEC_FREE_CALL_COUNT EQUAL 1)
+    message(FATAL_ERROR "BRAT codec backend split: final lifecycle validation failed.")
 endif()
