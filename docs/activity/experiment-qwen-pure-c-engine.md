@@ -112,3 +112,14 @@
 > Fix Pure C Android compile and model package contracts
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T00:22:51+03:00
+
+- **Branch:** `experiment/qwen-pure-c-engine`
+- **Commit:** [`791ccbb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/791ccbb9686150926128e7e44d2573af4ab7c93d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Align Pure Safetensors tests and JNI initialization order
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
