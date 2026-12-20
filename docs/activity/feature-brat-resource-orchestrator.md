@@ -1267,3 +1267,14 @@
 > ci: run Vulkan experiment build on native runtime changes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T04:18:12+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`387030f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/387030ff56a77e985572d1f6d4c3ca63dab31ecb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: install SPIRV-Headers CMake package for Vulkan build
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
