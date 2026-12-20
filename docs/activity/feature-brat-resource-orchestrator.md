@@ -1652,3 +1652,14 @@
 > Separate GGML Q8 SDOT from fixed-F32 DAC
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T19:15:01+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8adc781`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8adc781ab57f250619840fc6567b47114291c97f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Remove Vulkan experiment workflow; GGML CPU is the only backend
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
