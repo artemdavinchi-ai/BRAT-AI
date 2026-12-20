@@ -213,6 +213,7 @@ if(PURE_SD_ATOMIC_PATCHED EQUAL -1)
         "        rs.nc_le32 = atomic_load(&job.stats.nc_le32);\n        rs.nc_le64 = atomic_load(&job.stats.nc_le64);\n        rs.nc_le96 = atomic_load(&job.stats.nc_le96);\n        rs.nc_le128 = atomic_load(&job.stats.nc_le128);\n        rs.nc_gt128 = atomic_load(&job.stats.nc_gt128);"
         "        rs.nc_le32 = __atomic_load_n(&job.stats.nc_le32, __ATOMIC_SEQ_CST);\n        rs.nc_le64 = __atomic_load_n(&job.stats.nc_le64, __ATOMIC_SEQ_CST);\n        rs.nc_le96 = __atomic_load_n(&job.stats.nc_le96, __ATOMIC_SEQ_CST);\n        rs.nc_le128 = __atomic_load_n(&job.stats.nc_le128, __ATOMIC_SEQ_CST);\n        rs.nc_gt128 = __atomic_load_n(&job.stats.nc_gt128, __ATOMIC_SEQ_CST);"
         PURE_SD_ATOMIC_TEXT "${PURE_SD_ATOMIC_TEXT}")
+    string(FIND "${PURE_SD_ATOMIC_TEXT}" "${PURE_SD_ATOMIC_MARKER}" PURE_SD_ATOMIC_PATCHED)
     string(FIND "${PURE_SD_ATOMIC_TEXT}" "BRAT Android stats increments use __atomic_fetch_add." PURE_SD_ATOMIC_INCREMENT_PATCHED)
     string(FIND "${PURE_SD_ATOMIC_TEXT}" "BRAT Android stats snapshots use __atomic_load_n." PURE_SD_ATOMIC_LOAD_PATCHED)
     if(PURE_SD_ATOMIC_PATCHED EQUAL -1 OR PURE_SD_ATOMIC_INCREMENT_PATCHED EQUAL -1 OR PURE_SD_ATOMIC_LOAD_PATCHED EQUAL -1)
