@@ -31,8 +31,7 @@ static bool is_backend_snapshot_message(const char * message) {
     const std::string line(message);
     return line.find("[BRAT_BACKEND_DEVICE]") != std::string::npos ||
         line.find("[BRAT_BACKEND_SELECTED]") != std::string::npos ||
-        line.find("[BRAT_BACKEND_SCHED]") != std::string::npos ||
-        line.find("[BRAT_VULKAN_BUILD]") != std::string::npos;
+        line.find("[BRAT_BACKEND_SCHED]") != std::string::npos;
 }
 
 static bool is_profiler_message(const char * message) {
@@ -63,8 +62,7 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
         line.find("[BRAT_ARM_F16F32") != std::string::npos ||
-        line.find("[BRAT_BACKEND_") != std::string::npos ||
-        line.find("[BRAT_VULKAN_BUILD]") != std::string::npos;
+        line.find("[BRAT_BACKEND_") != std::string::npos;
 }
 
 struct BratQwenHandle {
@@ -316,13 +314,6 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
     if (env->ExceptionCheck()) return 0;
 
     qt_log_set(qwen_android_log, nullptr);
-#if defined(BRAT_ENABLE_VULKAN)
-    qwen_android_log(QT_LOG_INFO,
-        "[BRAT_VULKAN_BUILD] compiled=1 device_selection=best_available cpu_fallback=enabled", nullptr);
-#else
-    qwen_android_log(QT_LOG_INFO,
-        "[BRAT_VULKAN_BUILD] compiled=0 device_selection=CPU", nullptr);
-#endif
 
     if (cpu_threads < 0 || cpu_threads > 8) {
         throw_java(env, "Qwen CPU thread override must be 0 (auto) or 1..8");
@@ -339,13 +330,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
     qt_init_default_params(&params);
     params.talker_path = talker.c_str();
     params.codec_path = codec.c_str();
-#if defined(BRAT_ENABLE_VULKAN)
-    // Experimental APK: let GGML choose the best available device (Vulkan or CPU).
-    // The selected backend is emitted by backend_init and must be checked on-device.
-    params.device = nullptr;
-#else
     params.device = "CPU";
-#endif
     params.use_fa = false;
     params.max_batch = 1;
 
