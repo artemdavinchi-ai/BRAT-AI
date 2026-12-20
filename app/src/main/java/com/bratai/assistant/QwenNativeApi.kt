@@ -1,9 +1,7 @@
 package com.bratai.assistant
 
-/**
- * Narrow boundary around the native qwentts.cpp C ABI.
- * Kept injectable so runtime behavior can be tested without loading GGUFs.
- */
+import java.io.File
+
 data class QwenStreamingStats(
     val sampleCount: Long,
     val chunkCount: Long,
@@ -39,80 +37,34 @@ internal interface QwenNativeApi {
         sampling: QwenSamplingParameters,
         maxDurationMs: Long = 0L,
         onChunk: QwenPcmChunkCallback
-    ): QwenStreamingStats {
-        val started = System.nanoTime()
-        val audio = synthesize(handle, text, language, speaker, instruction, sampling, maxDurationMs)
-        check(onChunk.onPcmChunk(audio)) { "PCM consumer rejected the buffered audio" }
-        val durationMs = (System.nanoTime() - started) / 1_000_000L
-        return QwenStreamingStats(audio.size.toLong(), 1L, 0L, durationMs)
-    }
+    ): QwenStreamingStats
     fun cancel(handle: Long)
     fun release(handle: Long)
 }
 
-/** JNI declarations implemented by app/src/main/cpp/qwen_jni.cpp. */
-class QwenNativeBridge {
-    external fun nativeInitialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long
-    external fun nativeModelType(handle: Long): String
-    external fun nativeLanguages(handle: Long): Array<String>
-    external fun nativeSpeakers(handle: Long): Array<String>
-    external fun nativeSynthesize(
-        handle: Long,
-        text: String,
-        language: String,
-        speaker: String,
-        instruction: String?,
-        seed: Long,
-        temperature: Float,
-        topK: Int,
-        topP: Float,
-        repetitionPenalty: Float,
-        subtalkerTemperature: Float,
-        subtalkerTopK: Int,
-        subtalkerTopP: Float,
-        maxNewTokens: Int,
-        maxDurationMs: Long
-    ): FloatArray
-    external fun nativeClearProfilerLogs()
-    external fun nativeDrainProfilerLogs(): Array<String>
-    external fun nativeSynthesizeStreaming(
-        handle: Long,
-        text: String,
-        language: String,
-        speaker: String,
-        instruction: String?,
-        seed: Long,
-        temperature: Float,
-        topK: Int,
-        topP: Float,
-        repetitionPenalty: Float,
-        subtalkerTemperature: Float,
-        subtalkerTopK: Int,
-        subtalkerTopP: Float,
-        maxNewTokens: Int,
-        maxDurationMs: Long,
-        callback: QwenPcmChunkCallback
-    ): LongArray
-    external fun nativeCancel(handle: Long)
-    external fun nativeRelease(handle: Long)
-}
-
+/** Adapter from the existing runtime contract to the Pure C JNI ABI. */
 internal class JniQwenNativeApi(
-    private val bridge: QwenNativeBridge = QwenNativeBridge()
+    private val bridge: PureQwenNativeBridge = PureQwenNativeBridge()
 ) : QwenNativeApi {
     override fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long {
-        require(cpuThreads in 0..8) { "Qwen CPU thread override must be 0 (auto) or 1..8" }
-        loadLibrary()
-        return bridge.nativeInitialize(talkerPath, codecPath, cpuThreads)
+        require(cpuThreads in 1..8) { "Pure CPU thread count must be between 1 and 8" }
+        val modelFile = File(talkerPath).canonicalFile
+        val codecFile = File(codecPath).canonicalFile
+        require(modelFile.name == "model.safetensors") { "Pure requires the main model.safetensors file" }
+        val modelDirectory = modelFile.parentFile
+            ?: throw IllegalArgumentException("Pure model directory is missing")
+        require(codecFile == File(modelDirectory, "speech_tokenizer/model.safetensors").canonicalFile) {
+            "Pure speech tokenizer must be inside modelDirectory/speech_tokenizer"
+        }
+        PureQwenNativeBridge.load()
+        // INT4 is the initial device profile: Talker weights are quantized by Pure
+        // while the speech tokenizer remains the exact upstream Safetensors asset.
+        return bridge.nativeInitialize(modelDirectory.path, cpuThreads, 0, 1)
     }
 
     override fun modelType(handle: Long): String = bridge.nativeModelType(handle)
-
-    override fun languages(handle: Long): List<String> =
-        bridge.nativeLanguages(handle).toList()
-
-    override fun speakers(handle: Long): List<String> =
-        bridge.nativeSpeakers(handle).toList()
+    override fun languages(handle: Long): List<String> = bridge.nativeLanguages(handle).toList()
+    override fun speakers(handle: Long): List<String> = bridge.nativeSpeakers(handle).toList()
 
     override fun synthesize(
         handle: Long,
@@ -122,13 +74,21 @@ internal class JniQwenNativeApi(
         instruction: String?,
         sampling: QwenSamplingParameters,
         maxDurationMs: Long
-    ): FloatArray = bridge.nativeSynthesize(
-        handle, text, language, speaker, instruction,
-        sampling.seed, sampling.temperature, sampling.topK, sampling.topP,
-        sampling.repetitionPenalty, sampling.subtalkerTemperature,
-        sampling.subtalkerTopK, sampling.subtalkerTopP, sampling.maxNewTokens,
-        maxDurationMs
-    )
+    ): FloatArray {
+        val chunks = ArrayList<FloatArray>()
+        synthesizeStreaming(
+            handle, text, language, speaker, instruction, sampling, maxDurationMs,
+            QwenPcmChunkCallback { chunk -> chunks.add(chunk); true }
+        )
+        val size = chunks.sumOf { it.size }
+        return FloatArray(size).also { output ->
+            var offset = 0
+            chunks.forEach { chunk ->
+                chunk.copyInto(output, offset)
+                offset += chunk.size
+            }
+        }
+    }
 
     override fun synthesizeStreaming(
         handle: Long,
@@ -140,36 +100,35 @@ internal class JniQwenNativeApi(
         maxDurationMs: Long,
         onChunk: QwenPcmChunkCallback
     ): QwenStreamingStats {
-        bridge.nativeClearProfilerLogs()
+        bridge.nativeClearLogs()
         val result = bridge.nativeSynthesizeStreaming(
-            handle, text, language, speaker, instruction,
-            sampling.seed, sampling.temperature, sampling.topK, sampling.topP,
-            sampling.repetitionPenalty, sampling.subtalkerTemperature,
-            sampling.subtalkerTopK, sampling.subtalkerTopP, sampling.maxNewTokens,
-            maxDurationMs, onChunk
+            handle = handle,
+            text = text,
+            language = language,
+            speaker = speaker,
+            instruction = instruction,
+            seed = sampling.seed,
+            temperature = sampling.temperature,
+            topK = sampling.topK,
+            topP = sampling.topP,
+            repetitionPenalty = sampling.repetitionPenalty,
+            subtalkerTemperature = sampling.subtalkerTemperature,
+            subtalkerTopK = sampling.subtalkerTopK,
+            maxNewTokens = sampling.maxNewTokens,
+            callback = onChunk
         )
-        check(result.size >= 4) { "Qwen native streaming returned incomplete statistics" }
-        val profilerLines = bridge.nativeDrainProfilerLogs().toList()
-        return QwenStreamingStats(result[0], result[1], result[2], result[3], profilerLines)
+        val logs = bridge.nativeDrainLogs().toList()
+        check(result.size == 5) { "Pure JNI returned an incomplete statistics record" }
+        check(result[4] == 0L) { "Pure synthesis failed with native return code ${result[4]}" }
+        return QwenStreamingStats(
+            sampleCount = result[0],
+            chunkCount = result[1],
+            firstChunkMs = result[2],
+            nativeDurationMs = result[3],
+            profilerLines = logs
+        )
     }
 
     override fun cancel(handle: Long) = bridge.nativeCancel(handle)
-
     override fun release(handle: Long) = bridge.nativeRelease(handle)
-
-    private fun loadLibrary() {
-        if (!libraryLoaded) {
-            synchronized(JniQwenNativeApi::class.java) {
-                if (!libraryLoaded) {
-                    System.loadLibrary("brat_qwen")
-                    libraryLoaded = true
-                }
-            }
-        }
-    }
-
-    private companion object {
-        @Volatile
-        var libraryLoaded: Boolean = false
-    }
 }
