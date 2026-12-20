@@ -491,7 +491,11 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
-    ggml_brat_arm_f16f32_set_enabled(false);
+    // Enable the guarded ARMv8.2 FP16-vector x F32 dot kernel. The kernel
+    // checks HWCAP_ASIMDHP at runtime and falls back to stock GGML when absent.
+    // Keep the switch scoped to synthesis so other native work is unaffected.
+    ggml_brat_arm_f16f32_set_enabled(true);
+    qwen_android_log(QT_LOG_INFO, "[BRAT_CPU_NEON] arm_f16f32=enabled runtime_hwcaps_guard=active", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
