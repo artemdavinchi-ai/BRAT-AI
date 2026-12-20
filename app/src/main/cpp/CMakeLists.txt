@@ -3,9 +3,6 @@ project(brat_qwen_android LANGUAGES C CXX)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# Experimental DAC weight quantization; disabled unless explicitly requested.
-# Keep Q8_0 KleidiAI bypass and native SDOT kernel exclusive to the experiment build.
-option(BRAT_DAC_INT8_SDOT "Use Q8_0 DAC transposed-convolution weights with runtime-gated ARM SDOT" OFF)
 
 include(FetchContent)
 find_package(Threads REQUIRED)
@@ -209,37 +206,6 @@ set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
-# Vulkan is an opt-in experimental build. Keep the shipping CPU path unchanged;
-# the dedicated experiment build enables Vulkan and selects the best device.
-if(DEFINED ENV{BRAT_ENABLE_VULKAN} AND "$ENV{BRAT_ENABLE_VULKAN}" STREQUAL "1")
-    set(BRAT_ENABLE_VULKAN ON)
-    set(GGML_VULKAN ON CACHE BOOL "" FORCE)
-else()
-    set(BRAT_ENABLE_VULKAN OFF)
-    set(GGML_VULKAN OFF CACHE BOOL "" FORCE)
-endif()
-
-# Android's Vulkan loader does not export every Vulkan 1.1 entry point as a
-# link-time symbol. Resolve vkGetPhysicalDeviceFeatures2 through the Vulkan-Hpp
-# instance dispatcher initialized by ggml_vk_instance_init().
-if(BRAT_ENABLE_VULKAN)
-    set(BRAT_GGML_VULKAN_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-vulkan/ggml-vulkan.cpp")
-    file(READ "${BRAT_GGML_VULKAN_CPP}" BRAT_GGML_VULKAN_SOURCE)
-    string(REGEX MATCHALL "vkGetPhysicalDeviceFeatures2\\(" BRAT_VK_FEATURES2_CALLS "${BRAT_GGML_VULKAN_SOURCE}")
-    list(LENGTH BRAT_VK_FEATURES2_CALLS BRAT_VK_FEATURES2_CALL_COUNT)
-    if(NOT BRAT_VK_FEATURES2_CALL_COUNT EQUAL 3)
-        message(FATAL_ERROR "Android Vulkan patch: expected exactly 3 vkGetPhysicalDeviceFeatures2 calls in pinned GGML, found ${BRAT_VK_FEATURES2_CALL_COUNT}.")
-    endif()
-    string(REPLACE
-        "vkGetPhysicalDeviceFeatures2("
-        "VULKAN_HPP_DEFAULT_DISPATCHER.vkGetPhysicalDeviceFeatures2("
-        BRAT_GGML_VULKAN_SOURCE
-        "${BRAT_GGML_VULKAN_SOURCE}"
-    )
-    file(WRITE "${BRAT_GGML_VULKAN_CPP}" "${BRAT_GGML_VULKAN_SOURCE}")
-    message(STATUS "BRAT Android Vulkan: routed 3 Vulkan 1.1 feature queries through the initialized instance dispatcher.")
-endif()
-
 set(GGML_CUDA OFF CACHE BOOL "" FORCE)
 set(GGML_METAL OFF CACHE BOOL "" FORCE)
 set(GGML_BLAS OFF CACHE BOOL "" FORCE)
@@ -272,17 +238,15 @@ target_include_directories(qwen_core PUBLIC
 )
 target_link_libraries(qwen_core PUBLIC ggml Threads::Threads)
 
-if(BRAT_DAC_INT8_SDOT)
-    target_compile_definitions(qwen_core PRIVATE BRAT_DAC_INT8_SDOT=1)
-    if(TARGET ggml-cpu)
-        target_compile_definitions(ggml-cpu PRIVATE BRAT_DAC_INT8_SDOT=1)
-    else()
-        message(FATAL_ERROR "BRAT DAC experiment requires the ggml-cpu target for ARM SDOT.")
-    endif()
-    message(STATUS "BRAT DAC experiment: Q8_0 weights + runtime-gated ARM SDOT enabled.")
+if(NOT TARGET ggml-cpu)
+    message(FATAL_ERROR "BRAT CPU runtime requires the ggml-cpu target.")
 endif()
+# Native Q8_0 SDOT is a standard GGML CPU optimization. DAC remains F32;
+# this definition only enables the Q8_0 dot kernel for tensors already Q8_0.
+target_compile_definitions(ggml-cpu PRIVATE BRAT_GGML_Q8_0_SDOT=1)
+message(STATUS "BRAT GGML CPU: runtime-gated Q8_0 ARM SDOT enabled; DAC precision fixed to F32.")
 
-foreach(backend ggml-base ggml-cpu ggml-vulkan)
+foreach(backend ggml-base ggml-cpu)
     if(TARGET ${backend})
         target_link_libraries(qwen_core PUBLIC ${backend})
     endif()
@@ -292,11 +256,3 @@ add_library(brat_qwen SHARED qwen_jni.cpp)
 target_compile_features(brat_qwen PRIVATE cxx_std_17)
 target_include_directories(brat_qwen PRIVATE "${qwentts_source_SOURCE_DIR}/src")
 target_link_libraries(brat_qwen PRIVATE qwen_core log)
-# The JNI device-selection branch is compiled only for the Vulkan experiment.
-# Without this definition GGML_VULKAN can be linked while JNI still forces CPU.
-if(BRAT_ENABLE_VULKAN)
-    target_compile_definitions(brat_qwen PRIVATE BRAT_ENABLE_VULKAN=1)
-    message(STATUS "BRAT Vulkan experiment: JNI auto-device selection enabled.")
-else()
-    message(STATUS "BRAT Vulkan experiment: JNI explicitly selects CPU.")
-endif()
