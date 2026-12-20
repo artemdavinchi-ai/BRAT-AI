@@ -57,9 +57,7 @@ class QwenRuntimeSmokeTestPanel(
     private val seedInput = EditText(context)
     private val speakerInput = EditText(context)
     private val cpuThreadsInput = EditText(context)
-    private val armKernelButton = Button(context)
     private val testCounterText = TextView(context)
-    private var experimentalArmF16F32 = false
     private var fixedSeedMode = true
     private var streamingMode = true
     private var synthesisCount = 0
@@ -182,15 +180,6 @@ class QwenRuntimeSmokeTestPanel(
         cpuThreadsInput.setTextColor(Color.WHITE)
         cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
         panel.addView(cpuThreadsInput)
-        armKernelButton.text = "ARM F16×F32 kernel: OFF (штатный GGML)"
-        armKernelButton.setOnClickListener {
-            experimentalArmF16F32 = !experimentalArmF16F32
-            armKernelButton.text = if (experimentalArmF16F32)
-                "ARM F16×F32 kernel: ON (ЭКСПЕРИМЕНТ)"
-            else
-                "ARM F16×F32 kernel: OFF (штатный GGML)"
-        }
-        panel.addView(armKernelButton)
         synthesisModeButton.text = "Режим теста: STREAMING · ACCUMULATOR · AUDIOTRACK"
         synthesisModeButton.isEnabled = false
         synthesisModeButton.visibility = View.GONE
@@ -381,12 +370,11 @@ class QwenRuntimeSmokeTestPanel(
             "maxDurationMs" to maxDurationMs.toString()
         )
         val selectedStreamingMode = streamingMode
-        val selectedExperimentalArmF16F32 = experimentalArmF16F32
         synthesisModeButton.isEnabled = false
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString()))
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered"))
         executor.execute {
             if (selectedStreamingMode) {
-                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32)
+                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode)
                 return@execute
             }
             val before = memorySnapshot()
@@ -488,8 +476,7 @@ class QwenRuntimeSmokeTestPanel(
         sampling: QwenSamplingParameters,
         testNumber: Int,
         seed: Long,
-        seedMode: String,
-        experimentalArmF16F32: Boolean
+        seedMode: String
     ) {
         val before = memorySnapshot()
         val started = System.nanoTime()
@@ -534,8 +521,7 @@ class QwenRuntimeSmokeTestPanel(
                 object : VoiceCancellationSignal { override fun isCancelled() = false },
                 sampling,
                 speaker,
-                maxDurationMsOverride = 90_000L,
-                experimentalArmF16F32 = experimentalArmF16F32
+                maxDurationMsOverride = 90_000L
             ) { chunk ->
                 val producedAtNs = System.nanoTime()
                 val index = ++chunkIndex
@@ -602,7 +588,6 @@ class QwenRuntimeSmokeTestPanel(
                     "speaker" to speaker,
                     "seed" to seed.toString(),
                     "seedMode" to seedMode,
-                    "experimentalArmF16F32" to experimentalArmF16F32.toString(),
                     "text" to phrase,
                     "maxNewTokens" to sampling.maxNewTokens.toString()
                 )
