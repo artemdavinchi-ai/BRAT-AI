@@ -6,6 +6,7 @@ on:
     branches:
       - feature/brat-resource-orchestrator
     paths:
+      - 'app/build.gradle.kts'
       - 'app/src/main/cpp/**'
       - '.github/workflows/qwen-vulkan-experiment.yml'
 
