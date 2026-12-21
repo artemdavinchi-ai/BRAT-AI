@@ -102,7 +102,7 @@ file(READ "${BRAT_DAC_CONV_FILE}" S)
 if(NOT S MATCHES "BRAT_DAC_Q8_ROUTE_LOG_V2")
     set(OLD [=[
     if (w->type == GGML_TYPE_Q8_0) {
-        // BRAT_DAC_Q8_0_IM2COL_V3: keep im2col kernel geometry 4D.
+        // BRAT_DAC_Q8_0_IM2COL_V3: keep im2col's kernel geometry 4D [K,1,IC,OC].
 ]=])
     set(NEW [=[
     if (w->type == GGML_TYPE_Q8_0) {
