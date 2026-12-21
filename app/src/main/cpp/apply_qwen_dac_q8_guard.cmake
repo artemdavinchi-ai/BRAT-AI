@@ -122,8 +122,12 @@ if(NOT S MATCHES "BRAT_DAC_Q8_ROUTE_LOG_V2")
         ggml_conv_2d_direct(ctx, ggml_reshape_4d(ctx, w, w->ne[0], 1, w->ne[1], w->ne[2]),
 ]=])
     set(NEW [=[
-    qt_throw("[DAC Q8] FATAL: ordinary DAC convolution '%s' reached non-Q8 weight type %s",
-             w->name, ggml_type_name(w->type));
+    // Only the DAC decoder is strict; encoder edge kernels may use the
+    // documented F32 fallback when K is not divisible by the Q8_0 block.
+    if (std::string(w->name).rfind("tok_dec.dec.", 0) == 0) {
+        qt_throw("[DAC Q8] FATAL: ordinary DAC convolution '%s' reached non-Q8 weight type %s",
+                 w->name, ggml_type_name(w->type));
+    }
     struct ggml_tensor * y =
         ggml_conv_2d_direct(ctx, ggml_reshape_4d(ctx, w, w->ne[0], 1, w->ne[1], w->ne[2]),
 ]=])
@@ -181,11 +185,13 @@ if(NOT S MATCHES "BRAT_Q8_CODEC_WIDE_V1")
     if (src->type != GGML_TYPE_F32 && src->type != GGML_TYPE_BF16) {
 ]=])
     set(NEW [=[
-    if (brat_depthwise) {
+    if (brat_depthwise && src->type == GGML_TYPE_F16) {
         return gf_load_tensor(wctx, gf, name);
     }
-    // Explicit F32 fallback for non-block-aligned convolution rows.
-    return gf_load_tensor_f32(wctx, gf, name);
+    // Explicit F32 fallback for non-block-aligned ordinary convolution rows.
+    if (!brat_depthwise) {
+        return gf_load_tensor_f32(wctx, gf, name);
+    }
     if (src->type != GGML_TYPE_F32 && src->type != GGML_TYPE_BF16) {
 ]=])
     string(FIND "${S}" "${OLD}" P)
