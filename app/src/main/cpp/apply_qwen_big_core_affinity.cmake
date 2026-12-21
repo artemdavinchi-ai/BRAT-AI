@@ -48,6 +48,26 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                 struct ggml_cplan * cplan) {
 ]=])
     set(BRAT_GGML_THREADPOOL_NEW_NEW [=[
+static cpu_set_t brat_process_allowed_mask;
+static atomic_flag brat_process_allowed_lock = ATOMIC_FLAG_INIT;
+static bool brat_process_allowed_initialized = false;
+static bool brat_process_allowed_ok = false;
+
+static bool brat_get_initial_allowed(cpu_set_t * allowed) {
+    while (atomic_flag_test_and_set_explicit(&brat_process_allowed_lock, memory_order_acquire)) {
+    }
+    if (!brat_process_allowed_initialized) {
+        CPU_ZERO(&brat_process_allowed_mask);
+        brat_process_allowed_ok = sched_getaffinity(0, sizeof(brat_process_allowed_mask),
+            &brat_process_allowed_mask) == 0;
+        brat_process_allowed_initialized = true;
+    }
+    const bool ok = brat_process_allowed_ok;
+    if (ok) memcpy(allowed, &brat_process_allowed_mask, sizeof(*allowed));
+    atomic_flag_clear_explicit(&brat_process_allowed_lock, memory_order_release);
+    return ok;
+}
+
 static void brat_ggml_log_info(const char * format, ...) {
     char message[768];
     va_list args;
