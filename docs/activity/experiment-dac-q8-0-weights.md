@@ -299,3 +299,14 @@
 > Match DAC Q8 guard to exact im2col V3 anchor
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:52:18+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`0b1fa71`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0b1fa7106b5166364262419ff225383ab360a32a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(q8): extend aligned codec convolution loading and remove invalid graph diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
