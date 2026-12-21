@@ -114,7 +114,7 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_CTW_V2")
 endif()
 
 file(READ "${BRAT_CONV_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_0_IM2COL_V2")
+if(NOT S MATCHES "BRAT_DAC_Q8_0_IM2COL_V3")
   set(OLD [=[
 static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
                                         struct ggml_tensor *  w,
@@ -133,19 +133,32 @@ static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
                                         struct ggml_tensor *  x,
                                         int k, int s, int d) {
     if (w->type == GGML_TYPE_Q8_0) {
-        // BRAT_DAC_Q8_0_IM2COL_V2: GGML packs F32 patches to Q8_0.
-        const int64_t ic = x->ne[1], oc = w->ne[2], kk = (int64_t) k * x->ne[1], kpad = w->ne[0];
-        if (kk <= 0 || kk > kpad || (kpad % 32) != 0) qt_throw("[DAC Q8] invalid padded conv row width");
-        struct ggml_tensor * shape = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, k, ic, oc, 1);
-        struct ggml_tensor * input = ggml_reshape_4d(ctx, x, x->ne[0], 1, ic, x->ne[2]);
-        struct ggml_tensor * patches = ggml_im2col(ctx, shape, input, s, 1, 0, 0, d, 1, false, GGML_TYPE_F32);
-        if (kpad > kk) patches = ggml_pad(ctx, patches, (int) (kpad - kk), 0, 0, 0);
+        // BRAT_DAC_Q8_0_IM2COL_V3: keep im2col's kernel geometry 4D [K,1,IC,OC].
+        const int64_t ic = x->ne[1], batch = x->ne[2], oc = w->ne[2];
+        const int64_t kk = (int64_t) k * ic, kpad = w->ne[0];
+        if (kk <= 0 || kk > kpad || (kpad % 32) != 0 || ic <= 0 || batch <= 0) {
+            qt_throw("[DAC Q8] invalid conv dimensions K=%d IC=%lld N=%lld Kpad=%lld",
+                     k, (long long) ic, (long long) batch, (long long) kpad);
+        }
+
+        // GGML's 1D im2col requires b.ne[1] == a.ne[1] == 1 and b.ne[3] == 1.
+        // Fold N into the channel axis, then restore [K, OW, IC, N].
+        struct ggml_tensor * kernel_shape = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, k, 1, ic, oc);
+        struct ggml_tensor * input = ggml_reshape_4d(ctx, x, x->ne[0], 1, ic * batch, 1);
+        struct ggml_tensor * patches = ggml_im2col(ctx, kernel_shape, input,
+                                                    s, 1, 0, 0, d, 1, false, GGML_TYPE_F32);
         const int64_t out_t = patches->ne[1];
-        struct ggml_tensor * p2 = ggml_reshape_2d(ctx, patches, kpad, out_t * x->ne[2]);
+        patches = ggml_reshape_4d(ctx, patches, k, out_t, ic, batch);
+        patches = ggml_cont(ctx, ggml_permute(ctx, patches, 0, 2, 1, 3));
+        patches = ggml_reshape_2d(ctx, patches, kk, out_t * batch);
+        if (kpad > kk) patches = ggml_pad(ctx, patches, (int) (kpad - kk), 0, 0, 0);
+
         struct ggml_tensor * w2 = ggml_reshape_2d(ctx, w, kpad, oc);
-        struct ggml_tensor * m = ggml_mul_mat(ctx, w2, p2);
-        struct ggml_tensor * y = ggml_reshape_3d(ctx, m, oc, out_t, x->ne[2]);
-        return ggml_cont(ctx, ggml_permute(ctx, y, 1, 0, 2, 3));
+        struct ggml_tensor * mm = ggml_mul_mat(ctx, w2, patches);
+        struct ggml_tensor * y = ggml_reshape_3d(ctx, mm, oc, out_t, batch);
+        y = ggml_cont(ctx, ggml_permute(ctx, y, 1, 0, 2, 3));
+        ggml_set_name(y, "brat_dac_q8_conv_out");
+        return y;
     }
     struct ggml_tensor * y =
         ggml_conv_2d_direct(ctx, ggml_reshape_4d(ctx, w, w->ne[0], 1, w->ne[1], w->ne[2]),
@@ -230,6 +243,41 @@ if(NOT S MATCHES "BRAT_DAC_Q8_CTW_INPUT_PAD_V1")
   file(WRITE "${BRAT_CONV_FILE}" "${S}")
 endif()
 
+
+
+# BRAT_DAC_Q8_STREAM_FAILURE_NODES_V1: emit the failing streaming graph's
+# operation and tensor dimensions when GGML reports a non-success status.
+set(BRAT_CODEC_PIPELINE_CPP "${qwentts_source_SOURCE_DIR}/src/pipeline-codec.cpp")
+file(READ "${BRAT_CODEC_PIPELINE_CPP}" S)
+if(NOT S MATCHES "BRAT_DAC_Q8_STREAM_FAILURE_NODES_V1")
+  set(OLD [=[
+    if (st != GGML_STATUS_SUCCESS) {
+        qt_log(QT_LOG_ERROR, "[Pipeline] stream graph_compute status=%d", (int) st);
+        return false;
+    }
+]=])
+  set(NEW [=[
+    if (st != GGML_STATUS_SUCCESS) {
+        qt_log(QT_LOG_ERROR, "[BRAT_DAC_Q8_STREAM_FAILURE_NODES_V1] status=%d nodes=%d",
+               (int) st, sg->gf->n_nodes);
+        for (int i = 0; i < sg->gf->n_nodes; ++i) {
+            const struct ggml_tensor * node = sg->gf->nodes[i];
+            qt_log(QT_LOG_ERROR,
+                "[BRAT_DAC_Q8_FAIL_NODE] index=%d name=%s op=%s type=%s ne=[%lld,%lld,%lld,%lld]",
+                i, node->name[0] ? node->name : "(unnamed)", ggml_op_name(node->op),
+                ggml_type_name(node->type), (long long) node->ne[0], (long long) node->ne[1],
+                (long long) node->ne[2], (long long) node->ne[3]);
+        }
+        return false;
+    }
+]=])
+  string(FIND "${S}" "${OLD}" P)
+  if(P EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: streaming failure logging anchor not found")
+  endif()
+  string(REPLACE "${OLD}" "${NEW}" S "${S}")
+  file(WRITE "${BRAT_CODEC_PIPELINE_CPP}" "${S}")
+endif()
 
 # BRAT_DAC_Q8_FORCE_LOADER_V1
 # apply_qwen_diagnostics.cmake redirects the 26 ordinary DAC weights to
