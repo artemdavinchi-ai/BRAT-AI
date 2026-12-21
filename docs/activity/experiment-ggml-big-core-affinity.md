@@ -156,3 +156,14 @@
 > Preserve GGML defaults on affinity validation fallback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:29:15+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`79e54b6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/79e54b67153f92834afe76c88e6dd03fa5402efa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose selected CPU masks through GGML telemetry
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
