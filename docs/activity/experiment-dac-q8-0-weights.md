@@ -112,3 +112,14 @@
 > docs: record Dec 21 TTS optimization session handoff
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T19:21:26+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`a6d9d3d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a6d9d3d635d23b0cea3ad55c490018b55efa9357)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: retain DAC Q8 loader diagnostics in profiler log
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
