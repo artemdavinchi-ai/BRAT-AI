@@ -167,3 +167,14 @@
 > fix: ensure DAC diagnostic counter declarations exist in cached source
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T20:30:09+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`b13a756`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b13a75656da6bdf5853b0b61519adf5d74dae425)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Remove broken loader diagnostics from DAC Q8 conversion patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
