@@ -354,3 +354,14 @@
 > feat(qwen): explicit Talker and Codec pool roles
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T05:51:31+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`fcf664c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fcf664cb8881ea99f8d35d26c04b3e022bec50d6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(cmake): expand PoolRole patch source paths
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
