@@ -332,3 +332,14 @@
 > fix: remove duplicate affinity declarations
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T05:25:45+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`b5d5965`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b5d5965ab5979ba98686d485c844f35c796b35e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: preserve scheduler log newline escapes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
