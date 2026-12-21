@@ -32,6 +32,12 @@ static cpu_set_t brat_process_allowed_mask;
 static atomic_flag brat_process_allowed_lock = ATOMIC_FLAG_INIT;
 static bool brat_process_allowed_initialized = false;
 static bool brat_process_allowed_ok = false;
+// Thread pools are recreated during graph execution; emit each scheduler class once.
+static atomic_flag brat_scheduler_talker_logged = ATOMIC_FLAG_INIT;
+static atomic_flag brat_scheduler_codec_logged = ATOMIC_FLAG_INIT;
+static atomic_flag brat_scheduler_default_logged = ATOMIC_FLAG_INIT;
+// Keep only a small initial sample of worker placement across pool recreation.
+static atomic_int brat_worker_cpu_log_count = ATOMIC_VAR_INIT(0);
 
 static bool brat_get_initial_allowed(cpu_set_t * allowed) {
     while (atomic_flag_test_and_set_explicit(&brat_process_allowed_lock, memory_order_acquire)) {
@@ -164,28 +170,38 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         }
         if (brat_selected_count >= brat_min_tier_count) {
             tpp->strict_cpu = true;
-            brat_ggml_log_info(
-                "[BRAT_CPU_SCHEDULER] policy=disjoint_frequency_tiers pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d selected_count=%d selected_cpus=%s strict=1\n",
-                brat_pool_kind == 1 ? "talker" : "codec",
-                tpp->n_threads, brat_allowed_count, brat_allowed_text,
-                brat_fast_threshold_khz, brat_fast_count, brat_slow_count, brat_selected_count, brat_selected_text);
+            atomic_flag * brat_log_once = brat_pool_kind == 1
+                ? &brat_scheduler_talker_logged : &brat_scheduler_codec_logged;
+            if (!atomic_flag_test_and_set_explicit(brat_log_once, memory_order_relaxed)) {
+                brat_ggml_log_info(
+                    "[BRAT_CPU_SCHEDULER] policy=disjoint_frequency_tiers pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d selected_count=%d selected_cpus=%s strict=1\n",
+                    brat_pool_kind == 1 ? "talker" : "codec",
+                    tpp->n_threads, brat_allowed_count, brat_allowed_text,
+                    brat_fast_threshold_khz, brat_fast_count, brat_slow_count, brat_selected_count, brat_selected_text);
+            }
         } else {
             // Restore the original default mask and strict flag on any validation failure.
             memcpy(tpp->cpumask, brat_original_mask, sizeof(tpp->cpumask));
             tpp->strict_cpu = brat_original_strict;
-            brat_ggml_log_info(
-                "[BRAT_CPU_SCHEDULER] policy=default pool=%s workers=%d reason=mask_validation_failed strict=unchanged\n",
-                brat_pool_kind == 1 ? "talker" : "codec", tpp->n_threads);
+            if (!atomic_flag_test_and_set_explicit(
+                    brat_pool_kind == 1 ? &brat_scheduler_talker_logged : &brat_scheduler_codec_logged,
+                    memory_order_relaxed)) {
+                brat_ggml_log_info(
+                    "[BRAT_CPU_SCHEDULER] policy=default pool=%s workers=%d reason=mask_validation_failed strict=unchanged\n",
+                    brat_pool_kind == 1 ? "talker" : "codec", tpp->n_threads);
+            }
         }
     } else {
         const char * reason = !brat_affinity_ok ? "sched_getaffinity_failed" :
             (brat_pool_kind == 0 ? "unclassified_worker_count" :
             (brat_fast_count + brat_slow_count == 0 ? "frequency_data_unavailable" :
             (!brat_partition_ok ? "incomplete_disjoint_partition" : "insufficient_tier_cpus")));
-        brat_ggml_log_info(
-            "[BRAT_CPU_SCHEDULER] policy=default workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d strict=unchanged reason=%s\n",
-            tpp->n_threads, brat_allowed_count, brat_allowed_text,
-            brat_fast_threshold_khz, brat_fast_count, brat_slow_count, reason);
+        if (!atomic_flag_test_and_set_explicit(&brat_scheduler_default_logged, memory_order_relaxed)) {
+            brat_ggml_log_info(
+                "[BRAT_CPU_SCHEDULER] policy=default workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d strict=unchanged reason=%s\n",
+                tpp->n_threads, brat_allowed_count, brat_allowed_text,
+                brat_fast_threshold_khz, brat_fast_count, brat_slow_count, reason);
+        }
     }
 #endif
 ]=])
@@ -210,11 +226,11 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     if (ggml_thread_cpumask_is_valid(state->cpumask)) {
         ggml_thread_apply_affinity(state->cpumask);
     }
-    static __thread bool brat_worker_cpu_logged = false;
-    if (!brat_worker_cpu_logged) {
-        brat_worker_cpu_logged = true;
-        brat_ggml_log_info("[BRAT_GGML_WORKER_CPU] ith=%d cpu=%d\n",
-            state->ith, sched_getcpu());
+    int brat_worker_log_slot = atomic_fetch_add_explicit(
+        &brat_worker_cpu_log_count, 1, memory_order_relaxed);
+    if (brat_worker_log_slot >= 0 && brat_worker_log_slot < 8) {
+        brat_ggml_log_info("[BRAT_GGML_WORKER_CPU] sample=%d ith=%d cpu=%d\n",
+            brat_worker_log_slot + 1, state->ith, sched_getcpu());
     }
 #endif
 ]=])
