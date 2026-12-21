@@ -81,13 +81,12 @@ static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_back
     if (!wctx_alloc(&wctx, backend)) {
 ]=])
     set(NEW [=[
-    // BRAT_DAC_Q8_EXPECT_26_V3: keep model loading available while tensor eligibility is diagnosed.
+    // BRAT_DAC_Q8_EXPECT_26_V4: never silently run a mixed-precision DAC.
     if (brat_dac_q8_loaded_count != 26) {
-        qt_log(QT_LOG_WARN, "[DAC Q8] converted=%d expected=26; continuing with native fallback for unmatched tensors",
-               brat_dac_q8_loaded_count);
-    } else {
-        qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_LOAD_SUMMARY] converted=%d expected=26", brat_dac_q8_loaded_count);
+        qt_throw("[DAC Q8] FATAL: converted=%d expected=26; refusing native convolution fallback",
+                 brat_dac_q8_loaded_count);
     }
+    qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_LOAD_SUMMARY] converted=%d expected=26", brat_dac_q8_loaded_count);
 
     if (!wctx_alloc(&wctx, backend)) {
 ]=])
