@@ -1,14 +1,13 @@
-# BRAT_GGML_BIG_CORE_AFFINITY_V2
-# Discover the four fastest CPUs from the process-allowed set at runtime.
-# Prefer kernel cpu_capacity; fall back to cpuinfo_max_freq. If neither is
-# available for at least four CPUs, leave GGML's default placement untouched.
+# BRAT_GGML_BIG_CORE_AFFINITY_V3
+# Select the fastest process-allowed CPUs by cpuinfo_max_freq and apply a strict
+# per-worker GGML cpumask. No thread-count, priority, or polling changes.
 set(BRAT_GGML_CPU_C_SOURCE "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
 if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
     message(FATAL_ERROR "BRAT big-core affinity: expected GGML CPU source is missing: ${BRAT_GGML_CPU_C_SOURCE}")
 endif()
 
 file(READ "${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
-if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V2")
+if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V3")
     set(BRAT_GGML_THREADPOOL_NEW_OLD [=[
 static struct ggml_threadpool * ggml_threadpool_new_impl(
     struct ggml_threadpool_params * tpp,
@@ -21,108 +20,109 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                struct ggml_cgraph * cgraph,
                 struct ggml_cplan * cplan) {
 #if defined(__linux__)
-    // BRAT_GGML_BIG_CORE_AFFINITY_V2: rank only CPUs allowed to this process.
+    // BRAT_GGML_BIG_CORE_AFFINITY_V3: frequency ranking within the process cpuset.
+    const size_t brat_mask_capacity = sizeof(tpp->cpumask) / sizeof(tpp->cpumask[0]);
+    const size_t brat_cpu_limit = CPU_SETSIZE < brat_mask_capacity ? CPU_SETSIZE : brat_mask_capacity;
     cpu_set_t brat_allowed;
     CPU_ZERO(&brat_allowed);
     int brat_allowed_count = 0;
-    if (sched_getaffinity(0, sizeof(brat_allowed), &brat_allowed) == 0) {
-        for (int cpu = 0; cpu < CPU_SETSIZE && cpu < GGML_MAX_N_THREADS; ++cpu) {
-            if (CPU_ISSET(cpu, &brat_allowed)) ++brat_allowed_count;
-        }
+    int brat_affinity_ok = sched_getaffinity(0, sizeof(brat_allowed), &brat_allowed) == 0;
+
+    long long brat_freq[GGML_MAX_N_THREADS];
+    for (size_t cpu = 0; cpu < brat_mask_capacity; ++cpu) {
+        brat_freq[cpu] = -1;
     }
 
-    long long brat_capacity[GGML_MAX_N_THREADS];
-    long long brat_max_freq[GGML_MAX_N_THREADS];
-    for (int cpu = 0; cpu < GGML_MAX_N_THREADS; ++cpu) {
-        brat_capacity[cpu] = -1;
-        brat_max_freq[cpu] = -1;
-    }
+    int brat_candidate_count = 0;
+    if (brat_affinity_ok) {
+        for (size_t cpu = 0; cpu < brat_cpu_limit; ++cpu) {
+            if (!CPU_ISSET((int) cpu, &brat_allowed)) continue;
+            ++brat_allowed_count;
 
-    int brat_capacity_count = 0;
-    int brat_freq_count = 0;
-    for (int cpu = 0; cpu < CPU_SETSIZE && cpu < GGML_MAX_N_THREADS; ++cpu) {
-        if (!CPU_ISSET(cpu, &brat_allowed)) continue;
-
-        char brat_path[160];
-        long long brat_value = -1;
-        snprintf(brat_path, sizeof(brat_path),
-            "/sys/devices/system/cpu/cpu%d/cpu_capacity", cpu);
-        FILE * brat_file = fopen(brat_path, "r");
-        if (brat_file != NULL) {
-            if (fscanf(brat_file, "%lld", &brat_value) == 1 && brat_value > 0) {
-                brat_capacity[cpu] = brat_value;
-                ++brat_capacity_count;
+            char brat_path[160];
+            snprintf(brat_path, sizeof(brat_path),
+                "/sys/devices/system/cpu/cpu%zu/cpufreq/cpuinfo_max_freq", cpu);
+            FILE * brat_file = fopen(brat_path, "r");
+            long long brat_value = -1;
+            if (brat_file != NULL) {
+                if (fscanf(brat_file, "%lld", &brat_value) == 1 && brat_value > 0) {
+                    brat_freq[cpu] = brat_value;
+                    ++brat_candidate_count;
+                }
+                fclose(brat_file);
             }
-            fclose(brat_file);
-        }
-
-        brat_value = -1;
-        snprintf(brat_path, sizeof(brat_path),
-            "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", cpu);
-        brat_file = fopen(brat_path, "r");
-        if (brat_file != NULL) {
-            if (fscanf(brat_file, "%lld", &brat_value) == 1 && brat_value > 0) {
-                brat_max_freq[cpu] = brat_value;
-                ++brat_freq_count;
-            }
-            fclose(brat_file);
         }
     }
 
-    const bool brat_use_capacity = brat_capacity_count >= 4;
-    const bool brat_use_frequency = !brat_use_capacity && brat_freq_count >= 4;
-    long long brat_score[GGML_MAX_N_THREADS];
-    for (int cpu = 0; cpu < GGML_MAX_N_THREADS; ++cpu) {
-        brat_score[cpu] = -1;
-        if (brat_use_capacity && brat_capacity[cpu] > 0) {
-            brat_score[cpu] = brat_capacity[cpu] * 1000000000LL +
-                (brat_max_freq[cpu] > 0 ? brat_max_freq[cpu] : 0);
-        } else if (brat_use_frequency && brat_max_freq[cpu] > 0) {
-            brat_score[cpu] = brat_max_freq[cpu];
-        }
+    int brat_target_count = tpp->n_threads > 4 ? tpp->n_threads : 4;
+    if ((size_t) brat_target_count > brat_mask_capacity) {
+        brat_target_count = (int) brat_mask_capacity + 1;
     }
 
-    int brat_selected[4] = {-1, -1, -1, -1};
-    long long brat_selected_score[4] = {-1, -1, -1, -1};
+    int brat_selected[GGML_MAX_N_THREADS];
+    for (size_t i = 0; i < brat_mask_capacity; ++i) brat_selected[i] = -1;
     int brat_selected_count = 0;
-    if (brat_use_capacity || brat_use_frequency) {
-        for (int slot = 0; slot < 4; ++slot) {
+
+    if (brat_affinity_ok && brat_target_count > 0 &&
+        (size_t) brat_target_count <= brat_mask_capacity &&
+        brat_candidate_count >= brat_target_count) {
+        for (int slot = 0; slot < brat_target_count; ++slot) {
             int best_cpu = -1;
-            long long best_score = -1;
-            for (int cpu = 0; cpu < CPU_SETSIZE && cpu < GGML_MAX_N_THREADS; ++cpu) {
-                if (!CPU_ISSET(cpu, &brat_allowed) || brat_score[cpu] < 0) continue;
+            long long best_freq = -1;
+            for (size_t cpu = 0; cpu < brat_cpu_limit; ++cpu) {
+                if (!CPU_ISSET((int) cpu, &brat_allowed) || brat_freq[cpu] <= 0) continue;
                 bool already_selected = false;
                 for (int k = 0; k < slot; ++k) {
-                    if (brat_selected[k] == cpu) already_selected = true;
+                    if (brat_selected[k] == (int) cpu) {
+                        already_selected = true;
+                        break;
+                    }
                 }
-                if (!already_selected && brat_score[cpu] > best_score) {
-                    best_cpu = cpu;
-                    best_score = brat_score[cpu];
+                if (!already_selected &&
+                    (brat_freq[cpu] > best_freq ||
+                     (brat_freq[cpu] == best_freq && (best_cpu < 0 || (int) cpu < best_cpu)))) {
+                    best_cpu = (int) cpu;
+                    best_freq = brat_freq[cpu];
                 }
             }
             if (best_cpu < 0) break;
             brat_selected[slot] = best_cpu;
-            brat_selected_score[slot] = best_score;
             ++brat_selected_count;
         }
     }
 
-    if (brat_selected_count == 4) {
+    if (brat_selected_count == brat_target_count) {
+        char brat_selected_text[256] = {0};
+        size_t brat_used = 0;
+        for (int i = 0; i < brat_selected_count; ++i) {
+            int written = snprintf(brat_selected_text + brat_used,
+                sizeof(brat_selected_text) - brat_used, "%s%d",
+                i == 0 ? "" : ",", brat_selected[i]);
+            if (written > 0) {
+                brat_used += (size_t) written;
+                if (brat_used >= sizeof(brat_selected_text)) {
+                    brat_used = sizeof(brat_selected_text) - 1;
+                    break;
+                }
+            }
+        }
+
         memset(tpp->cpumask, 0, sizeof(tpp->cpumask));
-        for (int i = 0; i < 4; ++i) tpp->cpumask[brat_selected[i]] = true;
+        for (int i = 0; i < brat_selected_count; ++i) {
+            tpp->cpumask[brat_selected[i]] = true;
+        }
         tpp->strict_cpu = true;
         fprintf(stderr,
-            "[BRAT_GGML_AFFINITY] source=%s allowed=%d selected=%d,%d,%d,%d strict=1 workers=%d scores=%lld,%lld,%lld,%lld\n",
-            brat_use_capacity ? "cpu_capacity" : "cpuinfo_max_freq",
-            brat_allowed_count,
-            brat_selected[0], brat_selected[1], brat_selected[2], brat_selected[3],
-            tpp->n_threads,
-            brat_selected_score[0], brat_selected_score[1],
-            brat_selected_score[2], brat_selected_score[3]);
+            "[BRAT_CPU_SCHEDULER] policy=big_core_affinity allowed=%d candidates=%d workers=%d selected=%s strict=1 source=cpuinfo_max_freq\n",
+            brat_allowed_count, brat_candidate_count, tpp->n_threads, brat_selected_text);
     } else {
+        const char * brat_reason = !brat_affinity_ok ? "sched_getaffinity_failed" :
+            (brat_candidate_count == 0 ? "sysfs_frequency_unavailable" :
+            (brat_candidate_count < brat_target_count ? "insufficient_frequency_data" :
+            "invalid_target_count"));
         fprintf(stderr,
-            "[BRAT_GGML_AFFINITY] source=default allowed=%d selected=%d strict=0 fallback=ggml-default\n",
-            brat_allowed_count, brat_selected_count);
+            "[BRAT_CPU_SCHEDULER] policy=default allowed=%d candidates=%d workers=%d strict=unchanged fallback=ggml-default reason=%s\n",
+            brat_allowed_count, brat_candidate_count, tpp->n_threads, brat_reason);
     }
 #endif
 ]=])
@@ -132,7 +132,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     endif()
     string(REPLACE "${BRAT_GGML_THREADPOOL_NEW_OLD}" "${BRAT_GGML_THREADPOOL_NEW_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
-    # Re-apply after GGML's NUMA placement and immediately before graph math.
+    # Re-apply after GGML's NUMA placement and log the actual worker CPU.
     set(BRAT_GGML_WORKER_NUMA_OLD [=[
     ggml_backend_cpu_riscv64_spacemit_set_numa_thread_affinity(state->ith);
 #else
@@ -151,7 +151,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     static __thread bool brat_worker_cpu_logged = false;
     if (!brat_worker_cpu_logged) {
         brat_worker_cpu_logged = true;
-        fprintf(stderr, "[BRAT_GGML_WORKER_CPU] ith=%d cpu=%d\n",
+        fprintf(stderr, "[BRAT_GGML_WORKER_CPU] ith=%d cpu=%d\\n",
             state->ith, sched_getcpu());
     }
 #endif
