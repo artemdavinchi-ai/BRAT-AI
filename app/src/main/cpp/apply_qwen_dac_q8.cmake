@@ -2,7 +2,7 @@ set(BRAT_CONV_FILE "${qwentts_source_SOURCE_DIR}/src/causal-trans-conv.h")
 set(BRAT_WEIGHTS_FILE "${qwentts_source_SOURCE_DIR}/src/gguf-weights.h")
 
 file(READ "${BRAT_WEIGHTS_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V2")
+if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V3")
   set(OLD [=[
     // F16 source: direct passthrough, no conversion.
     if (src->type == GGML_TYPE_F16) {
@@ -10,7 +10,7 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V2")
     }
 ]=])
   set(NEW [=[
-    // BRAT_DAC_Q8_0_LOAD_V2: quantize only ordinary DAC convolution weights.
+    // BRAT_DAC_Q8_0_LOAD_V3: quantize only ordinary DAC convolution weights.
     const bool brat_dac = name.rfind("tok_dec.dec.", 0) == 0;
     const int64_t brat_k = src->ne[0] * src->ne[1];
     const int64_t brat_kpad = (brat_k + 31) & ~INT64_C(31);
@@ -52,13 +52,13 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V2")
 endif()
 
 file(READ "${BRAT_CONV_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_0_CTW_V1")
+if(NOT S MATCHES "BRAT_DAC_Q8_0_CTW_V2")
   set(OLD [=[
     struct ggml_tensor * dst = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_F32, IC, K * OC);
     ggml_set_name(dst, name.c_str());
 ]=])
   set(NEW [=[
-    // BRAT_DAC_Q8_0_CTW_V1: preserve permutation, quantize rows over IC.
+    // BRAT_DAC_Q8_0_CTW_V2: preserve permutation, quantize rows over IC.
     const int Ipad = (IC + 31) & ~31;
     const bool brat_q8 = true;
     struct ggml_tensor * dst = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_Q8_0, Ipad, K * OC);
@@ -102,7 +102,7 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_CTW_V1")
 endif()
 
 file(READ "${BRAT_CONV_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_0_IM2COL_V1")
+if(NOT S MATCHES "BRAT_DAC_Q8_0_IM2COL_V2")
   set(OLD [=[
 static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
                                         struct ggml_tensor *  w,
@@ -121,7 +121,7 @@ static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
                                         struct ggml_tensor *  x,
                                         int k, int s, int d) {
     if (w->type == GGML_TYPE_Q8_0) {
-        // BRAT_DAC_Q8_0_IM2COL_V1: GGML packs F32 patches to Q8_0.
+        // BRAT_DAC_Q8_0_IM2COL_V2: GGML packs F32 patches to Q8_0.
         const int64_t ic = x->ne[1], oc = w->ne[2], kk = (int64_t) k * x->ne[1], kpad = w->ne[0];
         if (kk <= 0 || kk > kpad || (kpad % 32) != 0) qt_throw("[DAC Q8] invalid padded conv row width");
         struct ggml_tensor * shape = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, k, ic, oc, 1);
