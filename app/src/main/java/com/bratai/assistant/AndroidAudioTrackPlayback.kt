@@ -645,9 +645,9 @@ class AndroidAudioTrackPlayback(
         const val ACCUMULATOR_CAPACITY_MS = 2500
         const val PRODUCER_QUEUE_CAPACITY = 2
         const val DIAGNOSTIC_QUEUE_CAPACITY = 9
-        // Preserve the selected 400 ms initial reserve; ongoing refill is a
-        // separate transport concern and must not silently change this gate.
-        const val START_BUFFER_MS = 400
+        // Start after the first complete 80 ms Qwen PCM chunk. The previous
+        // 400 ms gate prevented playback when synthesis timed out after one chunk.
+        const val START_BUFFER_MS = 80
         const val PLAYBACK_HEAD_TIMEOUT_MARGIN_MS = 5000L
         const val PLAYBACK_HEAD_TIMEOUT_MIN_MS = 10000L
     }
