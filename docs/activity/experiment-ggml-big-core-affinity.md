@@ -57,3 +57,14 @@
 > perf: discover fastest allowed CPUs for GGML worker affinity
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:43:18+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`6765519`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/67655196ab773237019587fa1a591e711d511d63)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: build big-core affinity experiment APK
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
