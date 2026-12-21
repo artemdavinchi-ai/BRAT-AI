@@ -90,3 +90,14 @@
 > Add DAC Q8 tensor shape diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T07:07:20+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`da7ebed`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/da7ebedb42bf2c83cda5b8104367d01dbe1a1f1c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix DAC Q8 dimensional gate and log conversion decisions
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
