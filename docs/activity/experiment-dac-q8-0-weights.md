@@ -46,3 +46,14 @@
 > Fix causal and pointwise qwen_conv1d call compatibility
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T06:57:27+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`64e374b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/64e374b1be691c0196162a560d2722f822cf82d0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add strict Q8 DAC conversion guard and route diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
