@@ -1,6 +1,6 @@
 # BRAT_GGML_BIG_CORE_AFFINITY_V6
 # Partition independent Talker and Codec GGML pools into disjoint frequency tiers.
-# Talker receives the >=3.0 GHz tier; Codec receives the remaining lower-frequency tier.
+# Codec/DAC receives the >=3.0 GHz tier; Talker receives the remaining lower-frequency tier.
 # Runtime worker counts are detected from the same env/auto policy as backend_cpu_n_threads().
 set(BRAT_GGML_CPU_C_SOURCE "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
 if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
@@ -134,7 +134,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     bool brat_original_mask[GGML_MAX_N_THREADS];
     memcpy(brat_original_mask, tpp->cpumask, sizeof(tpp->cpumask));
     int brat_pool_kind = tpp->n_threads == brat_talker_threads ? 1 :
-        (tpp->n_threads == brat_codec_threads && brat_codec_threads != brat_talker_threads ? 2 : 0);
+        (tpp->n_threads == brat_codec_threads && brat_codec_threads != brat_talker_threads ? 2 : 0); // 1=Talker, 2=Codec
     int brat_min_tier_count = brat_pool_kind == 1 ? 4 : 2;
     // Never pin only one pool: both disjoint tiers must be complete, or both use GGML defaults.
     bool brat_partition_ok = brat_affinity_ok && brat_fast_count >= 4 && brat_slow_count >= 2;
@@ -147,7 +147,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         size_t brat_selected_used = 0;
         for (size_t cpu = 0; cpu < brat_cpu_limit; ++cpu) {
             if (!CPU_ISSET((int) cpu, &brat_allowed) || brat_freq[cpu] <= 0) continue;
-            bool belongs_to_pool = brat_pool_kind == 1
+            bool belongs_to_pool = brat_pool_kind == 2
                 ? brat_freq[cpu] >= brat_fast_threshold_khz
                 : brat_freq[cpu] < brat_fast_threshold_khz;
             if (belongs_to_pool) {
