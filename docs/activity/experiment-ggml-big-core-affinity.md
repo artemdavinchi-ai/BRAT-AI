@@ -145,3 +145,14 @@
 > Fix GGML pool affinity with disjoint CPU frequency tiers
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:28:31+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`82748a4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/82748a423874840f1fa3315349829b6fe2c3209e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Preserve GGML defaults on affinity validation fallback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
