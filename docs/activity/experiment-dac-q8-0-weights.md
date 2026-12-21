@@ -233,3 +233,14 @@
 > Make non-Q8 DAC convolution fallback impossible
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:00:48+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`bdb2b04`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bdb2b04628ccedc84f2560f87fa90032a0299e5e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Align DAC route guard with Q8 im2col patch version
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
