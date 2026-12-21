@@ -200,3 +200,14 @@
 > Unblock Qwen loading and log actual DAC tensor shapes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T20:58:59+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`6774dd0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6774dd0db5ca5c3e7e1c00a6734430578685ad7c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fail DAC load unless all 26 convolution weights are Q8
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
