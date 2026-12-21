@@ -13,3 +13,14 @@
 > perf: add GGML big-core affinity patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:07:46+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`2c1ff34`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2c1ff34afe003c60b5fa88644c9fc01df58f33ac)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: apply GGML affinity to Dimensity big cores
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
