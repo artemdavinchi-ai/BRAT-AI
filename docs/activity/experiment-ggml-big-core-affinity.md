@@ -343,3 +343,14 @@
 > fix: preserve scheduler log newline escapes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T05:48:39+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`9465206`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/94652066f3738f205eb116b91fbae56ff71a4431)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(qwen): explicit Talker and Codec pool roles
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
