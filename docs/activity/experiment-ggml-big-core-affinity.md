@@ -310,3 +310,14 @@
 > Include stdatomic for GGML worker diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T05:25:13+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`b325878`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b3258783928440d9821cf2c388220c347773cbc5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: pin Talker and Codec pools to shared big-core cluster
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
