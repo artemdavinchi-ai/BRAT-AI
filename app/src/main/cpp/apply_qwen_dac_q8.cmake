@@ -230,6 +230,65 @@ if(NOT S MATCHES "BRAT_DAC_Q8_CTW_INPUT_PAD_V1")
   file(WRITE "${BRAT_CONV_FILE}" "${S}")
 endif()
 
+
+# BRAT_DAC_Q8_FORCE_LOADER_V1
+# apply_qwen_diagnostics.cmake redirects the 26 ordinary DAC weights to
+# dac_load_f32(). The Q8 experiment must route those same call sites through
+# gf_load_conv(), whose loader above creates the padded Q8_0 tensors.
+set(BRAT_DAC_DECODER_FILE "${qwentts_source_SOURCE_DIR}/src/dac-decoder-v2.h")
+file(READ "${BRAT_DAC_DECODER_FILE}" S)
+if(NOT S MATCHES "BRAT_DAC_Q8_FORCE_LOADER_V1")
+  set(OLD [=[
+d->conv_pre_w = dac_load_f32(&wctx, gf, "tok_dec.dec.0.conv.weight");
+]=])
+  set(NEW [=[
+d->conv_pre_w = gf_load_conv(&wctx, gf, "tok_dec.dec.0.conv.weight");
+]=])
+  string(FIND "${S}" "${OLD}" P)
+  if(P EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: pre-conv F32 loader call not found")
+  endif()
+  string(REPLACE "${OLD}" "${NEW}" S "${S}")
+
+  set(OLD [=[
+ru.c1w = dac_load_f32(&wctx, gf, std::string(rp) + ".conv1.weight");
+]=])
+  set(NEW [=[
+ru.c1w = gf_load_conv(&wctx, gf, std::string(rp) + ".conv1.weight");
+]=])
+  string(FIND "${S}" "${OLD}" P)
+  if(P EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: residual conv1 F32 loader call not found")
+  endif()
+  string(REPLACE "${OLD}" "${NEW}" S "${S}")
+
+  set(OLD [=[
+ru.c2w = dac_load_f32(&wctx, gf, std::string(rp) + ".conv2.weight");
+]=])
+  set(NEW [=[
+ru.c2w = gf_load_conv(&wctx, gf, std::string(rp) + ".conv2.weight");
+]=])
+  string(FIND "${S}" "${OLD}" P)
+  if(P EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: residual conv2 F32 loader call not found")
+  endif()
+  string(REPLACE "${OLD}" "${NEW}" S "${S}")
+
+  set(OLD [=[
+d->conv_post_w = dac_load_f32(&wctx, gf, "tok_dec.dec.6.conv.weight");
+]=])
+  set(NEW [=[
+d->conv_post_w = gf_load_conv(&wctx, gf, "tok_dec.dec.6.conv.weight");
+]=])
+  string(FIND "${S}" "${OLD}" P)
+  if(P EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: post-conv F32 loader call not found")
+  endif()
+  string(REPLACE "${OLD}" "${NEW}" S "${S}")
+  string(REPLACE "/* BRAT_DAC_FULL_F32_V1 */" "/* BRAT_DAC_FULL_F32_V1; overridden by BRAT_DAC_Q8_FORCE_LOADER_V1 */" S "${S}")
+  file(WRITE "${BRAT_DAC_DECODER_FILE}" "${S}")
+endif()
+
 file(READ "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c" GGML_CPU_SOURCE)
 if(NOT GGML_CPU_SOURCE MATCHES "ggml_vec_dot_q8_0_q8_0")
   message(FATAL_ERROR "DAC Q8: pinned GGML has no Q8_0 x Q8_0 vec_dot")
