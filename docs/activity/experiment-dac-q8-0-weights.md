@@ -277,3 +277,14 @@
 > Name Q8 DAC graph nodes for failure localization
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:36:22+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`6624dec`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6624dec98c3b4a909d28dbf721f77eb28eef97b0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Sync DAC Q8 guard with im2col V3 route
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
