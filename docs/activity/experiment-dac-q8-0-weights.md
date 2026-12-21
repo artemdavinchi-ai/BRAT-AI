@@ -211,3 +211,14 @@
 > Fail DAC load unless all 26 convolution weights are Q8
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T20:59:14+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`2da915a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2da915a2709608375538344c74f1262696cc87e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Version strict DAC Q8 load guard for reapplication
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
