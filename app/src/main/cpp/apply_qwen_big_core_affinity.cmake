@@ -14,6 +14,7 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V6")
 ]=])
     set(BRAT_GGML_LOG_FORWARD_NEW [=[
 #include "common.h"
+#include <stdatomic.h>
 static atomic_int brat_worker_cpu_log_count = ATOMIC_VAR_INIT(0);
 static void brat_ggml_log_info(const char * format, ...);
 ]=])
