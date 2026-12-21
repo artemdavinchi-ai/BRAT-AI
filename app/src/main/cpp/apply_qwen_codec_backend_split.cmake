@@ -15,12 +15,13 @@ if(NOT BRAT_TTS_PIPELINE_SOURCE MATCHES "BRAT_CODEC_BACKEND_SPLIT_V1")
         ggml_backend_dev_t codec_device = ggml_backend_get_device(bp.backend);
         const char * codec_device_name = codec_device ? ggml_backend_dev_name(codec_device) : ggml_backend_name(bp.backend);
         codec_bp = backend_init("Codec", codec_device_name);
+        backend_cpu_set_pool_role(codec_bp.cpu_backend, PoolRole::CODEC);
     } else {
-        int codec_threads = backend_cpu_n_threads() / 2;
-        if (codec_threads < 1) codec_threads = 1;
+        int codec_threads = 4;
         codec_bp.backend = cpu_backend_new(codec_threads);
         codec_bp.cpu_backend = codec_bp.backend;
         codec_bp.has_gpu = false;
+        backend_cpu_set_pool_role(codec_bp.cpu_backend, PoolRole::CODEC);
         if (codec_bp.backend) {
             qt_log(QT_LOG_INFO, "[BRAT_CODEC_BACKEND_SPLIT] talker_threads=%d codec_threads=%d",
                 backend_cpu_n_threads(), codec_threads);

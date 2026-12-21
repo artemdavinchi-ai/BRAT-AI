@@ -36,6 +36,7 @@ configure_file(
     COPYONLY
 )
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_async_codec.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_pool_roles.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_codec_backend_split.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_talker_optimizations.cmake")
 # Isolated CPU affinity experiment: alter only GGML cpumask/strict_cpu.
@@ -95,8 +96,7 @@ static int backend_cpu_n_threads(void) {
     }
 
     // Reserve one allowed CPU for Android audio/UI/system work; GGML owns the rest.
-    int workers = allowed_count >= 4 ? allowed_count - 1 : allowed_count;
-    if (workers > 8) workers = 8;
+    int workers = allowed_count >= 4 ? 4 : allowed_count;
     if (workers < 1) workers = 1;
     qt_log(QT_LOG_INFO, "[BRAT_CPU_SCHEDULER] policy=affinity_reserve_one allowed=%d workers=%d", allowed_count, workers);
     return workers;
@@ -373,7 +373,7 @@ target_link_libraries(qwen_core PUBLIC ggml Threads::Threads)
 if(NOT TARGET ggml-cpu-android_armv8.0_1)
     message(FATAL_ERROR "BRAT CPU runtime requires the GGML Android baseline CPU variant.")
 endif()
-message(STATUS "BRAT GGML CPU: Android runtime-scored CPU variants enabled; DAC precision fixed to F32.")
+message(STATUS "BRAT GGML CPU: Android runtime-scored CPU variants enabled; DAC precision baseline F32; explicit PoolRole affinity enabled.")
 
 add_library(brat_qwen SHARED qwen_jni.cpp)
 target_compile_features(brat_qwen PRIVATE cxx_std_17)

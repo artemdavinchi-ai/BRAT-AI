@@ -1,4 +1,4 @@
-# BRAT_GGML_BIG_CORE_AFFINITY_V6
+# BRAT_GGML_BIG_CORE_AFFINITY_V7
 # Partition independent Talker and Codec GGML pools into disjoint frequency tiers.
 # Codec/DAC receives the >=3.0 GHz tier; Talker receives the remaining lower-frequency tier.
 # Runtime worker counts are detected from the same env/auto policy as backend_cpu_n_threads().
@@ -8,7 +8,7 @@ if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
 endif()
 
 file(READ "${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
-if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V6")
+if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V7")
     set(BRAT_GGML_LOG_FORWARD_OLD [=[
 #include "common.h"
 ]=])
@@ -72,7 +72,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                struct ggml_cgraph * cgraph,
                 struct ggml_cplan * cplan) {
 #if defined(__linux__)
-    // BRAT_GGML_BIG_CORE_AFFINITY_V6: disjoint frequency-tier masks per backend pool.
+    // BRAT_GGML_BIG_CORE_AFFINITY_V7: disjoint frequency-tier masks per backend pool.
     const size_t brat_mask_capacity = sizeof(tpp->cpumask) / sizeof(tpp->cpumask[0]);
     const size_t brat_cpu_limit = CPU_SETSIZE < brat_mask_capacity ? CPU_SETSIZE : brat_mask_capacity;
     const long long brat_fast_threshold_khz = 3000000LL;
@@ -139,11 +139,9 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     bool brat_original_strict = tpp->strict_cpu;
     bool brat_original_mask[GGML_MAX_N_THREADS];
     memcpy(brat_original_mask, tpp->cpumask, sizeof(tpp->cpumask));
-    int brat_pool_kind = tpp->n_threads == brat_talker_threads ? 1 :
-        (tpp->n_threads == brat_codec_threads && brat_codec_threads != brat_talker_threads ? 2 : 0); // 1=Talker, 2=Codec
-    // Both independent Qwen pools (Talker and Codec) share the complete fast cluster.
-    // They keep their existing worker counts; only CPU eligibility changes.
-    bool brat_fast_mask_ok = brat_affinity_ok && brat_fast_count >= 4 && brat_pool_kind != 0;
+    int brat_pool_kind = brat_current_pool_role; // explicit PoolRole: 1=Talker, 2=Codec
+    // Talker receives the lower-frequency tier; Codec receives the >=3 GHz tier.
+    bool brat_fast_mask_ok = brat_affinity_ok && brat_pool_kind != 0 && (brat_pool_kind == 1 ? brat_slow_count >= 4 : brat_fast_count >= 4);
 
     if (brat_fast_mask_ok) {
         memset(tpp->cpumask, 0, sizeof(tpp->cpumask));
@@ -151,7 +149,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         char brat_selected_text[256] = {0};
         size_t brat_selected_used = 0;
         for (size_t cpu = 0; cpu < brat_cpu_limit; ++cpu) {
-            if (!CPU_ISSET((int) cpu, &brat_allowed) || brat_freq[cpu] < brat_fast_threshold_khz) continue;
+            if (!CPU_ISSET((int) cpu, &brat_allowed) || (brat_pool_kind == 1 ? (brat_freq[cpu] <= 0 || brat_freq[cpu] >= brat_fast_threshold_khz) : brat_freq[cpu] < brat_fast_threshold_khz)) continue;
             tpp->cpumask[cpu] = true;
             int written = snprintf(brat_selected_text + brat_selected_used,
                 sizeof(brat_selected_text) - brat_selected_used, "%s%zu",
@@ -168,7 +166,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                 ? &brat_scheduler_talker_logged : &brat_scheduler_codec_logged;
             if (!atomic_flag_test_and_set_explicit(brat_log_once, memory_order_relaxed)) {
                 brat_ggml_log_info(
-                    "[BRAT_CPU_SCHEDULER] policy=shared_big_core_mask pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d selected_count=%d selected_cpus=%s strict=1\n",
+                    "[BRAT_CPU_SCHEDULER] policy=disjoint_frequency_tiers role=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d selected_count=%d selected_cpus=%s strict=1\n",
                     brat_pool_kind == 1 ? "talker" : "codec",
                     tpp->n_threads, brat_allowed_count, brat_allowed_text,
                     brat_fast_threshold_khz, brat_fast_count, brat_selected_count, brat_selected_text);
