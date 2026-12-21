@@ -67,6 +67,9 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
 
     // The pinned Qwen backend split creates Talker=4 and Codec=2 workers.
     // Unknown pool sizes deliberately retain GGML defaults instead of guessing.
+    bool brat_original_strict = tpp->strict_cpu;
+    bool brat_original_mask[GGML_MAX_N_THREADS];
+    memcpy(brat_original_mask, tpp->cpumask, sizeof(tpp->cpumask));
     int brat_pool_kind = tpp->n_threads == 4 ? 1 : (tpp->n_threads == 2 ? 2 : 0);
     int brat_required_count = tpp->n_threads;
     int brat_tier_count = brat_pool_kind == 1 ? brat_fast_count : brat_slow_count;
@@ -95,8 +98,8 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                 brat_fast_threshold_khz, brat_fast_count, brat_slow_count, brat_selected_count);
         } else {
             // Restore the original default mask and strict flag on any validation failure.
-            memset(tpp->cpumask, 0, sizeof(tpp->cpumask));
-            tpp->strict_cpu = false;
+            memcpy(tpp->cpumask, brat_original_mask, sizeof(tpp->cpumask));
+            tpp->strict_cpu = brat_original_strict;
             fprintf(stderr,
                 "[BRAT_CPU_SCHEDULER] policy=default pool=%s workers=%d reason=mask_validation_failed strict=unchanged\n",
                 brat_pool_kind == 1 ? "talker" : "codec", tpp->n_threads);
