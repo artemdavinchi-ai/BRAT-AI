@@ -101,3 +101,14 @@
 > fix: disable global GGML affinity after streaming regression
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:56:32+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`a35cb3a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a35cb3a037abad116c5d55dd33388bc107be3202)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: allow AudioTrack to start on first Qwen PCM chunk
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
