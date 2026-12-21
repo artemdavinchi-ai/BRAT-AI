@@ -38,7 +38,7 @@ configure_file(
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_async_codec.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_codec_backend_split.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_talker_optimizations.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_big_core_affinity.cmake")
+# Big-core affinity experiment disabled after streaming regression.
 
 # Expose a measured CPU-thread override without changing the pinned upstream ABI.
 # 0 selects affinity-aware auto scheduling; 1..64 selects an explicit worker count.
