@@ -30,10 +30,10 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V1")
         }
         if (brat_big_core_count > 0) {
             ttp.strict_cpu = true;
-            fprintf(stderr, "[BRAT_GGML_AFFINITY] requested=4-7 selected=%d strict=1 workers=%d\\n",
+            fprintf(stderr, "[BRAT_GGML_AFFINITY] requested=4-7 selected=%d strict=1 workers=%d\n",
                 brat_big_core_count, n_threads);
         } else {
-            fprintf(stderr, "[BRAT_GGML_AFFINITY] requested=4-7 selected=0 strict=0 fallback=default\\n");
+            fprintf(stderr, "[BRAT_GGML_AFFINITY] requested=4-7 selected=0 strict=0 fallback=default\n");
         }
 #endif
         threadpool = ggml_threadpool_new_impl(&ttp, cgraph, cplan);
@@ -54,10 +54,15 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
     struct ggml_compute_state * state = (struct ggml_compute_state *) data;
     struct ggml_threadpool    * tp    = state->threadpool;
 #if defined(__linux__)
+    // Re-apply after GGML's optional NUMA placement so the requested big-core
+    // mask remains authoritative for this worker.
+    if (ggml_thread_cpumask_is_valid(state->cpumask)) {
+        ggml_thread_apply_affinity(state->cpumask);
+    }
     static __thread bool brat_worker_cpu_logged = false;
     if (!brat_worker_cpu_logged) {
         brat_worker_cpu_logged = true;
-        fprintf(stderr, "[BRAT_GGML_WORKER_CPU] ith=%d cpu=%d\\n", state->ith, sched_getcpu());
+        fprintf(stderr, "[BRAT_GGML_WORKER_CPU] ith=%d cpu=%d\n", state->ith, sched_getcpu());
     }
 #endif
 ]=])
