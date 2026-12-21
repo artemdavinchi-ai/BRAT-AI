@@ -20,8 +20,11 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V1")
     const bool brat_dac = name.rfind("tok_dec.dec.", 0) == 0;
     const int64_t brat_k = src->ne[0] * src->ne[1];
     const int64_t brat_oc = src->ne[2];
-    if (brat_dac && n_dims == 3 && brat_k > 0 && brat_k % 32 == 0 &&
-        (src->type == GGML_TYPE_F32 || src->type == GGML_TYPE_F16 || src->type == GGML_TYPE_BF16)) {
+    const bool brat_type_ok = src->type == GGML_TYPE_F32 || src->type == GGML_TYPE_F16 || src->type == GGML_TYPE_BF16;
+    qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_DECISION] name=%s dac=%d dims=%d type=%s K=%lld OC=%lld type_ok=%d",
+           name.c_str(), brat_dac ? 1 : 0, n_dims, ggml_type_name(src->type),
+           (long long) brat_k, (long long) brat_oc, brat_type_ok ? 1 : 0);
+    if (brat_dac && n_dims >= 2 && brat_k > 0 && brat_k % 32 == 0 && brat_type_ok) {
         struct ggml_tensor * tensor = ggml_new_tensor_3d(wctx->ctx, GGML_TYPE_Q8_0, brat_k, 1, brat_oc);
         ggml_set_name(tensor, name.c_str());
         const void * raw = gf.mapping + gf.data_offset + gguf_get_tensor_offset(gf.gguf, idx);
