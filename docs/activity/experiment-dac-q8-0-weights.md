@@ -244,3 +244,14 @@
 > Align DAC route guard with Q8 im2col patch version
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:07:17+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`873e369`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/873e369b9358487ce6d778ab97e137fe0cebb8c5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Route all DAC conv weights through Q8 loader
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
