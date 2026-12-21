@@ -46,3 +46,14 @@
 > fix: require complete big-core set before pinning
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:43:11+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`cf2aa10`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cf2aa10051d278dccbef38eb46aeb42c7af0a0cf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: discover fastest allowed CPUs for GGML worker affinity
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
