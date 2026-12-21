@@ -132,25 +132,64 @@ class QwenBufferedStudioActivity : Activity() {
         }
         root.addView(characterSpinner)
 
-        root.addView(section("НАСТРОЙКИ ПЕРСОНАЖА"))
+        root.addView(section("ПОДАЧА ГОЛОСА"))
         settingsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             setBackgroundColor(Color.rgb(24, 28, 36))
         }
-        instructionInput = settingField("Манера речи / инструкция персонажу", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
-        seedInput = settingField("Seed (-1 = случайный)", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED)
-        temperatureInput = settingField("Temperature", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        topKInput = settingField("Top-K", InputType.TYPE_CLASS_NUMBER)
-        topPInput = settingField("Top-P", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        repetitionInput = settingField("Repetition penalty", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        subTemperatureInput = settingField("Audio temperature", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        subTopKInput = settingField("Audio Top-K", InputType.TYPE_CLASS_NUMBER)
-        subTopPInput = settingField("Audio Top-P", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        maxTokensInput = settingField("Максимум новых токенов", InputType.TYPE_CLASS_NUMBER)
-        listOf(instructionInput, seedInput, temperatureInput, topKInput, topPInput,
-            repetitionInput, subTemperatureInput, subTopKInput, subTopPInput, maxTokensInput)
-            .forEach { settingsPanel.addView(it) }
+        settingsPanel.addView(label("ПРОФЕССИОНАЛЬНАЯ РЕКЛАМНАЯ ОЗВУЧКА", 14f, Color.WHITE))
+        settingsPanel.addView(label(
+            "Уверенная студийная подача, чистая дикция, естественная выразительность и акценты на преимуществах продукта. Без монотонного чтения и наигранного восторга.",
+            12f, Color.LTGRAY
+        ))
+        instructionInput = settingField("Как должен звучать персонаж", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        instructionInput.minLines = 4
+        instructionInput.maxLines = 7
+        settingsPanel.addView(label("МАНЕРА ИСПОЛНЕНИЯ", 11f, Color.rgb(125, 170, 220)))
+        settingsPanel.addView(instructionInput)
+        settingsPanel.addView(actionButton("↻ Вернуть профиль «Рекламный диктор»") {
+            instructionInput.setText(AD_VOICE_INSTRUCTION)
+            saveCurrentSettings()
+        })
+        val advancedToggle = Button(this).apply { text = "Дополнительные параметры движка  ▾"; textSize = 12f }
+        val advancedPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(8), 0, 0)
+        }
+        advancedPanel.addView(label("Эти параметры меняют способ генерации, а не сам текст. Для обычной рекламной озвучки можно оставить значения по умолчанию.", 11f, Color.LTGRAY))
+        seedInput = settingField("Seed: -1 — новый случайный вариант", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED)
+        temperatureInput = settingField("Разнообразие речи (Temperature)", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        topKInput = settingField("Число вариантов-кандидатов (Top-K)", InputType.TYPE_CLASS_NUMBER)
+        topPInput = settingField("Порог вероятности (Top-P)", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        repetitionInput = settingField("Защита от повторов (Repetition penalty)", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        subTemperatureInput = settingField("Разнообразие звучания аудио", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        subTopKInput = settingField("Аудио: число вариантов (Top-K)", InputType.TYPE_CLASS_NUMBER)
+        subTopPInput = settingField("Аудио: порог вероятности (Top-P)", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        maxTokensInput = settingField("Максимальная длина генерации (токены)", InputType.TYPE_CLASS_NUMBER)
+        listOf(seedInput, temperatureInput, topKInput, topPInput, repetitionInput,
+            subTemperatureInput, subTopKInput, subTopPInput, maxTokensInput).forEach { field ->
+            advancedPanel.addView(field)
+            advancedPanel.addView(label(when (field) {
+                seedInput -> "−1 — случайный seed; фиксированное число помогает повторить вариант."
+                temperatureInput -> "Ниже — стабильнее, выше — больше вариативности. По умолчанию 0.9."
+                topKInput -> "Сколько вероятных продолжений рассматривает модель. По умолчанию 50."
+                topPInput -> "Ограничивает выбор наиболее вероятными вариантами. По умолчанию 1.0."
+                repetitionInput -> "Снижает вероятность повторов. По умолчанию 1.05."
+                subTemperatureInput -> "Вариативность аудиотокенов. По умолчанию 0.9."
+                subTopKInput -> "Кандидаты при генерации аудио. По умолчанию 50."
+                subTopPInput -> "Порог вероятности аудиотокенов. По умолчанию 1.0."
+                else -> "Лимит токенов, не символов текста. По умолчанию 2048."
+            }, 10f, Color.GRAY))
+        }
+        advancedToggle.setOnClickListener {
+            val expanded = advancedPanel.visibility != View.VISIBLE
+            advancedPanel.visibility = if (expanded) View.VISIBLE else View.GONE
+            advancedToggle.text = if (expanded) "Дополнительные параметры движка  ▴" else "Дополнительные параметры движка  ▾"
+        }
+        settingsPanel.addView(advancedToggle)
+        settingsPanel.addView(advancedPanel)
         root.addView(settingsPanel)
         loadSettings()
 
@@ -233,9 +272,11 @@ class QwenBufferedStudioActivity : Activity() {
             setPadding(dp(10), dp(5), dp(10), dp(5))
         }
 
+    private val AD_VOICE_INSTRUCTION = "Профессиональная рекламная озвучка для коммерческого ролика. Говори как опытный студийный диктор: уверенно, естественно и выразительно, с чистой артикуляцией, чётким произношением окончаний и стабильным темпом. Передавай смысл фраз, делай естественные смысловые паузы, мягко выделяй название продукта, его ключевые свойства и преимущества. Интонация живая и убедительная, с контролируемой динамикой и приятной энергией. Не читай монотонно, но и не переигрывай: без искусственного восторга, театральности, чрезмерной напористости и роботизированных ударений. Сохраняй единый стиль профессиональной студийной записи на протяжении всего текста."
+
     private fun loadSettings() {
         val p = preferences
-        instructionInput.setText(p.getString("instruction_$selectedModelId", ""))
+        instructionInput.setText(p.getString("instruction_$selectedModelId", AD_VOICE_INSTRUCTION))
         seedInput.setText(p.getString("seed_$selectedModelId", "-1"))
         temperatureInput.setText(p.getString("temperature_$selectedModelId", "0.9"))
         topKInput.setText(p.getString("topk_$selectedModelId", "50"))
