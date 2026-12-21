@@ -33,11 +33,22 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         brat_freq[cpu] = -1;
     }
 
+    char brat_allowed_text[256] = {0};
+    size_t brat_allowed_used = 0;
     int brat_candidate_count = 0;
     if (brat_affinity_ok) {
         for (size_t cpu = 0; cpu < brat_cpu_limit; ++cpu) {
             if (!CPU_ISSET((int) cpu, &brat_allowed)) continue;
             ++brat_allowed_count;
+            int brat_allowed_written = snprintf(brat_allowed_text + brat_allowed_used,
+                sizeof(brat_allowed_text) - brat_allowed_used, "%s%zu",
+                brat_allowed_count == 1 ? "" : ",", cpu);
+            if (brat_allowed_written > 0) {
+                brat_allowed_used += (size_t) brat_allowed_written;
+                if (brat_allowed_used >= sizeof(brat_allowed_text)) {
+                    brat_allowed_used = sizeof(brat_allowed_text) - 1;
+                }
+            }
 
             char brat_path[160];
             snprintf(brat_path, sizeof(brat_path),
@@ -113,16 +124,16 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         }
         tpp->strict_cpu = true;
         fprintf(stderr,
-            "[BRAT_CPU_SCHEDULER] policy=big_core_affinity allowed=%d candidates=%d workers=%d selected=%s strict=1 source=cpuinfo_max_freq\n",
-            brat_allowed_count, brat_candidate_count, tpp->n_threads, brat_selected_text);
+            "[BRAT_CPU_SCHEDULER] policy=big_core_affinity allowed=%d allowed_cpus=%s candidates=%d workers=%d selected=%s strict=1 source=cpuinfo_max_freq\n",
+            brat_allowed_count, brat_allowed_text, brat_candidate_count, tpp->n_threads, brat_selected_text);
     } else {
         const char * brat_reason = !brat_affinity_ok ? "sched_getaffinity_failed" :
             (brat_candidate_count == 0 ? "sysfs_frequency_unavailable" :
             (brat_candidate_count < brat_target_count ? "insufficient_frequency_data" :
             "invalid_target_count"));
         fprintf(stderr,
-            "[BRAT_CPU_SCHEDULER] policy=default allowed=%d candidates=%d workers=%d strict=unchanged fallback=ggml-default reason=%s\n",
-            brat_allowed_count, brat_candidate_count, tpp->n_threads, brat_reason);
+            "[BRAT_CPU_SCHEDULER] policy=default allowed=%d allowed_cpus=%s candidates=%d workers=%d strict=unchanged fallback=ggml-default reason=%s\n",
+            brat_allowed_count, brat_allowed_text, brat_candidate_count, tpp->n_threads, brat_reason);
     }
 #endif
 ]=])
