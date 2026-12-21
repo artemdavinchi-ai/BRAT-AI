@@ -155,9 +155,12 @@ static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
 
         struct ggml_tensor * w2 = ggml_reshape_2d(ctx, w, kpad, oc);
         struct ggml_tensor * mm = ggml_mul_mat(ctx, w2, patches);
+        ggml_set_name(mm, "brat_dac_q8_mul_mat");
         struct ggml_tensor * y = ggml_reshape_3d(ctx, mm, oc, out_t, batch);
         y = ggml_cont(ctx, ggml_permute(ctx, y, 1, 0, 2, 3));
-        ggml_set_name(y, "brat_dac_q8_conv_out");
+        char brat_conv_name[GGML_MAX_NAME] = {};
+        snprintf(brat_conv_name, sizeof(brat_conv_name), "brat_dac_q8:%s", w->name);
+        ggml_set_name(y, brat_conv_name);
         return y;
     }
     struct ggml_tensor * y =
