@@ -332,3 +332,14 @@
 > fix(q8): make codec Q8 source transforms idempotent
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:53:31+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`d309daf`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d309dafb0a8aa1c5c74f7e834ad64fa50eaf7fa7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(q8): preserve safe depthwise and encoder F32 fallback routes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
