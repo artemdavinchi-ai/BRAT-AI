@@ -1,4 +1,4 @@
-# BRAT_GGML_BIG_CORE_AFFINITY_V5
+# BRAT_GGML_BIG_CORE_AFFINITY_V6
 # Partition independent Talker and Codec GGML pools into disjoint frequency tiers.
 # Talker receives the >=3.0 GHz tier; Codec receives the remaining lower-frequency tier.
 # Runtime worker counts are detected from the same env/auto policy as backend_cpu_n_threads().
@@ -8,8 +8,28 @@ if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
 endif()
 
 file(READ "${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
-if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V5")
+if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V6")
     set(BRAT_GGML_THREADPOOL_NEW_OLD [=[
+static cpu_set_t brat_process_allowed_mask;
+static atomic_flag brat_process_allowed_lock = ATOMIC_FLAG_INIT;
+static bool brat_process_allowed_initialized = false;
+static bool brat_process_allowed_ok = false;
+
+static bool brat_get_initial_allowed(cpu_set_t * allowed) {
+    while (atomic_flag_test_and_set_explicit(&brat_process_allowed_lock, memory_order_acquire)) {
+    }
+    if (!brat_process_allowed_initialized) {
+        CPU_ZERO(&brat_process_allowed_mask);
+        brat_process_allowed_ok = sched_getaffinity(0, sizeof(brat_process_allowed_mask),
+            &brat_process_allowed_mask) == 0;
+        brat_process_allowed_initialized = true;
+    }
+    const bool ok = brat_process_allowed_ok;
+    if (ok) memcpy(allowed, &brat_process_allowed_mask, sizeof(*allowed));
+    atomic_flag_clear_explicit(&brat_process_allowed_lock, memory_order_release);
+    return ok;
+}
+
 static struct ggml_threadpool * ggml_threadpool_new_impl(
     struct ggml_threadpool_params * tpp,
                struct ggml_cgraph * cgraph,
@@ -34,14 +54,15 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                struct ggml_cgraph * cgraph,
                 struct ggml_cplan * cplan) {
 #if defined(__linux__)
-    // BRAT_GGML_BIG_CORE_AFFINITY_V5: disjoint frequency-tier masks per backend pool.
+    // BRAT_GGML_BIG_CORE_AFFINITY_V6: disjoint frequency-tier masks per backend pool.
     const size_t brat_mask_capacity = sizeof(tpp->cpumask) / sizeof(tpp->cpumask[0]);
     const size_t brat_cpu_limit = CPU_SETSIZE < brat_mask_capacity ? CPU_SETSIZE : brat_mask_capacity;
     const long long brat_fast_threshold_khz = 3000000LL;
     cpu_set_t brat_allowed;
     CPU_ZERO(&brat_allowed);
     int brat_allowed_count = 0;
-    int brat_affinity_ok = sched_getaffinity(0, sizeof(brat_allowed), &brat_allowed) == 0;
+    // Snapshot once before the first pool pins its creator thread; reuse for both pools.
+    int brat_affinity_ok = brat_get_initial_allowed(&brat_allowed);
 
     long long brat_freq[GGML_MAX_N_THREADS];
     for (size_t cpu = 0; cpu < brat_mask_capacity; ++cpu) brat_freq[cpu] = -1;
