@@ -51,6 +51,18 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V3")
   file(WRITE "${BRAT_WEIGHTS_FILE}" "${S}")
 endif()
 
+# The padding/quantization paths use the standard copy/fill algorithms.
+file(READ "${BRAT_WEIGHTS_FILE}" S)
+if(NOT S MATCHES "#include <algorithm>")
+  string(REPLACE "#include <cstdio>" "#include <algorithm>\n#include <cstdio>" S "${S}")
+  file(WRITE "${BRAT_WEIGHTS_FILE}" "${S}")
+endif()
+file(READ "${BRAT_CONV_FILE}" S)
+if(NOT S MATCHES "#include <algorithm>")
+  string(REPLACE "#include <cstdio>" "#include <algorithm>\n#include <cstdio>" S "${S}")
+  file(WRITE "${BRAT_CONV_FILE}" "${S}")
+endif()
+
 file(READ "${BRAT_CONV_FILE}" S)
 if(NOT S MATCHES "BRAT_DAC_Q8_0_CTW_V2")
   set(OLD [=[
