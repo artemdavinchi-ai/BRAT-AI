@@ -141,6 +141,29 @@ static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
                  "qwen_conv1d(ctx, w, ggml_reshape_3d(ctx, y, y->ne[0], y->ne[1], 1), k, s, d)" S "${S}")
   string(REPLACE "qwen_conv1d(ctx, w, x_ext, 1, d)" "qwen_conv1d(ctx, w, x_ext, k, 1, d)" S "${S}")
   string(REPLACE "qwen_conv1d(ctx, ru->c2w, x, 1, 1)" "qwen_conv1d(ctx, ru->c2w, x, 1, 1, 1)" S "${S}")
+  # Ensure causal helper passes its original kernel width; direct pointwise callers retain a 5-arg wrapper.
+  string(REPLACE
+    "y = qwen_conv1d(ctx, w, ggml_reshape_3d(ctx, y, y->ne[0], y->ne[1], 1), s, d);"
+    "y = qwen_conv1d(ctx, w, ggml_reshape_3d(ctx, y, y->ne[0], y->ne[1], 1), k, s, d);"
+    S "${S}")
+  set(OLD_WRAPPER [=[
+static struct ggml_tensor * qwen_causal_conv1d(struct ggml_context * ctx,
+]=])
+  set(WRAPPER [=[
+static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
+                                        struct ggml_tensor * w,
+                                        struct ggml_tensor * x,
+                                        int s, int d) {
+    return qwen_conv1d(ctx, w, x, 1, s, d);
+}
+
+static struct ggml_tensor * qwen_causal_conv1d(struct ggml_context * ctx,
+]=])
+  string(FIND "${S}" "${OLD_WRAPPER}" WRAP_POS)
+  if(WRAP_POS EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: causal wrapper insertion point missing")
+  endif()
+  string(REPLACE "${OLD_WRAPPER}" "${WRAPPER}" S "${S}")
   file(WRITE "${BRAT_CONV_FILE}" "${S}")
 endif()
 
