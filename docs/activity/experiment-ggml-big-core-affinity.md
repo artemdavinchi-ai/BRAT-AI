@@ -299,3 +299,14 @@
 > Fix worker CPU diagnostic counter scope
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:57:39+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`94770bc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/94770bcb4fd1fc3a57a4710b8c9e4d06eb964900)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Include stdatomic for GGML worker diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
