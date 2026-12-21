@@ -59,10 +59,9 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_CTW_V1")
 ]=])
   set(NEW [=[
     // BRAT_DAC_Q8_0_CTW_V1: preserve permutation, quantize rows over IC.
-    const bool brat_q8 = (IC % 32) == 0;
-    struct ggml_tensor * dst = brat_q8
-        ? ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_Q8_0, IC, K * OC)
-        : ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_F32, IC, K * OC);
+    const int Ipad = (IC + 31) & ~31;
+    const bool brat_q8 = true;
+    struct ggml_tensor * dst = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_Q8_0, Ipad, K * OC);
     ggml_set_name(dst, name.c_str());
 ]=])
   string(FIND "${S}" "${OLD}" P)
@@ -78,14 +77,18 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_CTW_V1")
   set(NEW [=[
     if (brat_q8) {
         const size_t rows = (size_t) K * (size_t) OC;
+        auto padded = std::make_unique<float[]>((size_t) Ipad * rows);
+        std::fill_n(padded.get(), (size_t) Ipad * rows, 0.0f);
+        for (size_t row = 0; row < rows; ++row) {
+            std::copy_n(dstp + row * (size_t) IC, (size_t) IC, padded.get() + row * (size_t) Ipad);
+        }
         const size_t bytes = ggml_nbytes(dst);
         auto qbuf = std::make_unique<float[]>((bytes + 3) / 4);
-        const size_t written = ggml_quantize_chunk(GGML_TYPE_Q8_0, dstp, qbuf.get(), 0, rows, IC, nullptr);
+        const size_t written = ggml_quantize_chunk(GGML_TYPE_Q8_0, padded.get(), qbuf.get(), 0, rows, Ipad, nullptr);
         if (written != bytes) qt_throw("[DAC Q8] transposed quantized byte count mismatch for '%s'", name.c_str());
         wctx->pending.push_back({ dst, qbuf.get(), bytes, 0 });
         wctx->staging.push_back(std::move(qbuf));
-    } else {
-        wctx->pending.push_back({ dst, dstp, (size_t) IC * (size_t) K * (size_t) OC * sizeof(float), 0 });
+        wctx->staging.push_back(std::move(padded));
     }
     wctx->staging.push_back(std::move(buf));
     return dst;
