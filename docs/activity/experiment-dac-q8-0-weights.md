@@ -57,3 +57,14 @@
 > Add strict Q8 DAC conversion guard and route diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T06:57:29+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`bb9938c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bb9938c69dc577da739d4ddbcd05f5b1beaf9c70)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Enable strict Q8 DAC conversion guard
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
