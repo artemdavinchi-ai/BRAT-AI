@@ -222,3 +222,14 @@
 > Clarify runtime-derived pool sizing in affinity policy
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:32:23+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`16fbd27`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/16fbd2726c5a11b78d76fe3f955250fa9ac72167)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Cache original allowed CPU set before GGML pins creator thread
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
