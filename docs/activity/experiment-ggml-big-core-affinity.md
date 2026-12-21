@@ -123,3 +123,14 @@
 > feat: select fastest allowed CPUs for GGML pools
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:13:55+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`1c7d67e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1c7d67e92b948e64c065bba819c8a86e354d48c9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> log allowed CPU indexes for affinity experiment
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
