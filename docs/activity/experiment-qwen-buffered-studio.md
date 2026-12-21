@@ -68,3 +68,14 @@
 > fix: clarify multiline setting input type check
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T02:45:28+03:00
+
+- **Branch:** `experiment/qwen-buffered-studio`
+- **Commit:** [`7bfd5c3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7bfd5c301d84d4dc3c3355408c0d0fc4ef9b1a19)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Make advertising voice the default and clarify studio controls
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
