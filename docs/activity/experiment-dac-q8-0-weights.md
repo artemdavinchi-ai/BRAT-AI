@@ -321,3 +321,14 @@
 > feat(q8): quantize pointwise matrices and guard ConvTranspose block alignment
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:53:08+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`9ec636f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9ec636f049790d216d36e05bd38382dd394f55d1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(q8): make codec Q8 source transforms idempotent
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
