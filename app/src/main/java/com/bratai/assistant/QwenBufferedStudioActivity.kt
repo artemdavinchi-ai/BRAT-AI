@@ -191,7 +191,7 @@ class QwenBufferedStudioActivity : Activity() {
                 )
                 check(!cancellation.get()) { "Synthesis cancelled" }
 
-                val encodedFile = File(cacheDir, "qwen-buffered-\${System.currentTimeMillis()}.mp3")
+                val encodedFile = File(cacheDir, "qwen-buffered-${System.currentTimeMillis()}.mp3")
                 temporaryMp3 = encodedFile
                 QwenMp3Encoder.encode(audio.samples, encodedFile, 64)
                 check(!cancellation.get()) { "Synthesis cancelled" }
@@ -217,7 +217,7 @@ class QwenBufferedStudioActivity : Activity() {
                         statusText.text = if (cancelled) {
                             "Синтез отменён."
                         } else {
-                            "Ошибка: \${error.message ?: error.javaClass.simpleName}"
+                            "Ошибка: ${error.message ?: error.javaClass.simpleName}"
                         }
                     }
                 }
@@ -239,7 +239,7 @@ class QwenBufferedStudioActivity : Activity() {
     }
 
     private fun saveToDownloads(source: File): String {
-        val name = "Qwen-\${System.currentTimeMillis()}.mp3"
+        val name = "Qwen-${System.currentTimeMillis()}.mp3"
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             val directory = getExternalFilesDir(Environment.DIRECTORY_MUSIC)
                 ?: error("External music directory is unavailable")
@@ -253,7 +253,7 @@ class QwenBufferedStudioActivity : Activity() {
             put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg")
             put(
                 MediaStore.MediaColumns.RELATIVE_PATH,
-                "\${Environment.DIRECTORY_DOWNLOADS}/BRAT Qwen Studio"
+                "${Environment.DIRECTORY_DOWNLOADS}/BRAT Qwen Studio"
             )
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
