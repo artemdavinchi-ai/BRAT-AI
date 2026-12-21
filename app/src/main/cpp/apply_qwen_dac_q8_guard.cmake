@@ -291,14 +291,14 @@ endif()
 file(READ "${BRAT_CONVNEXT_FILE}" S)
 if(NOT S MATCHES "BRAT_Q8_MATRIX_AND_CTW_V1")
     set(OLD [=[cn.pwconv1_w = gf_load_tensor(&wctx, gf, name);]=])
-    set(NEW [=[cn.pwconv1_w = gf_load_matrix_q8(&wctx, gf, name);]=])
+    set(NEW [=[cn.pwconv1_w = gf_load_matrix_q8(&wctx, gf, name); // BRAT_Q8_MATRIX_AND_CTW_V1]=])
     string(FIND "${S}" "${OLD}" P)
     if(P EQUAL -1)
         message(FATAL_ERROR "BRAT Q8 matrix: pwconv1 loader anchor missing")
     endif()
     string(REPLACE "${OLD}" "${NEW}" S "${S}")
     set(OLD [=[cn.pwconv2_w = gf_load_tensor(&wctx, gf, name);]=])
-    set(NEW [=[cn.pwconv2_w = gf_load_matrix_q8(&wctx, gf, name);]=])
+    set(NEW [=[cn.pwconv2_w = gf_load_matrix_q8(&wctx, gf, name); // BRAT_Q8_MATRIX_AND_CTW_V1]=])
     string(FIND "${S}" "${OLD}" P)
     if(P EQUAL -1)
         message(FATAL_ERROR "BRAT Q8 matrix: pwconv2 loader anchor missing")
@@ -315,6 +315,7 @@ if(NOT S MATCHES "BRAT_Q8_MATRIX_AND_CTW_V1")
     struct ggml_tensor * dst = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_Q8_0, Ipad, K * OC);
 ]=])
     set(NEW [=[
+    // BRAT_Q8_MATRIX_AND_CTW_V1: do not pad invalid Q8 contraction rows.
     const bool brat_q8 = (IC % 32) == 0;
     const int Ipad = IC;
     struct ggml_tensor * dst = ggml_new_tensor_2d(
