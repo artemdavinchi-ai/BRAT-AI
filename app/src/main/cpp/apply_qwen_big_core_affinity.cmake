@@ -130,7 +130,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         const char * reason = !brat_affinity_ok ? "sched_getaffinity_failed" :
             (brat_pool_kind == 0 ? "unclassified_worker_count" :
             (brat_tier_count < brat_required_count ? "insufficient_tier_cpus" : "frequency_data_unavailable"));
-        fprintf(stderr,
+        brat_ggml_log_info(
             "[BRAT_CPU_SCHEDULER] policy=default workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d strict=unchanged reason=%s\n",
             tpp->n_threads, brat_allowed_count, brat_allowed_text,
             brat_fast_threshold_khz, brat_fast_count, brat_slow_count, reason);
