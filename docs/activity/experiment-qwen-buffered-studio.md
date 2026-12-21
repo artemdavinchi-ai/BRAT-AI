@@ -24,3 +24,14 @@
 > fix: guard initial character selection callback
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T02:33:24+03:00
+
+- **Branch:** `experiment/qwen-buffered-studio`
+- **Commit:** [`a5b3830`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a5b383051ff6a8f2c843d55625d44b4d442b1d04)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: cover Sirena speaker profile
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
