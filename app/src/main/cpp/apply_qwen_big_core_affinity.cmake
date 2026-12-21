@@ -2,12 +2,12 @@
 # Discover the four fastest CPUs from the process-allowed set at runtime.
 # Prefer kernel cpu_capacity; fall back to cpuinfo_max_freq. If neither is
 # available for at least four CPUs, leave GGML's default placement untouched.
-set(BRAT_GGML_CPU_C_SOURCE "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
-if(NOT EXISTS "\${BRAT_GGML_CPU_C_SOURCE}")
-    message(FATAL_ERROR "BRAT big-core affinity: expected GGML CPU source is missing: \${BRAT_GGML_CPU_C_SOURCE}")
+set(BRAT_GGML_CPU_C_SOURCE "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
+if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
+    message(FATAL_ERROR "BRAT big-core affinity: expected GGML CPU source is missing: ${BRAT_GGML_CPU_C_SOURCE}")
 endif()
 
-file(READ "\${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
+file(READ "${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
 if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V2")
     set(BRAT_GGML_THREADPOOL_NEW_OLD [=[
 static struct ggml_threadpool * ggml_threadpool_new_impl(
@@ -126,11 +126,11 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     }
 #endif
 ]=])
-    string(FIND "\${BRAT_GGML_CPU_SOURCE}" "\${BRAT_GGML_THREADPOOL_NEW_OLD}" BRAT_GGML_THREADPOOL_NEW_OFFSET)
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_GGML_THREADPOOL_NEW_OLD}" BRAT_GGML_THREADPOOL_NEW_OFFSET)
     if(BRAT_GGML_THREADPOOL_NEW_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT big-core affinity: pinned ggml_threadpool_new_impl anchor changed.")
     endif()
-    string(REPLACE "\${BRAT_GGML_THREADPOOL_NEW_OLD}" "\${BRAT_GGML_THREADPOOL_NEW_NEW}" BRAT_GGML_CPU_SOURCE "\${BRAT_GGML_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GGML_THREADPOOL_NEW_OLD}" "${BRAT_GGML_THREADPOOL_NEW_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
     # Re-apply after GGML's NUMA placement and immediately before graph math.
     set(BRAT_GGML_WORKER_NUMA_OLD [=[
@@ -156,10 +156,10 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     }
 #endif
 ]=])
-    string(FIND "\${BRAT_GGML_CPU_SOURCE}" "\${BRAT_GGML_WORKER_NUMA_OLD}" BRAT_GGML_WORKER_NUMA_OFFSET)
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_GGML_WORKER_NUMA_OLD}" BRAT_GGML_WORKER_NUMA_OFFSET)
     if(BRAT_GGML_WORKER_NUMA_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT big-core affinity: pinned GGML NUMA/worker anchor changed.")
     endif()
-    string(REPLACE "\${BRAT_GGML_WORKER_NUMA_OLD}" "\${BRAT_GGML_WORKER_NUMA_NEW}" BRAT_GGML_CPU_SOURCE "\${BRAT_GGML_CPU_SOURCE}")
-    file(WRITE "\${BRAT_GGML_CPU_C_SOURCE}" "\${BRAT_GGML_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GGML_WORKER_NUMA_OLD}" "${BRAT_GGML_WORKER_NUMA_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
+    file(WRITE "${BRAT_GGML_CPU_C_SOURCE}" "${BRAT_GGML_CPU_SOURCE}")
 endif()
