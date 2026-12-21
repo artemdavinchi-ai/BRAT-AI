@@ -35,3 +35,14 @@
 > Run Android CI for isolated DAC Q8 experiment
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T06:39:46+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`2a6b562`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2a6b562dc4192b7637a4972b5695c78b56f4811c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix causal and pointwise qwen_conv1d call compatibility
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
