@@ -13,3 +13,14 @@
 > fix: use TextView horizontal scrolling setter
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T02:33:14+03:00
+
+- **Branch:** `experiment/qwen-buffered-studio`
+- **Commit:** [`0acb0d5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0acb0d55a468770bf936cfff43123d35110f7c25)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: guard initial character selection callback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
