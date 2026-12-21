@@ -266,3 +266,14 @@
 > Match upstream GGML threadpool anchor before injecting affinity helpers
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:38:00+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`ac7aa6a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ac7aa6a553c48e22da171a7bb4691d68480781cf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Prioritize Codec DAC on high-frequency CPU cluster
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
