@@ -63,7 +63,7 @@ if(NOT S MATCHES "BRAT_DAC_Q8_ENTRY_DIAG_V2")
     file(WRITE "${BRAT_DAC_WEIGHTS_FILE}" "${S}")
 endif()
 file(READ "${BRAT_DAC_DECODER_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_EXPECT_26_V3")
+if(NOT S MATCHES "BRAT_DAC_Q8_EXPECT_26_V4")
     set(OLD [=[
 static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {
 ]=])
