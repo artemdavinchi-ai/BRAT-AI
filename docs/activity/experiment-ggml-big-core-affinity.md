@@ -68,3 +68,14 @@
 > ci: build big-core affinity experiment APK
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:43:46+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`46863b0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/46863b02fb21a9188f2e798a13cc939accb104c3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: interpolate affinity workflow GitHub context
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
