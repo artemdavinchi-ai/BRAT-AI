@@ -17,6 +17,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.TextView
 import java.io.File
 import java.util.concurrent.Executors
@@ -34,6 +36,8 @@ class QwenBufferedStudioActivity : Activity() {
     private lateinit var runtime: Qwen3TtsRuntime
     private lateinit var modelPanel: QwenModelDownloadPanel
     private lateinit var textInput: EditText
+    private lateinit var characterSpinner: Spinner
+    private var selectedModelId: String = "${Qwen3TtsModelCatalog.MODEL_ID}-sirena"
     private lateinit var statusText: TextView
     private lateinit var synthesizeButton: Button
     private lateinit var cancelButton: Button
@@ -66,6 +70,38 @@ class QwenBufferedStudioActivity : Activity() {
             textSize = 14f
             setTextColor(Color.LTGRAY)
             setPadding(0, dp(5), 0, dp(16))
+        }
+        val characterLabel = TextView(this).apply {
+            text = "ПЕРСОНАЖ"
+            textSize = 12f
+            setTextColor(Color.rgb(160, 174, 192))
+            setPadding(0, dp(8), 0, dp(6))
+        }
+        characterSpinner = Spinner(this).apply {
+            val characters = listOf(
+                "Сирена" to "${Qwen3TtsModelCatalog.MODEL_ID}-sirena",
+                "Леон" to Qwen3TtsModelCatalog.MODEL_ID,
+                "Амелия" to "${Qwen3TtsModelCatalog.MODEL_ID}-amelia"
+            )
+            adapter = ArrayAdapter(
+                this@QwenBufferedStudioActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                characters.map { it.first }
+            )
+            setSelection(0)
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    selectedModelId = characters[position].second
+                    synthesizeButton.isEnabled =
+                        registry.get(selectedModelId)?.installState == VoiceModelInstallState.READY
+                }
+            }
         }
         val editorLabel = TextView(this).apply {
             text = "ТЕКСТ ДЛЯ СИНТЕЗА"
@@ -118,6 +154,8 @@ class QwenBufferedStudioActivity : Activity() {
 
         root.addView(heading)
         root.addView(subtitle)
+        root.addView(characterLabel)
+        root.addView(characterSpinner)
         root.addView(editorLabel)
         root.addView(textInput)
         root.addView(statusText)
@@ -158,7 +196,7 @@ class QwenBufferedStudioActivity : Activity() {
             statusText.text = "Сначала вставь текст для синтеза."
             return
         }
-        val model = registry.get(Qwen3TtsModelCatalog.MODEL_ID)
+        val model = registry.get(selectedModelId)
         if (model == null || model.installState != VoiceModelInstallState.READY) {
             statusText.text = "Сначала установи модель Qwen3-TTS."
             return
@@ -227,7 +265,7 @@ class QwenBufferedStudioActivity : Activity() {
                 mainHandler.post {
                     if (!destroyed) {
                         synthesizeButton.isEnabled =
-                            registry.get(Qwen3TtsModelCatalog.MODEL_ID)?.installState ==
+                            registry.get(selectedModelId)?.installState ==
                                 VoiceModelInstallState.READY
                         cancelButton.visibility = View.GONE
                         cancelButton.isEnabled = true
