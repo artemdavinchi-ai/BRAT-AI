@@ -266,3 +266,14 @@
 > Fix Q8 DAC im2col tensor dimensions and stream failure logs
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:21:38+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`b5e16e4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b5e16e4b0cca886258a350d3eb669cdcc5e72127)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Name Q8 DAC graph nodes for failure localization
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
