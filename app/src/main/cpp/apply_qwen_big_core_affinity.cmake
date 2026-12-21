@@ -168,7 +168,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                 ? &brat_scheduler_talker_logged : &brat_scheduler_codec_logged;
             if (!atomic_flag_test_and_set_explicit(brat_log_once, memory_order_relaxed)) {
                 brat_ggml_log_info(
-                    "[BRAT_CPU_SCHEDULER] policy=shared_big_core_mask pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d selected_count=%d selected_cpus=%s strict=1\\n",
+                    "[BRAT_CPU_SCHEDULER] policy=shared_big_core_mask pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d selected_count=%d selected_cpus=%s strict=1\n",
                     brat_pool_kind == 1 ? "talker" : "codec",
                     tpp->n_threads, brat_allowed_count, brat_allowed_text,
                     brat_fast_threshold_khz, brat_fast_count, brat_selected_count, brat_selected_text);
@@ -180,7 +180,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                     brat_pool_kind == 1 ? &brat_scheduler_talker_logged : &brat_scheduler_codec_logged,
                     memory_order_relaxed)) {
                 brat_ggml_log_info(
-                    "[BRAT_CPU_SCHEDULER] policy=default pool=%s workers=%d reason=fast_mask_validation_failed strict=unchanged\\n",
+                    "[BRAT_CPU_SCHEDULER] policy=default pool=%s workers=%d reason=fast_mask_validation_failed strict=unchanged\n",
                     brat_pool_kind == 1 ? "talker" : "codec", tpp->n_threads);
             }
         }
@@ -190,7 +190,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
             (brat_fast_count == 0 ? "frequency_data_unavailable" : "insufficient_fast_cpus"));
         if (!atomic_flag_test_and_set_explicit(&brat_scheduler_default_logged, memory_order_relaxed)) {
             brat_ggml_log_info(
-                "[BRAT_CPU_SCHEDULER] policy=default workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d strict=unchanged reason=%s\\n",
+                "[BRAT_CPU_SCHEDULER] policy=default workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d strict=unchanged reason=%s\n",
                 tpp->n_threads, brat_allowed_count, brat_allowed_text,
                 brat_fast_threshold_khz, brat_fast_count, reason);
         }
