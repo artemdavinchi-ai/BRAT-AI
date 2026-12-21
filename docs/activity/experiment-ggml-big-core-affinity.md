@@ -288,3 +288,14 @@
 > Deduplicate GGML affinity diagnostics across graph pool recreation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:55:33+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`733c8ed`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/733c8ed33741fb7e13fdb9ad61e1438a94aa1d69)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix worker CPU diagnostic counter scope
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
