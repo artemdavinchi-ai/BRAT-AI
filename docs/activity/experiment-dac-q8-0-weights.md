@@ -310,3 +310,14 @@
 > fix(q8): extend aligned codec convolution loading and remove invalid graph diagnostics
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:52:46+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`8684267`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/86842679f032b802c0f70a3d0febbcf9128fe117)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(q8): quantize pointwise matrices and guard ConvTranspose block alignment
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
