@@ -28,12 +28,12 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V1")
                 }
             }
         }
-        if (brat_big_core_count > 0) {
+        if (brat_big_core_count == 4) {
             ttp.strict_cpu = true;
             fprintf(stderr, "[BRAT_GGML_AFFINITY] requested=4-7 selected=%d strict=1 workers=%d\n",
                 brat_big_core_count, n_threads);
         } else {
-            fprintf(stderr, "[BRAT_GGML_AFFINITY] requested=4-7 selected=0 strict=0 fallback=default\n");
+            fprintf(stderr, "[BRAT_GGML_AFFINITY] requested=4-7 selected=%d strict=0 fallback=default\n", brat_big_core_count);
         }
 #endif
         threadpool = ggml_threadpool_new_impl(&ttp, cgraph, cplan);
