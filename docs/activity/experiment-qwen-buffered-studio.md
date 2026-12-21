@@ -46,3 +46,14 @@
 > feat: add local take library, playback, export and voice controls
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T02:35:48+03:00
+
+- **Branch:** `experiment/qwen-buffered-studio`
+- **Commit:** [`925522e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/925522e7199689d0d76f0634fa003c1389f89927)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: freeze selected voice identity during synthesis
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
