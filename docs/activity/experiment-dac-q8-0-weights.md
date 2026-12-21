@@ -68,3 +68,14 @@
 > Enable strict Q8 DAC conversion guard
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T07:01:30+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`a955b33`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a955b33eb0ab63b171b47cbc962daa92ea515e5d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix DAC Q8 guard insertion anchor
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
