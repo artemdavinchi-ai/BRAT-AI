@@ -11,6 +11,12 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V1")
 ]=])
   set(NEW [=[
     // BRAT_DAC_Q8_0_LOAD_V1: quantize only DAC convolution weights.
+    if (name.rfind("tok_dec.dec.", 0) == 0) {
+        qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_SHAPE] name=%s dims=%d type=%s ne0=%lld ne1=%lld ne2=%lld ne3=%lld",
+               name.c_str(), n_dims, ggml_type_name(src->type),
+               (long long) src->ne[0], (long long) src->ne[1],
+               (long long) src->ne[2], (long long) src->ne[3]);
+    }
     const bool brat_dac = name.rfind("tok_dec.dec.", 0) == 0;
     const int64_t brat_k = src->ne[0] * src->ne[1];
     const int64_t brat_oc = src->ne[2];
