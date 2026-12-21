@@ -143,9 +143,6 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         (tpp->n_threads == brat_codec_threads && brat_codec_threads != brat_talker_threads ? 2 : 0); // 1=Talker, 2=Codec
     // Both independent Qwen pools (Talker and Codec) share the complete fast cluster.
     // They keep their existing worker counts; only CPU eligibility changes.
-    bool brat_original_strict = tpp->strict_cpu;
-    bool brat_original_mask[GGML_MAX_N_THREADS];
-    memcpy(brat_original_mask, tpp->cpumask, sizeof(tpp->cpumask));
     bool brat_fast_mask_ok = brat_affinity_ok && brat_fast_count >= 4 && brat_pool_kind != 0;
 
     if (brat_fast_mask_ok) {
