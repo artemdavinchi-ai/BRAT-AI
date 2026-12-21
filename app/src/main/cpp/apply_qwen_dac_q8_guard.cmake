@@ -102,14 +102,14 @@ file(READ "${BRAT_DAC_CONV_FILE}" S)
 if(NOT S MATCHES "BRAT_DAC_Q8_ROUTE_LOG_V2")
     set(OLD [=[
     if (w->type == GGML_TYPE_Q8_0) {
-        // BRAT_DAC_Q8_0_IM2COL_V2: GGML packs F32 patches to Q8_0.
+        // BRAT_DAC_Q8_0_IM2COL_V3: keep im2col kernel geometry 4D.
 ]=])
     set(NEW [=[
     if (w->type == GGML_TYPE_Q8_0) {
         // BRAT_DAC_Q8_ROUTE_LOG_V2
         qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_CONV] route=im2col_mul_mat kernel_width=%d in_channels=%lld out_channels=%lld",
                k, (long long) x->ne[1], (long long) w->ne[2]);
-        // BRAT_DAC_Q8_0_IM2COL_V1: GGML packs F32 patches to Q8_0.
+        // BRAT_DAC_Q8_0_IM2COL_V3: keep im2col kernel geometry 4D.
 ]=])
     string(FIND "${S}" "${OLD}" P)
     if(P EQUAL -1)
