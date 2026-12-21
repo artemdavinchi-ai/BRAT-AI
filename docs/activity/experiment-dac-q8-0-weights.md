@@ -189,3 +189,14 @@
 > Make DAC Q8 decoder guard rerunnable on cached source
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T20:37:42+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`1976dfc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1976dfc9859b72dfac6d2f1ce9f410e7051355ae)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Unblock Qwen loading and log actual DAC tensor shapes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
