@@ -1,9 +1,6 @@
 name: Qwen Buffered Studio
 
 on:
-  push:
-    branches:
-      - experiment/qwen-buffered-studio
   workflow_dispatch:
 
 permissions:

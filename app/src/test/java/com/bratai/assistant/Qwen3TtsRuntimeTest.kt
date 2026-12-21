@@ -180,6 +180,26 @@ class Qwen3TtsRuntimeTest {
 
 
     @Test
+    fun bufferedSynthesisUsesWholeAudioReturnAndCallerTokenBudgetWithoutTimeout() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        runtime.prepare(descriptor(root))
+        val audio = runtime.synthesizeBuffered(
+            "Текст для полного буфера",
+            object : VoiceCancellationSignal { override fun isCancelled() = false },
+            QwenSamplingParameters(seed = 123L, maxNewTokens = 8192)
+        )
+
+        assertEquals(24_000, audio.sampleRate)
+        assertEquals(3, audio.samples.size)
+        assertEquals(123L, fake.lastSampling?.seed)
+        assertEquals(8192, fake.lastSampling?.maxNewTokens)
+        assertEquals(0L, fake.lastMaxDurationMs)
+        runtime.release()
+    }
+
+    @Test
     fun streamingSynthesisForwardsPcmChunksAndReportsCounts() {
         val root = createModelDirectory()
         val fake = FakeQwenNativeApi()
