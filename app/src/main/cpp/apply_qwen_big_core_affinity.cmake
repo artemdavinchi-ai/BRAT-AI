@@ -2,12 +2,12 @@
 # Partition independent Talker and Codec GGML pools into disjoint frequency tiers.
 # Talker (4 workers) receives the >=3.0 GHz tier; Codec (2 workers) receives
 # the remaining lower-frequency tier. Worker counts, polling and priority stay unchanged.
-set(BRAT_GGML_CPU_C_SOURCE "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
-if(NOT EXISTS "\${BRAT_GGML_CPU_C_SOURCE}")
-    message(FATAL_ERROR "BRAT big-core affinity: expected GGML CPU source is missing: \${BRAT_GGML_CPU_C_SOURCE}")
+set(BRAT_GGML_CPU_C_SOURCE "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
+if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
+    message(FATAL_ERROR "BRAT big-core affinity: expected GGML CPU source is missing: ${BRAT_GGML_CPU_C_SOURCE}")
 endif()
 
-file(READ "\${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
+file(READ "${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
 if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V4")
     set(BRAT_GGML_THREADPOOL_NEW_OLD [=[
 static struct ggml_threadpool * ggml_threadpool_new_impl(
@@ -26,7 +26,7 @@ static void brat_ggml_log_info(const char * format, ...) {
     void * user_data = NULL;
     ggml_log_get(&callback, &user_data);
     if (callback != NULL) callback(GGML_LOG_LEVEL_INFO, message, user_data);
-    else fprintf(stderr, "%s\\n", message);
+    else fprintf(stderr, "%s\n", message);
 }
 
 static struct ggml_threadpool * ggml_threadpool_new_impl(
@@ -137,11 +137,11 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     }
 #endif
 ]=])
-    string(FIND "\${BRAT_GGML_CPU_SOURCE}" "\${BRAT_GGML_THREADPOOL_NEW_OLD}" BRAT_GGML_THREADPOOL_NEW_OFFSET)
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_GGML_THREADPOOL_NEW_OLD}" BRAT_GGML_THREADPOOL_NEW_OFFSET)
     if(BRAT_GGML_THREADPOOL_NEW_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT big-core affinity: pinned ggml_threadpool_new_impl anchor changed.")
     endif()
-    string(REPLACE "\${BRAT_GGML_THREADPOOL_NEW_OLD}" "\${BRAT_GGML_THREADPOOL_NEW_NEW}" BRAT_GGML_CPU_SOURCE "\${BRAT_GGML_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GGML_THREADPOOL_NEW_OLD}" "${BRAT_GGML_THREADPOOL_NEW_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
     set(BRAT_GGML_WORKER_NUMA_OLD [=[
     ggml_backend_cpu_riscv64_spacemit_set_numa_thread_affinity(state->ith);
@@ -166,10 +166,10 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     }
 #endif
 ]=])
-    string(FIND "\${BRAT_GGML_CPU_SOURCE}" "\${BRAT_GGML_WORKER_NUMA_OLD}" BRAT_GGML_WORKER_NUMA_OFFSET)
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_GGML_WORKER_NUMA_OLD}" BRAT_GGML_WORKER_NUMA_OFFSET)
     if(BRAT_GGML_WORKER_NUMA_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT big-core affinity: pinned GGML NUMA/worker anchor changed.")
     endif()
-    string(REPLACE "\${BRAT_GGML_WORKER_NUMA_OLD}" "\${BRAT_GGML_WORKER_NUMA_NEW}" BRAT_GGML_CPU_SOURCE "\${BRAT_GGML_CPU_SOURCE}")
-    file(WRITE "\${BRAT_GGML_CPU_C_SOURCE}" "\${BRAT_GGML_CPU_SOURCE}")
+    string(REPLACE "${BRAT_GGML_WORKER_NUMA_OLD}" "${BRAT_GGML_WORKER_NUMA_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
+    file(WRITE "${BRAT_GGML_CPU_C_SOURCE}" "${BRAT_GGML_CPU_SOURCE}")
 endif()
