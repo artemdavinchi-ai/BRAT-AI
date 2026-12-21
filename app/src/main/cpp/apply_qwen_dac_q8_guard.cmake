@@ -133,4 +133,37 @@ if(NOT S MATCHES "BRAT_DAC_Q8_ROUTE_LOG_V1")
     file(WRITE "${BRAT_DAC_CONV_FILE}" "${S}")
 endif()
 
+
+# Instrument the loader entry separately from the conversion patch. This also
+# works when Gradle reuses a FetchContent tree carrying an older Q8 patch.
+file(READ "${BRAT_DAC_WEIGHTS_FILE}" S)
+if(NOT S MATCHES "BRAT_DAC_Q8_ENTRY_DIAG_V1")
+    set(OLD [=[
+    struct ggml_tensor * src    = ggml_get_tensor(gf.meta, name.c_str());
+    int                  n_dims = ggml_n_dims(src);
+]=])
+    set(NEW [=[
+    struct ggml_tensor * src    = ggml_get_tensor(gf.meta, name.c_str());
+    int                  n_dims = ggml_n_dims(src);
+    // BRAT_DAC_Q8_ENTRY_DIAG_V1: count entry independently of the Q8 conversion patch.
+    ++brat_dac_q8_calls;
+    brat_dac_q8_last_name = name;
+    brat_dac_q8_last_type = ggml_type_name(src->type);
+    brat_dac_q8_last_dims = n_dims;
+    brat_dac_q8_last_k = src->ne[0] * src->ne[1];
+    if (name.rfind("tok_dec.dec.", 0) == 0) {
+        ++brat_dac_q8_seen;
+        if (n_dims >= 2) ++brat_dac_q8_dims_ok;
+        if (brat_dac_q8_last_k > 0 && brat_dac_q8_last_k % 32 == 0) ++brat_dac_q8_k32_ok;
+        if (src->type == GGML_TYPE_F32 || src->type == GGML_TYPE_F16 || src->type == GGML_TYPE_BF16) ++brat_dac_q8_type_ok;
+    }
+]=])
+    string(FIND "${S}" "${OLD}" P)
+    if(P EQUAL -1)
+        message(FATAL_ERROR "DAC Q8 entry diagnostics: gf_load_conv src/n_dims anchor missing")
+    endif()
+    string(REPLACE "${OLD}" "${NEW}" S "${S}")
+    file(WRITE "${BRAT_DAC_WEIGHTS_FILE}" "${S}")
+endif()
+
 message(STATUS "BRAT DAC Q8 guard active: require exactly 26 Q8_0 conv weights.")
