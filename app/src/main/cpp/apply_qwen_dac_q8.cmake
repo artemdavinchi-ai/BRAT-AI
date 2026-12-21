@@ -21,6 +21,17 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V1")
     const int64_t brat_k = src->ne[0] * src->ne[1];
     const int64_t brat_oc = src->ne[2];
     const bool brat_type_ok = src->type == GGML_TYPE_F32 || src->type == GGML_TYPE_F16 || src->type == GGML_TYPE_BF16;
+    ++brat_dac_q8_calls;
+    brat_dac_q8_last_name = name;
+    brat_dac_q8_last_type = ggml_type_name(src->type);
+    brat_dac_q8_last_dims = n_dims;
+    brat_dac_q8_last_k = brat_k;
+    if (brat_dac) {
+        ++brat_dac_q8_seen;
+        if (n_dims >= 2) ++brat_dac_q8_dims_ok;
+        if (brat_k > 0 && brat_k % 32 == 0) ++brat_dac_q8_k32_ok;
+        if (brat_type_ok) ++brat_dac_q8_type_ok;
+    }
     qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_DECISION] name=%s dac=%d dims=%d type=%s K=%lld OC=%lld type_ok=%d",
            name.c_str(), brat_dac ? 1 : 0, n_dims, ggml_type_name(src->type),
            (long long) brat_k, (long long) brat_oc, brat_type_ok ? 1 : 0);
