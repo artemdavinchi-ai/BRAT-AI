@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - experiment/ggml-big-core-affinity
+      - experiment/dac-q8-0-weights
   workflow_dispatch:
 
 permissions:
