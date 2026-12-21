@@ -123,3 +123,14 @@
 > fix: retain DAC Q8 loader diagnostics in profiler log
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T19:33:05+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`b76230f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b76230f0b19aeb969f605aafe82a20ab350dc9d5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> debug: count DAC Q8 loader eligibility reasons
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
