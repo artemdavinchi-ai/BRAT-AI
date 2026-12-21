@@ -24,3 +24,14 @@
 > perf: apply GGML affinity to Dimensity big cores
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:07:59+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`ca5ee1e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ca5ee1e69bd074bfdeb1cfbc3bb1c1e260a8e47d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: enforce big-core mask after GGML NUMA placement
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
