@@ -288,3 +288,14 @@
 > Sync DAC Q8 guard with im2col V3 route
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:39:25+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`ac16d5a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ac16d5a4a3c3643fb13e0686126618e4d6d54531)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Match DAC Q8 guard to exact im2col V3 anchor
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
