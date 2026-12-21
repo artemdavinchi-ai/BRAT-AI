@@ -222,3 +222,14 @@
 > Version strict DAC Q8 load guard for reapplication
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:00:42+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`6a7464b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6a7464bc994816e1b28a518f6a6c2183e1f1070e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Make non-Q8 DAC convolution fallback impossible
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
