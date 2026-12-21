@@ -178,3 +178,14 @@
 > Route all affinity diagnostics through GGML logger
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:29:54+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`faea2c6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/faea2c6fe45b12ec48aabd39241eb9645fc673dd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix CMake variable expansion and native log newlines
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
