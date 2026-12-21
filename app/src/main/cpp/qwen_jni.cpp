@@ -2,6 +2,7 @@
 #include <android/log.h>
 
 #include "qwen.h"
+#include "shine.h"
 
 #include <atomic>
 #include <chrono>
@@ -508,6 +509,104 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     return result;
 }
 
+
+
+JNIEXPORT jboolean JNICALL
+Java_com_bratai_assistant_QwenNativeBridge_nativeEncodeMp3(
+    JNIEnv * env,
+    jobject,
+    jfloatArray samples_value,
+    jstring output_path_value,
+    jint bitrate_kbps
+) {
+    if (samples_value == nullptr || output_path_value == nullptr) {
+        throw_java(env, "MP3 encoder requires PCM samples and an output path");
+        return JNI_FALSE;
+    }
+    const std::string output_path = from_java(env, output_path_value, "MP3 output path is missing");
+    if (env->ExceptionCheck()) return JNI_FALSE;
+    const jsize total_samples = env->GetArrayLength(samples_value);
+    if (total_samples <= 0) {
+        throw_java(env, "MP3 encoder received empty PCM audio");
+        return JNI_FALSE;
+    }
+    constexpr int sample_rate = 24000;
+    if (shine_check_config(sample_rate, bitrate_kbps) < 0) {
+        throw_java(env, "Unsupported MP3 bitrate for 24 kHz Qwen audio");
+        return JNI_FALSE;
+    }
+
+    shine_config_t config = {};
+    shine_set_config_mpeg_defaults(&config.mpeg);
+    config.wave.channels = 1;
+    config.wave.samplerate = sample_rate;
+    config.mpeg.mode = SHINE_MONO;
+    config.mpeg.bitrate = bitrate_kbps;
+    config.mpeg.quality = SHINE_QUALITY_MAX;
+
+    shine_t encoder = shine_initialise(&config);
+    if (encoder == nullptr) {
+        throw_java(env, "Unable to initialize the on-device MP3 encoder");
+        return JNI_FALSE;
+    }
+    FILE * output = std::fopen(output_path.c_str(), "wb");
+    if (output == nullptr) {
+        shine_close(encoder);
+        throw_java(env, "Unable to create the MP3 output file");
+        return JNI_FALSE;
+    }
+
+    bool success = true;
+    const int samples_per_pass = shine_samples_per_pass(encoder);
+    std::vector<jfloat> float_samples(static_cast<size_t>(samples_per_pass), 0.0f);
+    std::vector<int16_t> pcm_samples(static_cast<size_t>(samples_per_pass), 0);
+    for (jsize offset = 0; offset < total_samples; offset += samples_per_pass) {
+        std::fill(float_samples.begin(), float_samples.end(), 0.0f);
+        std::fill(pcm_samples.begin(), pcm_samples.end(), 0);
+        const jsize count = std::min<jsize>(
+            static_cast<jsize>(samples_per_pass), total_samples - offset);
+        env->GetFloatArrayRegion(samples_value, offset, count, float_samples.data());
+        if (env->ExceptionCheck()) {
+            success = false;
+            break;
+        }
+        for (int i = 0; i < count; ++i) {
+            const float value = std::clamp(float_samples[static_cast<size_t>(i)], -1.0f, 1.0f);
+            const float scale = value < 0.0f ? 32768.0f : 32767.0f;
+            const int converted = static_cast<int>(std::lrint(value * scale));
+            pcm_samples[static_cast<size_t>(i)] = static_cast<int16_t>(
+                std::clamp(converted, -32768, 32767));
+        }
+        int written = 0;
+        unsigned char * encoded = shine_encode_buffer_interleaved(
+            encoder, pcm_samples.data(), &written);
+        if (written < 0 || (written > 0 &&
+            std::fwrite(encoded, 1, static_cast<size_t>(written), output) !=
+                static_cast<size_t>(written))) {
+            success = false;
+            break;
+        }
+    }
+
+    if (success) {
+        int written = 0;
+        unsigned char * tail = shine_flush(encoder, &written);
+        if (written < 0 || (written > 0 &&
+            std::fwrite(tail, 1, static_cast<size_t>(written), output) !=
+                static_cast<size_t>(written))) {
+            success = false;
+        }
+    }
+
+    shine_close(encoder);
+    if (std::fclose(output) != 0) success = false;
+    if (!success) {
+        std::remove(output_path.c_str());
+        if (!env->ExceptionCheck()) throw_java(env, "MP3 encoding or file writing failed");
+        return JNI_FALSE;
+    }
+    return JNI_TRUE;
+}
 
 JNIEXPORT jlongArray JNICALL
 Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(

@@ -24,6 +24,42 @@ if(NOT qwentts_source_POPULATED)
     FetchContent_Populate(qwentts_source)
 endif()
 
+# BRAT buffered MP3 export: pinned fixed-point Shine encoder (LGPL-2.1-or-later).
+FetchContent_Declare(
+    brat_shine_source
+    GIT_REPOSITORY https://github.com/toots/shine.git
+    GIT_TAG bc6e1899a170a0f6f37a61da19453e86aaa1ff73
+    GIT_SHALLOW FALSE
+)
+FetchContent_GetProperties(brat_shine_source)
+if(NOT brat_shine_source_POPULATED)
+    FetchContent_Populate(brat_shine_source)
+endif()
+
+set(BRAT_SHINE_DIR "${brat_shine_source_SOURCE_DIR}/src/lib")
+add_library(brat_shine STATIC
+    "${BRAT_SHINE_DIR}/bitstream.c"
+    "${BRAT_SHINE_DIR}/huffman.c"
+    "${BRAT_SHINE_DIR}/kernels.c"
+    "${BRAT_SHINE_DIR}/kernels_arm.c"
+    "${BRAT_SHINE_DIR}/kernels_x86.c"
+    "${BRAT_SHINE_DIR}/l3bitstream.c"
+    "${BRAT_SHINE_DIR}/l3loop.c"
+    "${BRAT_SHINE_DIR}/l3mdct.c"
+    "${BRAT_SHINE_DIR}/info.c"
+    "${BRAT_SHINE_DIR}/l3subband.c"
+    "${BRAT_SHINE_DIR}/layer3.c"
+    "${BRAT_SHINE_DIR}/resample.c"
+    "${BRAT_SHINE_DIR}/reservoir.c"
+    "${BRAT_SHINE_DIR}/tables.c"
+    "${BRAT_SHINE_DIR}/precomputed_tables.c"
+    "${BRAT_SHINE_DIR}/psy.c"
+)
+target_include_directories(brat_shine PUBLIC "${BRAT_SHINE_DIR}")
+target_compile_features(brat_shine PUBLIC c_std_99)
+target_link_libraries(brat_shine PUBLIC m)
+
+
 # Instrument the pinned Qwen/GGML sources for opt-in codec diagnostics.
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_gemm_diagnostics.cmake")
@@ -380,4 +416,4 @@ message(STATUS "BRAT GGML CPU: Android runtime-scored CPU variants enabled; DAC 
 add_library(brat_qwen SHARED qwen_jni.cpp)
 target_compile_features(brat_qwen PRIVATE cxx_std_17)
 target_include_directories(brat_qwen PRIVATE "${qwentts_source_SOURCE_DIR}/src")
-target_link_libraries(brat_qwen PRIVATE qwen_core log dl)
+target_link_libraries(brat_qwen PRIVATE qwen_core brat_shine log dl)

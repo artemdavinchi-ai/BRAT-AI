@@ -73,6 +73,7 @@ class QwenNativeBridge {
         maxNewTokens: Int,
         maxDurationMs: Long
     ): FloatArray
+    external fun nativeEncodeMp3(samples: FloatArray, outputPath: String, bitrateKbps: Int): Boolean
     external fun nativeClearProfilerLogs()
     external fun nativeDrainProfilerLogs(): Array<String>
     external fun nativeSynthesizeStreaming(

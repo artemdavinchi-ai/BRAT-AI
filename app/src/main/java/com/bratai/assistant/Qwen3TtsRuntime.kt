@@ -93,6 +93,13 @@ class Qwen3TtsRuntime internal constructor(
     override fun synthesize(text: String, cancellation: VoiceCancellationSignal): VoiceAudio =
         synthesizeInternal(text, cancellation, QwenSamplingParameters())
 
+    /** Full-buffer synthesis with caller-selected token budget; no chunk callback or playback. */
+    fun synthesizeBuffered(
+        text: String,
+        cancellation: VoiceCancellationSignal,
+        sampling: QwenSamplingParameters = QwenSamplingParameters()
+    ): VoiceAudio = synthesizeInternal(text, cancellation, sampling)
+
     override fun synthesizeStreaming(
         text: String,
         cancellation: VoiceCancellationSignal,
