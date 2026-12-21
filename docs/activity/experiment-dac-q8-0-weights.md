@@ -79,3 +79,14 @@
 > Fix DAC Q8 guard insertion anchor
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T07:06:36+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`ec30a45`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ec30a458524960e261f1ce5ab71f12a3d7544a5f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add DAC Q8 tensor shape diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
