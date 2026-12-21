@@ -189,3 +189,14 @@
 > Fix CMake variable expansion and native log newlines
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:30:44+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`deeab03`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/deeab03c710950882a31587ed7574201db2aaa31)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Require complete disjoint CPU tiers before pinning either pool
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
