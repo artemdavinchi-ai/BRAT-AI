@@ -1,4 +1,4 @@
-# BRAT_GGML_BIG_CORE_AFFINITY_V4
+# BRAT_GGML_BIG_CORE_AFFINITY_V5
 # Partition independent Talker and Codec GGML pools into disjoint frequency tiers.
 # Talker (4 workers) receives the >=3.0 GHz tier; Codec (2 workers) receives
 # the remaining lower-frequency tier. Worker counts, polling and priority stay unchanged.
@@ -8,7 +8,7 @@ if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
 endif()
 
 file(READ "${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
-if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V4")
+if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V5")
     set(BRAT_GGML_THREADPOOL_NEW_OLD [=[
 static struct ggml_threadpool * ggml_threadpool_new_impl(
     struct ggml_threadpool_params * tpp,
@@ -34,7 +34,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                struct ggml_cgraph * cgraph,
                 struct ggml_cplan * cplan) {
 #if defined(__linux__)
-    // BRAT_GGML_BIG_CORE_AFFINITY_V4: disjoint frequency-tier masks per backend pool.
+    // BRAT_GGML_BIG_CORE_AFFINITY_V5: disjoint frequency-tier masks per backend pool.
     const size_t brat_mask_capacity = sizeof(tpp->cpumask) / sizeof(tpp->cpumask[0]);
     const size_t brat_cpu_limit = CPU_SETSIZE < brat_mask_capacity ? CPU_SETSIZE : brat_mask_capacity;
     const long long brat_fast_threshold_khz = 3000000LL;
@@ -78,18 +78,34 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
         }
     }
 
-    // The pinned Qwen backend split creates Talker=4 and Codec=2 workers.
-    // Unknown pool sizes deliberately retain GGML defaults instead of guessing.
+    // Match backend_cpu_n_threads(): explicit env override, otherwise reserve one CPU and cap at 8.
+    int brat_talker_threads = 0;
+    const char * brat_configured_threads = getenv("BRAT_QWEN_CPU_THREADS");
+    if (brat_configured_threads != NULL && brat_configured_threads[0] != '\0') {
+        char * brat_end = NULL;
+        long brat_requested = strtol(brat_configured_threads, &brat_end, 10);
+        if (brat_end != brat_configured_threads && *brat_end == '\0' && brat_requested >= 1 && brat_requested <= 64) {
+            brat_talker_threads = (int) brat_requested;
+            if (brat_talker_threads > brat_allowed_count) brat_talker_threads = brat_allowed_count;
+        }
+    }
+    if (brat_talker_threads <= 0) {
+        brat_talker_threads = brat_allowed_count >= 4 ? brat_allowed_count - 1 : brat_allowed_count;
+        if (brat_talker_threads > 8) brat_talker_threads = 8;
+        if (brat_talker_threads < 1) brat_talker_threads = 1;
+    }
+    int brat_codec_threads = brat_talker_threads / 2;
+    if (brat_codec_threads < 1) brat_codec_threads = 1;
+
     bool brat_original_strict = tpp->strict_cpu;
     bool brat_original_mask[GGML_MAX_N_THREADS];
     memcpy(brat_original_mask, tpp->cpumask, sizeof(tpp->cpumask));
-    int brat_pool_kind = tpp->n_threads == 4 ? 1 : (tpp->n_threads == 2 ? 2 : 0);
-    int brat_required_count = tpp->n_threads;
-    int brat_tier_count = brat_pool_kind == 1 ? brat_fast_count : brat_slow_count;
+    int brat_pool_kind = tpp->n_threads == brat_talker_threads ? 1 :
+        (tpp->n_threads == brat_codec_threads && brat_codec_threads != brat_talker_threads ? 2 : 0);
+    int brat_min_tier_count = brat_pool_kind == 1 ? 4 : 2;
     // Never pin only one pool: both disjoint tiers must be complete, or both use GGML defaults.
     bool brat_partition_ok = brat_affinity_ok && brat_fast_count >= 4 && brat_slow_count >= 2;
-    bool brat_tier_ok = brat_partition_ok && brat_pool_kind != 0 &&
-        brat_tier_count >= brat_required_count;
+    bool brat_tier_ok = brat_partition_ok && brat_pool_kind != 0;
 
     if (brat_tier_ok) {
         memset(tpp->cpumask, 0, sizeof(tpp->cpumask));
@@ -113,7 +129,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                 ++brat_selected_count;
             }
         }
-        if (brat_selected_count >= brat_required_count) {
+        if (brat_selected_count >= brat_min_tier_count) {
             tpp->strict_cpu = true;
             brat_ggml_log_info(
                 "[BRAT_CPU_SCHEDULER] policy=disjoint_frequency_tiers pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d selected_count=%d selected_cpus=%s strict=1\n",
