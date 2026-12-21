@@ -35,3 +35,14 @@
 > test: cover Sirena speaker profile
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T02:35:38+03:00
+
+- **Branch:** `experiment/qwen-buffered-studio`
+- **Commit:** [`cb87e94`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cb87e940865e8f939b0de13ff4c8239f0356606d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add local take library, playback, export and voice controls
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
