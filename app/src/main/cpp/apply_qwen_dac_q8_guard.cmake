@@ -38,7 +38,7 @@ static struct ggml_tensor * gf_load_conv(WeightCtx * wctx, const GGUFModel & gf,
 endif()
 
 file(READ "${BRAT_DAC_DECODER_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_EXPECT_26_V1")
+if(NOT S MATCHES "BRAT_DAC_Q8_EXPECT_26_V2")
     set(OLD [=[
 static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {
 ]=])
