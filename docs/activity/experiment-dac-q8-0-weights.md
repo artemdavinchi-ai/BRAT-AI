@@ -134,3 +134,14 @@
 > debug: count DAC Q8 loader eligibility reasons
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T19:33:14+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`ab93838`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ab938385d5d7192470a2de7fbd41ebb44635a883)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> debug: expose DAC Q8 loader rejection counts
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
