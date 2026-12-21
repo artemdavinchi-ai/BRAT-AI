@@ -178,3 +178,14 @@
 > Remove broken loader diagnostics from DAC Q8 conversion patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T20:30:21+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`79981e2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/79981e2d1abba153626e9651112122ca26032246)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Make DAC Q8 decoder guard rerunnable on cached source
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
