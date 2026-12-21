@@ -35,3 +35,14 @@
 > fix: enforce big-core mask after GGML NUMA placement
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:09:12+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`bd2fb8f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bd2fb8f8d51dbae244b2a2dac31ba5657e8ae081)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: require complete big-core set before pinning
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
