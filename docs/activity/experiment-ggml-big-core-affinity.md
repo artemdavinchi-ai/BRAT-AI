@@ -90,3 +90,14 @@
 > fix: expand CMake variables in GGML affinity patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:56:29+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`6f38596`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6f38596fa9425429e366d6e1f3ce90047ce5d216)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: disable global GGML affinity after streaming regression
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
