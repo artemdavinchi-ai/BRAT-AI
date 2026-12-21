@@ -119,14 +119,15 @@ static struct ggml_tensor * qwen_conv1d(struct ggml_context * ctx,
                                         int k, int s, int d) {
     if (w->type == GGML_TYPE_Q8_0) {
         // BRAT_DAC_Q8_0_IM2COL_V1: GGML packs F32 patches to Q8_0.
-        const int64_t ic = x->ne[1], oc = w->ne[2], kk = (int64_t) k * x->ne[1];
-        if (kk != w->ne[0] || kk % 32) qt_throw("[DAC Q8] invalid conv row width");
+        const int64_t ic = x->ne[1], oc = w->ne[2], kk = (int64_t) k * x->ne[1], kpad = w->ne[0];
+        if (kk <= 0 || kk > kpad || (kpad % 32) != 0) qt_throw("[DAC Q8] invalid padded conv row width");
         struct ggml_tensor * shape = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, k, ic, oc, 1);
         struct ggml_tensor * input = ggml_reshape_4d(ctx, x, x->ne[0], 1, ic, x->ne[2]);
         struct ggml_tensor * patches = ggml_im2col(ctx, shape, input, s, 1, 0, 0, d, 1, false, GGML_TYPE_F32);
+        if (kpad > kk) patches = ggml_pad(ctx, patches, (int) (kpad - kk), 0, 0, 0);
         const int64_t out_t = patches->ne[1];
-        struct ggml_tensor * p2 = ggml_reshape_2d(ctx, patches, kk, out_t * x->ne[2]);
-        struct ggml_tensor * w2 = ggml_reshape_2d(ctx, w, kk, oc);
+        struct ggml_tensor * p2 = ggml_reshape_2d(ctx, patches, kpad, out_t * x->ne[2]);
+        struct ggml_tensor * w2 = ggml_reshape_2d(ctx, w, kpad, oc);
         struct ggml_tensor * m = ggml_mul_mat(ctx, w2, p2);
         struct ggml_tensor * y = ggml_reshape_3d(ctx, m, oc, out_t, x->ne[2]);
         return ggml_cont(ctx, ggml_permute(ctx, y, 1, 0, 2, 3));
