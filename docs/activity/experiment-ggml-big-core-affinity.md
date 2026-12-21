@@ -79,3 +79,14 @@
 > fix: interpolate affinity workflow GitHub context
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T03:45:33+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`e7178a3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e7178a349f4ec3bccdd5114d60362ef105daf89e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: expand CMake variables in GGML affinity patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
