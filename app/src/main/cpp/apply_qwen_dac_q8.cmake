@@ -13,22 +13,27 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V2")
     // BRAT_DAC_Q8_0_LOAD_V2: quantize only ordinary DAC convolution weights.
     const bool brat_dac = name.rfind("tok_dec.dec.", 0) == 0;
     const int64_t brat_k = src->ne[0] * src->ne[1];
+    const int64_t brat_kpad = (brat_k + 31) & ~INT64_C(31);
     const int64_t brat_oc = src->ne[2];
     const bool brat_type_ok = src->type == GGML_TYPE_F32 || src->type == GGML_TYPE_F16 || src->type == GGML_TYPE_BF16;
-    if (brat_dac && n_dims >= 2 && brat_k > 0 && brat_k % 32 == 0 && brat_type_ok) {
-        struct ggml_tensor * tensor = ggml_new_tensor_3d(wctx->ctx, GGML_TYPE_Q8_0, brat_k, 1, brat_oc);
+    if (brat_dac && n_dims >= 2 && brat_k > 0 && brat_oc > 0 && brat_type_ok) {
+        struct ggml_tensor * tensor = ggml_new_tensor_3d(wctx->ctx, GGML_TYPE_Q8_0, brat_kpad, 1, brat_oc);
         ggml_set_name(tensor, name.c_str());
         const void * raw = gf.mapping + gf.data_offset + gguf_get_tensor_offset(gf.gguf, idx);
-        const size_t n = (size_t) ggml_nelements(src);
-        auto f32 = std::make_unique<float[]>(n);
-        for (size_t i = 0; i < n; ++i) {
-            if (src->type == GGML_TYPE_F32) f32[i] = ((const float *) raw)[i];
-            else if (src->type == GGML_TYPE_F16) f32[i] = ggml_fp16_to_fp32(((const ggml_fp16_t *) raw)[i]);
-            else f32[i] = ggml_bf16_to_fp32(((const ggml_bf16_t *) raw)[i]);
+        auto f32 = std::make_unique<float[]>((size_t) brat_kpad * (size_t) brat_oc);
+        std::fill_n(f32.get(), (size_t) brat_kpad * (size_t) brat_oc, 0.0f);
+        for (int64_t oc = 0; oc < brat_oc; ++oc) {
+            for (int64_t k = 0; k < brat_k; ++k) {
+                const size_t si = (size_t) oc * (size_t) brat_k + (size_t) k;
+                const size_t di = (size_t) oc * (size_t) brat_kpad + (size_t) k;
+                if (src->type == GGML_TYPE_F32) f32[di] = ((const float *) raw)[si];
+                else if (src->type == GGML_TYPE_F16) f32[di] = ggml_fp16_to_fp32(((const ggml_fp16_t *) raw)[si]);
+                else f32[di] = ggml_bf16_to_fp32(((const ggml_bf16_t *) raw)[si]);
+            }
         }
         const size_t bytes = ggml_nbytes(tensor);
         auto qbuf = std::make_unique<float[]>((bytes + 3) / 4);
-        const size_t written = ggml_quantize_chunk(GGML_TYPE_Q8_0, f32.get(), qbuf.get(), 0, brat_oc, brat_k, nullptr);
+        const size_t written = ggml_quantize_chunk(GGML_TYPE_Q8_0, f32.get(), qbuf.get(), 0, brat_oc, brat_kpad, nullptr);
         if (written != bytes) qt_throw("[DAC Q8] quantized byte count mismatch for '%s'", name.c_str());
         wctx->pending.push_back({ tensor, qbuf.get(), bytes, 0 });
         wctx->staging.push_back(std::move(qbuf));
