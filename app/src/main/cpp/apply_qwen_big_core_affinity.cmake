@@ -86,7 +86,9 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     int brat_pool_kind = tpp->n_threads == 4 ? 1 : (tpp->n_threads == 2 ? 2 : 0);
     int brat_required_count = tpp->n_threads;
     int brat_tier_count = brat_pool_kind == 1 ? brat_fast_count : brat_slow_count;
-    bool brat_tier_ok = brat_affinity_ok && brat_pool_kind != 0 &&
+    // Never pin only one pool: both disjoint tiers must be complete, or both use GGML defaults.
+    bool brat_partition_ok = brat_affinity_ok && brat_fast_count >= 4 && brat_slow_count >= 2;
+    bool brat_tier_ok = brat_partition_ok && brat_pool_kind != 0 &&
         brat_tier_count >= brat_required_count;
 
     if (brat_tier_ok) {
@@ -129,7 +131,8 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     } else {
         const char * reason = !brat_affinity_ok ? "sched_getaffinity_failed" :
             (brat_pool_kind == 0 ? "unclassified_worker_count" :
-            (brat_tier_count < brat_required_count ? "insufficient_tier_cpus" : "frequency_data_unavailable"));
+            (brat_fast_count + brat_slow_count == 0 ? "frequency_data_unavailable" :
+            (!brat_partition_ok ? "incomplete_disjoint_partition" : "insufficient_tier_cpus")));
         brat_ggml_log_info(
             "[BRAT_CPU_SCHEDULER] policy=default workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d strict=unchanged reason=%s\n",
             tpp->n_threads, brat_allowed_count, brat_allowed_text,
