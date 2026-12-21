@@ -136,3 +136,95 @@ if(NOT S MATCHES "BRAT_DAC_Q8_ROUTE_LOG_V2")
 endif()
 
 
+
+# BRAT_Q8_CODEC_WIDE_V1: extend the same checked Q8 loader to codec encoder
+# and pre-convolution weights. Keep depthwise on its required F16 stock op.
+set(BRAT_CODEC_PIPELINE_CPP "${qwentts_source_SOURCE_DIR}/src/pipeline-codec.cpp")
+file(READ "${BRAT_DAC_WEIGHTS_FILE}" S)
+if(NOT S MATCHES "BRAT_Q8_CODEC_WIDE_V1")
+    set(OLD [=[
+    const bool brat_dac = name.rfind("tok_dec.dec.", 0) == 0;
+    const int64_t brat_k = src->ne[0] * src->ne[1];
+    const int64_t brat_kpad = (brat_k + 31) & ~INT64_C(31);
+]=])
+    set(NEW [=[
+    // All ordinary codec convolutions share this loader. Depthwise remains
+    // F16 because stock ggml_conv_1d_dw internally requires F16 im2col.
+    const bool brat_dac = true;
+    const bool brat_depthwise = name.find(".dwconv.weight") != std::string::npos;
+    const int64_t brat_k = src->ne[0] * src->ne[1];
+    const int64_t brat_kpad = brat_k;
+]=])
+    string(FIND "${S}" "${OLD}" P)
+    if(P EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 wide: loader geometry anchor missing")
+    endif()
+    string(REPLACE "${OLD}" "${NEW}" S "${S}")
+
+    set(OLD [=[
+    if (brat_dac && n_dims >= 2 && brat_k > 0 && brat_oc > 0 && brat_type_ok) {
+]=])
+    set(NEW [=[
+    if (brat_dac && !brat_depthwise && n_dims >= 2 && brat_k > 0 &&
+        (brat_k % 32) == 0 && brat_oc > 0 && brat_type_ok) {
+]=])
+    string(FIND "${S}" "${OLD}" P)
+    if(P EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 wide: eligibility anchor missing")
+    endif()
+    string(REPLACE "${OLD}" "${NEW}" S "${S}")
+
+    set(OLD [=[
+    if (src->type == GGML_TYPE_F16) {
+        return gf_load_tensor(wctx, gf, name);
+    }
+    if (src->type != GGML_TYPE_F32 && src->type != GGML_TYPE_BF16) {
+]=])
+    set(NEW [=[
+    if (brat_depthwise) {
+        return gf_load_tensor(wctx, gf, name);
+    }
+    // Explicit F32 fallback for non-block-aligned convolution rows.
+    return gf_load_tensor_f32(wctx, gf, name);
+    if (src->type != GGML_TYPE_F32 && src->type != GGML_TYPE_BF16) {
+]=])
+    string(FIND "${S}" "${OLD}" P)
+    if(P EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 wide: F32 fallback anchor missing")
+    endif()
+    string(REPLACE "${OLD}" "${NEW}" S "${S}")
+    file(WRITE "${BRAT_DAC_WEIGHTS_FILE}" "${S}")
+endif()
+
+# Remove the invalid private ggml_cgraph field inspection that prevented C++
+# compilation. Keep the public status diagnostic.
+file(READ "${BRAT_CODEC_PIPELINE_CPP}" S)
+if(S MATCHES "BRAT_DAC_Q8_STREAM_FAILURE_NODES_V1")
+    set(OLD [=[
+    if (st != GGML_STATUS_SUCCESS) {
+        qt_log(QT_LOG_ERROR, "[BRAT_DAC_Q8_STREAM_FAILURE_NODES_V1] status=%d nodes=%d",
+               (int) st, sg->gf->n_nodes);
+        for (int i = 0; i < sg->gf->n_nodes; ++i) {
+            const struct ggml_tensor * node = sg->gf->nodes[i];
+            qt_log(QT_LOG_ERROR,
+                "[BRAT_DAC_Q8_FAIL_NODE] index=%d name=%s op=%s type=%s ne=[%lld,%lld,%lld,%lld]",
+                i, node->name[0] ? node->name : "(unnamed)", ggml_op_name(node->op),
+                ggml_type_name(node->type), (long long) node->ne[0], (long long) node->ne[1],
+                (long long) node->ne[2], (long long) node->ne[3]);
+        }
+        return false;
+    }
+]=])
+    set(NEW [=[
+    if (st != GGML_STATUS_SUCCESS) {
+        qt_log(QT_LOG_ERROR, "[BRAT_DAC_Q8_STREAM_FAILURE_V2] graph_compute status=%d", (int) st);
+        return false;
+    }
+]=])
+    string(FIND "${S}" "${OLD}" P)
+    if(P EQUAL -1)
+        message(FATAL_ERROR "BRAT Q8 wide: invalid graph diagnostics anchor missing")
+    endif()
+    string(REPLACE "${OLD}" "${NEW}" S "${S}")
+    file(WRITE "${BRAT_CODEC_PIPELINE_CPP}" "${S}")
+endif()
