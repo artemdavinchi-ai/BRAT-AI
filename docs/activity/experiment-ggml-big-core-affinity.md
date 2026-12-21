@@ -277,3 +277,14 @@
 > Prioritize Codec DAC on high-frequency CPU cluster
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:49:51+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`9fef4ef`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9fef4efb08ae1ce604838e55382a5c14ea1103ec)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Deduplicate GGML affinity diagnostics across graph pool recreation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
