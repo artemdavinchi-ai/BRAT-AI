@@ -79,7 +79,8 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_Q8_0_SDOT_") != std::string::npos ||
         line.find("[BRAT_CPU_CAPS]") != std::string::npos ||
         line.find("[BRAT_Q8_0_SDOT_HIT]") != std::string::npos ||
-        line.find("[BRAT_CPU_SCHEDULER]") != std::string::npos;
+        line.find("[BRAT_CPU_SCHEDULER]") != std::string::npos ||
+        line.find("[BRAT_GGML_WORKER_CPU]") != std::string::npos;
 }
 
 struct BratQwenHandle {
