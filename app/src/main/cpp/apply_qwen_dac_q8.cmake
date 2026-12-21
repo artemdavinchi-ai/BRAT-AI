@@ -2,7 +2,7 @@ set(BRAT_CONV_FILE "${qwentts_source_SOURCE_DIR}/src/causal-trans-conv.h")
 set(BRAT_WEIGHTS_FILE "${qwentts_source_SOURCE_DIR}/src/gguf-weights.h")
 
 file(READ "${BRAT_WEIGHTS_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V1")
+if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V2")
   set(OLD [=[
     // F16 source: direct passthrough, no conversion.
     if (src->type == GGML_TYPE_F16) {
@@ -10,31 +10,11 @@ if(NOT S MATCHES "BRAT_DAC_Q8_0_LOAD_V1")
     }
 ]=])
   set(NEW [=[
-    // BRAT_DAC_Q8_0_LOAD_V1: quantize only DAC convolution weights.
-    if (name.rfind("tok_dec.dec.", 0) == 0) {
-        qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_SHAPE] name=%s dims=%d type=%s ne0=%lld ne1=%lld ne2=%lld ne3=%lld",
-               name.c_str(), n_dims, ggml_type_name(src->type),
-               (long long) src->ne[0], (long long) src->ne[1],
-               (long long) src->ne[2], (long long) src->ne[3]);
-    }
+    // BRAT_DAC_Q8_0_LOAD_V2: quantize only ordinary DAC convolution weights.
     const bool brat_dac = name.rfind("tok_dec.dec.", 0) == 0;
     const int64_t brat_k = src->ne[0] * src->ne[1];
     const int64_t brat_oc = src->ne[2];
     const bool brat_type_ok = src->type == GGML_TYPE_F32 || src->type == GGML_TYPE_F16 || src->type == GGML_TYPE_BF16;
-    ++brat_dac_q8_calls;
-    brat_dac_q8_last_name = name;
-    brat_dac_q8_last_type = ggml_type_name(src->type);
-    brat_dac_q8_last_dims = n_dims;
-    brat_dac_q8_last_k = brat_k;
-    if (brat_dac) {
-        ++brat_dac_q8_seen;
-        if (n_dims >= 2) ++brat_dac_q8_dims_ok;
-        if (brat_k > 0 && brat_k % 32 == 0) ++brat_dac_q8_k32_ok;
-        if (brat_type_ok) ++brat_dac_q8_type_ok;
-    }
-    qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_DECISION] name=%s dac=%d dims=%d type=%s K=%lld OC=%lld type_ok=%d",
-           name.c_str(), brat_dac ? 1 : 0, n_dims, ggml_type_name(src->type),
-           (long long) brat_k, (long long) brat_oc, brat_type_ok ? 1 : 0);
     if (brat_dac && n_dims >= 2 && brat_k > 0 && brat_k % 32 == 0 && brat_type_ok) {
         struct ggml_tensor * tensor = ggml_new_tensor_3d(wctx->ctx, GGML_TYPE_Q8_0, brat_k, 1, brat_oc);
         ggml_set_name(tensor, name.c_str());
