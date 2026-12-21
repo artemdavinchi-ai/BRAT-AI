@@ -156,3 +156,14 @@
 > fix: instrument DAC loader entry independently of cached Q8 patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T19:45:00+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`20f89c2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/20f89c272e0d95385363d269fdf1d0ef6b6d95d4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: ensure DAC diagnostic counter declarations exist in cached source
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
