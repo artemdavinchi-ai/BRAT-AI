@@ -1,7 +1,7 @@
 # BRAT_GGML_BIG_CORE_AFFINITY_V5
 # Partition independent Talker and Codec GGML pools into disjoint frequency tiers.
-# Talker (4 workers) receives the >=3.0 GHz tier; Codec (2 workers) receives
-# the remaining lower-frequency tier. Worker counts, polling and priority stay unchanged.
+# Talker receives the >=3.0 GHz tier; Codec receives the remaining lower-frequency tier.
+# Runtime worker counts are detected from the same env/auto policy as backend_cpu_n_threads().
 set(BRAT_GGML_CPU_C_SOURCE "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
 if(NOT EXISTS "${BRAT_GGML_CPU_C_SOURCE}")
     message(FATAL_ERROR "BRAT big-core affinity: expected GGML CPU source is missing: ${BRAT_GGML_CPU_C_SOURCE}")
