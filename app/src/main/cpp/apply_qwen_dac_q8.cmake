@@ -176,6 +176,48 @@ static struct ggml_tensor * qwen_causal_conv1d(struct ggml_context * ctx,
   file(WRITE "${BRAT_CONV_FILE}" "${S}")
 endif()
 
+# ConvTranspose weights are Q8_0 with IC padded to a full block; pad both
+# offline and streaming inputs identically before the Q8_0 x Q8_0 GEMM.
+file(READ "${BRAT_CONV_FILE}" S)
+if(NOT S MATCHES "BRAT_DAC_Q8_CTW_INPUT_PAD_V1")
+  set(OLD [=[
+    struct ggml_tensor * xt = ggml_cont(ctx, ggml_transpose(ctx, x));
+
+    // mul_mat contracts over IC: col [K*OC, T_in(, N)]
+]=])
+  set(NEW [=[
+    struct ggml_tensor * xt = ggml_cont(ctx, ggml_transpose(ctx, x));
+    if (w_perm->type == GGML_TYPE_Q8_0 && w_perm->ne[0] > xt->ne[0]) {
+        xt = ggml_pad(ctx, xt, (int) (w_perm->ne[0] - xt->ne[0]), 0, 0, 0);
+    }
+
+    // BRAT_DAC_Q8_CTW_INPUT_PAD_V1
+    // mul_mat contracts over padded IC: col [K*OC, T_in(, N)]
+]=])
+  string(FIND "${S}" "${OLD}" P)
+  if(P EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: offline ConvTranspose input anchor missing")
+  endif()
+  string(REPLACE "${OLD}" "${NEW}" S "${S}")
+  set(OLD [=[
+    struct ggml_tensor * xt  = ggml_cont(ctx, ggml_transpose(ctx, x));  // [IC, T, N]
+    struct ggml_tensor * col = ggml_mul_mat(ctx, w_perm, xt);           // [K*OC, T, N]
+]=])
+  set(NEW [=[
+    struct ggml_tensor * xt  = ggml_cont(ctx, ggml_transpose(ctx, x));  // [IC, T, N]
+    if (w_perm->type == GGML_TYPE_Q8_0 && w_perm->ne[0] > xt->ne[0]) {
+        xt = ggml_pad(ctx, xt, (int) (w_perm->ne[0] - xt->ne[0]), 0, 0, 0);
+    }
+    struct ggml_tensor * col = ggml_mul_mat(ctx, w_perm, xt);           // [K*OC, T, N]
+]=])
+  string(FIND "${S}" "${OLD}" P)
+  if(P EQUAL -1)
+    message(FATAL_ERROR "DAC Q8: streaming ConvTranspose input anchor missing")
+  endif()
+  string(REPLACE "${OLD}" "${NEW}" S "${S}")
+  file(WRITE "${BRAT_CONV_FILE}" "${S}")
+endif()
+
 file(READ "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c" GGML_CPU_SOURCE)
 if(NOT GGML_CPU_SOURCE MATCHES "ggml_vec_dot_q8_0_q8_0")
   message(FATAL_ERROR "DAC Q8: pinned GGML has no Q8_0 x Q8_0 vec_dot")
