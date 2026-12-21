@@ -255,3 +255,14 @@
 > Route all DAC conv weights through Q8 loader
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T21:21:15+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`f0845e2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f0845e206ce002bb0a1760b93b937b1ee6927ef0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix Q8 DAC im2col tensor dimensions and stream failure logs
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
