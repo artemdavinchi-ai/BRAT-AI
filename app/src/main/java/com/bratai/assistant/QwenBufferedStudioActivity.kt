@@ -229,7 +229,7 @@ class QwenBufferedStudioActivity : Activity() {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
             inputType = type
-            setSingleLine(type and InputType.TYPE_TEXT_FLAG_MULTI_LINE == 0)
+            setSingleLine((type and InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0)
             setPadding(dp(10), dp(5), dp(10), dp(5))
         }
 
