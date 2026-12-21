@@ -9,6 +9,18 @@ endif()
 
 file(READ "${BRAT_GGML_CPU_C_SOURCE}" BRAT_GGML_CPU_SOURCE)
 if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V6")
+    set(BRAT_GGML_LOG_FORWARD_OLD [=[
+#include "common.h"
+]=])
+    set(BRAT_GGML_LOG_FORWARD_NEW [=[
+#include "common.h"
+static void brat_ggml_log_info(const char * format, ...);
+]=])
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_GGML_LOG_FORWARD_OLD}" BRAT_GGML_LOG_FORWARD_OFFSET)
+    if(BRAT_GGML_LOG_FORWARD_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT affinity logger: pinned common.h include anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_GGML_LOG_FORWARD_OLD}" "${BRAT_GGML_LOG_FORWARD_NEW}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
     set(BRAT_GGML_THREADPOOL_NEW_OLD [=[
 static cpu_set_t brat_process_allowed_mask;
 static atomic_flag brat_process_allowed_lock = ATOMIC_FLAG_INIT;
