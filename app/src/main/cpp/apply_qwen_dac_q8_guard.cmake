@@ -4,7 +4,7 @@ set(BRAT_DAC_DECODER_FILE "${qwentts_source_SOURCE_DIR}/src/dac-decoder-v2.h")
 set(BRAT_DAC_CONV_FILE "${qwentts_source_SOURCE_DIR}/src/causal-trans-conv.h")
 
 file(READ "${BRAT_DAC_WEIGHTS_FILE}" S)
-if(NOT S MATCHES "BRAT_DAC_Q8_LOAD_COUNTER_V1")
+if(NOT S MATCHES "static int brat_dac_q8_calls")
     set(OLD [=[
 static struct ggml_tensor * gf_load_conv(WeightCtx * wctx, const GGUFModel & gf, const std::string & name) {
 ]=])
