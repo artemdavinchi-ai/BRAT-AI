@@ -309,6 +309,9 @@ class QwenBufferedStudioActivity : Activity() {
             statusText.text = "Проверь параметры синтеза: ${error.message}"
             return
         }
+        val voiceIdForRun = selectedModelId
+        val voiceNameForRun = characterNames[characterIds.indexOf(voiceIdForRun).coerceAtLeast(0)]
+        val codePointsForRun = text.codePointCount(0, text.length)
         saveCurrentSettings()
         val configuration = modelTemplate.runtimeConfiguration as Qwen3TtsRuntimeConfiguration
         val model = modelTemplate.copy(runtimeConfiguration = configuration.copy(
@@ -354,15 +357,15 @@ class QwenBufferedStudioActivity : Activity() {
                 QwenMp3Encoder.encode(samples, encoded, 64)
                 check(!cancellation.get()) { "Synthesis cancelled" }
                 val elapsedSeconds = (System.currentTimeMillis() - synthesisStartedAt).coerceAtLeast(1L) / 1000.0
-                val oldRate = preferences.getFloat("seconds_per_char_$selectedModelId", 0f)
-                val measuredRate = (elapsedSeconds / synthesisCodePoints.coerceAtLeast(1)).toFloat()
+                val oldRate = preferences.getFloat("seconds_per_char_$voiceIdForRun", 0f)
+                val measuredRate = (elapsedSeconds / codePointsForRun.coerceAtLeast(1)).toFloat()
                 val nextRate = if (oldRate > 0f) oldRate * 0.65f + measuredRate * 0.35f else measuredRate
-                preferences.edit().putFloat("seconds_per_char_$selectedModelId", nextRate).apply()
+                preferences.edit().putFloat("seconds_per_char_$voiceIdForRun", nextRate).apply()
 
                 val item = StudioItem(
                     id = encoded.nameWithoutExtension,
-                    voiceId = selectedModelId,
-                    voiceName = characterNames[characterIds.indexOf(selectedModelId).coerceAtLeast(0)],
+                    voiceId = voiceIdForRun,
+                    voiceName = voiceNameForRun,
                     text = text,
                     fileName = encoded.name,
                     createdAt = System.currentTimeMillis(),
@@ -398,6 +401,7 @@ class QwenBufferedStudioActivity : Activity() {
                 timerHandler.removeCallbacks(clockTick)
                 mainHandler.post {
                     if (!destroyed) {
+                        characterSpinner.isEnabled = true
                         updateSynthesizeAvailability()
                         cancelButton.visibility = View.GONE
                         cancelButton.isEnabled = true
