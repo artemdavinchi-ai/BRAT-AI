@@ -57,3 +57,14 @@
 > fix: freeze selected voice identity during synthesis
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T02:36:15+03:00
+
+- **Branch:** `experiment/qwen-buffered-studio`
+- **Commit:** [`142ece2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/142ece23a06eac00294731ca01a38205af912048)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: clarify multiline setting input type check
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
