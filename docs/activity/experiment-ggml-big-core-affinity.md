@@ -167,3 +167,14 @@
 > Expose selected CPU masks through GGML telemetry
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:29:22+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`aa248c3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/aa248c3b201966a97dd4e27fe896b7e3aafe6db2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Route all affinity diagnostics through GGML logger
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
