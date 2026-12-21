@@ -101,3 +101,14 @@
 > Fix DAC Q8 dimensional gate and log conversion decisions
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T07:18:41+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`9b46f63`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9b46f63425ccf27b8a4085d96e64f9fd6cd8ebe0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record Dec 21 TTS optimization session handoff
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
