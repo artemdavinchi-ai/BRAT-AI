@@ -79,3 +79,14 @@
 > Make advertising voice the default and clarify studio controls
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T02:57:48+03:00
+
+- **Branch:** `experiment/qwen-buffered-studio`
+- **Commit:** [`5efd4a9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5efd4a906c00f256b02527a6c6283648828f3be8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Disable packed Talker gate-up optimization
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
