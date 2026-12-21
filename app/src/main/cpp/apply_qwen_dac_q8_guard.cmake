@@ -122,8 +122,8 @@ if(NOT S MATCHES "BRAT_DAC_Q8_ROUTE_LOG_V1")
         ggml_conv_2d_direct(ctx, ggml_reshape_4d(ctx, w, w->ne[0], 1, w->ne[1], w->ne[2]),
 ]=])
     set(NEW [=[
-    qt_log(QT_LOG_WARN, "[BRAT_DAC_Q8_CONV] route=legacy_conv_2d_direct weight_type=%s",
-           ggml_type_name(w->type));
+    qt_throw("[DAC Q8] FATAL: ordinary DAC convolution '%s' reached non-Q8 weight type %s",
+             w->name, ggml_type_name(w->type));
     struct ggml_tensor * y =
         ggml_conv_2d_direct(ctx, ggml_reshape_4d(ctx, w, w->ne[0], 1, w->ne[1], w->ne[2]),
 ]=])
