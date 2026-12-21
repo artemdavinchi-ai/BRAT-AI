@@ -134,3 +134,14 @@
 > log allowed CPU indexes for affinity experiment
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:28:24+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`a519197`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a51919782293ad556751696f075c0f3446ee45b7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix GGML pool affinity with disjoint CPU frequency tiers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
