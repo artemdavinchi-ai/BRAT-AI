@@ -321,3 +321,14 @@
 > perf: pin Talker and Codec pools to shared big-core cluster
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T05:25:21+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`69567ef`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/69567efa86a9cbbf6c5a25732f8ca9c50a8be0af)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: remove duplicate affinity declarations
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
