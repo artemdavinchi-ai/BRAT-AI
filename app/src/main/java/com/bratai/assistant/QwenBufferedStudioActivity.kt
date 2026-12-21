@@ -84,7 +84,7 @@ class QwenBufferedStudioActivity : Activity() {
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             isSingleLine = false
-            isHorizontallyScrolling = false
+            setHorizontallyScrolling(false)
             minLines = 12
             maxLines = Int.MAX_VALUE
             setPadding(dp(14), dp(14), dp(14), dp(14))
