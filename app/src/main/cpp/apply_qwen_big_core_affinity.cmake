@@ -16,6 +16,19 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                 struct ggml_cplan * cplan) {
 ]=])
     set(BRAT_GGML_THREADPOOL_NEW_NEW [=[
+static void brat_ggml_log_info(const char * format, ...) {
+    char message[768];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(message, sizeof(message), format, args);
+    va_end(args);
+    ggml_log_callback callback = NULL;
+    void * user_data = NULL;
+    ggml_log_get(&callback, &user_data);
+    if (callback != NULL) callback(GGML_LOG_LEVEL_INFO, message, user_data);
+    else fprintf(stderr, "%s\\n", message);
+}
+
 static struct ggml_threadpool * ggml_threadpool_new_impl(
     struct ggml_threadpool_params * tpp,
                struct ggml_cgraph * cgraph,
@@ -79,6 +92,8 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     if (brat_tier_ok) {
         memset(tpp->cpumask, 0, sizeof(tpp->cpumask));
         int brat_selected_count = 0;
+        char brat_selected_text[256] = {0};
+        size_t brat_selected_used = 0;
         for (size_t cpu = 0; cpu < brat_cpu_limit; ++cpu) {
             if (!CPU_ISSET((int) cpu, &brat_allowed) || brat_freq[cpu] <= 0) continue;
             bool belongs_to_pool = brat_pool_kind == 1
@@ -86,21 +101,28 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
                 : brat_freq[cpu] < brat_fast_threshold_khz;
             if (belongs_to_pool) {
                 tpp->cpumask[cpu] = true;
+                int written = snprintf(brat_selected_text + brat_selected_used,
+                    sizeof(brat_selected_text) - brat_selected_used, "%s%zu",
+                    brat_selected_count == 0 ? "" : ",", cpu);
+                if (written > 0) {
+                    brat_selected_used += (size_t) written;
+                    if (brat_selected_used >= sizeof(brat_selected_text)) brat_selected_used = sizeof(brat_selected_text) - 1;
+                }
                 ++brat_selected_count;
             }
         }
         if (brat_selected_count >= brat_required_count) {
             tpp->strict_cpu = true;
-            fprintf(stderr,
-                "[BRAT_CPU_SCHEDULER] policy=disjoint_frequency_tiers pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d selected_count=%d strict=1\n",
+            brat_ggml_log_info(
+                "[BRAT_CPU_SCHEDULER] policy=disjoint_frequency_tiers pool=%s workers=%d allowed=%d allowed_cpus=%s threshold_khz=%lld fast_cpus=%d slow_cpus=%d selected_count=%d selected_cpus=%s strict=1\n",
                 brat_pool_kind == 1 ? "talker" : "codec",
                 tpp->n_threads, brat_allowed_count, brat_allowed_text,
-                brat_fast_threshold_khz, brat_fast_count, brat_slow_count, brat_selected_count);
+                brat_fast_threshold_khz, brat_fast_count, brat_slow_count, brat_selected_count, brat_selected_text);
         } else {
             // Restore the original default mask and strict flag on any validation failure.
             memcpy(tpp->cpumask, brat_original_mask, sizeof(tpp->cpumask));
             tpp->strict_cpu = brat_original_strict;
-            fprintf(stderr,
+            brat_ggml_log_info(
                 "[BRAT_CPU_SCHEDULER] policy=default pool=%s workers=%d reason=mask_validation_failed strict=unchanged\n",
                 brat_pool_kind == 1 ? "talker" : "codec", tpp->n_threads);
         }
@@ -139,7 +161,7 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
     static __thread bool brat_worker_cpu_logged = false;
     if (!brat_worker_cpu_logged) {
         brat_worker_cpu_logged = true;
-        fprintf(stderr, "[BRAT_GGML_WORKER_CPU] ith=%d cpu=%d\n",
+        brat_ggml_log_info("[BRAT_GGML_WORKER_CPU] ith=%d cpu=%d\n",
             state->ith, sched_getcpu());
     }
 #endif
