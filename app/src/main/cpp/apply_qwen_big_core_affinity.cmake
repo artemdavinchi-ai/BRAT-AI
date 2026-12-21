@@ -14,6 +14,7 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "BRAT_GGML_BIG_CORE_AFFINITY_V6")
 ]=])
     set(BRAT_GGML_LOG_FORWARD_NEW [=[
 #include "common.h"
+static atomic_int brat_worker_cpu_log_count = ATOMIC_VAR_INIT(0);
 static void brat_ggml_log_info(const char * format, ...);
 ]=])
     string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_GGML_LOG_FORWARD_OLD}" BRAT_GGML_LOG_FORWARD_OFFSET)
@@ -36,8 +37,6 @@ static bool brat_process_allowed_ok = false;
 static atomic_flag brat_scheduler_talker_logged = ATOMIC_FLAG_INIT;
 static atomic_flag brat_scheduler_codec_logged = ATOMIC_FLAG_INIT;
 static atomic_flag brat_scheduler_default_logged = ATOMIC_FLAG_INIT;
-// Keep only a small initial sample of worker placement across pool recreation.
-static atomic_int brat_worker_cpu_log_count = ATOMIC_VAR_INIT(0);
 
 static bool brat_get_initial_allowed(cpu_set_t * allowed) {
     while (atomic_flag_test_and_set_explicit(&brat_process_allowed_lock, memory_order_acquire)) {
