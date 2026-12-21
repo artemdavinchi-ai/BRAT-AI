@@ -28,6 +28,7 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_gemm_diagnostics.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_dac_q8.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_dac_q8_guard.cmake")
 
 # Install the bounded worker header into the pinned FetchContent source before
 # the qwen_core target is compiled, then apply the single-owner codec pipeline.
