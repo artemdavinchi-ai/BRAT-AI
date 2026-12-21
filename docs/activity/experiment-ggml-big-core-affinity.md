@@ -244,3 +244,14 @@
 > Keep cached CPU mask helper in generated GGML source
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:33:27+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`db13db4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/db13db4dd72a99cd74c6f430365af2c9dd9248b5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Capture actual GGML worker CPU placement in profiler journal
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
