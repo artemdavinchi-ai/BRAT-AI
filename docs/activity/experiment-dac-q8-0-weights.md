@@ -24,3 +24,14 @@
 > Enable DAC Q8_0 patch on isolated experiment branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T06:37:22+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`8a23867`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8a238675905dbbf76384348b78d9836f095ba7bf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Run Android CI for isolated DAC Q8 experiment
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
