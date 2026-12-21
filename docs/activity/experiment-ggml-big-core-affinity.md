@@ -211,3 +211,14 @@
 > Classify Talker and Codec pools from actual runtime thread settings
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:31:55+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`e115b08`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e115b08e6586fc89926b9b2355a7041e2d9d1b56)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Clarify runtime-derived pool sizing in affinity policy
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
