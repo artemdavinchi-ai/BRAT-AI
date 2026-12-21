@@ -233,3 +233,14 @@
 > Cache original allowed CPU set before GGML pins creator thread
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:33:01+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`17262ee`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/17262eec361a5978438da08a47aba688d3f97e04)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep cached CPU mask helper in generated GGML source
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
