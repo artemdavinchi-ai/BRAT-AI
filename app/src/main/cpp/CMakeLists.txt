@@ -24,7 +24,7 @@ if(NOT qwentts_source_POPULATED)
     FetchContent_Populate(qwentts_source)
 endif()
 
-# BRAT buffered MP3 export: pinned fixed-point Shine encoder (LGPL-2.1-or-later).
+# BRAT buffered MP3 export: pinned fixed-point Shine encoder (LGPL-2.0).
 FetchContent_Declare(
     brat_shine_source
     GIT_REPOSITORY https://github.com/toots/shine.git
