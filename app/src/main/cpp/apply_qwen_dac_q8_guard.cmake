@@ -11,6 +11,15 @@ static struct ggml_tensor * gf_load_conv(WeightCtx * wctx, const GGUFModel & gf,
     set(NEW [=[
 /* BRAT_DAC_Q8_LOAD_COUNTER_V1: reset per decoder load and verify all 26 kernels. */
 static int brat_dac_q8_loaded_count = 0;
+static int brat_dac_q8_calls = 0;
+static int brat_dac_q8_seen = 0;
+static int brat_dac_q8_dims_ok = 0;
+static int brat_dac_q8_k32_ok = 0;
+static int brat_dac_q8_type_ok = 0;
+static std::string brat_dac_q8_last_name;
+static std::string brat_dac_q8_last_type;
+static int brat_dac_q8_last_dims = 0;
+static int64_t brat_dac_q8_last_k = 0;
 
 static struct ggml_tensor * gf_load_conv(WeightCtx * wctx, const GGUFModel & gf, const std::string & name) {
 ]=])
@@ -47,6 +56,15 @@ static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_back
     set(NEW [=[
 static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {
     brat_dac_q8_loaded_count = 0;
+    brat_dac_q8_calls = 0;
+    brat_dac_q8_seen = 0;
+    brat_dac_q8_dims_ok = 0;
+    brat_dac_q8_k32_ok = 0;
+    brat_dac_q8_type_ok = 0;
+    brat_dac_q8_last_name.clear();
+    brat_dac_q8_last_type.clear();
+    brat_dac_q8_last_dims = 0;
+    brat_dac_q8_last_k = 0;
 ]=])
     string(FIND "${S}" "${OLD}" P)
     if(P EQUAL -1)
@@ -60,7 +78,11 @@ static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_back
     set(NEW [=[
     // BRAT_DAC_Q8_EXPECT_26_V1: fail closed; never silently benchmark a partial conversion.
     if (brat_dac_q8_loaded_count != 26) {
-        qt_throw("[DAC Q8] expected 26 quantized conv weights, loaded %d", brat_dac_q8_loaded_count);
+        qt_throw("[DAC Q8] expected 26 quantized conv weights, loaded %d; calls=%d dac=%d dims_ok=%d k32_ok=%d type_ok=%d last=%s type=%s dims=%d K=%lld",
+                 brat_dac_q8_loaded_count, brat_dac_q8_calls, brat_dac_q8_seen,
+                 brat_dac_q8_dims_ok, brat_dac_q8_k32_ok, brat_dac_q8_type_ok,
+                 brat_dac_q8_last_name.c_str(), brat_dac_q8_last_type.c_str(),
+                 brat_dac_q8_last_dims, (long long) brat_dac_q8_last_k);
     }
     qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_LOAD_SUMMARY] converted=%d expected=26", brat_dac_q8_loaded_count);
 
