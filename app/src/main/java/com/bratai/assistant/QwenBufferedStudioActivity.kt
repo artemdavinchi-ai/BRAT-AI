@@ -98,8 +98,10 @@ class QwenBufferedStudioActivity : Activity() {
                     id: Long
                 ) {
                     selectedModelId = characters[position].second
-                    synthesizeButton.isEnabled =
-                        registry.get(selectedModelId)?.installState == VoiceModelInstallState.READY
+                    if (::synthesizeButton.isInitialized) {
+                        synthesizeButton.isEnabled =
+                            registry.get(selectedModelId)?.installState == VoiceModelInstallState.READY
+                    }
                 }
             }
         }
@@ -186,7 +188,8 @@ class QwenBufferedStudioActivity : Activity() {
 
     private fun onModelReady() {
         if (destroyed) return
-        synthesizeButton.isEnabled = true
+        synthesizeButton.isEnabled =
+            registry.get(selectedModelId)?.installState == VoiceModelInstallState.READY
         statusText.text = "Модель установлена на устройстве. Синтез выполняется целиком в памяти."
     }
 
