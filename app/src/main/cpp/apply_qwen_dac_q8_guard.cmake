@@ -55,16 +55,16 @@ static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_back
     string(REPLACE "${OLD}" "${NEW}" S "${S}")
 
     set(OLD [=[
-    d->conv_post_b = gf_load_tensor(&wctx, gf, "tok_dec.dec.6.conv.bias");
+    if (!wctx_alloc(&wctx, backend)) {
 ]=])
     set(NEW [=[
-    d->conv_post_b = gf_load_tensor(&wctx, gf, "tok_dec.dec.6.conv.bias");
-
     // BRAT_DAC_Q8_EXPECT_26_V1: fail closed; never silently benchmark a partial conversion.
     if (brat_dac_q8_loaded_count != 26) {
         qt_throw("[DAC Q8] expected 26 quantized conv weights, loaded %d", brat_dac_q8_loaded_count);
     }
     qt_log(QT_LOG_INFO, "[BRAT_DAC_Q8_LOAD_SUMMARY] converted=%d expected=26", brat_dac_q8_loaded_count);
+
+    if (!wctx_alloc(&wctx, backend)) {
 ]=])
     string(FIND "${S}" "${OLD}" P)
     if(P EQUAL -1)
