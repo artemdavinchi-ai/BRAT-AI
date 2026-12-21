@@ -255,3 +255,14 @@
 > Capture actual GGML worker CPU placement in profiler journal
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:35:22+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`d25a0fa`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d25a0fa3ee983f0555a6ab0bc0718c64818b86fe)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Match upstream GGML threadpool anchor before injecting affinity helpers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
