@@ -40,6 +40,14 @@ object Qwen3TtsModelCatalog {
         runtimeConfiguration = Qwen3TtsRuntimeConfiguration(speakerName = "vivian")
     )
 
+    // Qwen CustomVoice's built-in Serena speaker is exposed in the studio
+    // under the character name "Сирена".
+    val sirenaDescriptor = leonDescriptor.copy(
+        id = "$MODEL_ID-sirena",
+        profileId = "sirena",
+        runtimeConfiguration = Qwen3TtsRuntimeConfiguration(speakerName = "serena")
+    )
+
     val descriptor: VoiceModelDescriptor
         get() = leonDescriptor
 
@@ -61,7 +69,7 @@ object Qwen3TtsModelCatalog {
     )
 
     fun createRegistry(): VoiceModelRegistry =
-        VoiceModelRegistry(listOf(leonDescriptor, ameliaDescriptor))
+        VoiceModelRegistry(listOf(leonDescriptor, ameliaDescriptor, sirenaDescriptor))
 
     /**
      * Restores the model after process restart. The installer verifies both
@@ -88,11 +96,12 @@ object Qwen3TtsModelCatalog {
             if (installed.exists()) runCatching { storage.delete(installed) }
             registerOrUpdate(registry, leonDescriptor)
             registerOrUpdate(registry, ameliaDescriptor)
+            registerOrUpdate(registry, sirenaDescriptor)
             return false
         }
 
         val checksum = packageChecksum()
-        listOf(leonDescriptor, ameliaDescriptor).forEach { profileDescriptor ->
+        listOf(leonDescriptor, ameliaDescriptor, sirenaDescriptor).forEach { profileDescriptor ->
             registerOrUpdate(
                 registry,
                 profileDescriptor.copy(
