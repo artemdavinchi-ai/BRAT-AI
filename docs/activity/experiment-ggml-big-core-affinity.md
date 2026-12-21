@@ -112,3 +112,14 @@
 > fix: allow AudioTrack to start on first Qwen PCM chunk
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:13:40+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`47d002c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/47d002cb6ddeee5d62cbc735e3025abf0161d1e1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: select fastest allowed CPUs for GGML pools
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
