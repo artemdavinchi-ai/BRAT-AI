@@ -145,3 +145,14 @@
 > debug: expose DAC Q8 loader rejection counts
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T19:41:54+03:00
+
+- **Branch:** `experiment/dac-q8-0-weights`
+- **Commit:** [`9d9daef`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9d9daef89bd41a6a4ca8c485b0e09eeef6b58e38)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: instrument DAC loader entry independently of cached Q8 patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
