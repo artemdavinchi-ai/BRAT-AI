@@ -200,3 +200,14 @@
 > Require complete disjoint CPU tiers before pinning either pool
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-21T04:31:47+03:00
+
+- **Branch:** `experiment/ggml-big-core-affinity`
+- **Commit:** [`4ed4a2a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4ed4a2a36b647a07725727c769da3f6591c5403f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Classify Talker and Codec pools from actual runtime thread settings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
