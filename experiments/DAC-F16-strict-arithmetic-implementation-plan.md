@@ -4,7 +4,8 @@ Status: implementation built and CI-verified on 2026-12-23. On-device runtime/pe
 
 ## Immutable base and pinned sources
 - BRAT base: `83933af97dfc08cbf531f17e2226d507cbb2df2f` (accepted B, after old-symbol CI fix).
-- Contract/planning branch: `optimization/dac-f16-full-v2-2026-12-23`.\n- Implementation branch: `optimization/dac-f16-implementation-2026-12-23`.
+- Contract/planning branch: `optimization/dac-f16-full-v2-2026-12-23`.
+- Implementation branch: `optimization/dac-f16-implementation-2026-12-23`.
 - Qwen: `ServeurpersoCom/qwentts.cpp@f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`.
 - GGML gitlink: `ServeurpersoCom/ggml@9b044a1dabb929ba14444fab3fdff5ddebe067ee`.
 
