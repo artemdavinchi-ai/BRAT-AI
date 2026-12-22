@@ -20,8 +20,8 @@ android {
 
         // Continue the app-wide installable version sequence after versionCode 1135.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1140
-        versionName = "0.3.5.9.8"
+        versionCode = 1141
+        versionName = "0.3.5.9.9"
         buildConfigField("String", "BRAT_GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
         buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"${System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
         buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
