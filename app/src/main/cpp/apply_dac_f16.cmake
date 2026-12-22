@@ -40,23 +40,23 @@ if(NOT ops MATCHES "BRAT_CONV2D_F16_IO")
 "Conv2D F16 write")
     brat_replace_once("${BRAT_OPS}"
 "    const int64_t space_per_patch   = knl_n * sizeof(float) + c_out * sizeof(float);"
-"    const int64_t space_per_patch = knl_n * sizeof(ggml_fp16_t) + c_out * sizeof(float);"
+"    const size_t im2col_elem_size = src->type == GGML_TYPE_F16 ? sizeof(ggml_fp16_t) : sizeof(float);\n    const int64_t space_per_patch = knl_n * im2col_elem_size + c_out * sizeof(float);"
 "F16 im2col workspace sizing")
     brat_replace_once("${BRAT_OPS}"
 "            float * dst_row = (float *) tmp + (p % patches_per_batch) * knl_n;"
-"            ggml_fp16_t * dst_row = (ggml_fp16_t *) tmp + (p % patches_per_batch) * knl_n;"
+"            void * dst_row = (char *)tmp + (p % patches_per_batch) * knl_n * im2col_elem_size;"
 "F16 im2col row")
     brat_replace_once("${BRAT_OPS}"
 "                        dst_row[dst_idx] = src_val;"
-"                        dst_row[dst_idx] = ggml_fp32_to_fp16(src_val);"
+"                        if (src->type == GGML_TYPE_F16) ((ggml_fp16_t *)dst_row)[dst_idx] = ggml_fp32_to_fp16(src_val);\n                        else ((float *)dst_row)[dst_idx] = src_val;"
 "F16 im2col write")
     brat_replace_once("${BRAT_OPS}"
 "        float * gemm_output = (float *) ((char *) tmp + patches_per_batch * knl_n * sizeof(float));"
-"        float * gemm_output = (float *) ((char *) tmp + patches_per_batch * knl_n * sizeof(ggml_fp16_t));"
+"        float * gemm_output = (float *) ((char *) tmp + patches_per_batch * knl_n * im2col_elem_size);"
 "F16 im2col/GEMM split")
     brat_replace_once("${BRAT_OPS}"
 "        ggml_call_mul_mat(kernel_type, GGML_TYPE_F32, params, patch_n, c_out, knl_n, tmp, knl_data, gemm_output);"
-"        ggml_call_mul_mat(kernel_type, GGML_TYPE_F16, params, patch_n, c_out, knl_n, tmp, knl_data, gemm_output);"
+"        ggml_call_mul_mat(kernel_type, src->type, params, patch_n, c_out, knl_n, tmp, knl_data, gemm_output);"
 "F16xF16 contraction with F32 accumulation")
 endif()
 
