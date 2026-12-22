@@ -46,3 +46,14 @@
 > Keep production streaming on default full native diagnostics behavior
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:06:12+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`92f0987`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/92f0987f6ff250afc9cb46b88ce265c9b73582ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Ensure native verbosity gate has getenv declaration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
