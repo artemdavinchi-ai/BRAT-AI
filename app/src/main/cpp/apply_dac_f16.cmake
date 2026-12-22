@@ -153,7 +153,7 @@ if(NOT dac MATCHES "BRAT_DAC_F16_PATH")
     string(REPLACE "    x = qwen_causal_conv1d(ctx, d->conv_post_w, d->conv_post_b, x, 7, 1);\n    return x;" "    x = qwen_causal_conv1d(ctx, d->conv_post_w, d->conv_post_b, x, 7, 1);\n    return ggml_cast(ctx, x, GGML_TYPE_F32);" dac "${dac}")
     string(REPLACE "    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_pre_w" "    if (x->type != GGML_TYPE_F16) x = ggml_cast(ctx, x, GGML_TYPE_F16);\n    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_pre_w" dac "${dac}")
     string(REPLACE "    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_post_w, d->conv_post_b, x, 7, 1, st->post);\n    return x;" "    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_post_w, d->conv_post_b, x, 7, 1, st->post);\n    return ggml_cast(ctx, x, GGML_TYPE_F32);" dac "${dac}")
-    string(REPLACE "    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;" "    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;\n    qt_log(QT_LOG_INFO, \"[BRAT_DAC_PRECISION] conv=F16 matmul=F32 accumulator=F32 snakebeta=%s entry=F32->F16 exit=F16->F32\", g_dac_snakebeta_f16 ? \"F16\" : \"F32\");" dac "${dac}")
+    string(REPLACE "    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;" "    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;\n    qt_log(QT_LOG_INFO, \"[BRAT_DAC_PRECISION] conv_input=F16 conv_weights=F16 conv_output=F16 im2col=F16 accumulator=F32 matmul=F32 matmul_boundary_casts=8 dac_entry_exit_casts=2 inter_layer_casts=0 snakebeta_mode=%s snakebeta_f32_mode_casts=%s\", g_dac_snakebeta_f16 ? \"F16_storage_F32_internal\" : \"F32_reference\", g_dac_snakebeta_f16 ? \"0\" : \"58\");" dac "${dac}")
     set(old [=[
 static struct ggml_tensor * dac_snake(struct ggml_context * ctx, struct ggml_tensor * x, const QwenDACSnake & s) {
     struct ggml_tensor * t = ggml_mul(ctx, x, s.a);      // a * x  (broadcast over T)
@@ -241,9 +241,10 @@ if(NOT codec MATCHES "BRAT_DAC_STREAM_STATE_F16")
     }
 ]=])
     string(FIND "${codec}" "${_reset_old}" _reset_at)
-    if(NOT _reset_at EQUAL -1)
-        string(REPLACE "${_reset_old}" "${_reset_new}" codec "${codec}")
+    if(_reset_at EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F16 patch: stream reset zeroing anchor missing")
     endif()
+    string(REPLACE "${_reset_old}" "${_reset_new}" codec "${codec}")
     file(WRITE "${BRAT_CODEC}" "${codec}")
 endif()
 
