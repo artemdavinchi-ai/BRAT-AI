@@ -35,3 +35,14 @@
 > Pin build checkout to exact best Qwen source commit
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T06:10:21+03:00
+
+- **Branch:** `release/qwen-best-rtf-direct`
+- **Commit:** [`c9bbde5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c9bbde5bb2d3f7724125a9a41797a017b28dd431)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Build Qwen best-run APK with installable version 0.3.5.9.6
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
