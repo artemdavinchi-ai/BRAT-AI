@@ -108,3 +108,14 @@ This change makes **all DAC convolution kernel weights F16**. It does not conver
 - Source inspection confirms the pinned CPU backend cannot satisfy this by graph casts: `GGML_TYPE_F16` uses `ggml_vec_dot_f16_f32` with `vec_dot_type=F32`; `GGML_OP_MUL_MAT` allocates F32 output; `CONV_2D` reads F32 activations, builds F32 im2col scratch, uses F32 GEMM output, and writes F32 destinations; fused Snake reads F32 alpha/inv_beta and evaluates via float; generic unary/binary F16 templates convert operands to float for the operation then cast back. `COL2IM_1D` has F32 accumulator. These are implementation blockers, not acceptable final behavior.
 - No code implementation or build has been committed on this branch yet. Do not claim C complete or start a release build until genuine F16 arithmetic kernels and type contracts are implemented and statically audited.
 - Required next work: add genuine F16-accumulating CPU kernels (not merely F16 storage) for DAC Conv2D/GEMM, ConvTranspose matmul + col2im, SnakeBeta, elementwise/residual ops; update graph constructors to create F16 outputs; convert all DAC weights/biases/Snake parameters; convert both offline and streaming paths/state/reset/snapshots; add runtime assertions/instrumentation that reject any internal F32 tensor or F32 accumulator; then compile/test and launch Voice CI for this exact branch.
+
+
+## Precision contract correction — 2026-12-23
+- Supersedes the earlier strict-all-F16 wording in this branch's DAC C notes: the user's intended split is **F16 convolution path, F32 matrix multiplication path**.
+- F16: convolution-side activation/weight/bias/parameter/output tensors, convolution scratch/interfaces, residual/skip tensors and DAC streaming convolution state.
+- F32: `GGML_OP_MUL_MAT` remains unchanged, including operands/interface, accumulation and result. This explicitly includes ConvTranspose's matmul stage. Convert its result back to F16 before F16 col2im / subsequent convolution-side work, with every boundary conversion instrumented.
+- Do not modify or replace GGML matmul kernels in this phase. Do not claim matmul accumulation is F16.
+- Regular Conv2D's existing implementation internally routes through F32 GEMM; adapt its convolution-facing storage/interfaces to F16 and document its actual contraction precision. Do not quietly call that accumulator F16.
+- SnakeBeta parameters and activation/output tensors must be stored as F16; verify and document the fused operation's internal math precision rather than claiming native F16 arithmetic without evidence.
+- Only planned F32 regions are the matmul path and its explicit boundaries, plus the single DAC entry F32→F16 and exit F16→F32 conversions. Instrument all conversions and reject unplanned F32 convolution tensors/state.
+- Updated implementation contract: `experiments/DAC-F16-strict-arithmetic-implementation-plan.md` (commit `b933b56c3acf6145510aa9b50e85848532739b2e`).
