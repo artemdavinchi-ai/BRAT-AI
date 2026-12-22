@@ -135,6 +135,14 @@ class QwenRuntimeSmokeTestPanel(
         }
     }
 
+    private fun diagnosticModeLabel(enabled: Boolean): String =
+        if (enabled) "Журнал: FULL · все события"
+        else "Журнал: SUMMARY · без per-chunk DEBUG"
+
+    private fun armKernelLabel(enabled: Boolean): String =
+        if (enabled) "ARM F16×F32 kernel: ON (ЭКСПЕРИМЕНТ)"
+        else "ARM F16×F32 kernel: OFF (штатный GGML)"
+
     private fun buildView(): View {
         val panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -189,21 +197,36 @@ class QwenRuntimeSmokeTestPanel(
         cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
         panel.addView(cpuThreadsInput)
         diagnosticsModeButton.text = "Журнал: FULL · все события"
+        diagnosticsModeButton.text = diagnosticModeLabel(journal.fullDetailEnabled)
         diagnosticsModeButton.setOnClickListener {
-            if (!synthesizeButton.isEnabled) return@setOnClickListener
+            // The journal mode is a session setting, not a control that depends on
+            // whether the model is loaded or the synthesize button is currently enabled.
             val next = !journal.fullDetailEnabled
             journal.setFullDetailEnabled(next)
-            diagnosticsModeButton.text = if (next) "Журнал: FULL · все события" else "Журнал: SUMMARY · без per-chunk DEBUG"
-            record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "DIAGNOSTIC_MODE_CHANGED", "Изменён режим детализации журнала.", mapOf("fullDetailEnabled" to next.toString()))
+            diagnosticsModeButton.text = diagnosticModeLabel(next)
+            record(
+                VoiceDiagnosticLevel.INFO,
+                "DIAGNOSTICS",
+                "DIAGNOSTIC_MODE_CHANGED",
+                "Изменён режим детализации журнала.",
+                mapOf(
+                    "fullDetailEnabled" to next.toString(),
+                    "mode" to if (next) "FULL" else "SUMMARY"
+                )
+            )
         }
         panel.addView(diagnosticsModeButton)
         armKernelButton.text = "ARM F16×F32 kernel: OFF (штатный GGML)"
         armKernelButton.setOnClickListener {
             experimentalArmF16F32 = !experimentalArmF16F32
-            armKernelButton.text = if (experimentalArmF16F32)
-                "ARM F16×F32 kernel: ON (ЭКСПЕРИМЕНТ)"
-            else
-                "ARM F16×F32 kernel: OFF (штатный GGML)"
+            armKernelButton.text = armKernelLabel(experimentalArmF16F32)
+            record(
+                VoiceDiagnosticLevel.INFO,
+                "QWEN_RUNTIME",
+                "ARM_F16F32_MODE_CHANGED",
+                "Изменён режим ARM F16×F32; значение будет зафиксировано для следующего синтеза.",
+                mapOf("experimentalArmF16F32" to experimentalArmF16F32.toString())
+            )
         }
         panel.addView(armKernelButton)
         synthesisModeButton.text = "Режим теста: STREAMING · ACCUMULATOR · AUDIOTRACK"
