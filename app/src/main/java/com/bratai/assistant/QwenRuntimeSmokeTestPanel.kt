@@ -58,6 +58,7 @@ class QwenRuntimeSmokeTestPanel(
     private val speakerInput = EditText(context)
     private val cpuThreadsInput = EditText(context)
     private val armKernelButton = Button(context)
+    private val diagnosticsModeButton = Button(context)
     private val testCounterText = TextView(context)
     private var experimentalArmF16F32 = false
     private var fixedSeedMode = true
@@ -182,6 +183,14 @@ class QwenRuntimeSmokeTestPanel(
         cpuThreadsInput.setTextColor(Color.WHITE)
         cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
         panel.addView(cpuThreadsInput)
+        diagnosticsModeButton.text = "Журнал: FULL · все события"
+        diagnosticsModeButton.setOnClickListener {
+            val next = !journal.fullDetailEnabled
+            journal.setFullDetailEnabled(next)
+            diagnosticsModeButton.text = if (next) "Журнал: FULL · все события" else "Журнал: SUMMARY · без per-chunk DEBUG"
+            record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "DIAGNOSTIC_MODE_CHANGED", "Изменён режим детализации журнала.", mapOf("fullDetailEnabled" to next.toString()))
+        }
+        panel.addView(diagnosticsModeButton)
         armKernelButton.text = "ARM F16×F32 kernel: OFF (штатный GGML)"
         armKernelButton.setOnClickListener {
             experimentalArmF16F32 = !experimentalArmF16F32
@@ -382,11 +391,12 @@ class QwenRuntimeSmokeTestPanel(
         )
         val selectedStreamingMode = streamingMode
         val selectedExperimentalArmF16F32 = experimentalArmF16F32
+        val selectedFullDiagnostics = journal.fullDetailEnabled
         synthesisModeButton.isEnabled = false
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString()))
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString(), "fullDiagnostics" to selectedFullDiagnostics.toString()))
         executor.execute {
             if (selectedStreamingMode) {
-                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32)
+                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32, selectedFullDiagnostics)
                 return@execute
             }
             val before = memorySnapshot()
@@ -489,7 +499,8 @@ class QwenRuntimeSmokeTestPanel(
         testNumber: Int,
         seed: Long,
         seedMode: String,
-        experimentalArmF16F32: Boolean
+        experimentalArmF16F32: Boolean,
+        fullDiagnostics: Boolean
     ) {
         val before = memorySnapshot()
         val started = System.nanoTime()
@@ -535,14 +546,15 @@ class QwenRuntimeSmokeTestPanel(
                 sampling,
                 speaker,
                 maxDurationMsOverride = 90_000L,
-                experimentalArmF16F32 = experimentalArmF16F32
+                experimentalArmF16F32 = experimentalArmF16F32,
+                fullDiagnostics = fullDiagnostics
             ) { chunk ->
                 val producedAtNs = System.nanoTime()
                 val index = ++chunkIndex
                 val sincePreviousMs = (producedAtNs - previousChunkAtNs) / 1_000_000L
                 val sinceStartMs = (producedAtNs - started) / 1_000_000L
                 previousChunkAtNs = producedAtNs
-                record(VoiceDiagnosticLevel.DEBUG, "QWEN_CHUNK", "PCM_CHUNK_PRODUCED",
+                if (fullDiagnostics) record(VoiceDiagnosticLevel.DEBUG, "QWEN_CHUNK", "PCM_CHUNK_PRODUCED",
                     "Qwen выдал очередной PCM-чанк", mapOf(
                         "chunkIndex" to index.toString(), "samples" to chunk.size.toString(),
                         "audioDurationMs" to (chunk.size * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE).toString(),
@@ -551,13 +563,13 @@ class QwenRuntimeSmokeTestPanel(
                         "producerThread" to Thread.currentThread().name
                     ))
                 val handoffStartedNs = System.nanoTime()
-                record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_STARTED",
+                if (fullDiagnostics) record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_STARTED",
                     "Передача PCM-блока в независимый аккумулятор.",
                     mapOf("chunkIndex" to index.toString(), "sinkType" to "ANDROID_AUDIO_TRACK",
                         "audioOutputEnabled" to "true", "producerThread" to Thread.currentThread().name))
                 val accepted = activeStream.write(chunk)
                 val handoffDurationMs = (System.nanoTime() - handoffStartedNs) / 1_000_000L
-                record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
+                if (fullDiagnostics || !accepted) record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
                     "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_COMPLETED", "Аккумулятор завершил приём PCM-блока.",
                     mapOf("chunkIndex" to index.toString(), "accepted" to accepted.toString(),
                         "sinkType" to "ANDROID_AUDIO_TRACK", "audioOutputEnabled" to "true",
@@ -607,6 +619,8 @@ class QwenRuntimeSmokeTestPanel(
                     "maxNewTokens" to sampling.maxNewTokens.toString()
                 )
             )
+            val diagnosticMetrics = journal.diagnosticMetrics()
+            record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "DIAGNOSTIC_OVERHEAD_SUMMARY", "Стоимость самого журнала за сессию.", diagnosticMetrics.mapValues { it.value.toString() })
             recordMemory("MEMORY_AFTER_STREAM_SYNTHESIS", before, after)
             onMain {
                 metricsText.text = "Потоковый синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
