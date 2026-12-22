@@ -123,3 +123,14 @@
 > Restore SnakeBeta selector after invalid thread input
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T02:17:50+03:00
+
+- **Branch:** `optimization/dac-f16-implementation-2026-12-23`
+- **Commit:** [`20bf7b4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/20bf7b44374a4cd76188976c3c3995d0c5e9fb55)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Declare SnakeBeta mode flag before DAC parameter loader
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
