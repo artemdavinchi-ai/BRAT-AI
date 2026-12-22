@@ -150,6 +150,32 @@ Use the same diagnostic APK, model, input, speaker, seed, sampling parameters, t
 7. Build on the isolated diagnostic branch with a unique versionCode (1140 is already used). Verify APK package/version/signature and artifact provenance.
 8. Only after code audit and build verification, provide the user with the APK and a controlled on-device test procedure.
 
+
+## 10. Follow-up fixes made after this checkpoint was corrected
+
+The following instrumentation-only fixes were committed on the isolated diagnostic branch after the baseline audit:
+
+- `e09d8691e39f44eba418aa8716b3f877c3afeb4f` — restored unconditional convolution gather-time accumulation whenever profiling is active; moved the verbose environment check to the `[BRAT_CONV_PROFILE]` text emission. SUMMARY now retains the numeric gather timer instead of silently reporting zero.
+- `6aced690ceb130801b9e143bb144851dd493b30f` — added `fullDiagnostics` to the native stream callback context. SUMMARY skips the per-chunk full PCM scan (min/max/RMS/NaN/Inf/range counters) and per-chunk `JNIChunkCallback` log formatting. PCM FloatArray creation, copy, callback delivery, sample counters and first-chunk timestamp remain unchanged.
+- `b27830e61c2141455be3a536c1d254795a8bbd1e` — removed full journal snapshot/string formatting/UI posting from the common `record()` call. The journal is rendered at explicit UI checkpoints (session start/end/export) rather than after every event. This removes repeated O(number-of-retained-events) UI formatting from the hot event path.
+- `7f17b79f2b1996643e934549ec49ab03e8b38fdc` — bumped the next diagnostic APK to versionCode `1141`, versionName `0.3.5.9.9`. VersionCode 1140 was already used by the earlier successful artifact; do not hand out a second build with the same install version.
+
+### CI state at the time of this update
+
+- Voice CI run #400, run ID `50970313460`, was in progress for commit `b27830e61c2141455be3a536c1d254795a8bbd1e` (the instrumentation fixes above, but before the versionCode 1141 bump). At last check, the Android SDK install step was still running; tests/build/upload had not yet started.
+- Documentation workflow run #1167, run ID `50970313475`, completed successfully.
+- No workflow run had yet appeared for the versionCode 1141 commit `7f17b79f2b1996643e934549ec49ab03e8b38fdc` at last check. Verify the run before claiming a 1141 APK exists.
+- None of these builds has been installed or runtime-tested on the user's POCO.
+
+### Remaining audit items
+
+- Verify whether run #400 completes and inspect its test/build result; it is not the final installable version because it carries versionCode 1140.
+- Confirm a new CI run is triggered for versionCode 1141. If no run appears, investigate the workflow trigger/connector event rather than claiming a build exists.
+- Check that the generated native code actually receives the intended CMake patch and that FULL logs DAC convolution lines while SUMMARY still accumulates the same gather/GEMM/scatter counters.
+- Consider a cheap non-allocating implementation of `is_profiler_message()`; it currently constructs a `std::string` for each native log line. Do not change this unless its cost is relevant and the behavior can be kept identical.
+- The current `recordTimeNs` is only time inside `VoiceDiagnosticJournal.record()`; it does not include caller-side map/string construction, JNI/native logging, serialization or export I/O. Report it as a partial journal cost, not total observer overhead.
+- The event journal still needs a measured serialization/export duration if the next iteration can add it without contaminating the synthesis timing.
+
 ## 9. Guardrails
 
 - One engine; one best-build baseline. No alternate-engine branch in this task.
