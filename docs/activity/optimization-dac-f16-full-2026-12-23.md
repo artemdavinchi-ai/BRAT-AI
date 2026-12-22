@@ -46,3 +46,14 @@
 > cleanup(voice): remove obsolete ARM profiler filter
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T00:20:38+03:00
+
+- **Branch:** `optimization/dac-f16-full-2026-12-23`
+- **Commit:** [`69f6878`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/69f68785c1afce32eedfbbcc3a349f08721d233a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): make cached ARM kernel removal deterministic
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
