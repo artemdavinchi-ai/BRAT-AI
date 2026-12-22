@@ -199,8 +199,13 @@ class QwenRuntimeSmokeTestPanel(
         diagnosticsModeButton.text = "Журнал: FULL · все события"
         diagnosticsModeButton.text = diagnosticModeLabel(journal.fullDetailEnabled)
         diagnosticsModeButton.setOnClickListener {
-            // The journal mode is a session setting, not a control that depends on
-            // whether the model is loaded or the synthesize button is currently enabled.
+            // Allow selection before model load, but freeze it while a loaded runtime
+            // is synthesizing so Kotlin filtering cannot diverge from the native mode
+            // snapshot captured at SYNTHESIS_STARTED.
+            if (runtimeLoaded && !synthesizeButton.isEnabled) {
+                Toast.makeText(context, "Режим журнала фиксируется на время синтеза.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val next = !journal.fullDetailEnabled
             journal.setFullDetailEnabled(next)
             diagnosticsModeButton.text = diagnosticModeLabel(next)
