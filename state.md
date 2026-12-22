@@ -119,3 +119,15 @@ This change makes **all DAC convolution kernel weights F16**. It does not conver
 - SnakeBeta parameters and activation/output tensors must be stored as F16; verify and document the fused operation's internal math precision rather than claiming native F16 arithmetic without evidence.
 - Only planned F32 regions are the matmul path and its explicit boundaries, plus the single DAC entry F32→F16 and exit F16→F32 conversions. Instrument all conversions and reject unplanned F32 convolution tensors/state.
 - Updated implementation contract: `experiments/DAC-F16-strict-arithmetic-implementation-plan.md` (commit `b933b56c3acf6145510aa9b50e85848532739b2e`).
+
+
+## Separate SnakeBeta precision experiment — 2026-12-23
+
+- SnakeBeta precision is an independent, switchable experiment; it is not forced to F16 as part of the initial convolution-path conversion.
+- Preserve an **F32 Reference** mode and add an **F16 Variant** mode.
+- Record parameter storage type, activation input/output types, actual internal compute/intermediate precision, backend/kernel route and every conversion. F16 storage must not be misreported as native F16 arithmetic.
+- Make the selected mode visible in per-synthesis diagnostics.
+- Compare both modes with identical model, text, voice, seed, sampling, CPU-thread and playback settings. Measure RTF, first chunk, SnakeBeta/DAC timing, memory/traffic, NaN/Inf/clipping, repeatability and audio quality.
+- Keep both modes available until measurements establish whether the F16 variant is acceptable. Do not silently replace the F32 reference.
+- This is separate from the staged matmul decision: first retain the existing F32 matmul path and compare SnakeBeta modes; matmul changes can then be evaluated independently.
+- Detailed proposal: `experiments/DAC-F16-strict-arithmetic-implementation-plan.md`, commit `ddac76d635a40c8aa0daa839eb2c44528b6734d9`.
