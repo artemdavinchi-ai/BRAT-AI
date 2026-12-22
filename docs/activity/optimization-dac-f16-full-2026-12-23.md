@@ -57,3 +57,14 @@
 > fix(voice): make cached ARM kernel removal deterministic
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T00:20:58+03:00
+
+- **Branch:** `optimization/dac-f16-full-2026-12-23`
+- **Commit:** [`25d197b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/25d197bc0cfba455f4968704f35d2762edc2464b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): target ARM cleanup within the dot function
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
