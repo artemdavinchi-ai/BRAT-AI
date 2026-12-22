@@ -24,3 +24,14 @@
 > docs: correct DAC precision contract to F16 conv and F32 matmul
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T01:52:45+03:00
+
+- **Branch:** `optimization/dac-f16-full-v2-2026-12-23`
+- **Commit:** [`c3187ca`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c3187ca2d607d25a2357dd2d950681ebf468026b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: correct DAC precision split to F16 conv and F32 matmul
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
