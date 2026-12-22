@@ -288,3 +288,14 @@
 > docs(voice): checkpoint 8-thread and ARM F16xF32 results
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T00:20:58+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`25d197b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/25d197bc0cfba455f4968704f35d2762edc2464b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): target ARM cleanup within the dot function
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
