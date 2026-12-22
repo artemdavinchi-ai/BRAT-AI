@@ -16,7 +16,7 @@ data class VoiceDiagnosticEvent(
     val sequence: Long = 0L,
     val elapsedNanos: Long = 0L,
     val threadName: String = "",
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 4,
     val droppedEventsTotal: Long = 0L
 )
 
@@ -26,7 +26,7 @@ data class VoiceDiagnosticEvent(
  */
 class VoiceDiagnosticJournal(
     val sessionId: String = UUID.randomUUID().toString(),
-    private val maxEvents: Int = 100000,
+    private val maxEvents: Int = 250000,
     private val wallClockMs: () -> Long = System::currentTimeMillis,
     private val monotonicNanos: () -> Long = System::nanoTime
 ) {
@@ -65,7 +65,7 @@ class VoiceDiagnosticJournal(
                 sequence = nextSequence++,
                 elapsedNanos = elapsedNanos,
                 threadName = Thread.currentThread().name,
-                schemaVersion = 2,
+                schemaVersion = 4,
                 droppedEventsTotal = droppedEventsTotal
             )
             events.addLast(item)
