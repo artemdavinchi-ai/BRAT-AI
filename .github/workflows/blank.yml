@@ -15,12 +15,13 @@ jobs:
       - name: Checkout exact best-run source
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          ref: 1a09d5935843a9f05e89aaa1e180bfac8ff5413f
+          fetch-depth: 1
 
       - name: Verify app source is unchanged from best Qwen run
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "1a09d5935843a9f05e89aaa1e180bfac8ff5413f"
+          test "$(git rev-parse HEAD)" = "1a09d5935843a9f05e89aaa1e180bfac8ff5413f"
           test "$(git rev-parse HEAD:app/build.gradle.kts)" = "dd89c0105d99d27a762ae4efd1b0b2ee90517a62"
           echo "Verified app source baseline: 1a09d5935843a9f05e89aaa1e180bfac8ff5413f"
           echo "App versionCode/versionName will use this workflow's monotonically increasing run number: #${GITHUB_RUN_NUMBER}"
