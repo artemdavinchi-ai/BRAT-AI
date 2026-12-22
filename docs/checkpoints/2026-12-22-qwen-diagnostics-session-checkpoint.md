@@ -297,3 +297,70 @@ Latest session:
 - The AudioTrack threshold remains 400.
 
 The user explicitly said these are the best RTF values seen across the preceding four days, while also noting that the work sequence has effectively lost about two days. Preserve the above plan and context as the authoritative handoff so the user can stop for food/rest without having to reconstruct it.
+
+
+## 12. Latest user-device session — 2026-12-22, nine fresh runs
+
+The user supplied this log directly as a GitHub URL; it was fetched and all 10,355 JSONL records parsed successfully.
+
+- File: `scrin/brat-qwen-a4cb2a90-d459-47c7-b2fa-9898404a3edc.jsonl`
+- URL: https://github.com/artemdavinchi-ai/BRAT-AI/blob/main/scrin/brat-qwen-a4cb2a90-d459-47c7-b2fa-9898404a3edc.jsonl
+- Session UUID: `a4cb2a90-d459-47c7-b2fa-9898404a3edc`
+- Blob SHA: `99798ae435972b8ef56dac474650607cfeb776c3`
+- 10,355 valid JSONL records; 0 dropped events.
+- Session elapsed: 172,717 ms.
+- Build metadata: versionName `0.3.5.9.9`, versionCode `1141`, Git SHA `8ee08a2dec9fbef4c47836440a45373bdfaa4ff4`, CI run #406 / ID `50970679977`.
+- Device: Xiaomi `2412DPC0AG`, device/product `rodin` / `rodin_global`, Android 17 / SDK 37, MT6899, arm64-v8a, 8 available processors.
+- Model: `qwen3-tts-0.6b-customvoice-q4-k-m`.
+- All nine tests use the same Russian prompt, Ryan speaker, fixed seed 42, temperature 0.9, topK 50, topP 1.0, repetition penalty 1.05, subtalker temperature 0.9/topK 50/topP 1.0, maxNewTokens 88, streaming playback.
+- **Every run reports `fullDiagnostics=true`**. This is not a clean low-overhead SUMMARY baseline; the journal mode is still not behaving as required.
+- The nine runs are grouped in the single session as two OFF runs, one OFF/ON boundary run #3 (ON), then six further ON runs. The testNumber counter restarts after the first three runs; identify runs by chronological order, not testNumber alone.
+
+### Nine-run results
+
+| Chronological run | ARM F16×F32 | App RTF | Native RTF | First chunk | Native CodecDecode |
+|---:|:---:|---:|---:|---:|---:|
+| 1 | OFF | 2.234 | 2.211 | 573 ms | 4,392.0 ms |
+| 2 | OFF | 2.412 | 2.408 | 448 ms | 5,141.4 ms |
+| 3 | ON | 2.192 | 2.187 | 458 ms | 4,510.5 ms |
+| 4 | ON | 2.267 | 2.264 | 608 ms | 4,498.2 ms |
+| 5 | ON | 2.199 | 2.194 | 445 ms | 4,557.6 ms |
+| 6 | ON | 2.279 | 2.274 | 468 ms | 4,328.0 ms |
+| 7 | ON | 2.212 | 2.202 | 469 ms | 4,347.6 ms |
+| 8 | ON | 2.339 | 2.333 | 630 ms | 4,755.5 ms |
+| 9 | ON | 2.231 | 2.225 | 528 ms | 4,616.0 ms |
+
+- OFF: 2 runs, mean app RTF **2.323**.
+- ON: 7 runs, mean app RTF **2.2456**.
+- Apparent mean difference: ON is about 3.3% lower RTF in this sample. This is preliminary only: unequal sample counts, run order and thermal/load variation prevent a reliable causal conclusion.
+- The user's qualitative observation before sharing the log was that the fresh clean runs were fluctuating around 2.0–2.2 and none went below 2.0. The parsed app RTFs in this specific file are 2.192–2.412; preserve both the user's observation and the actual file values without conflating them.
+- All nine runs produced 8 PCM chunks / 90,240 samples in the prior detailed parse; starvation count is 5 per run (45 total). All stream completion/playback completion events are present.
+- Stage durations show CodecDecode remains the largest measured native stage: 4.328–5.141 s. CodePredictor is around 2.096–2.480 s; TalkerDecode around 1.235–1.404 s. Do not equate CodePredictor with the user's separate “Codec Production” stage unless source mapping is verified.
+- DAC convolution profiler reports F32 convolution graph totals by run: 578,082; 664,917; 714,941; 612,896; 621,460; 556,575; 647,138; 612,464; 647,754 microseconds respectively. The diagnostic line identifies `op=CONV_2D`; this remains the F32 path.
+- All seven ON runs contain `BRAT_ARM_F16F32_HIT path=ggml_vec_dot_f16_f32`; both OFF runs report the stock GGML kernel selected. This proves activation of the ARM F16×F32 vector-dot kernel only. It does **not** prove DAC convolution weights or convolution calls are using F16.
+- Native stage lines (ms) by run:
+  - Run 1: PromptBuild 7.2; Prefill 432.7; TTFA 488.0; TalkerDecode 1,274.8; CodePredictor 2,195.3; HostCompose 1.7; CodecDecode 4,392.0; Total 8,314.3.
+  - Run 2: 5.6; 317.8; 365.1; 1,360.3; 2,226.8; 1.8; 5,141.4; Total 9,054.8.
+  - Run 3: 4.0; 327.6; 373.4; 1,280.7; 2,096.2; 1.6; 4,510.5; Total 8,222.0.
+  - Run 4: 55.5; 421.7; 522.1; 1,266.9; 2,261.6; 1.6; 4,498.2; Total 8,512.5.
+  - Run 5: 7.2; 306.2; 356.9; 1,254.6; 2,121.4; 1.9; 4,557.6; Total 8,250.1.
+  - Run 6: 14.8; 309.0; 375.0; 1,404.8; 2,480.2; 1.8; 4,328.0; Total 8,550.9.
+  - Run 7: 21.4; 314.2; 377.1; 1,346.0; 2,246.3; 1.8; 4,347.6; Total 8,278.5.
+  - Run 8: 7.4; 414.4; 497.2; 1,311.3; 2,269.0; 2.1; 4,755.5; Total 8,772.0.
+  - Run 9: 4.4; 385.9; 432.6; 1,235.0; 2,122.0; 1.6; 4,616.0; Total 8,366.5.
+  (Order: PromptBuild; Prefill; TTFA; TalkerDecode; CodePredictor; HostCompose; CodecDecode; Total.)
+- This log has 9,794 `NATIVE_PERF_LINE` records, 72 PCM produced/handoff/accumulated/consumed events of each type, 45 starvation events, and 9 diagnostic-overhead summaries. Detailed diagnostic output is still extensive; do not describe these as clean runs merely because the user called the tests “clean.”
+
+### Immediate handoff / user state
+
+The user explicitly said they are exhausted and cannot tolerate continuing the current frustrating loop. They asked to update this checkpoint to the present state. Treat this as a request to preserve work and stop pushing them into more tests or repeated explanations.
+
+At the next session:
+1. Read this checkpoint first; do not ask the user to restate the plan, logs, or device facts.
+2. Acknowledge the fatigue without turning it into a motivational speech. Do not demand another run.
+3. Resume from the authoritative sequence already defined in section 11: first fix the journal so compute only accumulates low-cost counters/timers and one complete detailed dump is emitted after synthesis; only then establish a trustworthy RTF baseline.
+4. Keep the two F16 experiments separate: DAC convolution-weight F16 conversion (verify actual DAC conv kernel and listen) and F16 matmul (verify actual matmul kernel/layout).
+5. Then implement real overlap/pipelining and cluster placement: DAC F16 on small cluster; Talker, Codec Production and Codec Decoder on big cluster; actual bounded chunk queue/double buffering and synchronization. Do not merely change affinity while retaining a serial pipeline.
+6. AudioTrack first-chunk threshold remains fixed at 400.
+7. Do not treat the latest ARM F16×F32 vector-dot result as proof of DAC convolution F16. Do not claim ON has conclusively won based on this unequal, noisy sample.
+8. Keep all work on the isolated diagnostic/optimization branch; do not alter main or the best-build baseline branch.
