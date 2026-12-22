@@ -17,7 +17,7 @@ fun interface QwenPcmChunkCallback {
 }
 
 internal interface QwenNativeApi {
-    fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int = 0): Long
+    fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int = 0, snakeBetaF16: Boolean = false): Long
     fun modelType(handle: Long): String
     fun languages(handle: Long): List<String>
     fun speakers(handle: Long): List<String>
@@ -53,7 +53,7 @@ internal interface QwenNativeApi {
 
 /** JNI declarations implemented by app/src/main/cpp/qwen_jni.cpp. */
 class QwenNativeBridge {
-    external fun nativeInitialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long
+    external fun nativeInitialize(talkerPath: String, codecPath: String, cpuThreads: Int, snakeBetaF16: Boolean): Long
     external fun nativeModelType(handle: Long): String
     external fun nativeLanguages(handle: Long): Array<String>
     external fun nativeSpeakers(handle: Long): Array<String>
@@ -102,10 +102,10 @@ class QwenNativeBridge {
 internal class JniQwenNativeApi(
     private val bridge: QwenNativeBridge = QwenNativeBridge()
 ) : QwenNativeApi {
-    override fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long {
+    override fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int, snakeBetaF16: Boolean): Long {
         require(cpuThreads in 0..8) { "Qwen CPU thread override must be 0 (auto) or 1..8" }
         loadLibrary()
-        return bridge.nativeInitialize(talkerPath, codecPath, cpuThreads)
+        return bridge.nativeInitialize(talkerPath, codecPath, cpuThreads, snakeBetaF16)
     }
 
     override fun modelType(handle: Long): String = bridge.nativeModelType(handle)
