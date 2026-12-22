@@ -310,6 +310,7 @@ class QwenRuntimeSmokeTestPanel(
     private fun startLoad() {
         if (!modelReady || runtimeLoaded) return
         loadButton.isEnabled = false
+        snakeBetaModeButton.isEnabled = false
         setStatus("Загружаю модель в нативный runtime…")
         val requestedCpuThreads = cpuThreadsInput.text?.toString()?.toIntOrNull() ?: 0
         if (requestedCpuThreads !in 0..8) {
@@ -365,6 +366,7 @@ class QwenRuntimeSmokeTestPanel(
                 onMain {
                     setStatus("Не удалось загрузить Qwen: ${error.message}")
                     loadButton.isEnabled = modelReady
+                    snakeBetaModeButton.isEnabled = true
                     renderLog()
                 }
             }
@@ -707,6 +709,7 @@ class QwenRuntimeSmokeTestPanel(
                     loadButton.isEnabled = modelReady
                     synthesizeButton.isEnabled = false
                     releaseButton.isEnabled = false
+                    snakeBetaModeButton.isEnabled = true
                     renderLog()
                 }
             } catch (error: Throwable) {
