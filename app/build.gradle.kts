@@ -15,13 +15,10 @@ android {
             abiFilters += setOf("arm64-v8a")
         }
 
-        val buildNumber =
-            System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-
-        // Continue the app-wide installable version sequence after versionCode 1135.
-        // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1136
-        versionName = "0.3.$buildNumber"
+        // Installable update after the user's current 0.3.5.9.5 / versionCode 1137.
+        // Keep this version fixed; GitHub Actions run numbers are not app version numbers.
+        versionCode = 1138
+        versionName = "0.3.5.9.6"
     }
 
     signingConfigs {
