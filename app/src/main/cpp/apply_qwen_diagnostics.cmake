@@ -948,7 +948,7 @@ endif()
 # It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
 set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
 file(READ "${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
-if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V3")
+if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V2")
     set(BRAT_VEC_INCLUDE_OLD [=[
 #include "vec.h"
 
@@ -980,7 +980,7 @@ if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V3")
 void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_fp16_t * GGML_RESTRICT x, size_t bx, const float * GGML_RESTRICT y, size_t by, int nrc) {
 ]=])
     set(BRAT_ARM_KERNEL_INSERT [=[
-// BRAT_ARM_F16F32_NATIVE_CONTROL_V3: the switch lives in GGML, not in JNI env state.
+// BRAT_ARM_F16F32_NATIVE_CONTROL_V2: the switch lives in GGML, not in JNI env state.
 static std::atomic<bool> brat_arm_f16f32_enabled{false};
 static std::atomic<uint64_t> brat_arm_f16f32_generation{0};
 
