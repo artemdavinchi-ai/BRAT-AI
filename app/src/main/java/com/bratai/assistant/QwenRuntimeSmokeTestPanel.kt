@@ -10,8 +10,12 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.graphics.Color
 import android.os.Debug
+import android.os.BatteryManager
+import android.os.PowerManager
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
+import android.content.IntentFilter
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -23,6 +27,7 @@ import android.widget.Toast
 import java.io.File
 import java.util.Locale
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeoutException
 
@@ -38,7 +43,7 @@ class QwenRuntimeSmokeTestPanel(
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
-    private val journal = VoiceDiagnosticJournal()
+    private val journal = VoiceDiagnosticJournal(maxEvents = 250000)
     private val playback = AndroidAudioTrackPlayback(journal)
 
     private val statusText = TextView(context)
@@ -85,7 +90,18 @@ class QwenRuntimeSmokeTestPanel(
                 "sinkType" to "ANDROID_AUDIO_TRACK",
                 "audioOutputEnabled" to "true",
                 "audioTrackCreated" to "false",
-                "journalSchemaVersion" to "2",
+                "journalSchemaVersion" to "4",
+                "appPackage" to context.packageName,
+                "appVersionName" to runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" }.getOrDefault("unknown"),
+                "appVersionCode" to runCatching { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toString() }.getOrDefault("unknown"),
+                "buildGitSha" to BuildConfig.BRAT_GIT_SHA,
+                "buildRunId" to BuildConfig.BRAT_BUILD_RUN,
+                "processId" to android.os.Process.myPid().toString(),
+                "buildFingerprint" to android.os.Build.FINGERPRINT,
+                "buildId" to android.os.Build.ID,
+                "buildIncremental" to android.os.Build.VERSION.INCREMENTAL,
+                "kernelVersion" to readDiagnosticFile("/proc/version"),
+                "bootId" to readDiagnosticFile("/proc/sys/kernel/random/boot_id"),
                 "manufacturer" to android.os.Build.MANUFACTURER,
                 "model" to android.os.Build.MODEL,
                 "device" to android.os.Build.DEVICE,
@@ -100,6 +116,7 @@ class QwenRuntimeSmokeTestPanel(
                 "nativeLibraryDir" to context.applicationInfo.nativeLibraryDir
             )
         )
+        recordEnvironmentSnapshot("SESSION_START")
         renderLog()
         setStatus("Проверяю установленную модель…")
         executor.execute {
@@ -118,6 +135,7 @@ class QwenRuntimeSmokeTestPanel(
                 else "Установленная пара Qwen не найдена или неполна.",
                 mapOf("modelId" to Qwen3TtsModelCatalog.MODEL_ID)
             )
+            recordModelArtifactSnapshot()
             onMain {
                 setStatus(
                     if (installed) "Модель установлена. Runtime ещё не загружен."
@@ -314,6 +332,7 @@ class QwenRuntimeSmokeTestPanel(
                     )
                 )
                 recordMemory("MEMORY_AFTER_LOAD", before, after)
+                recordEnvironmentSnapshot("AFTER_MODEL_LOAD")
                 onMain {
                     metadataText.text = "Тип: ${metadata.modelType}\nCPU threads: ${if (requestedCpuThreads == 0) "upstream auto" else requestedCpuThreads}\nЯзыки: ${metadata.languages.joinToString()}\nСпикеры: ${metadata.speakers.joinToString()}"
                     metricsText.text = "Холодная загрузка: ${durationMs} мс\n${formatMemory(after)}"
@@ -493,8 +512,11 @@ class QwenRuntimeSmokeTestPanel(
     ) {
         val before = memorySnapshot()
         val started = System.nanoTime()
+        recordEnvironmentSnapshot("SYNTHESIS_START", testNumber)
         var stream: VoiceAudioStream? = null
         var chunkIndex = 0
+        val telemetryRunning = AtomicBoolean(false)
+        var telemetryThread: Thread? = null
         try {
             val activeStream = playback.beginStream(
                 sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
@@ -528,6 +550,16 @@ class QwenRuntimeSmokeTestPanel(
                 }
             )
             stream = activeStream
+            telemetryRunning.set(true)
+            telemetryThread = Thread({
+                var sampleIndex = 0
+                while (telemetryRunning.get()) {
+                    try { Thread.sleep(1000L) } catch (_: InterruptedException) { break }
+                    if (!telemetryRunning.get()) break
+                    sampleIndex++
+                    recordEnvironmentSnapshot("SYNTHESIS_SAMPLE", testNumber, sampleIndex)
+                }
+            }, "BRAT-QwenTelemetry").apply { isDaemon = true; start() }
             var previousChunkAtNs = started
             val stats = runtime.synthesizeDiagnosticStreaming(
                 phrase,
@@ -608,6 +640,7 @@ class QwenRuntimeSmokeTestPanel(
                 )
             )
             recordMemory("MEMORY_AFTER_STREAM_SYNTHESIS", before, after)
+            recordEnvironmentSnapshot("SYNTHESIS_NATIVE_RETURN", testNumber)
             onMain {
                 metricsText.text = "Потоковый синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
                     "Первый PCM: ${stats.firstChunkMs} мс · чанков: ${stats.chunkCount}\n" +
@@ -629,12 +662,17 @@ class QwenRuntimeSmokeTestPanel(
             stream?.cancel()
             val event = if (error is TimeoutException) "STREAM_SYNTHESIS_TIMEOUT" else "STREAM_SYNTHESIS_FAILED"
             recordError(event, error, "QWEN_SYNTHESIS")
+            recordEnvironmentSnapshot("SYNTHESIS_ERROR", testNumber)
             onMain {
                 setStatus("Ошибка потокового синтеза: ${error.message}")
                 synthesizeButton.isEnabled = synthesisCount < 5
                 synthesisModeButton.isEnabled = true
                 renderLog()
             }
+        } finally {
+            telemetryRunning.set(false)
+            telemetryThread?.interrupt()
+            runCatching { telemetryThread?.join(1500L) }
         }
     }
 
@@ -686,6 +724,78 @@ class QwenRuntimeSmokeTestPanel(
         runCatching { executor.execute(action) }
     }
 
+
+    private fun readDiagnosticFile(path: String): String =
+        runCatching { File(path).readText().trim().take(4096) }.getOrDefault("unavailable")
+
+    private fun recordEnvironmentSnapshot(stage: String, testNumber: Int? = null, sampleIndex: Int? = null) {
+        val attributes = linkedMapOf<String, String>(
+            "stage" to stage,
+            "elapsedRealtimeMs" to SystemClock.elapsedRealtime().toString(),
+            "uptimeMs" to SystemClock.uptimeMillis().toString(),
+            "loadAverage" to readDiagnosticFile("/proc/loadavg"),
+            "processStatus" to readDiagnosticFile("/proc/self/status")
+                .lineSequence()
+                .filter { it.startsWith("VmRSS:") || it.startsWith("VmHWM:") || it.startsWith("VmSize:") || it.startsWith("Threads:") || it.startsWith("voluntary_ctxt_switches:") || it.startsWith("nonvoluntary_ctxt_switches:") }
+                .joinToString(";"),
+            "processStat" to readDiagnosticFile("/proc/self/stat"),
+            "systemCpuStat" to readDiagnosticFile("/proc/stat").lineSequence().firstOrNull().orEmpty(),
+            "cpuOnline" to readDiagnosticFile("/sys/devices/system/cpu/online"),
+            "cpuGovernorPolicy0" to readDiagnosticFile("/sys/devices/system/cpu/cpufreq/policy0/scaling_governor"),
+            "cpuFreqPolicy0KHz" to readDiagnosticFile("/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq"),
+            "cpuMinPolicy0KHz" to readDiagnosticFile("/sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq"),
+            "cpuMaxPolicy0KHz" to readDiagnosticFile("/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"),
+            "thermalStatus" to runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus.toString()
+                } else "unsupported"
+            }.getOrDefault("unavailable")
+        )
+        for (cpu in 0..7) {
+            attributes["cpu${cpu}FreqKHz"] =
+                readDiagnosticFile("/sys/devices/system/cpu/cpu${cpu}/cpufreq/scaling_cur_freq")
+        }
+        val battery = runCatching {
+            context.registerReceiver(null, IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        if (battery != null) {
+            attributes["batteryLevel"] = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1).toString()
+            attributes["batteryScale"] = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1).toString()
+            attributes["batteryTemperatureTenthsC"] = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1).toString()
+            attributes["batteryVoltageMv"] = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1).toString()
+            attributes["batteryHealth"] = battery.getIntExtra(BatteryManager.EXTRA_HEALTH, -1).toString()
+            attributes["batteryStatus"] = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1).toString()
+            attributes["batteryPlugged"] = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1).toString()
+        }
+        testNumber?.let { attributes["testNumber"] = it.toString() }
+        sampleIndex?.let { attributes["sampleIndex"] = it.toString() }
+        journal.record(VoiceDiagnosticLevel.INFO, "DEVICE_TELEMETRY", "ENVIRONMENT_SNAPSHOT",
+            "Снимок системной нагрузки, частот CPU, thermal и батареи.", attributes)
+    }
+
+    private fun recordModelArtifactSnapshot() {
+        val descriptor = registry.get(Qwen3TtsModelCatalog.MODEL_ID)
+        val root = descriptor?.modelLocation?.let(::File)
+        val config = descriptor?.runtimeConfiguration as? Qwen3TtsRuntimeConfiguration
+        val expected = Qwen3TtsModelCatalog.packageDefinition.artifacts.associateBy { it.fileName }
+        val attributes = linkedMapOf<String, String>(
+            "modelId" to Qwen3TtsModelCatalog.MODEL_ID,
+            "modelVersion" to Qwen3TtsModelCatalog.MODEL_VERSION,
+            "modelLocation" to (root?.absolutePath ?: "unavailable"),
+            "modelPackageChecksum" to (descriptor?.checksumSha256 ?: "unavailable")
+        )
+        listOfNotNull(config?.talkerModelFile, config?.codecModelFile).forEach { fileName ->
+            val file = root?.let { File(it, fileName) }
+            val key = fileName.replace('.', '_')
+            attributes["${key}_exists"] = (file?.isFile == true).toString()
+            attributes["${key}_bytes"] = (file?.length() ?: -1L).toString()
+            attributes["${key}_lastModifiedMs"] = (file?.lastModified() ?: 0L).toString()
+            attributes["${key}_expectedSha256"] = expected[fileName]?.sha256 ?: "unavailable"
+        }
+        journal.record(VoiceDiagnosticLevel.INFO, "MODEL_ARTIFACTS", "MODEL_FILES_SNAPSHOT",
+            "Идентификаторы и размеры установленной пары модели; SHA указаны как контрольные значения установщика, не пересчитаны в этой сессии.", attributes)
+    }
+
     private fun memorySnapshot(): Map<String, Long> {
         val javaRuntime = Runtime.getRuntime()
         val native = Debug.getNativeHeapAllocatedSize()
@@ -700,7 +810,10 @@ class QwenRuntimeSmokeTestPanel(
             "nativeHeapBytes" to native,
             "processPssBytes" to (memoryInfo.totalPss.toLong() * 1024L),
             "systemAvailableBytes" to systemMemory.availMem,
-            "systemTotalBytes" to systemMemory.totalMem
+            "systemTotalBytes" to systemMemory.totalMem,
+            "processCpuTimeMs" to android.os.Process.getElapsedCpuTime(),
+            "threadCpuTimeNs" to Debug.threadCpuTimeNanos(),
+            "elapsedRealtimeMs" to SystemClock.elapsedRealtime()
         )
     }
 
