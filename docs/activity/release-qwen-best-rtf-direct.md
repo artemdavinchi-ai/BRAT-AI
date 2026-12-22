@@ -46,3 +46,14 @@
 > Build Qwen best-run APK with installable version 0.3.5.9.6
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T06:12:50+03:00
+
+- **Branch:** `release/qwen-best-rtf-direct`
+- **Commit:** [`e879142`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e879142be8a11da59745061b5cfca74e0b8566d8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep only APK in workflow artifact
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
