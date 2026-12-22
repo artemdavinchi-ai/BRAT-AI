@@ -948,7 +948,7 @@ endif()
 # It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
 set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
 file(READ "${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
-if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V2")
+if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V3")
     set(BRAT_VEC_INCLUDE_OLD [=[
 #include "vec.h"
 
@@ -985,9 +985,8 @@ static std::atomic<bool> brat_arm_f16f32_enabled{false};
 static std::atomic<uint64_t> brat_arm_f16f32_generation{0};
 
 extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled) {
-    if (enabled) {
-        brat_arm_f16f32_generation.fetch_add(1, std::memory_order_acq_rel);
-    }
+    // Every synthesis gets a fresh generation, including OFF runs.
+    brat_arm_f16f32_generation.fetch_add(1, std::memory_order_acq_rel);
     brat_arm_f16f32_enabled.store(enabled, std::memory_order_release);
 }
 
@@ -1036,26 +1035,35 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
 ]=])
     set(BRAT_ARM_DISPATCH_NEW [=[
 #if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
-    if (brat_arm_f16f32_enabled.load(std::memory_order_acquire)) {
-        if (brat_arm_fp16_vector_available()) {
-            // Report the path once per worker thread; never perform a contended
-            // atomic increment inside the GEMM inner loop being benchmarked.
-            static thread_local uint64_t brat_arm_f16f32_last_reported_generation = 0;
-            const uint64_t brat_arm_f16f32_current_generation =
-                brat_arm_f16f32_generation.load(std::memory_order_acquire);
-            if (brat_arm_f16f32_last_reported_generation != brat_arm_f16f32_current_generation) {
-                GGML_LOG_INFO("[BRAT_ARM_F16F32_HIT] path=ggml_vec_dot_f16_f32 generation=%llu\n",
-                    static_cast<unsigned long long>(brat_arm_f16f32_current_generation));
-                brat_arm_f16f32_last_reported_generation = brat_arm_f16f32_current_generation;
-            }
-            *s = (float) brat_arm_f16_f32_dot(n, x, y);
-            return;
+    const bool brat_arm_f16f32_requested =
+        brat_arm_f16f32_enabled.load(std::memory_order_acquire);
+    const bool brat_arm_f16f32_available =
+        brat_arm_f16f32_requested && brat_arm_fp16_vector_available();
+    // The custom path handles one contiguous result. Unsupported multi-result
+    // layouts deliberately retain the upstream implementation.
+    const bool brat_arm_f16f32_layout_supported = (nrc == 1);
+    static thread_local uint64_t brat_arm_f16f32_last_reported_generation = 0;
+    const uint64_t brat_arm_f16f32_current_generation =
+        brat_arm_f16f32_generation.load(std::memory_order_acquire);
+    if (brat_arm_f16f32_last_reported_generation != brat_arm_f16f32_current_generation) {
+        if (!brat_arm_f16f32_requested) {
+            GGML_LOG_INFO("[BRAT_ARM_F16F32_STOCK_PATH] path=ggml_vec_dot_f16_f32 generation=%llu\\n",
+                static_cast<unsigned long long>(brat_arm_f16f32_current_generation));
+        } else if (!brat_arm_f16f32_available) {
+            GGML_LOG_WARN("[BRAT_ARM_F16F32_FALLBACK] reason=HWCAP_ASIMDHP_unavailable generation=%llu\\n",
+                static_cast<unsigned long long>(brat_arm_f16f32_current_generation));
+        } else if (!brat_arm_f16f32_layout_supported) {
+            GGML_LOG_INFO("[BRAT_ARM_F16F32_FALLBACK] reason=unsupported_nrc generation=%llu\\n",
+                static_cast<unsigned long long>(brat_arm_f16f32_current_generation));
+        } else {
+            GGML_LOG_INFO("[BRAT_ARM_F16F32_HIT] path=ggml_vec_dot_f16_f32 generation=%llu\\n",
+                static_cast<unsigned long long>(brat_arm_f16f32_current_generation));
         }
-        static thread_local bool brat_arm_f16f32_fallback_reported = false;
-        if (!brat_arm_f16f32_fallback_reported) {
-            GGML_LOG_WARN("[BRAT_ARM_F16F32_FALLBACK] reason=HWCAP_ASIMDHP_unavailable\n");
-            brat_arm_f16f32_fallback_reported = true;
-        }
+        brat_arm_f16f32_last_reported_generation = brat_arm_f16f32_current_generation;
+    }
+    if (brat_arm_f16f32_available && brat_arm_f16f32_layout_supported) {
+        *s = (float) brat_arm_f16_f32_dot(n, x, y);
+        return;
     }
 #endif
     ggml_float sumf = 0.0;
