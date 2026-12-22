@@ -504,3 +504,41 @@ The 4-thread series is materially better overall than the 8-thread series. Four 
 
 ### Next operating rule
 Continue with 4 threads by default. For each new optimization, include an 8-thread comparison only if the underlying work is CPU/math-bound and the thread-count variable can plausibly affect that technology. Change one optimization at a time; keep all other runtime settings fixed.
+
+
+## 15. Checkpoint — full DAC convolution-weight F16 conversion and ARM switch removal (2026-12-23)
+
+### User decision
+- Convert every DAC convolution kernel weight to F16.
+- Remove the experimental ARM F16×F32 switch entirely: no UI toggle, no Kotlin/JNI parameter, no native switch function, and no custom injected GGML dot kernel.
+- Keep the existing Qwen engine/model/runtime and the 4-thread operating policy unchanged.
+- Keep the journal mode fixed during the first post-change performance series.
+
+### Implementation
+- Implementation branch: `optimization/dac-f16-full-2026-12-23`.
+- Source implementation commit: `25d197bc0cfba455f4968704f35d2762edc2464b`.
+- The regular DAC convolution weight loader now wraps `gf_load_conv` and asserts that each runtime weight tensor is `GGML_TYPE_F16`.
+- The four DAC transposed-convolution matrices are permuted into GGML layout and stored as F16 instead of F32.
+- The implementation emits `[BRAT_DAC_WEIGHT]` records with source and runtime tensor types.
+- Expected coverage from the pinned DAC structure: 26 regular convolution weight tensors plus 4 transposed-convolution weight tensors = 30 F16 convolution weights per model load.
+- Added migration logic for reused FetchContent/native build directories that still contain the former DAC F32 loader or ARM F16×F32 patch.
+- Removed the ARM switch parameter and toggle from `QwenRuntimeSmokeTestPanel.kt`, `Qwen3TtsRuntime.kt`, `QwenNativeApi.kt` and `qwen_jni.cpp`; removed the CMake injection of the custom ARM dot kernel.
+
+### Precision boundary
+- The committed change converts all DAC convolution kernel weights to F16.
+- It does **not** make every DAC tensor F16. Activations, convolution biases, graph outputs and accumulation remain F32 where required by the pinned Qwen/GGML operations.
+- Do not report this as an all-F16 activation/accumulation graph.
+
+### Verification status
+- Source-level transformation was checked against the exact pinned upstream `qwentts.cpp` revision `f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`: all four regular convolution weight call sites use the checked F16 loader, and the transposed-convolution loader creates an F16 tensor and writes F16 values.
+- Kotlin/JNI signatures were aligned after removing the ARM boolean argument.
+- The old ARM custom implementation is no longer injected by the current CMake patch; a cleanup path removes it from a reused native source tree.
+- The push produced a successful BRAT AI Project Documentation workflow run #1207 / ID `51172945964`. This is not the Voice System CI build.
+- **Not yet verified:** native compilation, APK artifact, POCO runtime load, 30 runtime F16 markers, synthesis completion, performance and voice quality.
+
+### Next actions
+1. Obtain a successful Voice System CI build for the exact implementation commit.
+2. On POCO, verify all 30 `[BRAT_DAC_WEIGHT]` records report `runtime_type=F16`.
+3. Confirm no DAC convolution weight is loaded through the legacy F32 path and the ARM switch/custom kernel is absent.
+4. Run 5–10 syntheses at 4 CPU threads with the journal mode and all other settings unchanged.
+5. Compare DAC/Codec timing, app/native RTF, playback integrity and voice quality; update `state.md` and the optimization inventory with measured results only.
