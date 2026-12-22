@@ -8,6 +8,7 @@ on:
       - feature/brat-qwen3-tts-prototype
       - feature/brat-resource-orchestrator
       - release/qwen-best-rtf-installable-1138
+      - diagnostics/qwen-max-journal-1139
   pull_request:
     branches:
       - main
