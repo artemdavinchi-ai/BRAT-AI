@@ -39,3 +39,13 @@ Fix and validate the two existing Qwen diagnostic controls before the optimizati
 - Keep this file as the current state; update it with exact commits, tests, results, limitations, and next actions.
 - Keep the chronological repository audit separate.
 - Append a checkpoint after meaningful work and every 2–4 hours of active work.
+
+
+## ARM F16×F32 per-run path proof — 2026-12-22
+- Commit: `af0763d33b9af27042502686903d61df5ffea9bb`.
+- Every native diagnostic synthesis now advances a GGML path generation, whether ARM mode is ON or OFF.
+- Each worker that reaches `ggml_vec_dot_f16_f32` reports exactly one path marker for that generation: `BRAT_ARM_F16F32_HIT`, `BRAT_ARM_F16F32_STOCK_PATH`, or an explicit fallback reason.
+- The custom vector path is restricted to `nrc == 1`; unsupported multi-result layouts use upstream GGML math.
+- This distinguishes requested mode from actual kernel execution. A synthesis with no path marker has not proven that its workload reached this dot function.
+- Version bumped to 1142 / 0.3.5.10.0 in commit `17d8d2ebcae3261b5ef68d77d52dd6e1a00b9b63`.
+- Pending: latest CI build, artifact verification, then on-device OFF→ON→OFF→ON and controlled performance A/B. No POCO result is claimed.
