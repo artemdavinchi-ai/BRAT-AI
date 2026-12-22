@@ -364,3 +364,34 @@ At the next session:
 6. AudioTrack first-chunk threshold remains fixed at 400.
 7. Do not treat the latest ARM F16×F32 vector-dot result as proof of DAC convolution F16. Do not claim ON has conclusively won based on this unequal, noisy sample.
 8. Keep all work on the isolated diagnostic/optimization branch; do not alter main or the best-build baseline branch.
+
+
+## 12. Follow-up — switch-control audit and fixes (2026-12-22)
+
+The user asked to fix the two existing diagnostic controls before starting the optimization matrix. Source audit found:
+
+### FULL / SUMMARY control
+- The panel's click handler returned immediately whenever `synthesizeButton.isEnabled == false`. That silently prevented changing the journal mode before model load, while synthesis was running, or after the five-run limit, even though the control remained visible and did not explain why it ignored taps.
+- Removed that unrelated guard. The journal mode can now be selected independently of model readiness; the selected value is captured at synthesis start and passed through runtime → JNI → native callback.
+- The panel now records an explicit `DIAGNOSTIC_MODE_CHANGED` event with both `mode=FULL|SUMMARY` and `fullDetailEnabled`.
+- Existing native SUMMARY behavior remains: no per-chunk PCM scan or JNIChunkCallback timing/log formatting; PCM copy/delivery and numeric sample/chunk counters remain active. FULL/SUMMARY still requires a real POCO run to prove the end-to-end mode switch and equal compute paths.
+- Added a unit test that switches FULL → SUMMARY → FULL within one journal session and verifies DEBUG filtering.
+
+### ARM F16×F32 control
+- The Kotlin path already captured the selected boolean per synthesis and passed it through `Qwen3TtsRuntime` → `QwenNativeApi` → JNI. Native code directly enabled the GGML switch for the diagnostic synthesis and reset it afterward.
+- Found an observability defect in the injected GGML kernel: `BRAT_ARM_F16F32_HIT` used a thread-local boolean that stayed true for the lifetime of a worker thread. After its first hit, later syntheses on that worker produced no new hit marker. This made per-run verification unreliable and could make the toggle appear not to work.
+- Replaced the lifetime boolean with a per-synthesis generation counter. Each ON synthesis advances the generation; each worker reports the kernel hit once for that generation. The inner dot loop still performs no contended atomic increment.
+- The panel now records `ARM_F16F32_MODE_CHANGED` when the user changes the setting. The synthesis-start event already records the selected value. A real hit marker is still required to prove the optimized path executed; a requested=ON line alone is not proof.
+
+### Commits on this isolated branch
+- `4d4e05f4916bc93d26a07bb533e5e1453916dd59` — remove the mode-control guard; record both switch changes.
+- `675193b8d64fa5d512274b716dd47fa9758dd44a` — per-synthesis ARM kernel hit generation.
+- `4acf34a33f6b870fad19fce26137c11c186feeb2` — preserve the CMake patch marker for configure-time idempotence.
+- The FULL/SUMMARY transition test was added after those commits; its resulting CI run must be checked before calling the patch build-verified.
+
+### Validation status
+- Source path audit confirms the selected FULL/SUMMARY value is passed into native streaming and controls the PCM diagnostic scan.
+- Source path audit confirms ARM ON/OFF is passed to JNI and toggles the GGML atomic around `qt_synthesize`.
+- No POCO on-device validation has been performed by this patch.
+- Latest Voice CI run after the control and kernel changes was run #411 (ID `51156815023`), queued at the time of this checkpoint update. A later test commit may supersede/cancel it; verify the latest run and its unit-test/build jobs before distributing an APK.
+- Do not begin optimization A/B runs until the user has installed the verified build and both controls have been checked in the journal.
