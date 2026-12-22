@@ -88,22 +88,14 @@ Then run native tests, streaming and non-streaming synthesis, NaN/Inf/clipping c
 - Modifying accepted B checkpoint branch.
 
 
-## Separate experiment proposal — SnakeBeta precision modes
 
-SnakeBeta must not be forced into one precision choice as part of the initial F16 convolution-path conversion. Keep it independently switchable so its numerical and performance effects can be measured without conflating them with convolution changes.
+## SnakeBeta comparison included in the convolution experiment
 
-### Modes
-- **F32 Reference:** preserve the existing F32 SnakeBeta parameter representation and F32 reference computation behavior. Explicitly document any F16 input/output boundary imposed by the surrounding convolution path.
-- **F16 Variant:** use F16 SnakeBeta parameter storage and F16 activation/output storage. Record the actual internal arithmetic and transcendental implementation; do not assume that F16 storage means F16 arithmetic.
+SnakeBeta is not a separate implementation track, branch, or standalone optimization project. Include a small runtime switch in the DAC convolution experiment so the same build and test setup can compare its F32 and F16 modes while the convolution-path work is being evaluated.
 
-### Required comparison
-- Make the selected SnakeBeta mode visible in runtime diagnostics and include it in each synthesis/run record.
-- Log parameter type, input type, output type, internal compute/intermediate precision, kernel/backend route and any conversions.
-- Compare F32 Reference and F16 Variant using identical model, text, voice, seed, sampling, CPU-thread and playback settings.
-- Measure synthesis RTF, first-chunk latency, SnakeBeta/DAC timing, memory/traffic, NaN/Inf/clipping, deterministic repeatability and audio quality.
-- Keep both modes available until results establish whether the F16 variant is acceptable. Do not silently replace the F32 reference or declare F16 preferable without measurements.
-
-This SnakeBeta comparison is a separate experimental axis from the staged matmul work. It must be possible to compare:
-1. F16 convolution storage/interfaces with the existing F32 matmul path and F32 SnakeBeta reference;
-2. the same path with the F16 SnakeBeta variant;
-3. later matmul-path changes independently, without losing either SnakeBeta reference result.
+- **F32 mode:** preserve the existing F32 SnakeBeta parameter/computation behavior as the reference. Its surrounding DAC activation input/output interfaces remain F16; log any conversion required at the SnakeBeta boundary.
+- **F16 mode:** use the F16 SnakeBeta variant, including F16 parameter storage where implemented, with F16 activation input/output interfaces. Log the actual internal arithmetic and transcendental precision; do not infer F16 arithmetic from F16 storage.
+- Expose the selected mode through a simple runtime/test switch and include it in each synthesis diagnostic record.
+- During the same DAC convolution test campaign, run matched F32 and F16 SnakeBeta cases with identical model, text, voice, seed, sampling, CPU-thread and playback settings.
+- Add a compact numerical comparison to the convolution experiment report: RTF, first-chunk latency, SnakeBeta/DAC timing, conversion count/bytes, NaN/Inf/clipping, repeatability and audio-quality observations. Show the measured F32-versus-F16 difference in numbers.
+- Keep the F32 reference option available for the duration of the experiment. This is a comparison note and switch within the convolution work, not a separate roadmap or independent delivery gate.
