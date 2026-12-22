@@ -5,7 +5,9 @@ Working branch: `diagnostics/qwen-current-max-journal-1140`
 Implementation branch: `optimization/dac-f16-full-2026-12-23`
 
 ## Current task
-Move every DAC convolution kernel weight to F16 and remove the experimental ARM F16×F32 switch and its custom GGML override. Keep the existing Qwen engine, model, runtime, CPU policy and playback path unchanged.
+**Completed baseline B:** DAC convolution weights F16 with activations/intermediates F32; 4 CPU threads retained as default after 4T/8T comparison. The ARM F16×F32 switch and custom GGML override remain removed.
+
+**Next task:** implement and validate DAC F16 activations/intermediates (configuration C) on isolated branch `experiment/dac-f16-activations-2026-12-23`, starting from checkpoint commit `83933af97dfc08cbf531f17e2226d507cbb2df2f`. Preserve the B checkpoint unchanged.
 
 ## Changes made
 - Replaced the DAC-wide F32 weight override with checked F16 loading for all regular DAC convolution kernels.
@@ -26,20 +28,23 @@ Move every DAC convolution kernel weight to F16 and remove the experimental ARM 
 ## Important precision boundary
 This change makes **all DAC convolution kernel weights F16**. It does not convert the entire DAC graph to F16: activations, convolution biases, graph outputs and GGML accumulation remain F32 where the pinned Qwen/GGML operations require them. Do not claim that every DAC tensor or every arithmetic accumulator is F16.
 
-## Not yet proven
-- The new native patch has not yet been compiled in CI or on-device.
-- No APK containing this change has been verified.
-- No runtime log has yet confirmed all 30 `[BRAT_DAC_WEIGHT]` records report `runtime_type=F16`.
-- Audio quality and synthesis performance after the DAC F16 conversion are untested.
-- The docs workflow ran successfully for the pushed commit, but that is not the Voice CI build.
+## Verification status after DAC B test — 2026-12-23
+- Voice CI #429, run ID `51177239524`, completed successfully for exact commit `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
+- Signed Release APK artifact `brat-voice-release-apk` exists: artifact ID `17598201029`, size 2,945,044 bytes, SHA-256 `53022cd37e8a4049a732138f75ec5b92ff631a58ce6bfaf7b5aabd4ef023430d`.
+- Two controlled runtime logs were analyzed: 10 completed syntheses at 4 threads and 10 at 8 threads.
+- The logs show DAC convolution execution with F16 inputs/weights and F32 outputs for the instrumented operations. However, neither log contains `[BRAT_DAC_WEIGHT]` records, so 30/30 runtime weight-load marker confirmation remains outstanding.
+- Playback completed for all 20 syntheses; 5 PCM queue-starvation/AudioTrack-underrun events per synthesis remain a separate playback issue.
+- Full audio-quality comparison against the original F32-weight baseline has not been completed.
+- The test establishes the 4T/8T choice within configuration B; it does not establish a performance gain versus configuration A.
 
-## Next actions
-1. Obtain a successful Voice CI build for the exact implementation commit.
-2. Install the resulting APK on POCO and run one load/synthesis smoke test.
-3. Confirm 30 DAC convolution weight records, all with `runtime_type=F16`; confirm no DAC convolution weight is loaded through the old F32 loader.
-4. Confirm the ARM toggle and custom ARM patch are absent from the built native runtime.
-5. Run 5–10 controlled syntheses at 4 CPU threads, keeping the journal mode and all other settings unchanged.
-6. Compare DAC/Codec timing, app/native RTF, playback integrity and voice quality; then record the measured result before deciding whether to keep the optimization.
+## Next actions — DAC C: F16 activations/intermediates
+1. Work only on `experiment/dac-f16-activations-2026-12-23`; preserve `checkpoint/dac-f16-weights-2026-12-23` unchanged.
+2. Trace the full DAC graph: every activation/intermediate edge, input/output type, weights, biases, accumulation, conversions, tensor lifetime and actual kernel/backend.
+3. Convert eligible activation/intermediate buffers to F16 while retaining F32 accumulation and other F32 tensors wherever the pinned GGML/Qwen contract requires them.
+4. Instrument runtime dispatch and type evidence for every DAC op; hidden F32 fallbacks or repeated F16↔F32 conversions must be visible.
+5. Build the exact change in Voice CI, verify the signed APK and run a controlled 10-run series at 4 threads with all other settings unchanged.
+6. Compare against configuration B using RTF, first chunk, DAC/Codec timing, memory/traffic where measurable, playback integrity and voice quality.
+7. Record results in the experiment log and update this state only after the measured run is complete.
 
 ## Documentation rules
 - Keep this file as the current state; update it with exact commits, tests, results, limitations, and next actions.
@@ -98,3 +103,16 @@ This change makes **all DAC convolution kernel weights F16**. It does not conver
 - FULL versus SUMMARY does not show a stable, meaningful performance effect. The direction varies between ARM OFF/ON and between series; do not attribute an acceleration or regression to journal mode from these runs.
 - **Decision: do not use ARM F16×F32 for now.** Keep it out of the active optimization configuration. Revisit only if a distinct implementation change or a concrete new reason justifies a fresh isolated test.
 - Playback completed for all 20 runs; 100 PCM queue-starvation/AudioTrack underrun events were recorded (5 per run). This is a separate playback-pipeline issue and is not evidence for or against the vector-dot kernel's compute speed.
+
+
+## DAC B benchmark result — 2026-12-23
+- Experiment record: `experiments/DAC-F16-weights-F32-activations-2026-12-23.md`.
+- Checkpoint branch: `checkpoint/dac-f16-weights-2026-12-23`, exact code commit `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
+- Voice CI #429 / run ID `51177239524`: success. Signed APK artifact ID `17598201029`, 2,945,044 bytes, SHA-256 `53022cd37e8a4049a732138f75ec5b92ff631a58ce6bfaf7b5aabd4ef023430d`.
+- Device: Xiaomi 2412DPC0AG (rodin), MT6899, Android 17 / SDK 37. App 1142 / 0.3.5.10.0.
+- 4T: 10/10 syntheses; mean RTF 2.699, median 2.695; mean duration 10.150 s, median 10.134 s.
+- 8T: 10/10 syntheses; mean RTF 3.111, median 3.029; mean duration 11.697 s, median 11.388 s.
+- 8T mean synthesis duration was approximately 15.2% longer than 4T. Keep 4T as the default. This is a within-B thread comparison, not A-vs-B.
+- 1,200/1,600 gate records per log show DAC F16×F32→F32 convolution operations. No `BRAT_DAC_WEIGHT` markers were captured; do not claim all 30 weight tensors were verified by these logs.
+- All playback sessions completed; 50 starvation/underrun events per 10-run series (5/run), tracked separately from compute performance.
+- Next implementation branch: `experiment/dac-f16-activations-2026-12-23`, created from the exact B checkpoint commit.
