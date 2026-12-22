@@ -3,6 +3,9 @@ plugins {
 }
 
 android {
+    val bratGitSha = System.getenv("GITHUB_SHA") ?: "local"
+    val bratBuildRun = System.getenv("GITHUB_RUN_ID") ?: "local"
+
     namespace = "com.bratai.assistant"
     compileSdk = 36
 
@@ -17,8 +20,8 @@ android {
 
         versionCode = 1139
         versionName = "0.3.5.9.7"
-        buildConfigField("String", "BRAT_GIT_SHA", "\"\u0024{System.getenv("GITHUB_SHA") ?: "local"}\"")
-        buildConfigField("String", "BRAT_BUILD_RUN", "\"\u0024{System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GIT_SHA", "\"$bratGitSha\"")
+        buildConfigField("String", "BRAT_BUILD_RUN", "\"$bratBuildRun\"")
     }
 
     buildFeatures {
