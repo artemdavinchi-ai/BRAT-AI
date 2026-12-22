@@ -371,6 +371,17 @@ d->conv_post_w = dac_load_f16(&wctx, gf, "tok_dec.dec.6.conv.weight");
     file(WRITE "${BRAT_DAC_CPP}" "${BRAT_DAC_SOURCE}")
 endif()
 
+# convnext-block.h loads the transposed-convolution weights through the
+# loader declared in causal-trans-conv.h. Keep this call in sync with the
+# F16 loader; patch the header separately from dac-decoder-v2.h.
+set(BRAT_CONVNEXT_CPP "${qwentts_source_SOURCE_DIR}/src/convnext-block.h")
+file(READ "${BRAT_CONVNEXT_CPP}" BRAT_CONVNEXT_SOURCE)
+string(REPLACE "qwen_load_ctw_f32" "qwen_load_ctw_f16" BRAT_CONVNEXT_SOURCE "${BRAT_CONVNEXT_SOURCE}")
+if(BRAT_CONVNEXT_SOURCE MATCHES "qwen_load_ctw_f32")
+    message(FATAL_ERROR "BRAT DAC F16: stale F32 transposed-convolution loader remains in convnext-block.h.")
+endif()
+file(WRITE "${BRAT_CONVNEXT_CPP}" "${BRAT_CONVNEXT_SOURCE}")
+
 # Convert the DAC transposed-convolution matrix to F16 after its required
 # PyTorch (IC, OC, K) -> GGML [IC, K*OC] permutation.
 set(BRAT_CTC_CPP "${qwentts_source_SOURCE_DIR}/src/causal-trans-conv.h")
