@@ -95,7 +95,9 @@ static struct ggml_tensor * gf_load_tensor_f16(WeightCtx * wctx, const GGUFModel
 
 ]=])
     string(FIND "${w}" "${anchor}" at)
-    if(at EQUAL -1) message(FATAL_ERROR "F16 loader insertion anchor missing") endif()
+    if(at EQUAL -1)
+        message(FATAL_ERROR "F16 loader insertion anchor missing")
+    endif()
     string(REPLACE "${anchor}" "${helper}${anchor}" w "${w}")
     file(WRITE "${BRAT_GGUF}" "${w}")
 endif()
@@ -174,7 +176,9 @@ static struct ggml_tensor * dac_snake(struct ggml_context * ctx, struct ggml_ten
 }
 ]=])
     string(FIND "${dac}" "${old}" at)
-    if(at EQUAL -1) message(FATAL_ERROR "SnakeBeta forward anchor missing") endif()
+    if(at EQUAL -1)
+        message(FATAL_ERROR "SnakeBeta forward anchor missing")
+    endif()
     string(REPLACE "${old}" "${new}" dac "${dac}")
     file(WRITE "${BRAT_DAC}" "${dac}")
 endif()
