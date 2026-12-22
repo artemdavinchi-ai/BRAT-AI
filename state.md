@@ -116,3 +116,12 @@ This change makes **all DAC convolution kernel weights F16**. It does not conver
 - 1,200/1,600 gate records per log show DAC F16×F32→F32 convolution operations. No `BRAT_DAC_WEIGHT` markers were captured; do not claim all 30 weight tensors were verified by these logs.
 - All playback sessions completed; 50 starvation/underrun events per 10-run series (5/run), tracked separately from compute performance.
 - Next implementation branch: `experiment/dac-f16-activations-2026-12-23`, created from the exact B checkpoint commit.
+
+## DAC C implementation mapping — 2026-12-23
+- Isolated branch created: `experiment/dac-f16-activations-2026-12-23`, based on B checkpoint commit `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
+- Implementation map: `experiments/DAC-F16-activations-implementation-plan.md` (commit `4a9e0a9a8f55bc425b8030b91d295ec7b9c1ae53` on the isolated branch).
+- Critical finding: the current CPU `CONV_2D` path hardcodes F32 activation reads, F32 im2col and F32 output stores. F16 activations therefore require a real F16 CPU convolution path, not only graph-level casts.
+- ConvTranspose uses `ggml_mul_mat` (F32 result) followed by `col2im_1d`; the planned path is F16 activation/weights, F32 matmul accumulation, cast columns to F16, then F16 col2im output.
+- Both one-shot and streaming DAC graphs must be changed. DAC stream contexts must become F16 while pre-DAC and upsample state remain F32. Stream reset currently writes `sizeof(float)` bytes for every state tensor and must become type-safe before F16 state is enabled.
+- Final waveform output must be converted back to F32 at the DAC boundary.
+- **No DAC C activation implementation has been committed yet.** The next code change is the native GGML F16-activation convolution path plus graph/stream-state changes and runtime proof.
