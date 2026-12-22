@@ -72,7 +72,7 @@ class AndroidAudioTrackPlayback(
                 val depth = accumulator.queuedBlocks()
                 maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
                 producedChunks.incrementAndGet()
-                journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_BLOCK_ACCUMULATED",
+                if (journal?.fullDetailEnabled != false) journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_BLOCK_ACCUMULATED",
                     "PCM-блок принят независимым накопителем", mapOf(
                         "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
                         "samples" to samples.size.toString(),
@@ -358,7 +358,7 @@ class AndroidAudioTrackPlayback(
                     }
                     val firstRms = kotlin.math.sqrt(firstSquares / edgeWindow)
                     val lastRms = kotlin.math.sqrt(lastSquares / edgeWindow)
-                    session.journal?.record(VoiceDiagnosticLevel.DEBUG, "AUDIO_TRACK", "PCM_CHUNK_CONSUMED",
+                    if (session.journal?.fullDetailEnabled != false) session.journal?.record(VoiceDiagnosticLevel.DEBUG, "AUDIO_TRACK", "PCM_CHUNK_CONSUMED",
                         "AudioTrack записал PCM-чанк", mapOf(
                             "traceId" to trace, "chunkIndex" to queuedChunk.index.toString(),
                             "samples" to chunk.size.toString(),
