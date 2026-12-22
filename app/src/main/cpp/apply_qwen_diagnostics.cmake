@@ -287,6 +287,27 @@ file(WRITE "${BRAT_CODEC_CPP}" "${BRAT_CODEC_SOURCE}")
 # pinned qwentts.cpp/GGML convolution contract; no DAC convolution weight is F32.
 set(BRAT_DAC_CPP "${qwentts_source_SOURCE_DIR}/src/dac-decoder-v2.h")
 file(READ "${BRAT_DAC_CPP}" BRAT_DAC_SOURCE)
+# Migrate an already-configured FetchContent tree away from the previous
+# DAC F32 override before applying the F16 loader.
+if(BRAT_DAC_SOURCE MATCHES "BRAT_DAC_FULL_F32_V1")
+    string(FIND "${BRAT_DAC_SOURCE}" "/* BRAT_DAC_FULL_F32_V1 */" BRAT_DAC_OLD_START)
+    string(FIND "${BRAT_DAC_SOURCE}" "static bool dac_decoder_load" BRAT_DAC_OLD_END)
+    if(BRAT_DAC_OLD_START EQUAL -1 OR BRAT_DAC_OLD_END EQUAL -1 OR BRAT_DAC_OLD_END LESS BRAT_DAC_OLD_START)
+        message(FATAL_ERROR "BRAT DAC F16: cannot remove legacy F32 loader from reused FetchContent tree.")
+    endif()
+    string(SUBSTRING "${BRAT_DAC_SOURCE}" 0 ${BRAT_DAC_OLD_START} BRAT_DAC_PREFIX)
+    string(SUBSTRING "${BRAT_DAC_SOURCE}" ${BRAT_DAC_OLD_END} -1 BRAT_DAC_SUFFIX)
+    set(BRAT_DAC_SOURCE "${BRAT_DAC_PREFIX}${BRAT_DAC_SUFFIX}")
+    string(REPLACE "dac_load_f32(&wctx, gf, \"tok_dec.dec.0.conv.weight\")" "gf_load_conv(&wctx, gf, \"tok_dec.dec.0.conv.weight\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, std::string(rp) + \".conv1.weight\")" "gf_load_conv(&wctx, gf, std::string(rp) + \".conv1.weight\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, std::string(rp) + \".conv2.weight\")" "gf_load_conv(&wctx, gf, std::string(rp) + \".conv2.weight\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, \"tok_dec.dec.6.conv.weight\")" "gf_load_conv(&wctx, gf, \"tok_dec.dec.6.conv.weight\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, \"tok_dec.dec.0.conv.bias\")" "gf_load_tensor(&wctx, gf, \"tok_dec.dec.0.conv.bias\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, std::string(prefix) + \".conv_t.bias\")" "gf_load_tensor(&wctx, gf, std::string(prefix) + \".conv_t.bias\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, std::string(rp) + \".conv1.bias\")" "gf_load_tensor(&wctx, gf, std::string(rp) + \".conv1.bias\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, std::string(rp) + \".conv2.bias\")" "gf_load_tensor(&wctx, gf, std::string(rp) + \".conv2.bias\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "dac_load_f32(&wctx, gf, \"tok_dec.dec.6.conv.bias\")" "gf_load_tensor(&wctx, gf, \"tok_dec.dec.6.conv.bias\")" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+endif()
 if(NOT BRAT_DAC_SOURCE MATCHES "BRAT_DAC_FULL_F16_V1")
     set(BRAT_DAC_LOAD_ANCHOR [=[
 static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {
@@ -365,6 +386,68 @@ if(NOT BRAT_CTC_SOURCE MATCHES "BRAT_DAC_CTW_F16_V1")
         message(FATAL_ERROR "BRAT DAC F16: transposed-convolution F16 conversion patch did not apply.")
     endif()
     file(WRITE "${BRAT_CTC_CPP}" "${BRAT_CTC_SOURCE}")
+endif()
+
+# Remove the experimental ARM F16xF32 dot override from reused native build
+# trees as well as from clean builds. The stock GGML implementation remains.
+set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
+file(READ "${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
+if(BRAT_GGML_VEC_SOURCE MATCHES "brat_arm_f16f32_enabled")
+    set(BRAT_ARM_INCLUDE_OLD [=[
+#include "vec.h"
+
+#include <cassert>
+#include <atomic>
+#include <cstdint>
+#include <cstdlib>
+
+#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+#include <arm_neon.h>
+#include <sys/auxv.h>
+#ifndef HWCAP_ASIMDHP
+#define HWCAP_ASIMDHP (1UL << 10)
+#endif
+#endif
+]=])
+    set(BRAT_ARM_INCLUDE_NEW [=[
+#include "vec.h"
+
+#include <cassert>
+]=])
+    string(REPLACE "${BRAT_ARM_INCLUDE_OLD}" "${BRAT_ARM_INCLUDE_NEW}" BRAT_GGML_VEC_SOURCE "${BRAT_GGML_VEC_SOURCE}")
+
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "// BRAT_ARM_F16F32_NATIVE_CONTROL_V2" BRAT_ARM_INSERT_START)
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "void ggml_vec_dot_f16_f32(" BRAT_ARM_INSERT_END)
+    if(BRAT_ARM_INSERT_START EQUAL -1 OR BRAT_ARM_INSERT_END EQUAL -1 OR BRAT_ARM_INSERT_END LESS BRAT_ARM_INSERT_START)
+        message(FATAL_ERROR "BRAT DAC F16: cannot remove legacy ARM F16xF32 kernel insertion.")
+    endif()
+    string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" 0 ${BRAT_ARM_INSERT_START} BRAT_ARM_PREFIX)
+    string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" ${BRAT_ARM_INSERT_END} -1 BRAT_ARM_SUFFIX)
+    set(BRAT_GGML_VEC_SOURCE "${BRAT_ARM_PREFIX}${BRAT_ARM_SUFFIX}")
+
+    set(BRAT_ARM_DISPATCH_START [=[#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
+    const bool brat_arm_f16f32_requested =]=])
+    set(BRAT_ARM_DISPATCH_END [=[#endif
+    ggml_float sumf = 0.0;
+    int i = 0;
+]=])
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "${BRAT_ARM_DISPATCH_START}" BRAT_ARM_DISPATCH_OFFSET)
+    if(BRAT_ARM_DISPATCH_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F16: cannot locate legacy ARM F16xF32 dispatch block.")
+    endif()
+    string(REPLACE "${BRAT_ARM_DISPATCH_START}" "    ggml_float sumf = 0.0;\n    int i = 0;\n" BRAT_GGML_VEC_SOURCE "${BRAT_GGML_VEC_SOURCE}")
+    # Remove the remainder of the old dispatch block up to the stock loop.
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "    static thread_local uint64_t brat_arm_f16f32_last_reported_generation" BRAT_ARM_TAIL_START)
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "    ggml_float sumf = 0.0;" BRAT_ARM_STOCK_START)
+    if(NOT BRAT_ARM_TAIL_START EQUAL -1 AND BRAT_ARM_STOCK_START GREATER BRAT_ARM_TAIL_START)
+        string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" 0 ${BRAT_ARM_TAIL_START} BRAT_ARM_PREFIX)
+        string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" ${BRAT_ARM_STOCK_START} -1 BRAT_ARM_SUFFIX)
+        set(BRAT_GGML_VEC_SOURCE "${BRAT_ARM_PREFIX}${BRAT_ARM_SUFFIX}")
+    endif()
+    file(WRITE "${BRAT_GGML_VEC_CPP}" "${BRAT_GGML_VEC_SOURCE}")
+endif()
+
+# BRAT_CODEC_WORKER disabled:
 endif()
 
 # Profile the three internal phases of every codec CONV_2D node. This separates
