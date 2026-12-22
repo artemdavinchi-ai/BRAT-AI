@@ -407,3 +407,40 @@ The user asked to fix the two existing diagnostic controls before starting the o
 - This closes the previous observability gap: a native ON/OFF selection log alone is not proof of kernel dispatch. A per-generation path marker inside the actual GGML vector-dot function is required.
 - APK versionCode/versionName bumped to 1142 / 0.3.5.10.0 in commit `17d8d2ebcae3261b5ef68d77d52dd6e1a00b9b63`.
 - CI and artifact for 1142 are pending. No on-device execution or performance benefit is claimed yet.
+
+
+## 13. Checkpoint — APK 1142 CI verified (2026-12-22)
+
+### Exact build result
+- Repository: `artemdavinchi-ai/BRAT-AI`.
+- GitHub Actions run #421, run ID `51158659341`.
+- Workflow: `BRAT Voice System CI`.
+- Branch: `diagnostics/qwen-current-max-journal-1140`.
+- Expected and observed head commit: `2c2caac9a65eeb92d3107235c554009fa24419ed`.
+- Final state: `completed`; conclusion: `success`.
+- Run URL: https://github.com/artemdavinchi-ai/BRAT-AI/actions/runs/51158659341
+
+### Release artifact
+- Artifact name: `brat-voice-release-apk`.
+- Artifact ID: `17589674064`.
+- Artifact size: 2,947,818 bytes.
+- Artifact is not expired; recorded expiry: 2027-01-05T20:15:44Z.
+- Downloaded ZIP contents: exactly one file, `app-release.apk`, 4,790,747 bytes.
+- ZIP SHA-256: `e7af2cc050802fdd8551f0c604dbec842eaa513a519becc3c4618b00e2414511`.
+- Artifact link: https://github.com/artemdavinchi-ai/BRAT-AI/actions/runs/51158659341/artifacts/17589674064
+
+### What is and is not proven
+- The requested CI run succeeded for the exact expected commit.
+- The signed Release APK artifact was present and downloaded; its ZIP contents and SHA-256 were checked.
+- The APK is versionCode 1142 / versionName 0.3.5.10.0 as set by the source changes leading into this run.
+- This is build/packaging evidence only. No POCO installation, runtime dispatch, repeated toggle, audio-quality or performance result is established by CI.
+- The per-synthesis ARM path markers are intended to distinguish actual custom-kernel hits, stock path and explicit fallback. They still need confirmation in real device logs. Absence of a marker must not be interpreted without confirming that the workload entered `ggml_vec_dot_f16_f32`.
+
+### Immediate next step
+1. Install APK 1142 on POCO.
+2. In one app/model session, alternate OFF → ON → OFF → ON between syntheses (never during an active synthesis).
+3. For each run, verify the selected mode and the corresponding actual path marker: stock when OFF, custom HIT when ON and supported, or explicit FALLBACK when ON but unsupported.
+4. Determine whether this workload reaches the instrumented vector-dot function and how often the custom path is used.
+5. Only after dispatch is proven, run controlled alternating performance comparisons and listen for audio regressions. Treat differences within run-to-run variance as no demonstrated benefit.
+
+No source-code optimization beyond the already documented diagnostic changes is implied by this checkpoint. The isolated branch remains the working line; do not merge into main or modify the baseline branch as part of this verification.
