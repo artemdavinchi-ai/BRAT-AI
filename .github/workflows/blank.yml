@@ -85,9 +85,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: BRAT-AI-Qwen-Best-RTF-Release
-          path: |
-            app/build/outputs/apk/release/app-release.apk
-            apk-sha256.txt
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
           retention-days: 90
 
       - name: Publish fresh GitHub Release
