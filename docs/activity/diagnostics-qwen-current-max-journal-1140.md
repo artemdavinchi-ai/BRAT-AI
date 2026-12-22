@@ -13,3 +13,14 @@
 > Add native FULL versus SUMMARY profiler logging gate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:04:52+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`5160d30`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5160d307530d97f00006e73cd06226c25ed2cbe9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Suppress per-convolution log lines in summary mode
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
