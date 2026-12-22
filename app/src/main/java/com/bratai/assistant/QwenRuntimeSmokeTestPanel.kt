@@ -190,6 +190,7 @@ class QwenRuntimeSmokeTestPanel(
         panel.addView(cpuThreadsInput)
         diagnosticsModeButton.text = "Журнал: FULL · все события"
         diagnosticsModeButton.setOnClickListener {
+            if (!synthesizeButton.isEnabled) return@setOnClickListener
             val next = !journal.fullDetailEnabled
             journal.setFullDetailEnabled(next)
             diagnosticsModeButton.text = if (next) "Журнал: FULL · все события" else "Журнал: SUMMARY · без per-chunk DEBUG"
