@@ -57,3 +57,14 @@
 > Ensure native verbosity gate has getenv declaration
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:06:17+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`a01aaed`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a01aaedebc01985439d56802d14d57a6be300049)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Prevent changing diagnostics mode during an active test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
