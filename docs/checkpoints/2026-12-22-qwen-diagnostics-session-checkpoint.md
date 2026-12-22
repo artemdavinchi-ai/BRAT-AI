@@ -395,3 +395,15 @@ The user asked to fix the two existing diagnostic controls before starting the o
 - No POCO on-device validation has been performed by this patch.
 - Latest Voice CI run after the control and kernel changes was run #411 (ID `51156815023`), queued at the time of this checkpoint update. A later test commit may supersede/cancel it; verify the latest run and its unit-test/build jobs before distributing an APK.
 - Do not begin optimization A/B runs until the user has installed the verified build and both controls have been checked in the journal.
+
+
+## 12. Per-synthesis ARM path markers and APK 1142
+- Follow-up commit `af0763d33b9af27042502686903d61df5ffea9bb` changes the GGML generation counter to advance for both ON and OFF synthesis calls.
+- Each worker thread that actually enters `ggml_vec_dot_f16_f32` now emits one marker per synthesis generation:
+  - `BRAT_ARM_F16F32_HIT`: custom ARM F16×F32 implementation selected and executed.
+  - `BRAT_ARM_F16F32_STOCK_PATH`: the vector-dot function was reached with the switch OFF and upstream GGML implementation retained.
+  - `BRAT_ARM_F16F32_FALLBACK`: ON requested but the CPU feature or supported layout prevented the custom path.
+- The experimental fast path is limited to `nrc == 1`; unsupported multi-result layouts fall back to upstream math rather than applying a potentially incorrect contiguous calculation.
+- This closes the previous observability gap: a native ON/OFF selection log alone is not proof of kernel dispatch. A per-generation path marker inside the actual GGML vector-dot function is required.
+- APK versionCode/versionName bumped to 1142 / 0.3.5.10.0 in commit `17d8d2ebcae3261b5ef68d77d52dd6e1a00b9b63`.
+- CI and artifact for 1142 are pending. No on-device execution or performance benefit is claimed yet.
