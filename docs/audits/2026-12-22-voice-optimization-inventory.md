@@ -21,7 +21,7 @@
 
 | ID | Вариант | Что представлял собой | Известный статус / результат |
 |---|---|---|---|
-| MATH-01 | ARM NEON FP16×F32 Vector Dot | ARM-ядро для умножения F16-весов на F32-активации. | Реальное выполнение ядра подтверждалось. В одной сессии из 4 прогонов вариант был медленнее на 5,6%, в другой из 9 — быстрее на 3,3%. Устойчивый эффект не доказан. |
+| MATH-01 | ARM NEON FP16×F32 Vector Dot | ARM-ядро для умножения F16-весов на F32-активации. | Фактический dispatch подтверждён маркерами HIT/STOCK_PATH, но ускорение полного синтеза не доказано. В сериях на 4 и 8 потоках ON не показывает стабильного выигрыша; в 8-поточной серии средний RTF ON хуже OFF в FULL и SUMMARY. Решение на 2026-12-23: не использовать в активной конфигурации; отложено до принципиально другого варианта реализации/новой гипотезы. |
 | MATH-02 | KleidiAI / ARM DotProd / SDOT | Использование ARM Dot Product для ускорения квантованных операций GGML. | Реализовывались маршрутизация и проверки CPU-возможностей. Чистого отдельного A/B-выигрыша в доступных итогах нет. |
 | MATH-03 | K-Quant Dot Products через SDOT | Перенаправление K-quant операций на runtime SDOT dispatch. | Реализовывалось; добавлялась диагностика фактического маршрута. Отдельный устойчивый выигрыш не установлен. |
 | MATH-04 | NEON SnakeBeta | Замена стандартных вычислений SnakeBeta собственным NEON-вариантом с FMA и полиномиальной аппроксимацией. | Код внедрялся, исправлялись Horner chain и range reduction; позднее применялся для batched streaming graphs. Изолированный эффект требует повторной проверки. |
@@ -37,7 +37,7 @@
 
 | ID | Вариант | Что представлял собой | Известный статус / результат |
 |---|---|---|---|
-| CPU-01 | CPU Thread Count Tuning | Управление числом GGML workers, включая BRAT_QWEN_CPU_THREADS. | Настройка и диагностика есть; полный контролируемый sweep 1–8 с доказанным оптимумом не подтверждён. |
+| CPU-01 | CPU Thread Count Tuning | Управление числом GGML workers, включая BRAT_QWEN_CPU_THREADS. | Рабочий стандарт — 4 потока. 8 потоков проверены отдельной серией из 20 синтезов и оказались заметно медленнее сопоставимой 4-поточной серии. Для каждой будущей оптимизации проверять 8 потоков дополнительно только тогда, когда технология действительно CPU/math-bound и число потоков релевантно. Это не универсальный sweep 1–8 и не основание менять default. |
 | CPU-02 | Global CPU Affinity | Привязка GGML workers к производительным ядрам Dimensity. | Глобальная affinity отключалась после проблем со streaming; повторять только отдельным экспериментом. |
 | CPU-03 | Per-Pool CPU Affinity | Раздельная привязка Talker и Codec к разным CPU-группам. | Реализовывались динамическое определение доступных CPU, частотных уровней и масок. Независимый выигрыш не установлен. |
 | CPU-04 | PoolRole: TALKER / CODEC | Разделение ролей вычислительных пулов внутри GGML. | Реализовано; позволяет отдельно управлять CPU-пулами. |
@@ -166,3 +166,45 @@
 **Следующий этап — превратить этот инвентарь в реестр экспериментов.** Для каждой технологии определить точный commit, состояние кода, флаг/патч включения, зависимости, baseline, сценарий, число прогонов, среднее/медиану/разброс, TTFA, native/app RTF, starvation и точность. Только после одиночных проверок строить дерево комбинаций.
 
 Главный принцип остаётся неизменным: **одна технология — один эксперимент — много тестов — сравнение.**
+
+
+## 11. Итог отдельной серии ARM F16×F32 и CPU thread count — 2026-12-23
+
+### Решение по числу потоков
+- Основной рабочий режим BRAT Voice — **4 CPU threads**.
+- 8 потоков проверять дополнительно для каждой оптимизации только при наличии технического основания: вычислительная/математическая нагрузка на CPU и правдоподобное влияние числа workers на конкретный путь.
+- Восемь потоков не являются универсальным default и не должны автоматически добавляться к тестам технологий, на которые thread count не влияет.
+
+### 8-thread log
+- Файл: `23.12.26 Брат тест 00.06.jsonl`.
+- Session UUID: `ae0029c5-e311-4af5-b214-20dab9bf49a4`.
+- 14,774 records, 0 dropped; SHA-256: `ae1d4eef68de959ad52173285c721d86f00b2431a21ada04b532373b1034f7f0`.
+- APK 1142 / 0.3.5.10.0; source SHA `2c2caac9a65eeb92d3107235c554009fa24419ed`; CI #421 / run ID `51158659341`.
+- Device: Xiaomi 2412DPC0AG / rodin, Android 17 / SDK 37, MT6899, arm64-v8a.
+- All four LOAD_COMPLETED records report `requestedCpuThreads=8`.
+- 20 syntheses: 10 FULL and 10 SUMMARY; 5 ARM OFF and 5 ARM ON within each journal mode.
+
+| Journal | ARM | Mean app RTF | Median app RTF | N |
+|---|---|---:|---:|---:|
+| FULL | OFF | 2.7586 | 2.619 | 5 |
+| FULL | ON | 2.8268 | 2.589 | 5 |
+| SUMMARY | OFF | 2.7040 | 2.738 | 5 |
+| SUMMARY | ON | 2.7310 | 2.618 | 5 |
+
+Earlier 4-thread series: FULL/OFF 2.228; FULL/ON 2.218; SUMMARY/OFF 2.131; SUMMARY/ON 2.327. Across these sessions, 4 threads are the better operating choice. Keep 4 as the default.
+
+### ARM F16×F32 conclusion
+- Actual vector-dot dispatch was confirmed: 570 `BRAT_ARM_F16F32_HIT` markers and 570 `BRAT_ARM_F16F32_STOCK_PATH` markers.
+- The markers establish execution-path selection, not end-to-end acceleration.
+- ARM ON does not improve mean app RTF in either 8-thread journal group; the 4-thread results likewise do not establish a stable speedup.
+- **Status: tested; dispatch verified; acceleration not demonstrated; excluded from active configuration / not used for now.**
+- Do not describe this as a DAC convolution F16 result. The test covers the ARM F16×F32 vector-dot kernel only.
+
+### Journal-mode conclusion
+- FULL and SUMMARY results do not show a consistent direction across ARM states or thread-count series.
+- **No meaningful journal-mode performance influence was demonstrated.** Do not infer a journal-related gain from the observed differences.
+
+### Playback
+- All 20 playback sessions completed.
+- 100 PCM queue-starvation / AudioTrack underrun events total (5 per run); track separately from compute-kernel performance.
+
