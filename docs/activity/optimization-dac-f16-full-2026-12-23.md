@@ -35,3 +35,14 @@
 > refactor(voice): remove ARM kernel toggle from diagnostics UI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T00:19:13+03:00
+
+- **Branch:** `optimization/dac-f16-full-2026-12-23`
+- **Commit:** [`01fc4c8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/01fc4c836bc7f8da327f1edd6ac0019146da0ef1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> cleanup(voice): remove obsolete ARM profiler filter
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
