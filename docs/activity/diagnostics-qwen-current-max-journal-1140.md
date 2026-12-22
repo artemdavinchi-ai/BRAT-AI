@@ -90,3 +90,14 @@
 > Rewrite Qwen diagnostics checkpoint around single best-build engine
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:14:49+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`e09d869`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e09d8691e39f44eba418aa8716b3f877c3afeb4f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep convolution timing in SUMMARY; gate only verbose emission
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
