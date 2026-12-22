@@ -209,3 +209,91 @@ Voice CI run #405 (run ID `50970606316`) was queued for the AudioTrack fix at la
 - Do not treat FULL-mode RTF as clean engine speed without measuring observer overhead.
 - Separate verified facts, chronological inference and unknowns.
 
+
+
+## 11. Authoritative plan — 2026-12-22, user-confirmed
+
+This section supersedes the earlier generic measurement plan in sections 7 and 8 wherever they conflict. The user has now explicitly set the optimization order and the workload/cluster strategy.
+
+### Target and current performance context
+
+- The user's priority is **actual application performance and RTF**, not memory usage or diagnostic-event counts as goals in themselves.
+- The stages to track are the long-lived/heavy compute stages: **DAC (convolution path), Talker, Codec Production, Codec Decoder**. Keep the exact stage names used by the profiler when reporting measurements; do not silently conflate nested/overlapping intervals.
+- The user's accumulated evidence across roughly 30 logs/builds identifies **DAC and Codec Decoder as the dominant time consumers**. Treat this as the user's established empirical finding, not something to re-litigate from one new log.
+- Talker and Codec Production have not been bottlenecks under the existing high-cluster placement. Do not move them down to the small cluster; that would risk increasing RTF.
+- The AudioTrack first-chunk threshold is already settled at **400**. Do not modify it in this optimization sequence.
+
+### First: rebuild the diagnostic journal correctly
+
+The current FULL/SUMMARY journal mode switch is not applying as intended. Do not treat the latest log as evidence that SUMMARY is a functioning low-overhead mode, and do not spend time interpreting FULL-vs-SUMMARY performance comparisons as valid.
+
+Required journal behavior:
+- Keep detailed diagnostic coverage, but **do no unnecessary diagnostic work during model computation, DAC/matmul execution, Talker/Codec Production, or PCM production**.
+- Accumulate the required measurements/counters with the lowest practical overhead.
+- Produce **one complete dump at the end of the run**, not continuous event-by-event UI rendering, serialization, or file output during compute.
+- The end dump should be maximally detailed enough to reconstruct stage timings and the pipeline, while all expensive formatting/serialization/export is deferred until synthesis has finished.
+- Verify in source and with a real device run that the mode/configuration actually takes effect. Do not infer this from a UI toggle or a build succeeding.
+- The clean baseline is a run on this corrected journal implementation, with one final dump. This becomes the new reference RTF for subsequent optimization steps.
+
+### Second: F16 work — two independent experiments
+
+Do not combine these into one change or one diagnostic run.
+
+1. **DAC convolution-weight F16 conversion**
+   - Convert convolution weights to F16 once at model/load preparation time.
+   - Convert activations at the relevant operation boundary as required by the kernel.
+   - Verify the actual DAC convolution calls select the F16 kernel (not merely that an F16 flag is enabled or a marker appears elsewhere).
+   - Measure stage duration and total RTF against the clean-journal baseline.
+   - Listen to the generated speech for quality/regression; at least one listening check is required.
+
+2. **F16 Matmul**
+   - A separate build/run from the DAC weight-conversion experiment.
+   - Verify the intended F16 SGEMM/matmul kernel is actually selected.
+   - Inspect and validate tensor layout/strides and conversion placement.
+   - Measure independently against the same clean-journal baseline.
+
+### Third: pipeline and cluster placement
+
+Pipeline and cluster placement are required parts of the plan, not optional follow-ups.
+
+- Put the heaviest stages on the big CPU cluster. In particular, keep **Talker and Codec Production** on the big cluster; the user has observed that these stages were not problematic there.
+- Put **DAC using the F16 path** on the small cluster.
+- Keep the heavy **Codec Decoder** on the big cluster.
+- Do not move Talker or Codec Production down to the small cluster; the user expects that to degrade RTF.
+- Implement actual overlap/pipelining between stages, rather than merely changing thread affinity in a serial pipeline.
+- Use chunk double-buffering / a bounded ready-queue (initially 2–3 chunks, subject to correctness and measured backpressure) and a readiness barrier so the consumer only starts a chunk when it is ready.
+- Ensure DAC mutable state/cache is per worker/pool instance or correctly synchronized; concurrent stages must not corrupt shared convolution state.
+- Measure both individual stage durations and end-to-end RTF. The point of placement is to overlap DAC work on the small cluster with heavy work on the big cluster, not to make any single isolated stage look good at the expense of total latency.
+
+### Fourth: combine based on measured interaction
+
+After the independent runs:
+- Rank changes by their measured RTF and stage-level effects.
+- Combine the strongest improvements.
+- Also test combinations where an individually neutral or slightly negative optimization may become beneficial when paired with another technique (especially pipeline/cluster overlap). Do not reject an optimization solely on its isolated result if there is a concrete interaction hypothesis.
+- Preserve separate results for each individual change and each combined configuration. No two independent changes are silently bundled into a single unexplained result.
+- The final combined configuration is selected by end-to-end RTF and first-audible-output behavior, with the AudioTrack threshold fixed at 400.
+
+### Execution order / acceptance gates
+
+| Order | Work | Acceptance evidence |
+|---|---|---|
+| 0 | Fix journal: counters/timers during compute, one detailed dump at end | Source audit + on-device confirmation; clean baseline RTF |
+| 1A | DAC convolution-weight F16 | DAC kernel confirmed; stage time + RTF; listening check |
+| 1B | F16 Matmul | Matmul kernel confirmed; layout validated; stage time + RTF |
+| 2 | Pipeline + cluster placement | Verified overlap; DAC F16 on small cluster; Talker, Codec Production and Codec Decoder on big cluster; stage times + RTF |
+| 3 | Combine selected/interacting changes | Repeated comparable runs; median RTF and stage-level comparison |
+
+### Latest journal context retained for comparison
+
+Latest session:
+- File: `scrin/brat-qwen-7eb6ac22-0c94-45b7-9875-4c4c32b4a41e.jsonl`
+- Session UUID: `7eb6ac22-0c94-45b7-9875-4c4c32b4a41e`
+- Blob SHA: `3a829f66957d05ed2c4f7a6a07aac3c5607cf092`
+- Build: versionName `0.3.5.9.9`, versionCode `1141`, Git SHA `8ee08a2dec9fbef4c47836440a45373bdfaa4ff4`, CI run #406 / ID `50970679977`.
+- Four app RTFs: 2.248, 2.148, 2.060, 1.974. The best observed value in this session is **1.974** (run 4); it is an observed run, not yet a repeatable clean baseline.
+- Native Codec Decoder intervals were approximately 3.905–4.279 s across these four runs.
+- The journal mode switch did not apply as intended; do not label runs 3–4 as clean SUMMARY measurements.
+- The AudioTrack threshold remains 400.
+
+The user explicitly said these are the best RTF values seen across the preceding four days, while also noting that the work sequence has effectively lost about two days. Preserve the above plan and context as the authoritative handoff so the user can stop for food/rest without having to reconstruct it.
