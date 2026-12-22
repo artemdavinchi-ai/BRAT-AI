@@ -89,16 +89,49 @@ if(NOT dac MATCHES "BRAT_DAC_F16_PATH")
     string(REPLACE "s->a     = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_F32, 1, C);" "const ggml_type sb_type = g_dac_snakebeta_f16 ? GGML_TYPE_F16 : GGML_TYPE_F32;\n    s->a = ggml_new_tensor_2d(wctx->ctx, sb_type, 1, C);" dac "${dac}")
     string(REPLACE "s->inv_b = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_F32, 1, C);" "s->inv_b = ggml_new_tensor_2d(wctx->ctx, sb_type, 1, C);" dac "${dac}")
     string(REPLACE "struct QwenDACSnake {\n    struct ggml_tensor * a;\n    struct ggml_tensor * inv_b;\n};" "struct QwenDACSnake {\n    struct ggml_tensor * a;\n    struct ggml_tensor * inv_b;\n};\nstatic bool g_dac_snakebeta_f16 = false;" dac "${dac}")
-    brat_replace_once("${BRAT_DAC}"
-"    wctx->pending.push_back({ s->a, a_buf.get(), (size_t) C * sizeof(float), 0 });\n    wctx->pending.push_back({ s->inv_b, inv_b_buf.get(), (size_t) C * sizeof(float), 0 });\n    wctx->staging.push_back(std::move(a_buf));\n    wctx->staging.push_back(std::move(inv_b_buf));"
-"    if (sb_type == GGML_TYPE_F16) {\n        auto a16 = std::make_unique<float[]>((size_t)(C+1)/2);\n        auto b16 = std::make_unique<float[]>((size_t)(C+1)/2);\n        ggml_fp32_to_fp16_row(a_buf.get(), (ggml_fp16_t *)a16.get(), C);\n        ggml_fp32_to_fp16_row(inv_b_buf.get(), (ggml_fp16_t *)b16.get(), C);\n        wctx->pending.push_back({s->a, a16.get(), (size_t)C*sizeof(ggml_fp16_t), 0});\n        wctx->pending.push_back({s->inv_b, b16.get(), (size_t)C*sizeof(ggml_fp16_t), 0});\n        wctx->staging.push_back(std::move(a16));\n        wctx->staging.push_back(std::move(b16));\n    } else {\n        wctx->pending.push_back({s->a, a_buf.get(), (size_t)C*sizeof(float), 0});\n        wctx->pending.push_back({s->inv_b, inv_b_buf.get(), (size_t)C*sizeof(float), 0});\n    }\n    wctx->staging.push_back(std::move(a_buf));\n    wctx->staging.push_back(std::move(inv_b_buf));"
-"SnakeBeta parameter upload")
+    set(_sb_old [=[
+    wctx->pending.push_back({ s->a, a_buf.get(), (size_t) C * sizeof(float), 0 });
+    wctx->pending.push_back({ s->inv_b, inv_b_buf.get(), (size_t) C * sizeof(float), 0 });
+    wctx->staging.push_back(std::move(a_buf));
+    wctx->staging.push_back(std::move(inv_b_buf));
+]=])
+    set(_sb_new [=[
+    if (sb_type == GGML_TYPE_F16) {
+        auto a16 = std::make_unique<float[]>((size_t)(C+1)/2);
+        auto b16 = std::make_unique<float[]>((size_t)(C+1)/2);
+        ggml_fp32_to_fp16_row(a_buf.get(), (ggml_fp16_t *)a16.get(), C);
+        ggml_fp32_to_fp16_row(inv_b_buf.get(), (ggml_fp16_t *)b16.get(), C);
+        wctx->pending.push_back({s->a, a16.get(), (size_t)C*sizeof(ggml_fp16_t), 0});
+        wctx->pending.push_back({s->inv_b, b16.get(), (size_t)C*sizeof(ggml_fp16_t), 0});
+        wctx->staging.push_back(std::move(a16));
+        wctx->staging.push_back(std::move(b16));
+    } else {
+        wctx->pending.push_back({s->a, a_buf.get(), (size_t)C*sizeof(float), 0});
+        wctx->pending.push_back({s->inv_b, inv_b_buf.get(), (size_t)C*sizeof(float), 0});
+    }
+    wctx->staging.push_back(std::move(a_buf));
+    wctx->staging.push_back(std::move(inv_b_buf));
+]=])
+    string(FIND "${dac}" "${_sb_old}" _sb_at)
+    if(_sb_at EQUAL -1)
+        message(FATAL_ERROR "SnakeBeta parameter upload anchor missing")
+    endif()
+    string(LENGTH "${_sb_old}" _sb_len)
+    math(EXPR _sb_tail "${_sb_at} + ${_sb_len}")
+    string(SUBSTRING "${dac}" 0 ${_sb_at} _sb_prefix)
+    string(SUBSTRING "${dac}" ${_sb_tail} -1 _sb_suffix)
+    set(dac "${_sb_prefix}${_sb_new}${_sb_suffix}")
     string(REPLACE "static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {" "static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {\n    const char * sb = std::getenv(\"BRAT_DAC_SNAKEBETA\");\n    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;" dac "${dac}")
     string(REPLACE "gf_load_tensor(&wctx, gf, \"tok_dec.dec.0.conv.bias\")" "gf_load_tensor_f16(&wctx, gf, \"tok_dec.dec.0.conv.bias\")" dac "${dac}")
     string(REPLACE "gf_load_tensor(&wctx, gf, std::string(prefix) + \".conv_t.bias\")" "gf_load_tensor_f16(&wctx, gf, std::string(prefix) + \".conv_t.bias\")" dac "${dac}")
     string(REPLACE "gf_load_tensor(&wctx, gf, std::string(rp) + \".conv1.bias\")" "gf_load_tensor_f16(&wctx, gf, std::string(rp) + \".conv1.bias\")" dac "${dac}")
     string(REPLACE "gf_load_tensor(&wctx, gf, std::string(rp) + \".conv2.bias\")" "gf_load_tensor_f16(&wctx, gf, std::string(rp) + \".conv2.bias\")" dac "${dac}")
     string(REPLACE "gf_load_tensor(&wctx, gf, \"tok_dec.dec.6.conv.bias\")" "gf_load_tensor_f16(&wctx, gf, \"tok_dec.dec.6.conv.bias\")" dac "${dac}")
+    string(REPLACE "    x = qwen_causal_conv1d(ctx, d->conv_pre_w" "    if (x->type != GGML_TYPE_F16) x = ggml_cast(ctx, x, GGML_TYPE_F16);\\n    x = qwen_causal_conv1d(ctx, d->conv_pre_w" dac "${dac}")
+    string(REPLACE "    x = qwen_causal_conv1d(ctx, d->conv_post_w, d->conv_post_b, x, 7, 1);\\n    return x;" "    x = qwen_causal_conv1d(ctx, d->conv_post_w, d->conv_post_b, x, 7, 1);\\n    return ggml_cast(ctx, x, GGML_TYPE_F32);" dac "${dac}")
+    string(REPLACE "    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_pre_w" "    if (x->type != GGML_TYPE_F16) x = ggml_cast(ctx, x, GGML_TYPE_F16);\\n    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_pre_w" dac "${dac}")
+    string(REPLACE "    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_post_w, d->conv_post_b, x, 7, 1, st->post);\\n    return x;" "    x = qwen_causal_conv1d_stream(ctx, gf, d->conv_post_w, d->conv_post_b, x, 7, 1, st->post);\\n    return ggml_cast(ctx, x, GGML_TYPE_F32);" dac "${dac}")
+    string(REPLACE "    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;" "    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;\\n    qt_log(QT_LOG_INFO, \"[BRAT_DAC_PRECISION] conv=F16 matmul=F32 accumulator=F32 snakebeta=%s entry=F32->F16 exit=F16->F32\", g_dac_snakebeta_f16 ? \"F16\" : \"F32\");" dac "${dac}")
     set(old [=[
 static struct ggml_tensor * dac_snake(struct ggml_context * ctx, struct ggml_tensor * x, const QwenDACSnake & s) {
     struct ggml_tensor * t = ggml_mul(ctx, x, s.a);      // a * x  (broadcast over T)
@@ -145,6 +178,48 @@ if(NOT codec MATCHES "BRAT_DAC_STREAM_STATE_F16")
     string(REPLACE "pc->stream_dac.carry[i] = tensor3d(b.kernel - b.stride, b.out_ch, name);" "pc->stream_dac.carry[i] = tensor3d(b.kernel - b.stride, b.out_ch, name, GGML_TYPE_F16);" codec "${codec}")
     string(REPLACE "pc->stream_dac.ru[i][r] = tensor3d(6 * b.ru[r].dilation, b.out_ch, name);" "pc->stream_dac.ru[i][r] = tensor3d(6 * b.ru[r].dilation, b.out_ch, name, GGML_TYPE_F16);" codec "${codec}")
     string(REPLACE "pc->stream_dac.post = tensor3d(6, pc->dac.channels[DAC_NUM_BLOCKS], \"stream_dac_post\");" "pc->stream_dac.post = tensor3d(6, pc->dac.channels[DAC_NUM_BLOCKS], \"stream_dac_post\", GGML_TYPE_F16);" codec "${codec}")
+    string(REPLACE "    static thread_local std::vector<float> zeros;" "    static thread_local std::vector<float> zeros;" codec "${codec}")
+    set(_reset_old [=[
+    static thread_local std::vector<float> zeros;
+    for (int i = 0; i < pc->stream_n_state; i++) {
+        struct ggml_tensor * v = pc->stream_set_views[(size_t) set * (size_t) pc->stream_n_state + (size_t) i];
+        size_t               n = (size_t) v->ne[0] * (size_t) v->ne[1];
+        if (zeros.size() < n) {
+            zeros.assign(n, 0.0f);
+        }
+        ggml_backend_tensor_set(v, zeros.data(), 0, n * sizeof(float));
+    }
+    for (int l = 0; l < pc->stream_kv.n_layers; l++) {
+        for (struct ggml_tensor * v : { kv_cache_k(&pc->stream_kv, set, l), kv_cache_v(&pc->stream_kv, set, l) }) {
+            size_t n = (size_t) ggml_nelements(v);
+            if (zeros.size() < n) {
+                zeros.assign(n, 0.0f);
+            }
+            ggml_backend_tensor_set(v, zeros.data(), 0, n * sizeof(float));
+        }
+    }
+]=])
+    set(_reset_new [=[
+    static thread_local std::vector<uint8_t> zeros;
+    auto zero_tensor = [&](struct ggml_tensor * v) {
+        const size_t bytes = ggml_nbytes(v);
+        zeros.assign(bytes, 0);
+        ggml_backend_tensor_set(v, zeros.data(), 0, bytes);
+    };
+    for (int i = 0; i < pc->stream_n_state; i++) {
+        struct ggml_tensor * v = pc->stream_set_views[(size_t) set * (size_t) pc->stream_n_state + (size_t) i];
+        zero_tensor(v);
+    }
+    for (int l = 0; l < pc->stream_kv.n_layers; l++) {
+        for (struct ggml_tensor * v : { kv_cache_k(&pc->stream_kv, set, l), kv_cache_v(&pc->stream_kv, set, l) }) {
+            zero_tensor(v);
+        }
+    }
+]=])
+    string(FIND "${codec}" "${_reset_old}" _reset_at)
+    if(NOT _reset_at EQUAL -1)
+        string(REPLACE "${_reset_old}" "${_reset_new}" codec "${codec}")
+    endif()
     file(WRITE "${BRAT_CODEC}" "${codec}")
 endif()
 
