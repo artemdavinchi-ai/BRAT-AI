@@ -123,3 +123,14 @@
 > Bump diagnostic APK to unique version 1141
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:16:56+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`f1029bf`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f1029bf06c512f6f1974a2eea255fe985aa29a1f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Skip PCM detail-map and edge scans in SUMMARY
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
