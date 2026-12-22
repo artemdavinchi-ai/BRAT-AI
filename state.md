@@ -125,3 +125,11 @@ This change makes **all DAC convolution kernel weights F16**. It does not conver
 - Both one-shot and streaming DAC graphs must be changed. DAC stream contexts must become F16 while pre-DAC and upsample state remain F32. Stream reset currently writes `sizeof(float)` bytes for every state tensor and must become type-safe before F16 state is enabled.
 - Final waveform output must be converted back to F32 at the DAC boundary.
 - **No DAC C activation implementation has been committed yet.** The next code change is the native GGML F16-activation convolution path plus graph/stream-state changes and runtime proof.
+
+
+## DAC C precision contract clarified — 2026-12-23
+- User explicitly requires full F16 DAC tensor/configuration precision: activations, convolution inputs/weights, biases, SnakeBeta parameters, residual/skip tensors, intermediate maps, im2col/columns/scratch activation buffers and streaming state all F16.
+- No F32 bias/configuration tensor or F32 activation/intermediate/state fallback is allowed inside DAC.
+- Exactly one F32→F16 conversion at DAC entry and one F16→F32 waveform conversion at DAC exit are allowed; the latter is outside DAC.
+- Accumulator precision is tracked separately. Do not silently call F32 accumulation "F16 arithmetic"; inspect actual kernel behavior. If true F16 accumulation is unavailable/unsafe, report the exact limitation rather than weakening the full-F16 tensor contract.
+- Updated detailed contract: `experiments/DAC-F16-activations-implementation-plan.md` on branch `experiment/dac-f16-activations-2026-12-23`, commit `347f88bfb50e21965d096ad1564e03191cb748a8`.
