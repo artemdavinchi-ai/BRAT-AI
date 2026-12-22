@@ -224,7 +224,7 @@ if(NOT codec MATCHES "BRAT_DAC_STREAM_STATE_F16")
     }
 ]=])
     set(_reset_new [=[
-    static thread_local std::vector<uint8_t> zeros;
+    static thread_local std::vector<unsigned char> zeros;
     auto zero_tensor = [&](struct ggml_tensor * v) {
         const size_t bytes = ggml_nbytes(v);
         zeros.assign(bytes, 0);
