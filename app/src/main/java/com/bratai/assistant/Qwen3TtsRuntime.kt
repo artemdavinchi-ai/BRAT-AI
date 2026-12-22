@@ -39,7 +39,7 @@ class Qwen3TtsRuntime internal constructor(
         // Profile-specific descriptors may share one installed GGUF pair.
         // The resident native model is keyed by its actual immutable artifacts,
         // not by the logical voice profile that selected them.
-        val key = "${model.version}:${talker.path}:${codec.path}:threads=${configuration.cpuThreads}"
+        val key = "${model.version}:${talker.path}:${codec.path}:threads=${configuration.cpuThreads}:snake=${configuration.snakeBetaPrecision}"
 
         synchronized(lock) {
             if (nativeHandle != 0L && preparedKey == key) {
@@ -56,7 +56,7 @@ class Qwen3TtsRuntime internal constructor(
             }
             releaseLocked()
 
-            val handle = nativeApi.initialize(talker.path, codec.path, configuration.cpuThreads)
+            val handle = nativeApi.initialize(talker.path, codec.path, configuration.cpuThreads, configuration.snakeBetaPrecision == QwenSnakeBetaPrecision.F16)
             check(handle != 0L) { "Qwen native initialization returned an invalid handle" }
 
             try {
