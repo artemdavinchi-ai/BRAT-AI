@@ -57,6 +57,8 @@ class QwenRuntimeSmokeTestPanel(
     private val seedInput = EditText(context)
     private val speakerInput = EditText(context)
     private val cpuThreadsInput = EditText(context)
+    private val snakeBetaModeButton = Button(context)
+    private var snakeBetaPrecision = QwenSnakeBetaPrecision.F32
     private val diagnosticsModeButton = Button(context)
     private val testCounterText = TextView(context)
     private var fixedSeedMode = true
@@ -190,6 +192,16 @@ class QwenRuntimeSmokeTestPanel(
         cpuThreadsInput.setTextColor(Color.WHITE)
         cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
         panel.addView(cpuThreadsInput)
+        snakeBetaModeButton.text = "DAC SnakeBeta: F32 · reference"
+        snakeBetaModeButton.setOnClickListener {
+            if (runtimeLoaded) {
+                Toast.makeText(context, "Сначала выгрузи runtime, затем меняй режим SB.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            snakeBetaPrecision = if (snakeBetaPrecision == QwenSnakeBetaPrecision.F32) QwenSnakeBetaPrecision.F16 else QwenSnakeBetaPrecision.F32
+            snakeBetaModeButton.text = if (snakeBetaPrecision == QwenSnakeBetaPrecision.F32) "DAC SnakeBeta: F32 · reference" else "DAC SnakeBeta: F16 · alternate"
+        }
+        panel.addView(snakeBetaModeButton)
         diagnosticsModeButton.text = "Журнал: FULL · все события"
         diagnosticsModeButton.text = diagnosticModeLabel(journal.fullDetailEnabled)
         diagnosticsModeButton.setOnClickListener {
@@ -307,7 +319,7 @@ class QwenRuntimeSmokeTestPanel(
         }
         synthesisCount = 0
         testCounterText.text = "Синтезов в сессии: 0/5"
-        record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "LOAD_STARTED", "Начата загрузка модели.", mapOf("requestedCpuThreads" to requestedCpuThreads.toString()))
+        record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "LOAD_STARTED", "Начата загрузка модели.", mapOf("requestedCpuThreads" to requestedCpuThreads.toString(), "snakeBetaPrecision" to snakeBetaPrecision.name))
         executor.execute {
             val before = memorySnapshot()
             val started = System.nanoTime()
@@ -316,7 +328,7 @@ class QwenRuntimeSmokeTestPanel(
                     ?: error("Qwen model descriptor is missing from registry")
                 val configuredModel = model.copy(
                     runtimeConfiguration = (model.runtimeConfiguration as Qwen3TtsRuntimeConfiguration)
-                        .copy(cpuThreads = requestedCpuThreads)
+                        .copy(cpuThreads = requestedCpuThreads, snakeBetaPrecision = snakeBetaPrecision)
                 )
                 runtime.prepare(configuredModel)
                 val durationMs = (System.nanoTime() - started) / 1_000_000L
@@ -333,13 +345,14 @@ class QwenRuntimeSmokeTestPanel(
                         "durationMs" to durationMs.toString(),
                         "modelType" to metadata.modelType,
                         "requestedCpuThreads" to requestedCpuThreads.toString(),
+                        "snakeBetaPrecision" to snakeBetaPrecision.name,
                         "languages" to metadata.languages.joinToString(","),
                         "speakers" to metadata.speakers.joinToString(",")
                     )
                 )
                 recordMemory("MEMORY_AFTER_LOAD", before, after)
                 onMain {
-                    metadataText.text = "Тип: ${metadata.modelType}\nCPU threads: ${if (requestedCpuThreads == 0) "upstream auto" else requestedCpuThreads}\nЯзыки: ${metadata.languages.joinToString()}\nСпикеры: ${metadata.speakers.joinToString()}"
+                    metadataText.text = "Тип: ${metadata.modelType}\nSnakeBeta: ${snakeBetaPrecision.name}\nCPU threads: ${if (requestedCpuThreads == 0) "upstream auto" else requestedCpuThreads}\nЯзыки: ${metadata.languages.joinToString()}\nСпикеры: ${metadata.speakers.joinToString()}"
                     metricsText.text = "Холодная загрузка: ${durationMs} мс\n${formatMemory(after)}"
                     setStatus("Qwen загружен в RAM. Можно запускать тестовый синтез.")
                     synthesizeButton.isEnabled = synthesisCount < 5
