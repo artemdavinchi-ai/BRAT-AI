@@ -16,7 +16,7 @@ All convolution-related tensor storage and convolution inputs/outputs must be F1
 - regular Conv1D/Conv2D activations, weights, biases and outputs;
 - convolution activation/intermediate tensors at the convolution interfaces;
 - F16 convolution scratch/im2col buffers where they are genuinely convolution workspace;
-- SnakeBeta activation-side inputs/outputs follow the surrounding F16 convolution path. SnakeBeta precision itself is a separate, switchable experiment: retain an F32 reference mode and add an F16 variant; parameter storage and internal arithmetic precision must be independently identified and logged;
+- SnakeBeta activation-side inputs/outputs follow the surrounding F16 convolution path. SnakeBeta precision is a switchable F32/F16 comparison folded into this same DAC convolution experiment; parameter storage and internal arithmetic precision must be independently identified and logged;
 - residual/skip tensors and residual add outputs around convolution blocks should remain F16 unless an explicit matmul boundary requires conversion;
 - DAC streaming convolution carries/contexts must be F16;
 - offline and streaming DAC paths must follow the same contract.
@@ -49,7 +49,7 @@ All convolution-related tensor storage and convolution inputs/outputs must be F1
 - Bias add after col2im must use F16 bias and F16 output.
 
 ### SnakeBeta and elementwise ops
-- Current DAC SnakeBeta stores folded `exp(alpha)` and `1/(exp(beta)+eps)` parameters as F32.
+- The F32 reference mode preserves the current folded `exp(alpha)` and `1/(exp(beta)+eps)` parameters as F32; the F16 mode stores those parameters as F16.
 - Store these parameter tensors as F16. Keep activation inputs and outputs F16.
 - Implemented F32 reference mode keeps F32 parameters and F32 SnakeBeta computation, widening/narrowing the surrounding F16 activation at each of the 29 sites. F16 mode stores parameters as F16 and keeps SnakeBeta tensor I/O F16. The generic CPU primitives still use F32 internal intermediates and round back to F16 per operation; this is not native hardware-F16 arithmetic. Do not conflate this with the separately permitted F32 matmul.
 - Generic CPU unary/binary F16 templates promote values to float internally and cast each primitive's output back to F16. This is the current F16 SnakeBeta comparison semantics. Do not claim hardware/native F16 arithmetic without proof.
@@ -75,8 +75,8 @@ For every DAC op, report and assert:
 Hard assertions:
 - all convolution interfaces, weights, biases, activation tensors, convolution outputs and streaming convolution state are F16;
 - all matmul operands/accumulation/results remain F32 in explicitly identified matmul regions;
-- no unplanned F32 convolution activation/bias/parameter/scratch/state tensor;
-- exactly one DAC-entry F32→F16 conversion and one DAC-exit F16→F32 conversion, plus only explicitly documented matmul-boundary conversions;
+- no unplanned F32 convolution activation/bias/parameter/scratch/state tensor; the selected F32 SnakeBeta reference parameters and the explicit F32 ConvTranspose matmul/col2im region are documented exceptions;
+- exactly one DAC-entry F32→F16 conversion and one DAC-exit F16→F32 conversion, plus explicitly documented ConvTranspose matmul-boundary conversions and the 58 local casts used only by the F32 SnakeBeta reference mode;
 - both offline and streaming paths pass the same assertions.
 
 CI build and JVM unit-test gate have passed (run #456, source commit `96c1ee597a5970106601824a91e1bcf50e2474eb`). Next run native runtime tests on POCO: streaming and non-streaming synthesis, NaN/Inf/clipping checks, deterministic repeatability and audio-quality comparison. Performance comparison against accepted B: 10 runs per SnakeBeta mode, 4 CPU threads, identical model/text/voice/seed/sampling/diagnostics/playback settings; record RTF, first chunk, DAC/Codec timing, conversion counts/bytes, memory/traffic, playback integrity and quality.
