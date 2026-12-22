@@ -24,3 +24,14 @@
 > Fix source baseline verification in shallow checkout
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T06:05:51+03:00
+
+- **Branch:** `release/qwen-best-rtf-direct`
+- **Commit:** [`eaa5382`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/eaa538275939ef7b29bbd5c971646ec09dc8d757)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Pin build checkout to exact best Qwen source commit
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
