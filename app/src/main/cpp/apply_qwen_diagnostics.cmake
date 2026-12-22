@@ -489,7 +489,7 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
 ]=])
     set(BRAT_OPS_GEMM_NEW [=[
         ggml_barrier(params->threadpool);
-        if (brat_conv_profile && params->ith == 0) {
+        if (brat_conv_profile && params->ith == 0 && getenv("BRAT_QWEN_CODEC_VERBOSE") != NULL && getenv("BRAT_QWEN_CODEC_VERBOSE")[0] == '1') {
             brat_conv_gather_us += (uint64_t) (ggml_time_us() - brat_gather_start);
         }
         const int64_t brat_gemm_start = brat_conv_profile ? ggml_time_us() : 0;
