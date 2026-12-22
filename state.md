@@ -1,39 +1,45 @@
 # BRAT Voice — current state
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 Working branch: `diagnostics/qwen-current-max-journal-1140`
+Implementation branch: `optimization/dac-f16-full-2026-12-23`
 
 ## Current task
-Fix and validate the two existing Qwen diagnostic controls before the optimization test matrix:
-1. ARM F16×F32 kernel ON/OFF.
-2. Journal FULL/SUMMARY.
+Move every DAC convolution kernel weight to F16 and remove the experimental ARM F16×F32 switch and its custom GGML override. Keep the existing Qwen engine, model, runtime, CPU policy and playback path unchanged.
 
 ## Changes made
-- Removed a UI guard that silently ignored FULL/SUMMARY taps whenever the synthesize button was disabled.
-- Added explicit journal events for FULL/SUMMARY and ARM F16×F32 setting changes.
-- Changed ARM kernel hit reporting from once per worker lifetime to once per synthesis generation. This makes each ON run independently auditable without adding an atomic increment inside the GEMM inner loop.
-- Added a journal test for FULL → SUMMARY → FULL transitions.
-- Preserved the existing engine/model/runtime, CPU policy, sampling, and AudioTrack threshold (400).
+- Replaced the DAC-wide F32 weight override with checked F16 loading for all regular DAC convolution kernels.
+- Changed the DAC transposed-convolution matrix loader to permute source weights and store the result as F16.
+- Added one `[BRAT_DAC_WEIGHT]` load record per DAC convolution weight, including source/runtime type; regular and transposed convolution weights must report runtime F16.
+- Added a configure-time migration path for an already-populated FetchContent tree that still contains the previous DAC F32 override.
+- Removed the ARM F16×F32 switch from the diagnostic UI, Kotlin runtime/API, JNI and CMake instrumentation.
+- Added cleanup for an existing native build tree containing the old ARM override, so the upstream GGML dot implementation is restored rather than merely left disabled.
+- Kept the standard CPU thread policy at 4 threads.
 
-## Current evidence
-- Source path: panel captures the selected modes at synthesis start.
-- FULL/SUMMARY flows through runtime and JNI; SUMMARY skips detailed PCM scans and per-chunk JNI callback diagnostics while retaining PCM delivery and counters.
-- ARM F16×F32 flows through runtime and JNI; native code enables the GGML switch for the synthesis and resets it afterward.
-- Kernel-hit marker is now per synthesis generation, not a one-time thread-lifetime marker.
+## Current source-level evidence
+- The pinned upstream DAC has 26 regular convolution weight loads (entry, residual conv1/conv2, final) and 4 transposed-convolution weight loads across its four upsample blocks.
+- Regular DAC convolution weights now pass through `gf_load_conv`, which stores them as F16, with a runtime type assertion.
+- Transposed-convolution weights are converted to F16 after the required `(IC, OC, K) → [IC, K*OC]` permutation.
+- The implementation emits `[BRAT_DAC_WEIGHT]` records for these 30 convolution weight tensors.
+- The ARM custom switch, JNI parameter, UI control and injected dot-kernel implementation have been removed from the active source patch.
+
+## Important precision boundary
+This change makes **all DAC convolution kernel weights F16**. It does not convert the entire DAC graph to F16: activations, convolution biases, graph outputs and GGML accumulation remain F32 where the pinned Qwen/GGML operations require them. Do not claim that every DAC tensor or every arithmetic accumulator is F16.
 
 ## Not yet proven
-- Neither switch has been validated on the user's POCO using the latest build.
-- CI success, if obtained, does not prove device behavior.
-- Do not treat requested=ON as proof of a kernel hit.
-- Do not start optimization A/B measurements until both switches are verified on-device and a clean baseline is captured.
+- The new native patch has not yet been compiled in CI or on-device.
+- No APK containing this change has been verified.
+- No runtime log has yet confirmed all 30 `[BRAT_DAC_WEIGHT]` records report `runtime_type=F16`.
+- Audio quality and synthesis performance after the DAC F16 conversion are untested.
+- The docs workflow ran successfully for the pushed commit, but that is not the Voice CI build.
 
 ## Next actions
-1. Verify the latest Voice CI unit-test/build result and artifact provenance.
-2. Install the resulting APK on POCO.
-3. Confirm SUMMARY run records `fullDiagnostics=false`, suppresses per-chunk details, and retains numeric timing/counters.
-4. Confirm FULL run records `fullDiagnostics=true` and detailed events.
-5. Confirm ARM OFF produces stock GGML path; ARM ON produces a fresh per-run `BRAT_ARM_F16F32_HIT` marker (or explicit HWCAP fallback).
-6. Only then freeze the clean baseline and proceed with the user's ordered single-optimization tests.
+1. Obtain a successful Voice CI build for the exact implementation commit.
+2. Install the resulting APK on POCO and run one load/synthesis smoke test.
+3. Confirm 30 DAC convolution weight records, all with `runtime_type=F16`; confirm no DAC convolution weight is loaded through the old F32 loader.
+4. Confirm the ARM toggle and custom ARM patch are absent from the built native runtime.
+5. Run 5–10 controlled syntheses at 4 CPU threads, keeping the journal mode and all other settings unchanged.
+6. Compare DAC/Codec timing, app/native RTF, playback integrity and voice quality; then record the measured result before deciding whether to keep the optimization.
 
 ## Documentation rules
 - Keep this file as the current state; update it with exact commits, tests, results, limitations, and next actions.
