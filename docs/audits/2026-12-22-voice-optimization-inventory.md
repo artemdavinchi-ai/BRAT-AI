@@ -66,7 +66,7 @@
 |---|---|---|---|
 | MODEL-01 | Qwen3-TTS 0.6B CustomVoice Q4_K_M | Основной локальный голосовой движок. | Основная линия. Известная контрольная конфигурация: qwen3-tts-0.6b-customvoice-q4-k-m. |
 | MODEL-02 | Qwen3-TTS Q8 варианты | Повышение точности/изменение формата Talker или отдельных компонентов. | Обсуждалось/рассматривалось; полноценного сравнительного теста нет. |
-| MODEL-03 | F16 / BF16 веса и операции | Использование низшей точности в отдельных вычислительных участках. | F16 vector-dot пробовали; F16 DAC convolution — отдельный следующий эксперимент; BF16 остаётся кандидатом. |
+| MODEL-03 | F16 / BF16 веса и операции | Использование низшей точности в отдельных вычислительных участках. | ARM F16×F32 vector-dot проверен без доказанного ускорения и удалён из активного кода. Полный F16 DAC convolution-weight loader закоммичен; сборка и runtime-проверка ещё не подтверждены. BF16 остаётся кандидатом. |
 | MODEL-04 | Q8_0 repack / quantization | Переквантование отдельных весов и подготовка данных для Q8-ядер. | Частично реализовывалось; готовность различается по компонентам. |
 | MODEL-05 | Pure C Engine | Отдельная реализация Qwen на ARM64 с собственным native runtime, Safetensors, JNI и CPU kernels. | Изолированная экспериментальная линия; сравнение с основным движком не завершено. |
 | MODEL-06 | Piper | Piper runtime и голоса для отдельного TTS-контура. | Реализовывался как отдельный TTS runtime; не считать оптимизацией Qwen. |
@@ -208,3 +208,32 @@ Earlier 4-thread series: FULL/OFF 2.228; FULL/ON 2.218; SUMMARY/OFF 2.131; SUMMA
 - All 20 playback sessions completed.
 - 100 PCM queue-starvation / AudioTrack underrun events total (5 per run); track separately from compute-kernel performance.
 
+
+
+## 12. Реализация DAC convolution weights в F16 и удаление ARM F16×F32 toggle — 2026-12-23
+
+### Изменение
+- Implementation branch: `optimization/dac-f16-full-2026-12-23`.
+- Source commit: `25d197bc0cfba455f4968704f35d2762edc2464b`.
+- Все регулярные DAC convolution kernels проходят через проверяемый F16 loader на базе `gf_load_conv`.
+- DAC transposed-convolution weights после обязательной перестановки в GGML layout также сохраняются как F16.
+- По структуре закреплённой версии DAC ожидается 30 F16 convolution-weight tensors на загрузку: 26 обычных conv weights и 4 transposed-conv matrices.
+- Добавлены записи `[BRAT_DAC_WEIGHT]` с исходным и runtime типом каждого веса.
+- Экспериментальный ARM F16×F32 toggle удалён из UI, Kotlin runtime/API и JNI; CMake больше не внедряет custom ARM dot kernel. Добавлена очистка прежней инъекции для повторно используемого FetchContent source tree.
+
+### Точная граница реализации
+- F16 применяется ко всем DAC convolution kernel weights.
+- Это не означает, что весь DAC graph стал F16: activations, convolution biases, graph outputs и accumulation остаются F32 там, где этого требует контракт pinned Qwen/GGML operations.
+- Не классифицировать это как F16 activation/accumulation graph.
+
+### Статус
+- Статическая проверка трансформации выполнена относительно закреплённой upstream-версии `qwentts.cpp` commit `f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`.
+- Kotlin/JNI streaming signature согласована после удаления ARM boolean parameter.
+- Документационный workflow #1207 / run ID `51172945964` завершился успешно; он не является Voice System CI build.
+- **Не подтверждено:** native compilation, APK artifact, загрузка модели на POCO, 30 runtime F16 markers, качество голоса и изменение RTF.
+
+### Следующая проверка
+- Получить успешный Voice System CI build для точного implementation commit.
+- На устройстве проверить 30 `[BRAT_DAC_WEIGHT]` записей с `runtime_type=F16`.
+- Выполнить 5–10 синтезов при 4 CPU threads, не меняя режим журнала и остальные условия.
+- Отдельно оценить DAC/Codec timing, app/native RTF, playback integrity и качество голоса.
