@@ -101,3 +101,14 @@
 > Keep convolution timing in SUMMARY; gate only verbose emission
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:15:03+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`b27830e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b27830e61c2141455be3a536c1d254795a8bbd1e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Avoid re-rendering full journal on every diagnostic event
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
