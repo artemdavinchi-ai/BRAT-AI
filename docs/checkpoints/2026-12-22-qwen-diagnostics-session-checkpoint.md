@@ -1,3 +1,46 @@
+# AUTHORITATIVE CORRECTION — 2026-12-22
+
+This correction supersedes the mistaken "Pure C" claims throughout the older checkpoint below. Those claims were based on stale context and are wrong for the current task.
+
+## The actual task and baseline
+
+- There is **one current Qwen engine** in this work. Do not split it into competing engine/model lines or propose switching to another engine.
+- The target is the **best working BRAT build already being used by the user**. The only task is to add a detailed diagnostic event journal to that same build.
+- Confirmed baseline candidate from repository history: branch `feature/brat-resource-orchestrator`, commit `78fd4dbc32362285a06e9f43ac4b229369c0423e`. Treat this as the current best-build baseline unless repository evidence from the user's latest test explicitly supersedes it.
+- The Q4_K_M model ID recorded in the catalog at that baseline (`qwen3-tts-0.6b-customvoice-q4-k-m`) is the engine/model configuration in use. It is **not** a wrong-target configuration for this task.
+- The user explicitly instructed: forget the Pure branch and all alternate-engine framing. Do not inspect, build from, merge, or recommend `experiment/qwen-pure-c-engine` as part of this task.
+
+## Diagnostic branch interpretation
+
+- Branch `diagnostics/qwen-current-max-journal-1140` is based on the best-build/Q4_K_M line and is the branch containing the first journal implementation attempt.
+- APK 1140 is therefore **not invalid because of a model mismatch**. It was built from the intended engine line. Its remaining status is: CI build succeeded, but diagnostic implementation caveats below still need code review and on-device validation before treating it as a valid FULL-vs-SUMMARY measurement tool.
+- Do not tell the user that APK 1140 targets the wrong engine. Do not call it a Pure-vs-Q4 mismatch.
+- Keep the diagnostic work isolated from main and from the best-build branch until the instrumentation is audited.
+
+## Non-negotiable implementation constraints
+
+1. Preserve the exact best-build engine, model, model assets, native source revision, compiler flags, kernels, sampling settings, thread policy and runtime behavior.
+2. Add instrumentation only. No engine/model replacement or optimization changes in the same patch.
+3. FULL and SUMMARY must run the same compute path and accumulate the same timing/counters. SUMMARY may suppress detailed event/text emission only.
+4. Guard hot-path logging before allocating maps/strings. Do not format diagnostic text on compute threads in SUMMARY.
+5. Keep JSON serialization/export and file I/O outside compute workers.
+6. Measure observer cost separately: event count, dropped count, journal record time, native logging/counter overhead, serialization/export time, and total diagnostic overhead where measurable.
+7. Audit the existing journal and audio pipeline before duplicating events. Cover Talker, Predictor, codec decode, convolution/operation timing, PCM production/handoff, AudioTrack writes/consumption, queue depth, TTFA, underruns/starvation, RTF, memory and device thermal/load conditions where available.
+8. Do not change engine parameters between FULL and SUMMARY runs. Use the same binary/configuration and vary only diagnostic verbosity.
+9. Do not claim APK 1140 has been installed or tested on the user's device; only CI success is recorded here.
+
+## Existing evidence that remains valid
+
+The analyzed JSONL and its four run metrics below remain useful as historical performance data. Its exact APK/source identity is not proven because the file contains no app version, Git SHA or CI run ID. Keep that provenance limitation explicit.
+
+The previous section describing the 1140 branch's partial FULL/SUMMARY implementation and its caveats remains relevant. In particular, the suspected bug where SUMMARY gates `brat_conv_gather_us += ...` must be checked and fixed so timing accumulation is identical in both modes.
+
+## Resume instruction
+
+Resume from the best-build baseline `feature/brat-resource-orchestrator@78fd4dbc32362285a06e9f43ac4b229369c0423e`, inspect the current diagnostic branch against that baseline, and finish the journal implementation there. Do not create a new engine line. Do not use any Pure C branch or instructions below that say to do so.
+
+---
+
 # BRAT Qwen diagnostics — session checkpoint
 
 **Checkpoint created:** 2026-12-22 (Europe/Amsterdam / repository timestamps UTC)  
