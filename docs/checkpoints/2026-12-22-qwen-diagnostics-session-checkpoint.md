@@ -176,6 +176,15 @@ The following instrumentation-only fixes were committed on the isolated diagnost
 - The current `recordTimeNs` is only time inside `VoiceDiagnosticJournal.record()`; it does not include caller-side map/string construction, JNI/native logging, serialization or export I/O. Report it as a partial journal cost, not total observer overhead.
 - The event journal still needs a measured serialization/export duration if the next iteration can add it without contaminating the synthesis timing.
 
+
+### Latest follow-up: test coverage and build queue
+
+- Added SUMMARY/FULL journal filtering tests in `app/src/test/java/com/bratai/assistant/VoiceDiagnosticJournalTest.kt`, commit `0125534b041a33ce8ac01be8dc6ae1d294764646`.
+- The new tests assert that SUMMARY suppresses DEBUG events while retaining INFO summary events and that FULL retains DEBUG events. Existing tests already cover bounded retention, sequence numbers, dropped-event totals and JSONL escaping.
+- Voice CI run #403, run ID `50970520022`, was created for commit `0125534b041a33ce8ac01be8dc6ae1d294764646`; at last check it was pending and had not yet exposed job details.
+- VersionCode remains `1141`, versionName `0.3.5.9.9`.
+- Comparison against the best-build baseline `78fd4dbc32362285a06e9f43ac4b229369c0423e` confirms the diagnostic branch is ahead by 35 commits and behind by 0 commits (merge base exactly the baseline). Changed runtime files are limited to the intended journal/runtime/JNI/audio/diagnostic CMake files plus version/build metadata; no Qwen model source or model catalog is changed by this diagnostic work.
+
 ## 9. Guardrails
 
 - One engine; one best-build baseline. No alternate-engine branch in this task.
