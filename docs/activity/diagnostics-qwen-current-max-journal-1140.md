@@ -24,3 +24,14 @@
 > Suppress per-convolution log lines in summary mode
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:05:34+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`287a224`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/287a22425c89e76e6eeb96f4a69f6cd3f82b4023)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Consolidate BuildConfig provenance fields into app config
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
