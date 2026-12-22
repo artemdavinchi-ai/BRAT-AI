@@ -948,7 +948,7 @@ endif()
 # It is opt-in for diagnostic synthesis only; the stock GGML path remains the default.
 set(BRAT_GGML_VEC_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/vec.cpp")
 file(READ "${BRAT_GGML_VEC_CPP}" BRAT_GGML_VEC_SOURCE)
-if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V2")
+if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V3")
     set(BRAT_VEC_INCLUDE_OLD [=[
 #include "vec.h"
 
@@ -980,10 +980,14 @@ if(NOT BRAT_GGML_VEC_SOURCE MATCHES "BRAT_ARM_F16F32_NATIVE_CONTROL_V2")
 void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_fp16_t * GGML_RESTRICT x, size_t bx, const float * GGML_RESTRICT y, size_t by, int nrc) {
 ]=])
     set(BRAT_ARM_KERNEL_INSERT [=[
-// BRAT_ARM_F16F32_NATIVE_CONTROL_V2: the switch lives in GGML, not in JNI env state.
+// BRAT_ARM_F16F32_NATIVE_CONTROL_V3: the switch lives in GGML, not in JNI env state.
 static std::atomic<bool> brat_arm_f16f32_enabled{false};
+static std::atomic<uint64_t> brat_arm_f16f32_generation{0};
 
 extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled) {
+    if (enabled) {
+        brat_arm_f16f32_generation.fetch_add(1, std::memory_order_acq_rel);
+    }
     brat_arm_f16f32_enabled.store(enabled, std::memory_order_release);
 }
 
@@ -1036,10 +1040,13 @@ void ggml_vec_dot_f16_f32(int n, float * GGML_RESTRICT s, size_t bs, const ggml_
         if (brat_arm_fp16_vector_available()) {
             // Report the path once per worker thread; never perform a contended
             // atomic increment inside the GEMM inner loop being benchmarked.
-            static thread_local bool brat_arm_f16f32_hit_reported = false;
-            if (!brat_arm_f16f32_hit_reported) {
-                GGML_LOG_INFO("[BRAT_ARM_F16F32_HIT] path=ggml_vec_dot_f16_f32\n");
-                brat_arm_f16f32_hit_reported = true;
+            static thread_local uint64_t brat_arm_f16f32_last_reported_generation = 0;
+            const uint64_t brat_arm_f16f32_current_generation =
+                brat_arm_f16f32_generation.load(std::memory_order_acquire);
+            if (brat_arm_f16f32_last_reported_generation != brat_arm_f16f32_current_generation) {
+                GGML_LOG_INFO("[BRAT_ARM_F16F32_HIT] path=ggml_vec_dot_f16_f32 generation=%llu\n",
+                    static_cast<unsigned long long>(brat_arm_f16f32_current_generation));
+                brat_arm_f16f32_last_reported_generation = brat_arm_f16f32_current_generation;
             }
             *s = (float) brat_arm_f16_f32_dot(n, x, y);
             return;
