@@ -517,6 +517,7 @@ class QwenRuntimeSmokeTestPanel(
         var chunkIndex = 0
         val telemetryRunning = AtomicBoolean(false)
         var telemetryThread: Thread? = null
+        var playbackDrainPending = false
         try {
             val activeStream = playback.beginStream(
                 sampleRate = Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE,
@@ -526,6 +527,9 @@ class QwenRuntimeSmokeTestPanel(
                         "Playback head продвинулся: AudioTrack начал обрабатывать PCM.")
                 },
                 onCompleted = {
+                    telemetryRunning.set(false)
+                    telemetryThread?.interrupt()
+                    recordEnvironmentSnapshot("STREAM_PLAYBACK_COMPLETED", testNumber)
                     record(VoiceDiagnosticLevel.INFO, "AUDIO_PLAYBACK", "STREAM_PLAYBACK_COMPLETED", "Потоковое воспроизведение PCM завершено.")
                     enqueueDiagnostic {
                         val afterPlayback = memorySnapshot()
@@ -540,6 +544,9 @@ class QwenRuntimeSmokeTestPanel(
                     }
                 },
                 onError = { error ->
+                    telemetryRunning.set(false)
+                    telemetryThread?.interrupt()
+                    recordEnvironmentSnapshot("STREAM_PLAYBACK_ERROR", testNumber)
                     recordError("STREAM_PLAYBACK_FAILED", error, "AUDIO_PLAYBACK")
                     onMain {
                         setStatus("Ошибка потокового воспроизведения: ${error.message}")
@@ -553,11 +560,16 @@ class QwenRuntimeSmokeTestPanel(
             telemetryRunning.set(true)
             telemetryThread = Thread({
                 var sampleIndex = 0
-                while (telemetryRunning.get()) {
+                while (telemetryRunning.get() && System.nanoTime() - started < 180_000_000_000L) {
                     try { Thread.sleep(1000L) } catch (_: InterruptedException) { break }
                     if (!telemetryRunning.get()) break
                     sampleIndex++
-                    recordEnvironmentSnapshot("SYNTHESIS_SAMPLE", testNumber, sampleIndex)
+                    recordEnvironmentSnapshot("SYNTHESIS_AND_PLAYBACK_SAMPLE", testNumber, sampleIndex)
+                }
+                if (telemetryRunning.get()) {
+                    telemetryRunning.set(false)
+                    journal.record(VoiceDiagnosticLevel.WARNING, "DEVICE_TELEMETRY", "TELEMETRY_MAX_DURATION_REACHED",
+                        "Сэмплирование остановлено по защитному лимиту 180 секунд.", mapOf("testNumber" to testNumber.toString()))
                 }
             }, "BRAT-QwenTelemetry").apply { isDaemon = true; start() }
             var previousChunkAtNs = started
@@ -605,6 +617,7 @@ class QwenRuntimeSmokeTestPanel(
             record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_FINISH_REQUESTED",
                 "Qwen вернул управление; отправлен маркер завершения в Accumulator.",
                 mapOf("chunksProduced" to chunkIndex.toString(), "sinkType" to "ANDROID_AUDIO_TRACK"))
+            playbackDrainPending = true
             activeStream.finish()
             val durationMs = (System.nanoTime() - started) / 1_000_000L
             val audioDurationMs = stats.sampleCount * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE
@@ -670,9 +683,11 @@ class QwenRuntimeSmokeTestPanel(
                 renderLog()
             }
         } finally {
-            telemetryRunning.set(false)
-            telemetryThread?.interrupt()
-            runCatching { telemetryThread?.join(1500L) }
+            if (!playbackDrainPending) {
+                telemetryRunning.set(false)
+                telemetryThread?.interrupt()
+                runCatching { telemetryThread?.join(1500L) }
+            }
         }
     }
 
