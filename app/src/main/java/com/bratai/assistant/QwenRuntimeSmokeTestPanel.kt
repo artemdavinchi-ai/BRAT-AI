@@ -216,7 +216,7 @@ class QwenRuntimeSmokeTestPanel(
             )
         }
         panel.addView(diagnosticsModeButton)
-        armKernelButton.text = "ARM F16×F32 kernel: OFF (штатный GGML)"
+        armKernelButton.text = armKernelLabel(experimentalArmF16F32)
         armKernelButton.setOnClickListener {
             experimentalArmF16F32 = !experimentalArmF16F32
             armKernelButton.text = armKernelLabel(experimentalArmF16F32)
@@ -644,6 +644,7 @@ class QwenRuntimeSmokeTestPanel(
                     "seed" to seed.toString(),
                     "seedMode" to seedMode,
                     "experimentalArmF16F32" to experimentalArmF16F32.toString(),
+                    "fullDiagnostics" to fullDiagnostics.toString(),
                     "text" to phrase,
                     "maxNewTokens" to sampling.maxNewTokens.toString()
                 )
