@@ -211,3 +211,14 @@
 > Expose selected diagnostic modes in completed synthesis records
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T23:05:50+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`a0d440f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a0d440fb30011c9f75f497967ef847e98f07cd90)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Freeze journal mode during active synthesis only
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
