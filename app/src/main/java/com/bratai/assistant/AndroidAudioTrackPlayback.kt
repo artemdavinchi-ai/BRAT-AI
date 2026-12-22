@@ -179,7 +179,21 @@ class AndroidAudioTrackPlayback(
                     "bufferCapacityInFrames" to track.bufferCapacityInFrames.toString(),
                     "startThresholdInFrames" to startThreshold.toString(),
                     "accumulatorCapacityMs" to ACCUMULATOR_CAPACITY_MS.toString(),
-                    "startBufferMs" to START_BUFFER_MS.toString()))
+                    "startBufferMs" to START_BUFFER_MS.toString(),
+                    "audioSessionId" to track.audioSessionId.toString(),
+                    "bufferSizeInBytes" to track.bufferSizeInBytes.toString(),
+                    "bufferCapacityInBytes" to track.bufferCapacityInBytes.toString(),
+                    "audioTrackState" to track.state.toString(),
+                    "audioTrackPlayStateAtOpen" to track.playState.toString(),
+                    "audioTrackPerformanceMode" to track.performanceMode.toString(),
+                    "audioTrackUnderrunsAtOpen" to runCatching { track.underrunCount }.getOrDefault(-1).toString(),
+                    "minBufferSizeBytes" to AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT).toString(),
+                    "routedDeviceId" to (track.routedDevice?.id ?: -1).toString(),
+                    "routedDeviceType" to (track.routedDevice?.type ?: -1).toString(),
+                    "routedDeviceProduct" to (track.routedDevice?.productName?.toString() ?: "unavailable"),
+                    "encoding" to "PCM_FLOAT",
+                    "channelMask" to "CHANNEL_OUT_MONO",
+                    "transferMode" to "MODE_STREAM"))
         }
         return session
     }
@@ -364,8 +378,11 @@ class AndroidAudioTrackPlayback(
                             "samples" to chunk.size.toString(),
                             "audioDurationMs" to (chunk.size * 1000L / sampleRate).toString(),
                             "callbackToDequeueMs" to (callbackToDequeueNs / 1_000_000L).toString(),
+                            "callbackToDequeueNs" to callbackToDequeueNs.toString(),
                             "queueWaitMs" to (queueWaitNs / 1_000_000L).toString(),
+                            "queueWaitNs" to queueWaitNs.toString(),
                             "writeDurationMs" to (writeNs / 1_000_000L).toString(),
+                            "writeDurationNs" to writeNs.toString(),
                             "bufferedBlocksAfterRead" to session.accumulator.queuedBlocks().toString(),
                             "bufferedMsAfterRead" to session.accumulator.bufferedMs().toString(),
                             "underrunsBefore" to underrunsBefore.toString(),
