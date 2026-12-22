@@ -427,28 +427,18 @@ if(BRAT_GGML_VEC_SOURCE MATCHES "brat_arm_f16f32_enabled")
 
     set(BRAT_ARM_DISPATCH_START [=[#if defined(__ANDROID__) && defined(__aarch64__) && defined(__clang__)
     const bool brat_arm_f16f32_requested =]=])
-    set(BRAT_ARM_DISPATCH_END [=[#endif
-    ggml_float sumf = 0.0;
-    int i = 0;
-]=])
-    string(FIND "${BRAT_GGML_VEC_SOURCE}" "${BRAT_ARM_DISPATCH_START}" BRAT_ARM_DISPATCH_OFFSET)
-    if(BRAT_ARM_DISPATCH_OFFSET EQUAL -1)
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "${BRAT_ARM_DISPATCH_START}" BRAT_ARM_DISPATCH_START_OFFSET)
+    string(FIND "${BRAT_GGML_VEC_SOURCE}" "    ggml_float sumf = 0.0;" BRAT_ARM_STOCK_OFFSET)
+    if(BRAT_ARM_DISPATCH_START_OFFSET EQUAL -1 OR BRAT_ARM_STOCK_OFFSET EQUAL -1 OR BRAT_ARM_STOCK_OFFSET LESS BRAT_ARM_DISPATCH_START_OFFSET)
         message(FATAL_ERROR "BRAT DAC F16: cannot locate legacy ARM F16xF32 dispatch block.")
     endif()
-    string(REPLACE "${BRAT_ARM_DISPATCH_START}" "    ggml_float sumf = 0.0;\n    int i = 0;\n" BRAT_GGML_VEC_SOURCE "${BRAT_GGML_VEC_SOURCE}")
-    # Remove the remainder of the old dispatch block up to the stock loop.
-    string(FIND "${BRAT_GGML_VEC_SOURCE}" "    static thread_local uint64_t brat_arm_f16f32_last_reported_generation" BRAT_ARM_TAIL_START)
-    string(FIND "${BRAT_GGML_VEC_SOURCE}" "    ggml_float sumf = 0.0;" BRAT_ARM_STOCK_START)
-    if(NOT BRAT_ARM_TAIL_START EQUAL -1 AND BRAT_ARM_STOCK_START GREATER BRAT_ARM_TAIL_START)
-        string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" 0 ${BRAT_ARM_TAIL_START} BRAT_ARM_PREFIX)
-        string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" ${BRAT_ARM_STOCK_START} -1 BRAT_ARM_SUFFIX)
-        set(BRAT_GGML_VEC_SOURCE "${BRAT_ARM_PREFIX}${BRAT_ARM_SUFFIX}")
-    endif()
+    string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" 0 ${BRAT_ARM_DISPATCH_START_OFFSET} BRAT_ARM_PREFIX)
+    string(SUBSTRING "${BRAT_GGML_VEC_SOURCE}" ${BRAT_ARM_STOCK_OFFSET} -1 BRAT_ARM_SUFFIX)
+    set(BRAT_GGML_VEC_SOURCE "${BRAT_ARM_PREFIX}${BRAT_ARM_SUFFIX}")
     file(WRITE "${BRAT_GGML_VEC_CPP}" "${BRAT_GGML_VEC_SOURCE}")
 endif()
 
 # BRAT_CODEC_WORKER disabled:
-endif()
 
 # Profile the three internal phases of every codec CONV_2D node. This separates
 # patch gathering (im2col), GEMM, and output scatter without changing math.
