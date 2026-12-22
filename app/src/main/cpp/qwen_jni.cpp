@@ -519,6 +519,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     jint max_new_tokens,
     jlong max_duration_ms,
     jboolean experimental_arm_f16f32,
+    jboolean full_diagnostics,
     jobject callback_receiver
 ) {
     auto * handle = get_handle(env, handle_value);
@@ -590,6 +591,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
         max_duration_ms > 0 && experimental_arm_f16f32 == JNI_TRUE;
     if (max_duration_ms > 0) setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
     else unsetenv("BRAT_QWEN_CODEC_PROFILE");
+    if (full_diagnostics == JNI_TRUE) setenv("BRAT_QWEN_CODEC_VERBOSE", "1", 1);
+    else unsetenv("BRAT_QWEN_CODEC_VERBOSE");
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
@@ -601,6 +604,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
+    unsetenv("BRAT_QWEN_CODEC_VERBOSE");
     char arm_kernel_report[160];
     std::snprintf(arm_kernel_report, sizeof(arm_kernel_report),
         "[BRAT_ARM_F16F32] result requested=%s; execution marker is emitted once per GGML worker",
