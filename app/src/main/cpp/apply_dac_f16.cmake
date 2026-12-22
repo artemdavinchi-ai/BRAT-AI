@@ -19,7 +19,7 @@ set(BRAT_TRANS "${qwentts_source_SOURCE_DIR}/src/causal-trans-conv.h")
 set(BRAT_CODEC "${qwentts_source_SOURCE_DIR}/src/pipeline-codec.cpp")
 set(BRAT_OPS "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
 
-# F16 convolution input/output with F32 im2col and F32 contraction.
+# F16 convolution tensors and im2col operands; F32 GEMM accumulation.
 file(READ "${BRAT_OPS}" ops)
 if(NOT ops MATCHES "BRAT_CONV2D_F16_IO")
     brat_replace_once("${BRAT_OPS}"
