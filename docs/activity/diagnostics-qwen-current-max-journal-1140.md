@@ -167,3 +167,14 @@
 > Make ARM kernel hit markers per synthesis run
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T23:04:19+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`4acf34a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4acf34a33f6b870fad19fce26137c11c186feeb2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep ARM kernel patch idempotent across CMake reconfiguration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
