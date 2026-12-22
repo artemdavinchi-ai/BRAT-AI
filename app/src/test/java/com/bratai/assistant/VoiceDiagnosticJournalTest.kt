@@ -56,6 +56,24 @@ class VoiceDiagnosticJournalTest {
     }
 
     @Test
+    fun journalModeCanSwitchBetweenFullAndSummaryWithinOneSession() {
+        val journal = VoiceDiagnosticJournal(sessionId = "mode-switch-session")
+
+        journal.record(VoiceDiagnosticLevel.DEBUG, "PCM", "FULL_BEFORE", "Full detail")
+        journal.setFullDetailEnabled(false)
+        journal.record(VoiceDiagnosticLevel.DEBUG, "PCM", "SUMMARY_SUPPRESSED", "Hidden detail")
+        journal.record(VoiceDiagnosticLevel.INFO, "QWEN", "SUMMARY_EVENT", "Retained summary")
+        journal.setFullDetailEnabled(true)
+        journal.record(VoiceDiagnosticLevel.DEBUG, "PCM", "FULL_AFTER", "Full detail restored")
+
+        assertEquals(
+            listOf("FULL_BEFORE", "SUMMARY_EVENT", "FULL_AFTER"),
+            journal.snapshot().map { it.event }
+        )
+        assertEquals(1L, journal.diagnosticMetrics()["suppressedDebugEvents"])
+    }
+
+    @Test
     fun fullModeRetainsDebugEvents() {
         val journal = VoiceDiagnosticJournal(sessionId = "full-session")
         journal.setFullDetailEnabled(true)
