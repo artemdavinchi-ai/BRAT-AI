@@ -345,6 +345,7 @@ d->conv_post_w = gf_load_conv(&wctx, gf, "tok_dec.dec.6.conv.weight");
 d->conv_post_w = dac_load_f16(&wctx, gf, "tok_dec.dec.6.conv.weight");
 ]=])
     string(REPLACE "${BRAT_DAC_POST_OLD}" "${BRAT_DAC_POST_NEW}" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
+    string(REPLACE "qwen_load_ctw_f32" "qwen_load_ctw_f16" BRAT_DAC_SOURCE "${BRAT_DAC_SOURCE}")
 
     file(WRITE "${BRAT_DAC_CPP}" "${BRAT_DAC_SOURCE}")
 endif()
@@ -360,6 +361,9 @@ if(NOT BRAT_CTC_SOURCE MATCHES "BRAT_DAC_CTW_F16_V1")
     string(REPLACE "dstp[(size_t) (oc * K + k) * IC + ic] = load_src((size_t) ic * OC * K + oc * K + k);" "dstp[(size_t) (oc * K + k) * IC + ic] = ggml_fp32_to_fp16(load_src((size_t) ic * OC * K + oc * K + k));" BRAT_CTC_SOURCE "${BRAT_CTC_SOURCE}")
     string(REPLACE "(size_t) IC * (size_t) K * (size_t) OC * sizeof(float)" "(size_t) IC * (size_t) K * (size_t) OC * sizeof(ggml_fp16_t)" BRAT_CTC_SOURCE "${BRAT_CTC_SOURCE}")
     string(REPLACE "return dst;\n}\n\n// Causal ConvTranspose1d forward graph" "qt_log(QT_LOG_INFO, \"[BRAT_DAC_WEIGHT] name=%s source_type=%s runtime_type=%s elements=%lld\", name.c_str(), ggml_type_name(src->type), ggml_type_name(dst->type), (long long) ggml_nelements(dst));\n    return dst;\n}\n\n// BRAT_DAC_CTW_F16_V1\n// Causal ConvTranspose1d forward graph" BRAT_CTC_SOURCE "${BRAT_CTC_SOURCE}")
+    if(NOT BRAT_CTC_SOURCE MATCHES "BRAT_DAC_CTW_F16_V1" OR NOT BRAT_CTC_SOURCE MATCHES "qwen_load_ctw_f16")
+        message(FATAL_ERROR "BRAT DAC F16: transposed-convolution F16 conversion patch did not apply.")
+    endif()
     file(WRITE "${BRAT_CTC_CPP}" "${BRAT_CTC_SOURCE}")
 endif()
 
