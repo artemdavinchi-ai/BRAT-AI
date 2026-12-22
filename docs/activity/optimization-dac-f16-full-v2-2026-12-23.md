@@ -13,3 +13,14 @@
 > docs: define strict full-F16 DAC arithmetic contract
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T01:52:39+03:00
+
+- **Branch:** `optimization/dac-f16-full-v2-2026-12-23`
+- **Commit:** [`b933b56`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b933b56c3acf6145510aa9b50e85848532739b2e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: correct DAC precision contract to F16 conv and F32 matmul
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
