@@ -441,6 +441,7 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
     set(BRAT_OPS_INCLUDE_NEW [=[
 #include "ggml-cpu.h"
 #include "ggml-cpu-impl.h"
+#include <cstdlib>
 ]=])
     string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_INCLUDE_OLD}" BRAT_OPS_INCLUDE_OFFSET)
     if(BRAT_OPS_INCLUDE_OFFSET EQUAL -1)
