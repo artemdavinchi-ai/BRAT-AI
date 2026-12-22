@@ -294,7 +294,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeDrainProfilerLogs(JNIEnv * env,
 
 JNIEXPORT jlong JNICALL
 Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
-    JNIEnv * env, jobject, jstring talker_path, jstring codec_path, jint cpu_threads
+    JNIEnv * env, jobject, jstring talker_path, jstring codec_path, jint cpu_threads, jboolean snake_beta_f16
 ) {
     const std::string talker = from_java(env, talker_path, "Qwen talker model path is missing");
     if (env->ExceptionCheck()) return 0;
@@ -313,6 +313,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeInitialize(
         const std::string thread_value = std::to_string(cpu_threads);
         setenv("BRAT_QWEN_CPU_THREADS", thread_value.c_str(), 1);
     }
+
+    setenv("BRAT_DAC_SNAKEBETA", snake_beta_f16 == JNI_TRUE ? "F16" : "F32", 1);
 
     qt_init_params params;
     qt_init_default_params(&params);
