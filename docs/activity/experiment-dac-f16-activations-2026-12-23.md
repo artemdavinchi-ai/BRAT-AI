@@ -13,3 +13,14 @@
 > Map DAC F16 activation implementation path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T01:18:45+03:00
+
+- **Branch:** `experiment/dac-f16-activations-2026-12-23`
+- **Commit:** [`347f88b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/347f88bfb50e21965d096ad1564e03191cb748a8)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Redefine DAC C as full F16 tensor and config path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
