@@ -1,0 +1,147 @@
+# Configure-time patch for the pinned DAC sources.
+function(brat_replace_once file_path old_text new_text label)
+    file(READ "${file_path}" src)
+    string(FIND "${src}" "${old_text}" at)
+    if(at EQUAL -1)
+        message(FATAL_ERROR "BRAT DAC F16 patch anchor missing: ${label}")
+    endif()
+    string(REPLACE "${old_text}" "${new_text}" src "${src}")
+    file(WRITE "${file_path}" "${src}")
+endfunction()
+
+set(BRAT_GGUF "${qwentts_source_SOURCE_DIR}/src/gguf-weights.h")
+set(BRAT_DAC "${qwentts_source_SOURCE_DIR}/src/dac-decoder-v2.h")
+set(BRAT_TRANS "${qwentts_source_SOURCE_DIR}/src/causal-trans-conv.h")
+set(BRAT_CODEC "${qwentts_source_SOURCE_DIR}/src/pipeline-codec.cpp")
+set(BRAT_OPS "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+
+# F16 convolution input/output with F32 im2col and F32 contraction.
+file(READ "${BRAT_OPS}" ops)
+if(NOT ops MATCHES "BRAT_CONV2D_F16_IO")
+    brat_replace_once("${BRAT_OPS}"
+"    const float * src_data = (float *) src->data;\n    void  * knl_data       = kernel->data;\n    float * dst_data       = (float *) dst->data;"
+"    // BRAT_CONV2D_F16_IO: F16 tensor I/O, F32 im2col/GEMM accumulator.\n    const void * src_data = src->data;\n    void * knl_data = kernel->data;\n    void * dst_data = dst->data;"
+"Conv2D pointers")
+    brat_replace_once("${BRAT_OPS}"
+"            const float * src_base = (const float *)((const char *)src_data + batch_n * src->nb[3]);\n            float *       dst_row  = (float *) tmp + (p % patches_per_batch) * knl_n;"
+"            const char * src_base = (const char *)src_data + batch_n * src->nb[3];\n            float * dst_row = (float *) tmp + (p % patches_per_batch) * knl_n;"
+"Conv2D im2col base")
+    brat_replace_once("${BRAT_OPS}"
+"                            const float * src_ptr = (const float *)((const char *)src_base + sx * src->nb[0] + sy * src->nb[1] + ic * src->nb[2]);\n                            src_val               = *src_ptr;"
+"                            const char * src_ptr = src_base + sx * src->nb[0] + sy * src->nb[1] + ic * src->nb[2];\n                            src_val = src->type == GGML_TYPE_F16 ? ggml_fp16_to_fp32(*(const ggml_fp16_t *)src_ptr) : *(const float *)src_ptr;"
+"Conv2D F16 read")
+    brat_replace_once("${BRAT_OPS}"
+"                float * dst_ptr = (float *)((char *)dst_data + dst_x * dst->nb[0] + dst_y * dst->nb[1] + oc * dst->nb[2] + batch_n * dst->nb[3]);\n                *dst_ptr = value;"
+"                char * dst_ptr = (char *)dst_data + dst_x * dst->nb[0] + dst_y * dst->nb[1] + oc * dst->nb[2] + batch_n * dst->nb[3];\n                if (dst->type == GGML_TYPE_F16) *(ggml_fp16_t *)dst_ptr = ggml_fp32_to_fp16(value);\n                else *(float *)dst_ptr = value;"
+"Conv2D F16 write")
+endif()
+
+# F16 loader for DAC biases and SnakeBeta parameter vectors.
+file(READ "${BRAT_GGUF}" w)
+if(NOT w MATCHES "gf_load_tensor_f16")
+    set(anchor "// Load tensor, converting to F32 at load time")
+    set(helper [=[
+static struct ggml_tensor * gf_load_tensor_f16(WeightCtx * wctx, const GGUFModel & gf, const std::string & name) {
+    int64_t idx = gguf_find_tensor(gf.gguf, name.c_str());
+    if (idx < 0) qt_throw("[GGUF] tensor '%s' not found (F16 load)", name.c_str());
+    struct ggml_tensor * src = ggml_get_tensor(gf.meta, name.c_str());
+    const int nd = ggml_n_dims(src);
+    int64_t ne[4] = {1,1,1,1};
+    for (int i=0; i<nd; ++i) ne[i] = src->ne[i];
+    if (src->type == GGML_TYPE_F16) return gf_load_tensor(wctx, gf, name);
+    if (src->type != GGML_TYPE_F32 && src->type != GGML_TYPE_BF16)
+        qt_throw("[GGUF] unsupported source type for F16 tensor '%s'", name.c_str());
+    struct ggml_tensor * dst = ggml_new_tensor(wctx->ctx, GGML_TYPE_F16, nd, ne);
+    ggml_set_name(dst, name.c_str());
+    const size_t n = (size_t) ggml_nelements(src);
+    auto buf = std::make_unique<float[]>((n+1)/2);
+    auto * p16 = (ggml_fp16_t *) buf.get();
+    const void * raw = gf.mapping + gf.data_offset + gguf_get_tensor_offset(gf.gguf, idx);
+    if (src->type == GGML_TYPE_F32) ggml_fp32_to_fp16_row((const float *)raw, p16, (int)n);
+    else {
+        std::vector<float> tmp(n);
+        const uint16_t * p = (const uint16_t *)raw;
+        for (size_t i=0; i<n; ++i) tmp[i] = ggml_bf16_to_fp32(*(const ggml_bf16_t *)&p[i]);
+        ggml_fp32_to_fp16_row(tmp.data(), p16, (int)n);
+    }
+    wctx->pending.push_back({dst, p16, n*sizeof(ggml_fp16_t), 0});
+    wctx->staging.push_back(std::move(buf));
+    return dst;
+}
+
+]=])
+    string(FIND "${w}" "${anchor}" at)
+    if(at EQUAL -1) message(FATAL_ERROR "F16 loader insertion anchor missing") endif()
+    string(REPLACE "${anchor}" "${helper}${anchor}" w "${w}")
+    file(WRITE "${BRAT_GGUF}" "${w}")
+endif()
+
+# SnakeBeta selects F32 reference or F16 parameters from BRAT_DAC_SNAKEBETA.
+file(READ "${BRAT_DAC}" dac)
+if(NOT dac MATCHES "BRAT_DAC_F16_PATH")
+    string(REPLACE "#include <cstdio>" "#include <cstdio>\n#include <cstring>" dac "${dac}")
+    string(REPLACE "#define DAC_NUM_BLOCKS 4" "#define DAC_NUM_BLOCKS 4\n// BRAT_DAC_F16_PATH" dac "${dac}")
+    string(REPLACE "struct ggml_tensor * a;      // [1, C] f32\n    struct ggml_tensor * inv_b;  // [1, C] f32;" "struct ggml_tensor * a;\n    struct ggml_tensor * inv_b;" dac "${dac}")
+    string(REPLACE "s->a     = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_F32, 1, C);" "const ggml_type sb_type = g_dac_snakebeta_f16 ? GGML_TYPE_F16 : GGML_TYPE_F32;\n    s->a = ggml_new_tensor_2d(wctx->ctx, sb_type, 1, C);" dac "${dac}")
+    string(REPLACE "s->inv_b = ggml_new_tensor_2d(wctx->ctx, GGML_TYPE_F32, 1, C);" "s->inv_b = ggml_new_tensor_2d(wctx->ctx, sb_type, 1, C);" dac "${dac}")
+    string(REPLACE "struct QwenDACSnake {\n    struct ggml_tensor * a;\n    struct ggml_tensor * inv_b;\n};" "struct QwenDACSnake {\n    struct ggml_tensor * a;\n    struct ggml_tensor * inv_b;\n};\nstatic bool g_dac_snakebeta_f16 = false;" dac "${dac}")
+    brat_replace_once("${BRAT_DAC}"
+"    wctx->pending.push_back({ s->a, a_buf.get(), (size_t) C * sizeof(float), 0 });\n    wctx->pending.push_back({ s->inv_b, inv_b_buf.get(), (size_t) C * sizeof(float), 0 });\n    wctx->staging.push_back(std::move(a_buf));\n    wctx->staging.push_back(std::move(inv_b_buf));"
+"    if (sb_type == GGML_TYPE_F16) {\n        auto a16 = std::make_unique<float[]>((size_t)(C+1)/2);\n        auto b16 = std::make_unique<float[]>((size_t)(C+1)/2);\n        ggml_fp32_to_fp16_row(a_buf.get(), (ggml_fp16_t *)a16.get(), C);\n        ggml_fp32_to_fp16_row(inv_b_buf.get(), (ggml_fp16_t *)b16.get(), C);\n        wctx->pending.push_back({s->a, a16.get(), (size_t)C*sizeof(ggml_fp16_t), 0});\n        wctx->pending.push_back({s->inv_b, b16.get(), (size_t)C*sizeof(ggml_fp16_t), 0});\n        wctx->staging.push_back(std::move(a16));\n        wctx->staging.push_back(std::move(b16));\n    } else {\n        wctx->pending.push_back({s->a, a_buf.get(), (size_t)C*sizeof(float), 0});\n        wctx->pending.push_back({s->inv_b, inv_b_buf.get(), (size_t)C*sizeof(float), 0});\n    }\n    wctx->staging.push_back(std::move(a_buf));\n    wctx->staging.push_back(std::move(inv_b_buf));"
+"SnakeBeta parameter upload")
+    string(REPLACE "static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {" "static bool dac_decoder_load(QwenDACDecoder * d, const GGUFModel & gf, ggml_backend_t backend) {\n    const char * sb = std::getenv(\"BRAT_DAC_SNAKEBETA\");\n    g_dac_snakebeta_f16 = sb != nullptr && std::strcmp(sb, \"F16\") == 0;" dac "${dac}")
+    string(REPLACE "gf_load_tensor(&wctx, gf, \"tok_dec.dec.0.conv.bias\")" "gf_load_tensor_f16(&wctx, gf, \"tok_dec.dec.0.conv.bias\")" dac "${dac}")
+    string(REPLACE "gf_load_tensor(&wctx, gf, std::string(prefix) + \".conv_t.bias\")" "gf_load_tensor_f16(&wctx, gf, std::string(prefix) + \".conv_t.bias\")" dac "${dac}")
+    string(REPLACE "gf_load_tensor(&wctx, gf, std::string(rp) + \".conv1.bias\")" "gf_load_tensor_f16(&wctx, gf, std::string(rp) + \".conv1.bias\")" dac "${dac}")
+    string(REPLACE "gf_load_tensor(&wctx, gf, std::string(rp) + \".conv2.bias\")" "gf_load_tensor_f16(&wctx, gf, std::string(rp) + \".conv2.bias\")" dac "${dac}")
+    string(REPLACE "gf_load_tensor(&wctx, gf, \"tok_dec.dec.6.conv.bias\")" "gf_load_tensor_f16(&wctx, gf, \"tok_dec.dec.6.conv.bias\")" dac "${dac}")
+    set(old [=[
+static struct ggml_tensor * dac_snake(struct ggml_context * ctx, struct ggml_tensor * x, const QwenDACSnake & s) {
+    struct ggml_tensor * t = ggml_mul(ctx, x, s.a);      // a * x  (broadcast over T)
+    t                      = ggml_sin(ctx, t);           // sin(a * x)
+    t                      = ggml_sqr(ctx, t);           // sin^2(a * x)
+    t                      = ggml_mul(ctx, t, s.inv_b);  // sin^2(a * x) * inv_b
+    return ggml_add(ctx, x, t);                          // x + sin^2(a * x) * inv_b
+}
+]=])
+    set(new [=[
+static struct ggml_tensor * dac_snake(struct ggml_context * ctx, struct ggml_tensor * x, const QwenDACSnake & s) {
+    const bool restore_f16 = x->type == GGML_TYPE_F16 && s.a->type == GGML_TYPE_F32;
+    if (restore_f16) x = ggml_cast(ctx, x, GGML_TYPE_F32);
+    struct ggml_tensor * t = ggml_mul(ctx, x, s.a);
+    t = ggml_sin(ctx, t);
+    t = ggml_sqr(ctx, t);
+    t = ggml_mul(ctx, t, s.inv_b);
+    t = ggml_add(ctx, x, t);
+    return restore_f16 ? ggml_cast(ctx, t, GGML_TYPE_F16) : t;
+}
+]=])
+    string(FIND "${dac}" "${old}" at)
+    if(at EQUAL -1) message(FATAL_ERROR "SnakeBeta forward anchor missing") endif()
+    string(REPLACE "${old}" "${new}" dac "${dac}")
+    file(WRITE "${BRAT_DAC}" "${dac}")
+endif()
+
+# Preserve the F32 MUL_MAT island in ConvTranspose, returning to F16 before
+# the convolution-side overlap/add and residual path.
+file(READ "${BRAT_TRANS}" trans)
+if(NOT trans MATCHES "BRAT_MATMUL_F32_BOUNDARY")
+    string(REPLACE "    // Transpose x to channels-first for the mul_mat contraction" "    // BRAT_MATMUL_F32_BOUNDARY\n    const bool restore_f16 = x->type == GGML_TYPE_F16;\n    if (restore_f16) x = ggml_cast(ctx, x, GGML_TYPE_F32);\n    // Transpose x to channels-first for the mul_mat contraction" trans "${trans}")
+    string(REPLACE "    if (b) {\n        // bias [OC]" "    if (restore_f16) y = ggml_cast(ctx, y, GGML_TYPE_F16);\n    if (b) {\n        // bias [OC]" trans "${trans}")
+    string(REPLACE "    struct ggml_tensor * xt  = ggml_cont(ctx, ggml_transpose(ctx, x));  // [IC, T, N]" "    const bool restore_f16 = x->type == GGML_TYPE_F16;\n    if (restore_f16) x = ggml_cast(ctx, x, GGML_TYPE_F32);\n    struct ggml_tensor * xt  = ggml_cont(ctx, ggml_transpose(ctx, x));  // [IC, T, N]" trans "${trans}")
+    string(REPLACE "    // Head rows [0, trim) receive the previous call's tail." "    if (restore_f16) raw = ggml_cast(ctx, raw, GGML_TYPE_F16);\n    // Head rows [0, trim) receive the previous call's tail." trans "${trans}")
+    file(WRITE "${BRAT_TRANS}" "${trans}")
+endif()
+
+# DAC stream state alone is F16; upstream/transformer/upsample state stays F32.
+file(READ "${BRAT_CODEC}" codec)
+if(NOT codec MATCHES "BRAT_DAC_STREAM_STATE_F16")
+    string(REPLACE "auto tensor3d = [&](int t, int c, const char * n) {\n        struct ggml_tensor * x = ggml_new_tensor_3d(pc->stream_ctx, GGML_TYPE_F32, t, c, S);" "auto tensor3d = [&](int t, int c, const char * n, ggml_type type = GGML_TYPE_F32) {\n        struct ggml_tensor * x = ggml_new_tensor_3d(pc->stream_ctx, type, t, c, S);" codec "${codec}")
+    string(REPLACE "pc->stream_dac.pre = tensor3d(6, 1024, \"stream_dac_pre\");" "pc->stream_dac.pre = tensor3d(6, 1024, \"stream_dac_pre\", GGML_TYPE_F16); // BRAT_DAC_STREAM_STATE_F16" codec "${codec}")
+    string(REPLACE "pc->stream_dac.carry[i] = tensor3d(b.kernel - b.stride, b.out_ch, name);" "pc->stream_dac.carry[i] = tensor3d(b.kernel - b.stride, b.out_ch, name, GGML_TYPE_F16);" codec "${codec}")
+    string(REPLACE "pc->stream_dac.ru[i][r] = tensor3d(6 * b.ru[r].dilation, b.out_ch, name);" "pc->stream_dac.ru[i][r] = tensor3d(6 * b.ru[r].dilation, b.out_ch, name, GGML_TYPE_F16);" codec "${codec}")
+    string(REPLACE "pc->stream_dac.post = tensor3d(6, pc->dac.channels[DAC_NUM_BLOCKS], \"stream_dac_post\");" "pc->stream_dac.post = tensor3d(6, pc->dac.channels[DAC_NUM_BLOCKS], \"stream_dac_post\", GGML_TYPE_F16);" codec "${codec}")
+    file(WRITE "${BRAT_CODEC}" "${codec}")
+endif()
+
+message(STATUS "BRAT DAC F16 convolution patch applied; MUL_MAT stays F32; SnakeBeta mode is BRAT_DAC_SNAKEBETA=F32|F16")
