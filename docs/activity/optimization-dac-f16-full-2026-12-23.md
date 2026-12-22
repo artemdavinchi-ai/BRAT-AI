@@ -24,3 +24,14 @@
 > refactor(voice): remove ARM switch from native API
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T00:18:30+03:00
+
+- **Branch:** `optimization/dac-f16-full-2026-12-23`
+- **Commit:** [`d3c4ca8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d3c4ca8d456968b868ac5ad53f5ba79421ea3e6c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> refactor(voice): remove ARM kernel toggle from diagnostics UI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
