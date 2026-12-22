@@ -411,6 +411,7 @@ class QwenRuntimeSmokeTestPanel(
             "textLength" to phrase.length.toString(), "language" to "russian",
             "modelId" to Qwen3TtsModelCatalog.MODEL_ID, "speaker" to speaker,
             "instruction" to "null", "seedMode" to selectedSeedMode,
+            "snakeBetaPrecision" to snakeBetaPrecision.name,
             "seed" to seed.toString(), "temperature" to sampling.temperature.toString(),
             "topK" to sampling.topK.toString(), "topP" to sampling.topP.toString(),
             "repetitionPenalty" to sampling.repetitionPenalty.toString(),
