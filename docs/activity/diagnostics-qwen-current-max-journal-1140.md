@@ -321,3 +321,14 @@
 > docs(voice): checkpoint DAC F16 implementation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T00:41:56+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`83933af`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/83933af97dfc08cbf531f17e2226d507cbb2df2f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): update transposed DAC loader call to F16
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
