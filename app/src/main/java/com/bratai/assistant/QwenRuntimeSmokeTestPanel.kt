@@ -57,10 +57,8 @@ class QwenRuntimeSmokeTestPanel(
     private val seedInput = EditText(context)
     private val speakerInput = EditText(context)
     private val cpuThreadsInput = EditText(context)
-    private val armKernelButton = Button(context)
     private val diagnosticsModeButton = Button(context)
     private val testCounterText = TextView(context)
-    private var experimentalArmF16F32 = false
     private var fixedSeedMode = true
     private var streamingMode = true
     private var synthesisCount = 0
@@ -138,10 +136,6 @@ class QwenRuntimeSmokeTestPanel(
     private fun diagnosticModeLabel(enabled: Boolean): String =
         if (enabled) "Журнал: FULL · все события"
         else "Журнал: SUMMARY · без per-chunk DEBUG"
-
-    private fun armKernelLabel(enabled: Boolean): String =
-        if (enabled) "ARM F16×F32 kernel: ON (ЭКСПЕРИМЕНТ)"
-        else "ARM F16×F32 kernel: OFF (штатный GGML)"
 
     private fun buildView(): View {
         val panel = LinearLayout(context).apply {
@@ -221,19 +215,6 @@ class QwenRuntimeSmokeTestPanel(
             )
         }
         panel.addView(diagnosticsModeButton)
-        armKernelButton.text = armKernelLabel(experimentalArmF16F32)
-        armKernelButton.setOnClickListener {
-            experimentalArmF16F32 = !experimentalArmF16F32
-            armKernelButton.text = armKernelLabel(experimentalArmF16F32)
-            record(
-                VoiceDiagnosticLevel.INFO,
-                "QWEN_RUNTIME",
-                "ARM_F16F32_MODE_CHANGED",
-                "Изменён режим ARM F16×F32; значение будет зафиксировано для следующего синтеза.",
-                mapOf("experimentalArmF16F32" to experimentalArmF16F32.toString())
-            )
-        }
-        panel.addView(armKernelButton)
         synthesisModeButton.text = "Режим теста: STREAMING · ACCUMULATOR · AUDIOTRACK"
         synthesisModeButton.isEnabled = false
         synthesisModeButton.visibility = View.GONE
@@ -424,13 +405,12 @@ class QwenRuntimeSmokeTestPanel(
             "maxDurationMs" to maxDurationMs.toString()
         )
         val selectedStreamingMode = streamingMode
-        val selectedExperimentalArmF16F32 = experimentalArmF16F32
         val selectedFullDiagnostics = journal.fullDetailEnabled
         synthesisModeButton.isEnabled = false
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString(), "fullDiagnostics" to selectedFullDiagnostics.toString()))
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "fullDiagnostics" to selectedFullDiagnostics.toString()))
         executor.execute {
             if (selectedStreamingMode) {
-                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32, selectedFullDiagnostics)
+                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedFullDiagnostics)
                 return@execute
             }
             val before = memorySnapshot()
@@ -533,7 +513,6 @@ class QwenRuntimeSmokeTestPanel(
         testNumber: Int,
         seed: Long,
         seedMode: String,
-        experimentalArmF16F32: Boolean,
         fullDiagnostics: Boolean
     ) {
         val before = memorySnapshot()
@@ -580,7 +559,6 @@ class QwenRuntimeSmokeTestPanel(
                 sampling,
                 speaker,
                 maxDurationMsOverride = 90_000L,
-                experimentalArmF16F32 = experimentalArmF16F32,
                 fullDiagnostics = fullDiagnostics
             ) { chunk ->
                 val producedAtNs = System.nanoTime()
@@ -648,7 +626,6 @@ class QwenRuntimeSmokeTestPanel(
                     "speaker" to speaker,
                     "seed" to seed.toString(),
                     "seedMode" to seedMode,
-                    "experimentalArmF16F32" to experimentalArmF16F32.toString(),
                     "fullDiagnostics" to fullDiagnostics.toString(),
                     "text" to phrase,
                     "maxNewTokens" to sampling.maxNewTokens.toString()
