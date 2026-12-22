@@ -49,8 +49,7 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_DAC_WEIGHT]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
-        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
-        false;
+        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos;
 }
 
 struct BratQwenHandle {
