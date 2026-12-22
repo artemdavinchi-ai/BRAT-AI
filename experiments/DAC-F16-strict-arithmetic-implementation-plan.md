@@ -15,7 +15,7 @@ All convolution-related tensor storage and convolution inputs/outputs must be F1
 - regular Conv1D/Conv2D activations, weights, biases and outputs;
 - convolution activation/intermediate tensors at the convolution interfaces;
 - F16 convolution scratch/im2col buffers where they are genuinely convolution workspace;
-- SnakeBeta parameters and activation-side inputs/outputs associated with convolution blocks must be stored as F16, with arithmetic behavior explicitly documented;
+- SnakeBeta activation-side inputs/outputs follow the surrounding F16 convolution path. SnakeBeta precision itself is a separate, switchable experiment: retain an F32 reference mode and add an F16 variant; parameter storage and internal arithmetic precision must be independently identified and logged;
 - residual/skip tensors and residual add outputs around convolution blocks should remain F16 unless an explicit matmul boundary requires conversion;
 - DAC streaming convolution carries/contexts must be F16;
 - offline and streaming DAC paths must follow the same contract.
@@ -86,3 +86,24 @@ Then run native tests, streaming and non-streaming synthesis, NaN/Inf/clipping c
 - Claiming F16 accumulation where actual kernel accumulates in F32.
 - Unplanned F32 tensors outside explicit matmul regions and outer boundaries.
 - Modifying accepted B checkpoint branch.
+
+
+## Separate experiment proposal — SnakeBeta precision modes
+
+SnakeBeta must not be forced into one precision choice as part of the initial F16 convolution-path conversion. Keep it independently switchable so its numerical and performance effects can be measured without conflating them with convolution changes.
+
+### Modes
+- **F32 Reference:** preserve the existing F32 SnakeBeta parameter representation and F32 reference computation behavior. Explicitly document any F16 input/output boundary imposed by the surrounding convolution path.
+- **F16 Variant:** use F16 SnakeBeta parameter storage and F16 activation/output storage. Record the actual internal arithmetic and transcendental implementation; do not assume that F16 storage means F16 arithmetic.
+
+### Required comparison
+- Make the selected SnakeBeta mode visible in runtime diagnostics and include it in each synthesis/run record.
+- Log parameter type, input type, output type, internal compute/intermediate precision, kernel/backend route and any conversions.
+- Compare F32 Reference and F16 Variant using identical model, text, voice, seed, sampling, CPU-thread and playback settings.
+- Measure synthesis RTF, first-chunk latency, SnakeBeta/DAC timing, memory/traffic, NaN/Inf/clipping, deterministic repeatability and audio quality.
+- Keep both modes available until results establish whether the F16 variant is acceptable. Do not silently replace the F32 reference or declare F16 preferable without measurements.
+
+This SnakeBeta comparison is a separate experimental axis from the staged matmul work. It must be possible to compare:
+1. F16 convolution storage/interfaces with the existing F32 matmul path and F32 SnakeBeta reference;
+2. the same path with the F16 SnakeBeta variant;
+3. later matmul-path changes independently, without losing either SnakeBeta reference result.
