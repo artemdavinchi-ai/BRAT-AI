@@ -24,6 +24,7 @@ static std::mutex g_qt_synthesis_mutex;
 static std::mutex g_profiler_mutex;
 static std::vector<std::string> g_profiler_lines;
 static std::atomic<uint64_t> g_profiler_dropped{0};
+static std::atomic<uint64_t> g_profiler_sequence{0};
 
 static bool is_profiler_message(const char * message) {
     if (message == nullptr) return false;
@@ -154,9 +155,23 @@ static void qwen_android_log(enum qt_log_level level, const char * message, void
     else if (level == QT_LOG_DEBUG) priority = ANDROID_LOG_DEBUG;
     __android_log_write(priority, "BRAT-QWEN", message);
     if (is_profiler_message(message)) {
+        const uint64_t sequence = g_profiler_sequence.fetch_add(1, std::memory_order_relaxed) + 1;
+        const int64_t native_ns = monotonic_time_ns();
+        const size_t thread_hash = std::hash<std::thread::id>{}(std::this_thread::get_id());
+        const char * level_name = level == QT_LOG_ERROR ? "ERROR" :
+            level == QT_LOG_WARN ? "WARN" :
+            level == QT_LOG_DEBUG ? "DEBUG" : "INFO";
+        char metadata[192];
+        std::snprintf(metadata, sizeof(metadata),
+            "[BRAT_NATIVE_META] sequence=%llu monotonicNs=%lld threadHash=%zu level=%s ",
+            static_cast<unsigned long long>(sequence),
+            static_cast<long long>(native_ns), thread_hash, level_name);
         std::lock_guard<std::mutex> guard(g_profiler_mutex);
-        if (g_profiler_lines.size() < 65536) g_profiler_lines.emplace_back(message);
-        else g_profiler_dropped.fetch_add(1, std::memory_order_relaxed);
+        if (g_profiler_lines.size() < 65536) {
+            g_profiler_lines.emplace_back(std::string(metadata) + message);
+        } else {
+            g_profiler_dropped.fetch_add(1, std::memory_order_relaxed);
+        }
     }
 }
 
@@ -275,6 +290,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeClearProfilerLogs(JNIEnv *, job
     std::lock_guard<std::mutex> guard(g_profiler_mutex);
     g_profiler_lines.clear();
     g_profiler_dropped.store(0, std::memory_order_relaxed);
+    g_profiler_sequence.store(0, std::memory_order_relaxed);
 }
 
 JNIEXPORT jobjectArray JNICALL
