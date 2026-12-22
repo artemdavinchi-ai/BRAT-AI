@@ -13,3 +13,14 @@
 > Add fresh Qwen best-RTF release workflow
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T06:01:28+03:00
+
+- **Branch:** `release/qwen-best-rtf`
+- **Commit:** [`6ff6449`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6ff6449428527ab1765f04120f5e5c141b3fee4a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Configure dedicated workflow to build exact best-RTF baseline
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
