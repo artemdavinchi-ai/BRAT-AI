@@ -20,8 +20,8 @@ android {
 
         // Continue the app-wide installable version sequence after versionCode 1135.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1136
-        versionName = "0.3.$buildNumber"
+        versionCode = 1140
+        versionName = "0.3.5.9.8"
     }
 
     signingConfigs {
@@ -31,6 +31,16 @@ android {
             keyAlias = "brat-ai"
             keyPassword = System.getenv("BRAT_KEYSTORE_PASSWORD")
         }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigField("String", "BRAT_GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"${System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
     }
 
     buildTypes {
