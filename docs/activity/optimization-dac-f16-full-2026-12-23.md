@@ -13,3 +13,14 @@
 > feat(voice): use F16 for all DAC convolution weights
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T00:18:25+03:00
+
+- **Branch:** `optimization/dac-f16-full-2026-12-23`
+- **Commit:** [`790922e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/790922e163f824c3db7823a0202a4f853d8427c9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> refactor(voice): remove ARM switch from native API
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
