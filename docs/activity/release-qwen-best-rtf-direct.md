@@ -13,3 +13,14 @@
 > Add direct Qwen best-RTF release build from exact source
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T06:05:23+03:00
+
+- **Branch:** `release/qwen-best-rtf-direct`
+- **Commit:** [`e57dded`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e57dded8808dddf2fad422539642bb6031066433)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix source baseline verification in shallow checkout
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
