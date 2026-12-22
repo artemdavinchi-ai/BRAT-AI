@@ -35,3 +35,14 @@
 > docs: correct DAC precision split to F16 conv and F32 matmul
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T02:03:13+03:00
+
+- **Branch:** `optimization/dac-f16-full-v2-2026-12-23`
+- **Commit:** [`ddac76d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ddac76d635a40c8aa0daa839eb2c44528b6734d9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document switchable SnakeBeta F32/F16 experiment
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
