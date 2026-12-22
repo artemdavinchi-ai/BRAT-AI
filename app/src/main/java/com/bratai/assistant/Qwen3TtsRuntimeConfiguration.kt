@@ -1,5 +1,7 @@
 package com.bratai.assistant
 
+enum class QwenSnakeBetaPrecision { F32, F16 }
+
 /**
  * Runtime configuration for the native GGML port of Qwen3-TTS.
  *
@@ -13,7 +15,9 @@ data class Qwen3TtsRuntimeConfiguration(
     val speakerName: String = "ryan",
     val instruction: String? = null,
     /** 0 keeps upstream auto selection; 1..8 enables measured device-specific tuning. */
-    val cpuThreads: Int = 0
+    val cpuThreads: Int = 0,
+    /** DAC SnakeBeta parameter/storage mode used by the matched convolution experiment. */
+    val snakeBetaPrecision: QwenSnakeBetaPrecision = QwenSnakeBetaPrecision.F32
 ) : VoiceRuntimeConfiguration {
     init {
         validateModelFileName(talkerModelFile)
