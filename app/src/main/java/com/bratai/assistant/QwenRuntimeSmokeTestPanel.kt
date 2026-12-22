@@ -315,6 +315,7 @@ class QwenRuntimeSmokeTestPanel(
         val requestedCpuThreads = cpuThreadsInput.text?.toString()?.toIntOrNull() ?: 0
         if (requestedCpuThreads !in 0..8) {
             loadButton.isEnabled = true
+            snakeBetaModeButton.isEnabled = true
             Toast.makeText(context, "CPU threads: 0 (auto) или от 1 до 8", Toast.LENGTH_LONG).show()
             return
         }
