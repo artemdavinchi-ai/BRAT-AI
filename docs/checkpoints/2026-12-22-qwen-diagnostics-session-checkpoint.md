@@ -185,6 +185,20 @@ The following instrumentation-only fixes were committed on the isolated diagnost
 - VersionCode remains `1141`, versionName `0.3.5.9.9`.
 - Comparison against the best-build baseline `78fd4dbc32362285a06e9f43ac4b229369c0423e` confirms the diagnostic branch is ahead by 35 commits and behind by 0 commits (merge base exactly the baseline). Changed runtime files are limited to the intended journal/runtime/JNI/audio/diagnostic CMake files plus version/build metadata; no Qwen model source or model catalog is changed by this diagnostic work.
 
+
+### AudioTrack SUMMARY hot-path audit
+
+A further pass found two expensive DEBUG-only paths in `AndroidAudioTrackPlayback.kt` that still did work in SUMMARY:
+
+- `StreamSession.write()` was building a per-chunk attributes map before the journal filtered DEBUG events. It now checks `journal.fullDetailEnabled` before building/recording that map.
+- The AudioTrack consumer calculated first/last 10 ms RMS and peak for every chunk even when the DEBUG event was suppressed. The entire edge-scan and event construction now run only in FULL mode. Queue depth, wait/backpressure counters, AudioTrack write timing, playback-head progress and underrun counters remain active in both modes.
+
+Commit: `f1029bf06c512f6f1974a2eea255fe985aa29a1f`.
+
+The diagnostic branch remains instrumentation-only relative to the exact baseline commit `78fd4dbc32362285a06e9f43ac4b229369c0423e`; no model source/catalog or engine selection was changed.
+
+Voice CI run #405 (run ID `50970606316`) was queued for the AudioTrack fix at last check. The next checkpoint-only commit may cancel it and cause the latest branch head to start a fresh run; use the latest run for final verification. VersionCode remains `1141`, versionName `0.3.5.9.9`.
+
 ## 9. Guardrails
 
 - One engine; one best-build baseline. No alternate-engine branch in this task.
