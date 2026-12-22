@@ -763,8 +763,9 @@ class QwenRuntimeSmokeTestPanel(
         message: String,
         attributes: Map<String, String> = emptyMap()
     ) {
+        // Do not snapshot/format the entire journal and post a UI update for every event.
+        // The journal is rendered at explicit UI checkpoints (session start/end and export).
         journal.record(level, component, event, message, attributes)
-        renderLog()
     }
 
     private fun renderLog() {
