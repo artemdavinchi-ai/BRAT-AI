@@ -26,6 +26,20 @@ jobs:
           echo "Verified app source baseline: 1a09d5935843a9f05e89aaa1e180bfac8ff5413f"
           echo "App versionCode/versionName will use this workflow's monotonically increasing run number: #${GITHUB_RUN_NUMBER}"
 
+      - name: Set installable version above current app
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace("versionCode = buildNumber", "versionCode = 1138")
+          s = s.replace('versionName = "0.2.$buildNumber"', 'versionName = "0.3.5.9.6"')
+          assert "versionCode = 1138" in s
+          assert 'versionName = "0.3.5.9.6"' in s
+          p.write_text(s)
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -65,7 +79,7 @@ jobs:
           sha256sum "$APK" | tee apk-sha256.txt
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           echo "sha256=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "version=0.2.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "version=0.3.5.9.6" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -80,7 +94,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: qwen-best-rtf-build-${{ github.run_number }}
-          name: BRAT AI v0.2.${{ github.run_number }} — Qwen Best RTF
+          name: BRAT AI v0.3.5.9.6 — Qwen Best RTF
           target_commitish: ${{ github.sha }}
           files: |
             app/build/outputs/apk/release/app-release.apk
@@ -95,7 +109,7 @@ jobs:
             - Language: Russian
             - Speaker: ryan
             - Playback: Android AudioTrack
-            - Android version: 0.2.${{ github.run_number }} (versionCode = workflow run number)
+            - Android version: 0.3.5.9.6 (versionCode = 1138; selected above installed run #1137)
 
             The APK reproduces the app source baseline; benchmark values are historical measurements and are not a guarantee of identical results on every run.
         env:
