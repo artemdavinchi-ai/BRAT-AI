@@ -35,3 +35,14 @@
 > Consolidate BuildConfig provenance fields into app config
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-22T07:05:37+03:00
+
+- **Branch:** `diagnostics/qwen-current-max-journal-1140`
+- **Commit:** [`05122d1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/05122d12c6e5668c291e46dccb272639501a4a4f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Keep production streaming on default full native diagnostics behavior
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
