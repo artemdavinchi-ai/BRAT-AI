@@ -444,3 +444,63 @@ The user asked to fix the two existing diagnostic controls before starting the o
 5. Only after dispatch is proven, run controlled alternating performance comparisons and listen for audio regressions. Treat differences within run-to-run variance as no demonstrated benefit.
 
 No source-code optimization beyond the already documented diagnostic changes is implied by this checkpoint. The isolated branch remains the working line; do not merge into main or modify the baseline branch as part of this verification.
+
+
+## 14. Checkpoint — 8-thread comparison and ARM F16×F32 decision (2026-12-23)
+
+### User decision
+- Standard BRAT Voice test/runtime policy: **4 CPU threads**.
+- For each future optimization, compare 4 and 8 threads only when the technology is genuinely CPU/math-bound and thread count is relevant. Eight threads are an optional experimental condition, not a new default.
+- ARM F16×F32 is not used in the active configuration for now.
+
+### 8-thread session provenance
+- User log: `23.12.26 Брат тест 00.06.jsonl`.
+- Session UUID: `ae0029c5-e311-4af5-b214-20dab9bf49a4`.
+- 14,774 JSONL records; 0 dropped events.
+- File SHA-256: `ae1d4eef68de959ad52173285c721d86f00b2431a21ada04b532373b1034f7f0`.
+- APK 1142 / versionName `0.3.5.10.0`; versionCode 1142.
+- Git SHA: `2c2caac9a65eeb92d3107235c554009fa24419ed`; CI run #421 / ID `51158659341`.
+- Device: Xiaomi 2412DPC0AG / rodin / rodin_global; Android 17 / SDK 37; MT6899; arm64-v8a; 8 available processors.
+- Four model load records report `requestedCpuThreads=8`.
+- 20 syntheses: first 10 FULL diagnostics, next 10 SUMMARY; each mode contains 5 ARM OFF and 5 ARM ON runs.
+- All runs used the same Russian test phrase, speaker Ryan, fixed seed 42, maxNewTokens 88, streaming AudioTrack; 8 PCM chunks / 90,240 samples per run.
+
+### 8-thread measurements
+
+| Journal | ARM | Mean app RTF | Median app RTF | Runs |
+|---|---|---:|---:|---:|
+| FULL | OFF | 2.7586 | 2.619 | 5 |
+| FULL | ON | 2.8268 | 2.589 | 5 |
+| SUMMARY | OFF | 2.7040 | 2.738 | 5 |
+| SUMMARY | ON | 2.7310 | 2.618 | 5 |
+
+Lower RTF is better. ARM ON does not improve the mean in either journal mode.
+
+### Comparison with the earlier 4-thread series
+
+| Journal | ARM | Mean app RTF |
+|---|---|---:|
+| FULL | OFF | 2.228 |
+| FULL | ON | 2.218 |
+| SUMMARY | OFF | 2.131 |
+| SUMMARY | ON | 2.327 |
+
+The 4-thread series is materially better overall than the 8-thread series. Four threads remain the default. Do not treat 8 threads as a generally faster setting.
+
+### ARM F16×F32 dispatch and outcome
+- The custom path was actually exercised: 570 `BRAT_ARM_F16F32_HIT` markers; the OFF path produced 570 `BRAT_ARM_F16F32_STOCK_PATH` markers.
+- This confirms vector-dot dispatch, not a speedup.
+- ON mean RTF is worse than OFF in the 8-thread FULL and SUMMARY groups. Across the earlier 4-thread comparison, results also do not show a stable advantage.
+- **Conclusion: no demonstrated end-to-end acceleration. Do not use ARM F16×F32 for now.** Keep the technology out of the active configuration; only revisit after a materially different implementation or a concrete new hypothesis.
+
+### Journal influence
+- FULL versus SUMMARY does not show a consistent direction or a practically meaningful, repeatable effect across the two thread-count series.
+- **Conclusion: no meaningful journal-mode influence demonstrated in these tests.** Do not attribute the observed RTF differences to journal mode.
+
+### Playback observations
+- All 20 syntheses and playback sessions completed.
+- 100 PCM queue-starvation / AudioTrack underrun events total, exactly 5 per run.
+- Keep this issue separate from the ARM vector-dot performance conclusion.
+
+### Next operating rule
+Continue with 4 threads by default. For each new optimization, include an 8-thread comparison only if the underlying work is CPU/math-bound and the thread-count variable can plausibly affect that technology. Change one optimization at a time; keep all other runtime settings fixed.
