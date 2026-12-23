@@ -24,3 +24,14 @@
 > ci: preserve golden DAC F32 APK binary
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:34:22+03:00
+
+- **Branch:** `baseline/dac-f32-known-good-2026-12-23`
+- **Commit:** [`d475b0c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d475b0c4233fede90c39ad562579965cac40d072)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: correct source repository for baseline artifact
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
