@@ -28,7 +28,7 @@
 | MATH-05 | DAC Q8_0 ConvTranspose | Переквантование весов transposed convolution, padding до Q8-блоков, вычисление через GEMM. | Q8-путь запускался, но CodecStreamPerf не показал выигрыша: около 234,9 мс против прежних 231–232 мс. |
 | MATH-06 | DAC Q8_0 обычные свёртки | Перевод 26 обычных DAC convolution weights в Q8_0 и схема im2col → mul_mat. | Тест полной конвертации не состоялся: загрузчик ожидал 26 весов, загрузил 0. Это не доказательство медлительности Q8. |
 | MATH-07 | Q8_0 Pointwise Matrices | Расширение Q8-маршрута на pointwise-матрицы и блоки ConvTranspose. | Реализация присутствовала в экспериментальной линии; самостоятельный выигрыш не подтверждён. |
-| MATH-08 | DAC F32 Weight Promotion | Принудительный перевод DAC convolution weights и bias в F32. | Контроль вычислительного пути/типов, не самостоятельная оптимизация ускорения. |
+| MATH-08 | DAC F32 legacy math — golden baseline | Исходный DAC F32 вычислительный путь без F16 tunnel/конверсий экспериментальной реализации. | **Принят как текущий known-good baseline**: commit `83933af97dfc08cbf531f17e2226d507cbb2df2f`, 4 threads, 10 syntheses, mean app RTF 2.699, mean summed DAC Conv2D profiler time ~5,283 ms. См. раздел 13 и golden-baseline checkpoint. |
 | MATH-09 | Packed Talker Gate-Up / SwiGLU | Объединение gate и up проекций в один ggml_mul_mat вместо двух отдельных матмулов. | Реализовано, добавлялись маркеры попадания и fallback; затем отключено коммитом 5efd4a90. Доказанного ускорения нет. |
 | MATH-10 | GEMM / Mul-Mat Optimization | Работа с матричными умножениями, маршрутизацией ядер, workers и размерами матриц. | Диагностика и отдельные экспериментальные подходы существовали. Универсальный быстрый GEMM-путь с подтверждённым выигрышем не установлен. |
 | MATH-11 | ARM64 NEON F32 4×4 multi-output GEMM microkernel | Предложенное ядро для переиспользования данных и вычисления нескольких выходов за проход. | Предложение/план; не считать подтверждённой внедрённой оптимизацией без проверки коммитов и исходников. |
@@ -66,7 +66,7 @@
 |---|---|---|---|
 | MODEL-01 | Qwen3-TTS 0.6B CustomVoice Q4_K_M | Основной локальный голосовой движок. | Основная линия. Известная контрольная конфигурация: qwen3-tts-0.6b-customvoice-q4-k-m. |
 | MODEL-02 | Qwen3-TTS Q8 варианты | Повышение точности/изменение формата Talker или отдельных компонентов. | Обсуждалось/рассматривалось; полноценного сравнительного теста нет. |
-| MODEL-03 | F16 / BF16 веса и операции | Использование низшей точности в отдельных вычислительных участках. | ARM F16×F32 vector-dot проверен без доказанного ускорения и удалён из активного кода. Полный F16 DAC convolution-weight loader закоммичен; сборка и runtime-проверка ещё не подтверждены. BF16 остаётся кандидатом. |
+| MODEL-03 | F16 / BF16 веса и операции | Использование низшей точности в отдельных вычислительных участках. | ARM F16×F32 vector-dot не дал доказанного ускорения и исключён из активной конфигурации. Экспериментальный DAC F16/tunnel путь собран и проверен на устройстве; в записанных сериях он уступает legacy DAC F32 baseline. Не продвигать в active config. BF16 остаётся отдельным непроверенным кандидатом; не смешивать с результатом DAC F16. См. раздел 13. |
 | MODEL-04 | Q8_0 repack / quantization | Переквантование отдельных весов и подготовка данных для Q8-ядер. | Частично реализовывалось; готовность различается по компонентам. |
 | MODEL-05 | Pure C Engine | Отдельная реализация Qwen на ARM64 с собственным native runtime, Safetensors, JNI и CPU kernels. | Изолированная экспериментальная линия; сравнение с основным движком не завершено. |
 | MODEL-06 | Piper | Piper runtime и голоса для отдельного TTS-контура. | Реализовывался как отдельный TTS runtime; не считать оптимизацией Qwen. |
@@ -232,8 +232,57 @@ Earlier 4-thread series: FULL/OFF 2.228; FULL/ON 2.218; SUMMARY/OFF 2.131; SUMMA
 - Документационный workflow #1207 / run ID `51172945964` завершился успешно; он не является Voice System CI build.
 - **Не подтверждено:** native compilation, APK artifact, загрузка модели на POCO, 30 runtime F16 markers, качество голоса и изменение RTF.
 
-### Следующая проверка
-- Получить успешный Voice System CI build для точного implementation commit.
-- На устройстве проверить 30 `[BRAT_DAC_WEIGHT]` записей с `runtime_type=F16`.
-- Выполнить 5–10 синтезов при 4 CPU threads, не меняя режим журнала и остальные условия.
-- Отдельно оценить DAC/Codec timing, app/native RTF, playback integrity и качество голоса.
+### Статус после последующей проверки
+- Эта ранняя implementation-запись superseded результатами раздела 13.
+- Не использовать список следующих проверок выше как активный план DAC F16: экспериментальная F16/tunnel линия уже получила runtime-сравнение и не была выбрана как рабочая конфигурация.
+- Сохранить реализацию и логи как историю эксперимента; не переносить её в golden baseline.
+
+
+
+## 13. DAC F32 baseline и результат экспериментального DAC F16/tunnel — 2026-12-23
+
+### Контрольная конфигурация A — legacy DAC F32
+
+- Source commit: `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
+- Voice CI #429 / run ID `51177239524`: completed / success; signed Release APK artifact ID `17598201029`.
+- APK SHA-256: `4df7434a81638ca62f362d67708269632eba52dade65338c87d2e72fa35988ac`.
+- Device: Xiaomi POCO X7 Pro / rodin, MT6899, Android 17 / API 37; Qwen3-TTS 0.6B; 4 CPU threads; fixed text and seed 42.
+- 10 syntheses: mean app RTF **2.699**; mean total DAC Conv2D profiler time **~5,283 ms** per synthesis.
+- Original JSONL: `scrin/DAC 16 in 32 4×8.jsonl`; source Git blob SHA-1 `6efcd0a52816d3c4658566aa9978179250128ea0`; 7,368 lines. Archived as nine newline-boundary chunks with reconstruction index in `baseline/dac-f32-known-good-2026-12-23`.
+- Preservation branch: `baseline/dac-f32-known-good-2026-12-23`; full provenance in `docs/baselines/2026-12-23-legacy-dac-f32-golden-baseline.md`.
+
+### Экспериментальная конфигурация B — DAC F16/tunnel
+
+- Tested source commit: `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`; Voice CI #463 / run ID `51211801883`.
+- Log: `scrin/DAC 16 SB F32×F16 4×8.jsonl`; Git blob SHA-1 `993af595ab050b5687a0db2f73a9184adb14a30c`; 11,487 lines.
+- Same device family, app version 1142, model, 4 CPU threads, fixed text and seed. Two blocks of five syntheses.
+- Both blocks use the experimental DAC F16 path. `snakeBetaPrecision=F32/F16` controls SnakeBeta only; it is not the DAC Conv2D precision switch.
+
+| Configuration | N | Mean app RTF | Mean synthesis duration | Mean first chunk | Mean summed Conv2D profiler time |
+|---|---:|---:|---:|---:|---:|
+| DAC F16/tunnel + SnakeBeta F32 | 5 | 3.072 | 11,551 ms | 691 ms | ~6,408 ms |
+| DAC F16/tunnel + SnakeBeta F16 | 5 | 3.380 | 12,711 ms | 704 ms | ~6,991 ms |
+| Legacy DAC F32 baseline | 10 | 2.699 | 10,150 ms | — | ~5,283 ms |
+
+### Интерпретация
+
+- Экспериментальные DAC F16/tunnel конфигурации медленнее записанного legacy DAC F32 baseline.
+- Внутри одной экспериментальной сборки SnakeBeta F16 также медленнее SnakeBeta F32: mean app RTF примерно на 10.0% выше, суммарное время Conv2D profiler примерно на 9.1% выше. SnakeBeta F32 оставить контрольным режимом.
+- Между старым baseline и новой экспериментальной сборкой — 69 коммитов. Поэтому разница old-vs-new является регрессией конфигурации в целом; её нельзя приписать исключительно F16 tunnel или одному изменению без same-commit A/B. Не преувеличивать причинность.
+- Все десять экспериментальных синтезов записали по пять PCM queue-starvation / AudioTrack-underrun событий. Рассматривать это как отдельный сигнал playback pipeline, а не как доказательство регрессии вычислительного ядра.
+- F16 storage/dispatch само по себе не доказывает ускорение аппаратной математики. В новом пути есть F16 operands/scratch и F32 accumulation/widening islands; стоимость конверсий и scratch важна.
+
+### Решение
+
+- **Legacy DAC F32 — golden baseline и активная контрольная конфигурация.**
+- Экспериментальный DAC F16/tunnel: протестирован; в записанном сравнении медленнее; **не продвигать**. Сохранить как отдельный эксперимент, не переносить в активный baseline.
+- Поставить на паузу продолжение DAC C (F16 activations/intermediates). Не продолжать менять математику DAC ради спасения этой реализации.
+- Новые технологии проверять независимо относительно legacy F32. Если будущая оптимизация требует другой математики, изолировать альтернативу в рамках конкретного эксперимента.
+
+### Следующее направление — playback/streaming pipeline
+
+- Инвентарь содержит 55 вариантов/механизмов и является каталогом, а не жёстко упорядоченным списком.
+- Следующий практический кандидат — локализовать повторяющиеся PCM queue starvation / AudioTrack underruns (пять событий на синтез в последних тестовых сериях).
+- Проследить текущие bounded PCM queue, producer/handoff, AudioTrack startup/buffer thresholds и Codec/Talker overlap. Выбрать один механизм только после установления источника starvation.
+- Во время этой работы не менять DAC math и не трогать F32 baseline. Отдельно оценивать playback continuity/first-chunk/queue wait и native/app RTF.
+- Сохранять 4 CPU threads по умолчанию. Сравнивать 8 только если кандидат действительно CPU/math-bound и число потоков релевантно.
