@@ -13,3 +13,14 @@
 > checkpoint: restore legacy DAC F32 as known-good optimization baseline
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:39:33+03:00
+
+- **Branch:** `checkpoint/voice-f32-baseline-2026-12-23`
+- **Commit:** [`953a15d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/953a15dd7206836b085766dd8ace845494802051)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> checkpoint: document legacy DAC F32 baseline and next work
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
