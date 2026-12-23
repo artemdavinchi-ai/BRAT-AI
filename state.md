@@ -1,81 +1,62 @@
 # BRAT Voice — current state
 
 **Updated:** 2026-12-23  
-**Working implementation branch:** `optimization/dac-f16-implementation-2026-12-23`  
-**Parent experiment branch:** `optimization/dac-f16-full-v2-2026-12-23`  
-**Built source commit:** `96c1ee597a5970106601824a91e1bcf50e2474eb`  
-**Current task:** DAC F16 convolution path; F32 matmul unchanged; SnakeBeta F32/F16 matched switch.
+**Checkpoint branch:** `checkpoint/voice-f32-baseline-2026-12-23`  
+**Checkpoint source commit:** `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`  
+**Known-good DAC baseline:** legacy F32 at `83933af97dfc08cbf531f17e2226d507cbb2df2f`  
+**Baseline preservation branch:** `baseline/dac-f32-known-good-2026-12-23`
 
-## Active implementation — DAC F16 / F32 matmul
+## Current operating decision
 
-### Precision contract
+**Return to the legacy DAC F32 mathematical path as the active known-good baseline.** The experimental DAC F16/tunnel path is not promoted and must not replace the baseline. Do not continue changing DAC convolution mathematics merely to make the F16 path win.
 
-- DAC convolution activations, convolution weights, biases, residual/skip tensors, Conv2D im2col scratch, outputs and streaming contexts/carries/state are F16.
-- Regular Conv2D uses F16 activation and weight operands plus F16 im2col. Its internal contraction accumulates in F32 and writes the result back to F16. Never describe this as F16 accumulation.
-- `GGML_OP_MUL_MAT` remains unchanged and F32. ConvTranspose widens F16 activations at the matmul boundary, performs F32 matmul and F32 col2im accumulation, then narrows to F16 before convolution-side bias/carry/residual operations.
-- DAC entry is F32→F16; final waveform output is F16→F32.
-- Streaming DAC state is F16. Reset zeroing is byte-size/type-safe.
-- No general matmul implementation was converted to F16.
+The F32 baseline is the reference configuration for the next optimization work. New technologies are evaluated independently against it. A later optimization may use another precision or math path only within its own isolated experiment if evidence shows that is useful.
 
-### SnakeBeta switch
+## DAC experiment result — 2026-12-23
 
-- Added `QwenSnakeBetaPrecision.F32/F16` to runtime configuration.
-- Added a F32/F16 toggle to the Qwen runtime smoke-test panel. The selection is frozen while the model is loaded; release and reload to change.
-- JNI passes the selection to native loading through `BRAT_DAC_SNAKEBETA`.
-- `SYNTHESIS_STARTED` diagnostics include `snakeBetaPrecision`; native load emits `[BRAT_DAC_PRECISION]`.
-- F32 is the reference mode. The F16 activation is widened and narrowed around each of the 29 SnakeBeta sites: 58 explicit casts per complete graph.
-- F16 mode stores SnakeBeta parameters as F16 and keeps tensor I/O F16. Generic CPU primitives still use F32 internal intermediates and round back to F16 per operation. This is not a claim of native hardware-F16 arithmetic.
-- SnakeBeta comparison is part of the same DAC convolution experiment, not a separate workstream.
+### Known-good baseline A: legacy DAC F32
+- Source commit: `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
+- Voice CI #429 / run ID `51177239524`: success; signed Release APK artifact ID `17598201029`.
+- Device: POCO X7 Pro / rodin, MT6899, Android 17 / API 37.
+- CPU threads: 4; Qwen3-TTS 0.6B; fixed text and seed 42.
+- 10 syntheses; mean app RTF **2.699**; mean total DAC Conv2D profiler time **~5,283 ms** per synthesis.
+- APK SHA-256: `4df7434a81638ca62f362d67708269632eba52dade65338c87d2e72fa35988ac`.
+- Full preservation details and original log archive are in the baseline branch and its golden-baseline document.
 
-### Implementation files
+### Experimental DAC F16/tunnel configuration
+- Tested source commit: `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`; CI run #463 / ID `51211801883`.
+- Same device family, app version 1142, model, 4 CPU threads, fixed text and seed.
+- The log contains two groups of five syntheses. Both groups use the experimental DAC F16 path; `snakeBetaPrecision` is a separate setting and does **not** mean DAC Conv2D precision.
+- DAC F16 path + SnakeBeta F32: mean app RTF **3.072**; mean synthesis duration **11,551 ms**; mean first chunk **691 ms**; mean summed Conv2D profiler time **~6,408 ms**.
+- DAC F16 path + SnakeBeta F16: mean app RTF **3.380**; mean synthesis duration **12,711 ms**; mean first chunk **704 ms**; mean summed Conv2D profiler time **~6,991 ms**.
+- Within this same build, SnakeBeta F16 is slower than SnakeBeta F32: app RTF is about 10.0% higher and summed Conv2D profile time about 9.1% higher. Keep SnakeBeta F32 as the reference setting.
+- Compared with the legacy F32 baseline, the experimental F16/tunnel configurations are slower in the recorded runs. This is an observed configuration-level regression, not a clean causal estimate of the F16 tunnel alone: the tested source commits are 69 commits apart and contain other changes.
+- All 10 runs recorded PCM queue starvation / AudioTrack underrun events (5 per run). Track playback continuity separately from neural compute timing.
 
-- `app/src/main/cpp/apply_dac_f16.cmake` — configure-time patch for pinned Qwen/GGML sources.
-- `app/src/main/cpp/CMakeLists.txt` — enables the DAC patch after the existing diagnostics patch.
-- `app/src/main/java/com/bratai/assistant/Qwen3TtsRuntimeConfiguration.kt` — precision selector.
-- `app/src/main/java/com/bratai/assistant/QwenNativeApi.kt`, `Qwen3TtsRuntime.kt`, `qwen_jni.cpp` — mode propagation.
-- `app/src/main/java/com/bratai/assistant/QwenRuntimeSmokeTestPanel.kt` — test switch and per-synthesis mode record.
+### Decision
+- Legacy DAC F32 remains the active baseline.
+- Experimental DAC F16/tunnel is classified **tested; slower in recorded comparison; not promoted**.
+- Do not continue the DAC F16 activations (configuration C) workstream now. Keep it paused/isolated; do not merge it into the active baseline.
+- Do not infer that F16 is universally bad. The result applies to this implementation/configuration and device/test conditions.
 
-Pinned sources:
-- Qwen: `ServeurpersoCom/qwentts.cpp@f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`
-- GGML: `ServeurpersoCom/ggml@9b044a1dabb929ba14444fab3fdff5ddebe067ee`
+## Next optimization direction
 
-## Verified build — APK 1142
+The 55-item inventory is a catalogue, not a strict execution order. The next practical candidate is the **audio/streaming pipeline**, because repeated runs show five starvation/underrun events per synthesis across the tested configurations.
 
-- CI workflow run **#456**, run ID `51196711020`: **SUCCESS**.
-- Built source commit: `96c1ee597a5970106601824a91e1bcf50e2474eb`.
-- VersionName `0.3.5.10.0`, versionCode `1142`.
-- Artifact `brat-voice-release-apk`, ID `17606366270`, 2,948,513 bytes.
-- Artifact ZIP SHA-256: `20ea8c4506fb3538f5284f6408421aa77fa906b12229bf3f3bdddfbb2a84ea95`.
-- APK size: 4,791,107 bytes.
-- APK SHA-256: `38cf1c966ccb1a6b8144d07b70fdd38227b4a0f8adb7a6503bd3e7b5b29a8d70`.
-- APK embeds the exact revision in `META-INF/version-control-info.textproto`, contains `lib/arm64-v8a/libbrat_qwen.so`, and has an Android APK signing block.
-- Run: https://github.com/artemdavinchi-ai/BRAT-AI/actions/runs/51196711020
-- Artifact: https://github.com/artemdavinchi-ai/BRAT-AI/actions/runs/51196711020/artifacts/17606366270
-- Checkpoint: `docs/checkpoints/2026-12-23-dac-f16-convolution-build-checkpoint.md`
+Start with measurement/diagnosis of the existing bounded PCM queue, producer/handoff, AudioTrack startup/buffer thresholds and Codec/Talker overlap. Select one mechanism only after tracing the current active implementation and identifying the exact source of starvation. Keep DAC math and the F32 baseline unchanged during this work. The goal is to improve playback continuity/latency without conflating it with neural compute RTF.
 
-## Not yet proven
-
-- APK 1142 has not yet been installed and tested on the POCO.
-- No on-device log has yet confirmed every expected tensor type and conversion count.
-- No matched SnakeBeta F32/F16 RTF, first-chunk, DAC timing or audio-quality results exist yet.
-- CI success proves build/test/artifact provenance, not runtime correctness or performance.
-
-## Next actions
-
-1. Install APK 1142 on POCO.
-2. Confirm `[BRAT_DAC_PRECISION]`, the selected `snakeBetaPrecision` on each `SYNTHESIS_STARTED`, and actual F16/F32 operation boundaries.
-3. Run matched F32/F16 SnakeBeta tests at the established 4-thread setting with identical model, text, voice, seed, sampling, diagnostics and playback settings.
-4. Record RTF, first chunk, DAC/Codec timing, conversion counts, NaN/Inf/clipping, playback integrity and audio-quality observations.
-5. Update the checkpoint with device evidence before deciding whether to retain the optimization.
+After the playback issue is characterized, return to the unproven CPU/pipeline options in the inventory one at a time. Do not automatically sweep 8 threads: 4 remains the default; compare 8 only where the candidate is CPU/math-bound and thread count is relevant.
 
 ## Operating rules and documentation
 
-- Four CPU threads remain the default for BRAT Voice optimization work. Test 8 threads only where thread count is a meaningful variable.
-- Preserve the accepted B checkpoint branch `diagnostics/qwen-current-max-journal-1140` and commit `83933af97dfc08cbf531f17e2226d507cbb2df2f`; do not rewrite it.
-- `state.md` is the single current source of project state, active rules and next actions.
-- For each optimization, record what changed, measured result, actual benefit, limitations and next possible action. Distinguish implemented, built, device-tested and performance-proven states.
-- Do not infer native F16 arithmetic from F16 tensor storage. Record real operand, scratch, output and accumulator types.
-- Keep SnakeBeta F32/F16 as a simple switch and matched comparison inside the DAC convolution campaign.
+- Treat legacy DAC F32 at commit `83933af97dfc08cbf531f17e2226d507cbb2df2f` as the immutable mathematical reference.
+- Preserve the baseline branch and binary; do not rewrite or repurpose it.
+- One technology/change per experiment, with repeated matched tests against the baseline.
+- Keep compute metrics (native/app RTF, DAC/Codec stage time) separate from playback metrics (first chunk, queue wait, starvation, underrun, AudioTrack continuity).
+- Record exact source commit, APK/artifact identity, device, model, text/seed, thread count, diagnostics mode, repeated-run statistics, quality and stability.
+- Distinguish implemented, compiled, device-tested and performance-proven states.
+- If an optimization conflicts with baseline math, isolate that conflict; do not alter the baseline to accommodate it.
+- `state.md` is the current state and next-action source. Keep chronological inventory/audit separate. Add a checkpoint after meaningful work and every 2–4 hours of active work.
 
 ## Historical baseline — ARM F16×F32 and thread policy
 
@@ -130,3 +111,11 @@ Pinned sources:
 - FULL versus SUMMARY does not show a stable, meaningful performance effect. The direction varies between ARM OFF/ON and between series; do not attribute an acceleration or regression to journal mode from these runs.
 - **Decision: do not use ARM F16×F32 for now.** Keep it out of the active optimization configuration. Revisit only if a distinct implementation change or a concrete new reason justifies a fresh isolated test.
 - Playback completed for all 20 runs; 100 PCM queue-starvation/AudioTrack underrun events were recorded (5 per run). This is a separate playback-pipeline issue and is not evidence for or against the vector-dot kernel's compute speed.
+
+
+## Checkpoint — DAC F32 baseline restored as operating reference (2026-12-23)
+
+- The previous next-action list for DAC C is superseded and paused.
+- The old DAC F32 result is now the reference for future optimization comparisons.
+- The experimental F16/tunnel result and its limitations are recorded above and in the optimization inventory.
+- Next work should target the separate streaming/playback path, starting with the repeated PCM starvation/AudioTrack underrun signal; do not change DAC math during that task.
