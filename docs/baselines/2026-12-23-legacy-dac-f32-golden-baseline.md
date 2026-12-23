@@ -73,3 +73,18 @@ These values are retained as the recorded reference measurements. They are not a
 4. Save each successful configuration with its own source commit, binary, complete test log, environment, settings, and hashes.
 5. If an optimization conflicts with the baseline math, isolate that conflict and test alternatives only for that optimization. Do not destabilize the baseline to accommodate it.
 6. A configuration becomes a new candidate only after measured performance, playback integrity, stability, and audio quality are recorded.
+
+
+## Archived original benchmark log
+
+- The original `scrin/DAC 16 in 32 4×8.jsonl` was copied into this baseline branch.
+- Original Git blob SHA-1: `6efcd0a52816d3c4658566aa9978179250128ea0`.
+- Size: 3,825,494 UTF-8 characters / 7,368 lines.
+- To keep each GitHub contents upload safely below size limits, the log is stored as nine newline-boundary chunks under `baselines/2026-12-23-legacy-dac-f32/`.
+- See [benchmark-log.index.md](../../baselines/2026-12-23-legacy-dac-f32/benchmark-log.index.md) for exact reconstruction order and provenance.
+
+## Binary preservation status
+
+- Original signed APK was recovered from Actions artifact 17598201029 and its SHA-256 verified locally.
+- A branch-scoped Actions workflow is currently tasked with copying that exact APK into `baselines/2026-12-23-legacy-dac-f32/app-release.apk`, verifying the recorded SHA-256 before committing it.
+- Do not consider the binary permanently archived in Git until that workflow completes successfully and the file is verified at the branch path.
