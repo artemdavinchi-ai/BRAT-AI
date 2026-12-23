@@ -48,6 +48,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add baselines/2026-12-23-legacy-dac-f32/app-release.apk
+          git add -f baselines/2026-12-23-legacy-dac-f32/app-release.apk
           git commit -m "baseline: preserve signed legacy DAC F32 APK 1142"
           git push origin HEAD:baseline/dac-f32-known-good-2026-12-23
