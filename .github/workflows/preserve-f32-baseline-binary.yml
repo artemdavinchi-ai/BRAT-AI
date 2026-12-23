@@ -27,7 +27,7 @@ jobs:
         with:
           name: brat-voice-release-apk
           path: artifact
-          repository: artemdav inchi-ai/BRAT-AI
+          repository: artemdavinchi-ai/BRAT-AI
           run-id: 51177239524
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
