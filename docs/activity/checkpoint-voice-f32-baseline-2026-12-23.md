@@ -24,3 +24,14 @@
 > checkpoint: document legacy DAC F32 baseline and next work
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:53:21+03:00
+
+- **Branch:** `checkpoint/voice-f32-baseline-2026-12-23`
+- **Commit:** [`38e8c74`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/38e8c740b5a8d122f9bf84d4ee9c5f799ba3ba2c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: add durable Voice optimization operating memo
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
