@@ -35,3 +35,14 @@
 > ci: correct source repository for baseline artifact
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:35:36+03:00
+
+- **Branch:** `baseline/dac-f32-known-good-2026-12-23`
+- **Commit:** [`b098e8c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b098e8cb64eb71eda60548d500b23f740c5a7e08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> baseline: index archived legacy DAC F32 benchmark log
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
