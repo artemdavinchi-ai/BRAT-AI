@@ -57,3 +57,14 @@
 > docs: accurately record APK archive status
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:36:29+03:00
+
+- **Branch:** `baseline/dac-f32-known-good-2026-12-23`
+- **Commit:** [`5961979`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5961979d94ef8e18233a5b53f4fa665cf4f97e94)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: clarify local APK copy is session-scoped
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
