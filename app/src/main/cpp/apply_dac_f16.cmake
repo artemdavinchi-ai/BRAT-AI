@@ -40,7 +40,7 @@ if(NOT ops MATCHES "BRAT_CONV2D_F16_IO")
 "Conv2D F16 write")
     brat_replace_once("${BRAT_OPS}"
 "    const int64_t space_per_patch   = knl_n * sizeof(float) + c_out * sizeof(float);"
-"    const size_t im2col_elem_size = src->type == GGML_TYPE_F16 ? sizeof(ggml_fp16_t) : sizeof(float);\n    const int64_t space_per_patch = knl_n * im2col_elem_size + c_out * sizeof(float) + (src->type == GGML_TYPE_F16 ? knl_n * sizeof(float) : 0);"
+"    const size_t im2col_elem_size = src->type == GGML_TYPE_F16 ? sizeof(ggml_fp16_t) : sizeof(float);\n    const int64_t space_per_patch = knl_n * im2col_elem_size + c_out * sizeof(float) + (src->type == GGML_TYPE_F16 ? knl_n * sizeof(float) + sizeof(float) - 1 : 0);"
 "F16 im2col workspace sizing")
     brat_replace_once("${BRAT_OPS}"
 "            float * dst_row = (float *) tmp + (p % patches_per_batch) * knl_n;"
@@ -52,19 +52,18 @@ if(NOT ops MATCHES "BRAT_CONV2D_F16_IO")
 "F16 im2col write")
     brat_replace_once("${BRAT_OPS}"
 "        float * gemm_output = (float *) ((char *) tmp + patches_per_batch * knl_n * sizeof(float));"
-"        float * gemm_output = (float *) ((char *) tmp + patches_per_batch * knl_n * im2col_elem_size);"
+"        const size_t im2col_bytes = (size_t) patches_per_batch * (size_t) knl_n * im2col_elem_size;\n        const size_t gemm_output_offset = (im2col_bytes + sizeof(float) - 1) & ~(sizeof(float) - 1);\n        float * gemm_output = (float *) ((char *) tmp + gemm_output_offset);"
 "F16 im2col/GEMM split")
     brat_replace_once("${BRAT_OPS}"
 "        ggml_call_mul_mat(kernel_type, GGML_TYPE_F32, params, patch_n, c_out, knl_n, tmp, knl_data, gemm_output);"
 "        // BRAT: keep the F16 im2col source intact while MUL_MAT widens its RHS into F32.
         ggml_compute_params gemm_params = *params;
         if (src->type == GGML_TYPE_F16) {
-            const size_t im2col_bytes = (size_t) patches_per_batch * (size_t) knl_n * sizeof(ggml_fp16_t);
             const size_t output_bytes = (size_t) patches_per_batch * (size_t) c_out * sizeof(float);
             const size_t gemm_scratch_bytes = (size_t) patch_n * (size_t) knl_n * sizeof(float);
-            gemm_params.wdata = (char *) tmp + im2col_bytes + output_bytes;
-            GGML_ASSERT(im2col_bytes + output_bytes + gemm_scratch_bytes <= params->wsize);
-            gemm_params.wsize = params->wsize - im2col_bytes - output_bytes;
+            gemm_params.wdata = (char *) tmp + gemm_output_offset + output_bytes;
+            GGML_ASSERT(gemm_output_offset + output_bytes + gemm_scratch_bytes <= params->wsize);
+            gemm_params.wsize = params->wsize - gemm_output_offset - output_bytes;
         }
         ggml_call_mul_mat(kernel_type, src->type, &gemm_params, patch_n, c_out, knl_n, tmp, knl_data, gemm_output);"
 "F16xF16 contraction with F32 accumulation")
