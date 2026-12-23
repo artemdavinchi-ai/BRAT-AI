@@ -20,7 +20,7 @@
 - Artifact ZIP SHA-256: `53022cd37e8a4049a732138f75ec5b92ff631a58ce6bfaf7b5aabd4ef023430d`
 - Extracted APK: `app-release.apk`, `4,787,427` bytes
 - APK SHA-256: `4df7434a81638ca62f362d67708269632eba52dade65338c87d2e72fa35988ac`
-- Artifact retention expires: **2027-01-05 21:44:52 UTC**. The APK has also been downloaded and separately preserved in the active ChatGPT session as `/mnt/data/brat_f32_baseline/app-release.apk`; see the companion ZIP `/mnt/data/BRAT-F32-baseline-build-429.zip`.
+- Artifact retention expires: **2027-01-05 21:44:52 UTC**. The APK was downloaded and extracted during the preservation session; the local session copy is not a permanent archive.
 
 ## Build identity and environment
 
