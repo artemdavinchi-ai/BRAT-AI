@@ -46,3 +46,14 @@
 > docs(voice): record DAC F16 implementation status
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:39:27+03:00
+
+- **Branch:** `docs/comprehensive-audit-2026-12-22`
+- **Commit:** [`2528e25`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2528e25ba98e90531bb39a702f45947ffa22f44c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> audit: record DAC F32 golden baseline and F16 tunnel regression
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
