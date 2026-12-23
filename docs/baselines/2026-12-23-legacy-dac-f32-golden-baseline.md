@@ -86,5 +86,6 @@ These values are retained as the recorded reference measurements. They are not a
 ## Binary preservation status
 
 - Original signed APK was recovered from Actions artifact 17598201029 and its SHA-256 verified locally.
-- A branch-scoped Actions workflow is currently tasked with copying that exact APK into `baselines/2026-12-23-legacy-dac-f32/app-release.apk`, verifying the recorded SHA-256 before committing it.
-- Do not consider the binary permanently archived in Git until that workflow completes successfully and the file is verified at the branch path.
+- The first branch-scoped Actions attempt downloaded the original artifact and passed SHA-256 verification, but its final commit step failed; the APK is **not yet present in the Git branch**.
+- The workflow was corrected to force-add the APK (repository ignore rules may exclude APK files), but a successful retry and committed file have not yet been verified.
+- The original Actions artifact remains available until 2027-01-05 21:44:52 UTC. Do not call the binary permanently archived in Git until the APK exists at the branch path and its hash is rechecked.
