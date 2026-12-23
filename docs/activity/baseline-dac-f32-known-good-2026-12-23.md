@@ -13,3 +13,14 @@
 > docs: freeze legacy DAC F32 golden baseline
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:34:15+03:00
+
+- **Branch:** `baseline/dac-f32-known-good-2026-12-23`
+- **Commit:** [`95c3593`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/95c359367db7fde3ab0cb04029889262d0d18304)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: preserve golden DAC F32 APK binary
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
