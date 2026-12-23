@@ -35,3 +35,14 @@
 > docs: add durable Voice optimization operating memo
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T04:53:28+03:00
+
+- **Branch:** `checkpoint/voice-f32-baseline-2026-12-23`
+- **Commit:** [`af06f96`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/af06f963014c7990a7e9bd8fba3aff6d72c449e0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: correct Voice next-step and link operating memo
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
