@@ -41,22 +41,22 @@ The F32 baseline is the reference configuration for the next optimization work. 
 
 ## Next optimization direction
 
-The 55-item inventory is a catalogue, not a strict execution order. The next practical candidate is the **audio/streaming pipeline**, because repeated runs show five starvation/underrun events per synthesis across the tested configurations.
+The 55-item inventory is a catalogue, not a strict execution order. The primary objective is **accelerating PCM production by reducing the cost of the mathematical computations that generate PCM**. PCM starvation / AudioTrack underruns are symptoms to track separately; they do not establish that playback is the root bottleneck.
 
-Start with measurement/diagnosis of the existing bounded PCM queue, producer/handoff, AudioTrack startup/buffer thresholds and Codec/Talker overlap. Select one mechanism only after tracing the current active implementation and identifying the exact source of starvation. Keep DAC math and the F32 baseline unchanged during this work. The goal is to improve playback continuity/latency without conflating it with neural compute RTF.
+The next candidate must be selected from **MATH-01–11**, after checking the current source implementation, candidate status, and latest evidence. Do not pick a candidate by name alone. Keep DAC math and the legacy F32 baseline unchanged. CPU-01–07 is a separate category: consider thread count/affinity only when relevant to the selected math candidate. Do not redirect to PIPE/AUDIO based only on underruns.
 
-After the playback issue is characterized, return to the unproven CPU/pipeline options in the inventory one at a time. Do not automatically sweep 8 threads: 4 remains the default; compare 8 only where the candidate is CPU/math-bound and thread count is relevant.
+See [the assistant operating memo](docs/checkpoints/assistant-operating-memo-voice-optimization.md) for the mandatory preflight, category boundaries, candidate-selection rules, matched-test requirements and measurement contract. The inventory remains a catalogue, not a fixed sequence.
 
 ## Operating rules and documentation
 
 - Treat legacy DAC F32 at commit `83933af97dfc08cbf531f17e2226d507cbb2df2f` as the immutable mathematical reference.
 - Preserve the baseline branch and binary; do not rewrite or repurpose it.
 - One technology/change per experiment, with repeated matched tests against the baseline.
-- Keep compute metrics (native/app RTF, DAC/Codec stage time) separate from playback metrics (first chunk, queue wait, starvation, underrun, AudioTrack continuity).
+- Keep compute metrics (native/app RTF, kernel/stage time) separate from playback metrics (first chunk, queue wait, starvation, underrun, AudioTrack continuity).
 - Record exact source commit, APK/artifact identity, device, model, text/seed, thread count, diagnostics mode, repeated-run statistics, quality and stability.
 - Distinguish implemented, compiled, device-tested and performance-proven states.
 - If an optimization conflicts with baseline math, isolate that conflict; do not alter the baseline to accommodate it.
-- `state.md` is the current state and next-action source. Keep chronological inventory/audit separate. Add a checkpoint after meaningful work and every 2–4 hours of active work.
+- `state.md` is the current state and next-action source. Follow the [assistant operating memo](docs/checkpoints/assistant-operating-memo-voice-optimization.md); keep chronological inventory/audit separate. Add a checkpoint after meaningful work and every 2–4 hours of active work.
 
 ## Historical baseline — ARM F16×F32 and thread policy
 
@@ -118,4 +118,5 @@ After the playback issue is characterized, return to the unproven CPU/pipeline o
 - The previous next-action list for DAC C is superseded and paused.
 - The old DAC F32 result is now the reference for future optimization comparisons.
 - The experimental F16/tunnel result and its limitations are recorded above and in the optimization inventory.
-- Next work should target the separate streaming/playback path, starting with the repeated PCM starvation/AudioTrack underrun signal; do not change DAC math during that task.
+- Next work must select and validate an independent MATH candidate to reduce PCM-generation compute cost. Do not change DAC F32. Keep PCM starvation/AudioTrack underruns as separately reported playback metrics; they do not redirect the primary objective to PIPE/AUDIO.
+- The detailed working contract is in [assistant-operating-memo-voice-optimization.md](docs/checkpoints/assistant-operating-memo-voice-optimization.md).
