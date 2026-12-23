@@ -211,3 +211,14 @@
 > Clarify SnakeBeta comparison and documented F32 exceptions
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-23T03:47:02+03:00
+
+- **Branch:** `optimization/dac-f16-implementation-2026-12-23`
+- **Commit:** [`fe5d2e9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fe5d2e985afad4c7d07b342a6aa573ef3ee19a08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix F16 Conv2D GEMM scratch overlap
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
