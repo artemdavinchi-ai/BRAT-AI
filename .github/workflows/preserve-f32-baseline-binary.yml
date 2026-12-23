@@ -1,0 +1,53 @@
+name: Preserve legacy DAC F32 baseline APK
+
+on:
+  push:
+    branches:
+      - baseline/dac-f32-known-good-2026-12-23
+    paths:
+      - ".github/workflows/preserve-f32-baseline-binary.yml"
+      - "docs/baselines/**"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  preserve-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout frozen baseline branch
+        uses: actions/checkout@v4
+        with:
+          ref: baseline/dac-f32-known-good-2026-12-23
+          fetch-depth: 0
+
+      - name: Download original CI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: brat-voice-release-apk
+          path: artifact
+          repository: artemdav inchi-ai/BRAT-AI
+          run-id: 51177239524
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify and place APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find artifact -type f -name 'app-release.apk' -print -quit)"
+          test -n "$APK"
+          echo "Downloaded APK: $APK"
+          echo "4df7434a81638ca62f362d67708269632eba52dade65338c87d2e72fa35988ac  $APK" | sha256sum --check
+          mkdir -p baselines/2026-12-23-legacy-dac-f32
+          cp "$APK" baselines/2026-12-23-legacy-dac-f32/app-release.apk
+
+      - name: Commit immutable binary snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add baselines/2026-12-23-legacy-dac-f32/app-release.apk
+          git commit -m "baseline: preserve signed legacy DAC F32 APK 1142"
+          git push origin HEAD:baseline/dac-f32-known-good-2026-12-23
