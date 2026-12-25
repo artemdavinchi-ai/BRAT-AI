@@ -17,6 +17,8 @@
 #include <thread>
 #include <functional>
 
+extern "C" void ggml_brat_snake_neon_set_enabled(bool enabled);
+
 static JavaVM * g_java_vm = nullptr;
 static std::mutex g_qt_synthesis_mutex;
 static std::mutex g_profiler_mutex;
@@ -49,7 +51,8 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_DAC_WEIGHT]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
-        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos;
+        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
+        line.find("[BRAT_SNAKE_NEON") != std::string::npos;
 }
 
 struct BratQwenHandle {
@@ -407,7 +410,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     jint subtalker_top_k,
     jfloat subtalker_top_p,
     jint max_new_tokens,
-    jlong max_duration_ms
+    jlong max_duration_ms,
+    jboolean snake_neon_enabled
 ) {
     auto * handle = get_handle(env, handle_value);
     if (handle == nullptr) return nullptr;
@@ -464,7 +468,12 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
+    ggml_brat_snake_neon_set_enabled(snake_neon_enabled == JNI_TRUE);
+    qwen_android_log(QT_LOG_INFO, snake_neon_enabled == JNI_TRUE
+        ? "[BRAT_SNAKE_NEON_REQUEST] enabled=1"
+        : "[BRAT_SNAKE_NEON_REQUEST] enabled=0", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    ggml_brat_snake_neon_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
@@ -519,6 +528,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     jfloat subtalker_top_p,
     jint max_new_tokens,
     jlong max_duration_ms,
+    jboolean snake_neon_enabled,
     jboolean full_diagnostics,
     jobject callback_receiver
 ) {
@@ -593,7 +603,12 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
+    ggml_brat_snake_neon_set_enabled(snake_neon_enabled == JNI_TRUE);
+    qwen_android_log(QT_LOG_INFO, snake_neon_enabled == JNI_TRUE
+        ? "[BRAT_SNAKE_NEON_REQUEST] enabled=1"
+        : "[BRAT_SNAKE_NEON_REQUEST] enabled=0", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    ggml_brat_snake_neon_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
     unsetenv("BRAT_QWEN_CODEC_VERBOSE");
