@@ -13,3 +13,14 @@
 > feat(voice): add runtime SnakeBeta NEON ON/OFF control
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:25:00+03:00
+
+- **Branch:** `experiment/snakebeta-runtime-switch-2026-12-26`
+- **Commit:** [`6d4d24b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6d4d24bd401a696a47e3b591d1cf8d61cdf68031)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): add runtime SnakeBeta NEON ON/OFF control
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
