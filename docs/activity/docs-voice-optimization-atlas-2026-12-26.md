@@ -90,3 +90,14 @@
 > docs(voice): checkpoint corrected SnakeBeta baseline
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:28:28+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`b1b12f4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b1b12f4a0138bb32479045b54bced3e76af8cae9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): correct SnakeBeta passport to H-6d
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
