@@ -20,8 +20,8 @@ android {
 
         // Continue the app-wide installable version sequence after versionCode 1135.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1144
-        versionName = "0.3.5.10.2"
+        versionCode = 1145
+        versionName = "0.3.5.10.3"
     }
 
     signingConfigs {
