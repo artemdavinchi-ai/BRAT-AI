@@ -35,3 +35,14 @@
 > test(voice): verify live SnakeBeta runtime switching
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T02:38:25+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`526b9c9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/526b9c93387a0332deaeee889bfad2b01f6eb81c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): checkpoint config A SnakeBeta cross-test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
