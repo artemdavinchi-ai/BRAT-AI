@@ -41,7 +41,7 @@ The following are separate experiment units. Similar names do not imply shared i
 | MATH-01 | ARM NEON FP16×F32 vector dot | GGML vector-dot dispatch, not a DAC-only kernel | Tested on POCO with APK 1142. 4T means: FULL OFF 2.228 / ON 2.218; SUMMARY OFF 2.131 / ON 2.327. 8T means: FULL OFF 2.7586 / ON 2.8268; SUMMARY OFF 2.704 / ON 2.731. Actual custom and stock path markers both recorded. No consistent end-to-end gain; journal-mode direction varied. | **Rejected for active config.** Keep stock GGML. ARM 16/32 switch removed from app. Do not repeat without a materially different kernel hypothesis. |
 | MATH-02 | KleidiAI / ARM DotProd / SDOT general dispatch | Quantized GGML dot-product backend | Routing/feature checks existed historically; no isolated repeatable end-to-end benefit established. | Historical/infrastructure status only. Do not confuse this with the untested Q8 SDOT kernel experiment below. |
 | MATH-03 | Q8_0 SDOT dot kernel | Q8_0 block dot-product arithmetic using ARM SDOT | **Not tested as an isolated Q8_0 SDOT experiment.** | New isolated test candidate. Verify exact Q8_0 block/layout handling and actual dispatch markers before measuring. |
-| MATH-04 | NEON SnakeBeta | DAC activation function | Earlier code path and approximation work existed, but its effect was bundled with other changes. The current SBON/SBOFF series did not produce a valid A/B result; see §3. C's F16-vs-F32 SnakeBeta comparison is a different experiment. | **Unknown / inconclusive.** Run clean SB-only ON/OFF test on A. |
+| MATH-04 | NEON SnakeBeta | DAC activation function | Earlier code path and approximation work existed, but its effect was bundled with other changes. The current SBON/SBOFF series did not produce a valid A/B result; see §3. C's F16-vs-F32 SnakeBeta comparison is a different experiment. | **ACTIVE — 2026-12-26.** Clean SB-only ON/OFF test on A is formally opened; detailed passport: `docs/optimization/experiments/SB-ON-OFF-F32-Control-2026-12-26.md`. No result yet. |
 | MATH-05 | DAC Q8_0 ConvTranspose | Four transposed-convolution blocks | Earlier attempt recorded ~234.9 ms vs ~231–232 ms in CodecStreamPerf, but this was not accepted as a clean, fully controlled test on A. Treat as historical signal, not final verdict. | **Re-test required** on A with exact tensor conversion, padding, dispatch and timings verified. |
 | MATH-06 | DAC Q8_0 ordinary Conv2D | 26 regular DAC convolutions | Prior full conversion test did not execute: loader expected 26 weights but loaded 0. This is a setup/loader failure, not evidence Q8 is slow. | **Not tested.** Fix loader and prove 26/26 runtime Q8 weights before performance test. |
 | MATH-07 | Q8_0 pointwise matrices | DAC pointwise/matrix operations | Experimental implementation existed; independent runtime coverage and benefit were not established. | **Not tested.** Identify exact pointwise ops and verify dispatch separately. |
@@ -56,7 +56,7 @@ The following are separate experiment units. Similar names do not imply shared i
 ### MATH execution order
 
 1. Establish A source/build/runtime and a stable baseline test protocol.
-2. Clean SBON/SBOFF A/B.
+2. **ACTIVE:** clean SBON/SBOFF A/B on verified A, 4 threads, cooler, repeated valid runs and per-run implementation markers.
 3. Audit exact DAC operation graph and timing: 26 Conv2D, 4 ConvTranspose, SnakeBeta, pointwise/matrix ops.
 4. Test Q8_0 SDOT independently.
 5. Test Q8 ConvTranspose independently.
@@ -69,6 +69,8 @@ The following are separate experiment units. Similar names do not imply shared i
 Do not force this order if source-level profiling shows another operation is the dominant cost; record the reason for reprioritization.
 
 ## 3. SnakeBeta — clean isolated test passport
+
+**Current status (2026-12-26): ACTIVE.** Configuration A is frozen; 4 threads; only SBON/SBOFF changes; phone cooler and thermal stabilization; alternating/randomized blocks; minimum 10 valid syntheses per arm, target 15–20 if variance remains high. Detailed run sheet: `docs/optimization/experiments/SB-ON-OFF-F32-Control-2026-12-26.md`.
 
 **Question:** what is the isolated effect of custom NEON SnakeBeta ON vs stock SnakeBeta OFF on configuration A?
 
