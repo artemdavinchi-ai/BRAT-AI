@@ -50,7 +50,7 @@ The following are separate experiment units. Similar names do not imply shared i
 | MATH-01 | ARM NEON FP16×F32 vector dot | GGML vector-dot dispatch, not a DAC-only kernel | Tested on POCO with APK 1142. 4T means: FULL OFF 2.228 / ON 2.218; SUMMARY OFF 2.131 / ON 2.327. 8T means: FULL OFF 2.7586 / ON 2.8268; SUMMARY OFF 2.704 / ON 2.731. Actual custom and stock path markers both recorded. No consistent end-to-end gain; journal-mode direction varied. | **Rejected for active config.** Keep stock GGML. ARM 16/32 switch removed from app. Do not repeat without a materially different kernel hypothesis. |
 | MATH-02 | KleidiAI / ARM DotProd / SDOT general dispatch | Quantized GGML dot-product backend | Routing/feature checks existed historically; no isolated repeatable end-to-end benefit established. | Historical/infrastructure status only. Do not confuse this with the untested Q8 SDOT kernel experiment below. |
 | MATH-03 | Q8_0 SDOT dot kernel | Q8_0 block dot-product arithmetic using ARM SDOT | **Not tested as an isolated Q8_0 SDOT experiment.** | New isolated test candidate. Verify exact Q8_0 block/layout handling and actual dispatch markers before measuring. |
-| MATH-04 | SnakeBeta F32 control baseline | DAC activation function in clean A | C's F32/F16 comparison was bundled into the F16 tunnel: F32 mean RTF 3.072; F16 3.380. It does not isolate conversion cost or establish A's clean RTF. | **ACTIVE — 2026-12-26.** First establish clean A RTF with SnakeBeta explicitly F32, 4 threads, target 10 syntheses. Immediate task is a control measurement, not an ON/OFF comparison. |
+| MATH-04 | SnakeBeta NEON polynomial ON/OFF | DAC F32 SnakeBeta math on historical best stack H-6d | Session 6d9 proves F16F32 and NEON SnakeBeta were both active; selected source base d5822c2; end-to-end app RTF 2.532. | **ACTIVE — 2026-12-26.** Runtime switch added on branch experiment/snakebeta-runtime-switch-2026-12-26. Preserve F16F32, 4 threads and CPU path; compare NEON polynomial ON against scalar sinf OFF only. |
 | MATH-05 | DAC Q8_0 ConvTranspose | Four transposed-convolution blocks | Earlier attempt recorded ~234.9 ms vs ~231–232 ms in CodecStreamPerf, but this was not accepted as a clean, fully controlled test on A. Treat as historical signal, not final verdict. | **Re-test required** on A with exact tensor conversion, padding, dispatch and timings verified. |
 | MATH-06 | DAC Q8_0 ordinary Conv2D | 26 regular DAC convolutions | Prior full conversion test did not execute: loader expected 26 weights but loaded 0. This is a setup/loader failure, not evidence Q8 is slow. | **Not tested.** Fix loader and prove 26/26 runtime Q8 weights before performance test. |
 | MATH-07 | Q8_0 pointwise matrices | DAC pointwise/matrix operations | Experimental implementation existed; independent runtime coverage and benefit were not established. | **Not tested.** Identify exact pointwise ops and verify dispatch separately. |
@@ -77,26 +77,31 @@ The following are separate experiment units. Similar names do not imply shared i
 
 Do not force this order if source-level profiling shows another operation is the dominant cost; record the reason for reprioritization.
 
-## 3. SnakeBeta — clean isolated test passport
+## 3. SnakeBeta — isolated H-6d ON/OFF experiment
 
-**Current status (2026-12-26): ACTIVE.** Configuration A is frozen; 4 threads; only SBON/SBOFF changes; phone cooler and thermal stabilization; alternating/randomized blocks; minimum 10 valid syntheses per arm, target 15–20 if variance remains high. Detailed run sheet: `docs/optimization/experiments/SB-ON-OFF-F32-Control-2026-12-26.md`.
+**Current status (2026-12-26): ACTIVE.** The selected control is H-6d from d5822c2, not strict A-F32. Preserve F16F32, CPU backend, 4 shared threads and the same streaming pipeline. Change only SnakeBeta. Detailed run sheet: docs/optimization/experiments/SB-ON-OFF-H6d-2026-12-26.md.
 
-**Question:** what is the isolated effect of custom NEON SnakeBeta ON vs stock SnakeBeta OFF on configuration A?
+**Question:** what is the isolated effect of the F32 NEON polynomial SnakeBeta path versus the scalar sinf reference on H-6d?
 
-**Previous invalid/inconclusive attempt:** a test plan for Actions #456 / version 0.3.5.10.0, code 1142, called for 5 SBOFF + 5 SBON at 4 threads with F32 MatMul. The run failed during synthesis around `ggml_compute_forward_mul_mat` / `ggml_compute_forward_conv_2d`. No valid paired performance result was produced. Do not write a speedup or slowdown into the result column.
+**Historical proof:** session 6d9 logged BRAT_ARM_F16F32_HIT and BRAT_SNAKE_NEON_HIT, plus 4 threads and CPU backend. Its actual app RTF was 2.532; the 1.96–1.98 figure was chunk cadence, not end-to-end RTF. Source d5822c2 has the closest build association: CI #283 succeeded and its APK artifact was created two minutes before the session.
 
-**Separate C result:** in F16 tunnel build C, SnakeBeta F32 mean RTF 3.072; SnakeBeta F16 3.380. This only says F16 SnakeBeta was worse inside C. It does not measure custom NEON SBON vs stock SBOFF on A.
+**Arms:**
+- SBON: snakeNeonEnabled=true, F32 NEON polynomial.
+- SBOFF: snakeNeonEnabled=false, scalar sinf reference.
+- Both arms retain the same batched fused graph shape and all other H-6d settings.
 
-**Immediate run requirements:**
-- Use verified clean A code/runtime, not B or C.
-- DAC weights, activations, intermediates, outputs and all calculations remain F32; explicitly verify SnakeBeta F32.
-- Fixed 4 threads; no experimental switches or unrelated optimization changes.
-- Keep model, speaker, fixed text, seed, generation settings and logging mode identical.
-- Use the phone cooler; stabilize thermals and record temperature/clock state.
-- Target 10 valid syntheses.
-- Capture source SHA, CI/build/APK identity, native/app RTF, total time, output duration, first-chunk latency, DAC/Codec timing, quality, stability and thermal state.
-- Reject runs with crashes, fallback, missing F32 marker or mismatched conditions.
-- Report every run plus mean, median and spread; do not cherry-pick.
+**Implementation:** branch experiment/snakebeta-runtime-switch-2026-12-26. Runtime selector and Kotlin/JNI forwarding are added. JVM tests and native build are running in Voice CI #464; device functional checks and performance series are pending.
+
+**Run requirements after CI:**
+- Verify APK identity and requested/actual path markers for each mode.
+- Check non-empty finite PCM, expected sample rate/chunks, no crashes/fallback and acceptable audio quality.
+- Fixed 4 threads, same model, speaker, text, seed, sampling, logging and pipeline.
+- Cooler and stable thermals; record temperature/clock state.
+- Alternate/randomize blocks; minimum 10 valid syntheses per arm, target 15–20 if variance remains high.
+- Capture native/app RTF, total time, output duration, first chunk, DAC/Codec timing, SnakeBeta time/call count, quality, stability and thermal state.
+- Reject missing/wrong markers, crashes, invalid PCM, mismatched conditions or thermal instability. Report every run, mean, median and spread; do not cherry-pick.
+
+No performance conclusion exists yet.
 
 ## 4. CPU — scheduling and affinity
 
