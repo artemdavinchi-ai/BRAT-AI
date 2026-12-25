@@ -100,3 +100,14 @@ Select the next independent candidate from **MATH-01–11** only after inspectin
 - The experimental F16/tunnel result and its limitations are recorded above and in the optimization inventory.
 - Keep A as the performance reference. Do not change its DAC F32 math. B and C are separate experiments. Keep PCM starvation/AudioTrack underruns as separately reported playback metrics; they do not redirect the primary objective to PIPE/AUDIO.
 - The detailed working contract is in [assistant-operating-memo-voice-optimization.md](docs/checkpoints/assistant-operating-memo-voice-optimization.md).
+
+
+## New approved experiment series — SB-CROSS-BASELINE (2026-12-26)
+
+The next approved work is a separate SnakeBeta comparison across two bases. The clean best-RTF build from the latest successful run is currently installed; configuration A (F16 DAC weights + F32 computation) was installed before it and is the second, separate base. Do not confuse these two.
+
+1. **Phase 1: clean best-RTF base.** Capture exact source/CI/artifact/APK provenance, add only the isolated SB ON/OFF switch plus path-proof diagnostics, build/install, then run matched repeated OFF/ON tests. Save raw logs and a dedicated report.
+2. **Phase 2: configuration A.** Return to its exact archived source/build, port the identical SB switch and diagnostics as the only change, then repeat the same OFF/ON protocol and save a separate report.
+3. **Phase 3: compare.** Compare ON-vs-OFF deltas within each base, then compare those deltas across bases. Never merge raw RTF baselines or assume SB's effect transfers between bases.
+
+Keep the two phases' logs/reports separate in the user's planned local folder. Suggested structure and the full measurement protocol are in [SB-CROSS-BASELINE-2026-12-26.md](docs/experiments/SB-CROSS-BASELINE-2026-12-26.md). This is a plan only: no SB device result is claimed. Verify exact source/artifact identity before patching either base; stop if provenance is uncertain. Four threads remain default; no DAC/CPU/AudioTrack or unrelated changes may be bundled.
