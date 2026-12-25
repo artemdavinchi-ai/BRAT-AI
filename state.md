@@ -1,62 +1,62 @@
 # BRAT Voice — current state
 
-**Updated:** 2026-12-23  
-**Checkpoint branch:** `checkpoint/voice-f32-baseline-2026-12-23`  
-**Checkpoint source commit:** `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`  
-**Known-good DAC baseline:** legacy F32 at `83933af97dfc08cbf531f17e2226d507cbb2df2f`  
-**Baseline preservation branch:** `baseline/dac-f32-known-good-2026-12-23`
+**Corrected:** 2026-12-25  
+**Checkpoint/documentation branch:** `checkpoint/voice-f32-baseline-2026-12-23`  
+**Performance reference A (original DAC F32):** candidate source `78fd4dbc32362285a06e9f43ac4b229369c0423e`  
+**Weight-only experiment B:** `83933af97dfc08cbf531f17e2226d507cbb2df2f`  
+**F16 tunnel experiment C:** `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`
+
+> **Correction:** the previous checkpoint incorrectly called commit `83933af` the legacy DAC F32 baseline. That commit is configuration B (F16 DAC convolution weights with F32 activations/intermediates). It is not the original F32 baseline. The previous “golden baseline” passport and preservation branch therefore archive B, not A. See the chronology correction checkpoint and corrected passport before using any branch or artifact as a source reference.
 
 ## Current operating decision
 
-**Return to the legacy DAC F32 mathematical path as the active known-good baseline.** The experimental DAC F16/tunnel path is not promoted and must not replace the baseline. Do not continue changing DAC convolution mathematics merely to make the F16 path win.
+**Performance reference A is the original all-F32 DAC path.** Preserve it as the reference for future optimization comparisons. The best recorded user run is session `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, run #7 / epoch `1797787884`: about 1,255–1,310 ms to produce 640 ms of audio (RTF approximately 1.96–1.98), with 4 threads, `arm_dotprod=1`, `experimentalArmF16F32=true`, and four Codec threads. The profiler summary identifies all 26 DAC Conv2D operations as F32.
 
-The F32 baseline is the reference configuration for the next optimization work. New technologies are evaluated independently against it. A later optimization may use another precision or math path only within its own isolated experiment if evidence shows that is useful.
+The candidate source recorded for the best-build line is `78fd4dbc32362285a06e9f43ac4b229369c0423e` on `feature/brat-resource-orchestrator`; CI #200 / run `50558694738` succeeded for that exact SHA. **Provenance caveat:** the historical `6d9ef5ac` JSONL does not embed Git SHA, app version or CI run ID. The session's exact binary-to-commit mapping is therefore not cryptographically proven. Keep the measured session and the candidate source association distinct.
 
-## DAC experiment result — 2026-12-23
+## DAC precision chronology
 
-### Known-good baseline A: legacy DAC F32
-- Source commit: `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
-- Voice CI #429 / run ID `51177239524`: success; signed Release APK artifact ID `17598201029`.
-- Device: POCO X7 Pro / rodin, MT6899, Android 17 / API 37.
-- CPU threads: 4; Qwen3-TTS 0.6B; fixed text and seed 42.
-- 10 syntheses; mean app RTF **2.699**; mean total DAC Conv2D profiler time **~5,283 ms** per synthesis.
-- APK SHA-256: `4df7434a81638ca62f362d67708269632eba52dade65338c87d2e72fa35988ac`.
-- Full preservation details and original log archive are in the baseline branch and its golden-baseline document.
+### A — original DAC F32 performance reference
+- Candidate source: `78fd4dbc32362285a06e9f43ac4b229369c0423e`; CI #200 / run `50558694738`, success.
+- Branch at build: `feature/brat-resource-orchestrator`; installable release line was later preserved in `release/qwen-best-rtf-installable-1138`.
+- Best recorded run: session `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, run #7, approximately 1.96–1.98 RTF for 640 ms audio.
+- 4 threads; `arm_dotprod=1`; `experimentalArmF16F32=true`; Codec thread count 4.
+- All 26 DAC Conv2D operations reported F32 in the contemporaneous analysis.
+- Do not claim exact APK provenance for the 6d9 session: the JSONL does not contain a Git SHA/build identity.
+- This is the performance reference the user meant by the “golden middle”, not the later 2.699 RTF weight-only build.
 
-### Experimental DAC F16/tunnel configuration
-- Tested source commit: `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`; CI run #463 / ID `51211801883`.
-- Same device family, app version 1142, model, 4 CPU threads, fixed text and seed.
-- The log contains two groups of five syntheses. Both groups use the experimental DAC F16 path; `snakeBetaPrecision` is a separate setting and does **not** mean DAC Conv2D precision.
-- DAC F16 path + SnakeBeta F32: mean app RTF **3.072**; mean synthesis duration **11,551 ms**; mean first chunk **691 ms**; mean summed Conv2D profiler time **~6,408 ms**.
-- DAC F16 path + SnakeBeta F16: mean app RTF **3.380**; mean synthesis duration **12,711 ms**; mean first chunk **704 ms**; mean summed Conv2D profiler time **~6,991 ms**.
-- Within this same build, SnakeBeta F16 is slower than SnakeBeta F32: app RTF is about 10.0% higher and summed Conv2D profile time about 9.1% higher. Keep SnakeBeta F32 as the reference setting.
-- Compared with the legacy F32 baseline, the experimental F16/tunnel configurations are slower in the recorded runs. This is an observed configuration-level regression, not a clean causal estimate of the F16 tunnel alone: the tested source commits are 69 commits apart and contain other changes.
-- All 10 runs recorded PCM queue starvation / AudioTrack underrun events (5 per run). Track playback continuity separately from neural compute timing.
+### B — DAC F16 weights / F32 activations (weight-storage experiment)
+- Source commit: `83933af97dfc08cbf531f17e2226d507cbb2df2f`; CI #429 / run `51177239524`, success.
+- All 30 expected DAC convolution kernel weights were targeted for F16 storage; activations/intermediates and outputs/accumulation remained F32 where required.
+- 4-thread series: 10 syntheses, mean app RTF **2.699**, median 2.695, mean duration 10.150 s.
+- 8-thread series: 10 syntheses, mean app RTF **3.111**, median 3.029, mean duration 11.697 s.
+- This is a within-B 4T/8T comparison, not a clean A-vs-B test. Do not claim B improved performance over A.
+- The logs did not contain the expected 30/30 `[BRAT_DAC_WEIGHT]` markers. Operation-level F16×F32→F32 evidence exists, but do not claim all weight loads were runtime-marker verified.
+- Keep B as a separate weight-storage experiment, not the golden performance reference.
 
-### Decision
-- Legacy DAC F32 remains the active baseline.
-- Experimental DAC F16/tunnel is classified **tested; slower in recorded comparison; not promoted**.
-- Do not continue the DAC F16 activations (configuration C) workstream now. Keep it paused/isolated; do not merge it into the active baseline.
-- Do not infer that F16 is universally bad. The result applies to this implementation/configuration and device/test conditions.
+### C — F16 DAC tunnel / activation-intermediate experiment
+- Tested source commit: `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`; CI #463 / run `51211801883`, success.
+- The attempted F16 path used F16 operands/scratch with F32 accumulation/widening regions and explicit F32 matmul boundaries; it was not a uniformly native-F16 arithmetic graph.
+- DAC F16 + SnakeBeta F32: mean app RTF **3.072**; mean duration 11,551 ms; first chunk 691 ms; summed Conv2D profile ~6,408 ms.
+- DAC F16 + SnakeBeta F16: mean app RTF **3.380**; mean duration 12,711 ms; first chunk 704 ms; summed Conv2D profile ~6,991 ms.
+- SnakeBeta F16 was about 10% slower than SnakeBeta F32 within the same build.
+- Do not attribute all A-to-C differences solely to the tunnel: the commits differ materially. The experiment is not promoted; pause further full-F16 DAC work.
 
-## Next optimization direction
+## Current next direction
 
-The 55-item inventory is a catalogue, not a strict execution order. The primary objective is **accelerating PCM production by reducing the cost of the mathematical computations that generate PCM**. PCM starvation / AudioTrack underruns are symptoms to track separately; they do not establish that playback is the root bottleneck.
+The main objective remains **accelerating PCM production by reducing the cost of the mathematical computations that generate PCM**. PCM starvation / AudioTrack underruns are separate continuity symptoms, not proof that playback is the root bottleneck.
 
-The next candidate must be selected from **MATH-01–11**, after checking the current source implementation, candidate status, and latest evidence. Do not pick a candidate by name alone. Keep DAC math and the legacy F32 baseline unchanged. CPU-01–07 is a separate category: consider thread count/affinity only when relevant to the selected math candidate. Do not redirect to PIPE/AUDIO based only on underruns.
+Select the next independent candidate from **MATH-01–11** only after inspecting its actual implementation and reachability in the A reference source. Do not choose by ID/name alone. Keep the A reference math unchanged. CPU-01–07 is a separate category; four threads remain the default unless the selected math candidate makes another count a meaningful controlled variable. Do not redirect to PIPE/AUDIO based only on underruns.
 
-See [the assistant operating memo](docs/checkpoints/assistant-operating-memo-voice-optimization.md) for the mandatory preflight, category boundaries, candidate-selection rules, matched-test requirements and measurement contract. The inventory remains a catalogue, not a fixed sequence.
+## Source and branch safety
 
-## Operating rules and documentation
-
-- Treat legacy DAC F32 at commit `83933af97dfc08cbf531f17e2226d507cbb2df2f` as the immutable mathematical reference.
-- Preserve the baseline branch and binary; do not rewrite or repurpose it.
-- One technology/change per experiment, with repeated matched tests against the baseline.
-- Keep compute metrics (native/app RTF, kernel/stage time) separate from playback metrics (first chunk, queue wait, starvation, underrun, AudioTrack continuity).
-- Record exact source commit, APK/artifact identity, device, model, text/seed, thread count, diagnostics mode, repeated-run statistics, quality and stability.
-- Distinguish implemented, compiled, device-tested and performance-proven states.
-- If an optimization conflicts with baseline math, isolate that conflict; do not alter the baseline to accommodate it.
-- `state.md` is the current state and next-action source. Follow the [assistant operating memo](docs/checkpoints/assistant-operating-memo-voice-optimization.md); keep chronological inventory/audit separate. Add a checkpoint after meaningful work and every 2–4 hours of active work.
+- Original F32 candidate source: `78fd4dbc32362285a06e9f43ac4b229369c0423e`.
+- B weight-only source: `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
+- C tunnel source: `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`.
+- The branch `baseline/dac-f32-known-good-2026-12-23` was created from B commit `83933af`; despite its name, it is not an A/F32 source branch. Do not use its HEAD as the F32 source.
+- The checkpoint branch contains documentation updates on top of the C experimental source ancestry; do not treat its HEAD as an F32 code checkout.
+- One technology/change per experiment; repeated matched tests; record exact source SHA, artifact identity, device, model, text/seed, thread count, diagnostics mode, quality and stability.
+- Keep the chronological audit, current state, experiment reports and assistant operating memo consistent.
 
 ## Historical baseline — ARM F16×F32 and thread policy
 
@@ -113,10 +113,10 @@ See [the assistant operating memo](docs/checkpoints/assistant-operating-memo-voi
 - Playback completed for all 20 runs; 100 PCM queue-starvation/AudioTrack underrun events were recorded (5 per run). This is a separate playback-pipeline issue and is not evidence for or against the vector-dot kernel's compute speed.
 
 
-## Checkpoint — DAC F32 baseline restored as operating reference (2026-12-23)
+## Superseded checkpoint note — DAC baseline classification (2026-12-23; corrected 2026-12-25)
 
 - The previous next-action list for DAC C is superseded and paused.
-- The old DAC F32 result is now the reference for future optimization comparisons.
+- This historical note previously misclassified B as the F32 reference; see the corrected A/B/C chronology at the top of this file.
 - The experimental F16/tunnel result and its limitations are recorded above and in the optimization inventory.
-- Next work must select and validate an independent MATH candidate to reduce PCM-generation compute cost. Do not change DAC F32. Keep PCM starvation/AudioTrack underruns as separately reported playback metrics; they do not redirect the primary objective to PIPE/AUDIO.
+- Keep A as the performance reference. Do not change its DAC F32 math. B and C are separate experiments. Keep PCM starvation/AudioTrack underruns as separately reported playback metrics; they do not redirect the primary objective to PIPE/AUDIO.
 - The detailed working contract is in [assistant-operating-memo-voice-optimization.md](docs/checkpoints/assistant-operating-memo-voice-optimization.md).
