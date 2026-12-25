@@ -28,6 +28,7 @@ internal interface QwenNativeApi {
         speaker: String,
         instruction: String?,
         sampling: QwenSamplingParameters,
+        snakeNeonEnabled: Boolean = true,
         maxDurationMs: Long = 0L
     ): FloatArray
     fun synthesizeStreaming(
@@ -38,10 +39,11 @@ internal interface QwenNativeApi {
         instruction: String?,
         sampling: QwenSamplingParameters,
         maxDurationMs: Long = 0L,
+        snakeNeonEnabled: Boolean = true,
         onChunk: QwenPcmChunkCallback
     ): QwenStreamingStats {
         val started = System.nanoTime()
-        val audio = synthesize(handle, text, language, speaker, instruction, sampling, maxDurationMs)
+        val audio = synthesize(handle, text, language, speaker, instruction, sampling, snakeNeonEnabled, maxDurationMs)
         check(onChunk.onPcmChunk(audio)) { "PCM consumer rejected the buffered audio" }
         val durationMs = (System.nanoTime() - started) / 1_000_000L
         return QwenStreamingStats(audio.size.toLong(), 1L, 0L, durationMs)
@@ -71,7 +73,8 @@ class QwenNativeBridge {
         subtalkerTopK: Int,
         subtalkerTopP: Float,
         maxNewTokens: Int,
-        maxDurationMs: Long
+        maxDurationMs: Long,
+        snakeNeonEnabled: Boolean
     ): FloatArray
     external fun nativeClearProfilerLogs()
     external fun nativeDrainProfilerLogs(): Array<String>
@@ -91,6 +94,7 @@ class QwenNativeBridge {
         subtalkerTopP: Float,
         maxNewTokens: Int,
         maxDurationMs: Long,
+        snakeNeonEnabled: Boolean,
         callback: QwenPcmChunkCallback
     ): LongArray
     external fun nativeCancel(handle: Long)
@@ -121,13 +125,14 @@ internal class JniQwenNativeApi(
         speaker: String,
         instruction: String?,
         sampling: QwenSamplingParameters,
+        snakeNeonEnabled: Boolean,
         maxDurationMs: Long
     ): FloatArray = bridge.nativeSynthesize(
         handle, text, language, speaker, instruction,
         sampling.seed, sampling.temperature, sampling.topK, sampling.topP,
         sampling.repetitionPenalty, sampling.subtalkerTemperature,
         sampling.subtalkerTopK, sampling.subtalkerTopP, sampling.maxNewTokens,
-        maxDurationMs
+        maxDurationMs, snakeNeonEnabled
     )
 
     override fun synthesizeStreaming(
@@ -138,6 +143,7 @@ internal class JniQwenNativeApi(
         instruction: String?,
         sampling: QwenSamplingParameters,
         maxDurationMs: Long,
+        snakeNeonEnabled: Boolean,
         onChunk: QwenPcmChunkCallback
     ): QwenStreamingStats {
         bridge.nativeClearProfilerLogs()
@@ -146,7 +152,7 @@ internal class JniQwenNativeApi(
             sampling.seed, sampling.temperature, sampling.topK, sampling.topP,
             sampling.repetitionPenalty, sampling.subtalkerTemperature,
             sampling.subtalkerTopK, sampling.subtalkerTopP, sampling.maxNewTokens,
-            maxDurationMs, onChunk
+            maxDurationMs, snakeNeonEnabled, onChunk
         )
         check(result.size >= 4) { "Qwen native streaming returned incomplete statistics" }
         val profilerLines = bridge.nativeDrainProfilerLogs().toList()
