@@ -8,6 +8,7 @@ on:
       - feature/brat-qwen3-tts-prototype
       - feature/brat-resource-orchestrator
       - recovery/h6d-baseline-1143-2026-12-26
+      - experiment/snakebeta-runtime-switch-h6d-1143-2026-12-26
   pull_request:
     branches:
       - main
