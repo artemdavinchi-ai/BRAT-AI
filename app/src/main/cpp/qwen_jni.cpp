@@ -25,6 +25,7 @@
 #endif
 
 extern "C" void ggml_brat_arm_f16f32_set_enabled(bool enabled);
+extern "C" void ggml_brat_snake_neon_set_enabled(bool enabled);
 
 static JavaVM * g_java_vm = nullptr;
 static std::mutex g_qt_synthesis_mutex;
@@ -70,6 +71,7 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
         line.find("[BRAT_ARM_F16F32") != std::string::npos ||
+        line.find("[BRAT_SNAKE_NEON") != std::string::npos ||
         line.find("[BRAT_BACKEND_") != std::string::npos ||
         line.find("[BRAT_STATEFUL_DECODER_HIT]") != std::string::npos ||
         line.find("[BRAT_SNAKE_NEON_HIT]") != std::string::npos ||
@@ -433,7 +435,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     jint subtalker_top_k,
     jfloat subtalker_top_p,
     jint max_new_tokens,
-    jlong max_duration_ms
+    jlong max_duration_ms,
+    jboolean snake_neon_enabled
 ) {
     auto * handle = get_handle(env, handle_value);
     if (handle == nullptr) return nullptr;
@@ -494,13 +497,17 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     // checks HWCAP_ASIMDHP at runtime and falls back to stock GGML when absent.
     // Keep the switch scoped to synthesis so other native work is unaffected.
     ggml_brat_arm_f16f32_set_enabled(true);
+    ggml_brat_snake_neon_set_enabled(snake_neon_enabled == JNI_TRUE);
     qwen_android_log(QT_LOG_INFO, "[BRAT_CPU_NEON] arm_f16f32=enabled runtime_hwcaps_guard=active", nullptr);
+    qwen_android_log(QT_LOG_INFO,
+        snake_neon_enabled == JNI_TRUE ? "[BRAT_SNAKE_NEON_REQUEST] enabled=1" : "[BRAT_SNAKE_NEON_REQUEST] enabled=0", nullptr);
 #if defined(__ANDROID__) && defined(__aarch64__)
     const bool arm_dotprod_available = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
     qwen_android_log(QT_LOG_INFO,
         arm_dotprod_available ? "[BRAT_CPU_CAPS] arm_dotprod=1" : "[BRAT_CPU_CAPS] arm_dotprod=0", nullptr);
 #endif
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    ggml_brat_snake_neon_set_enabled(false);
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
@@ -556,6 +563,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     jfloat subtalker_top_p,
     jint max_new_tokens,
     jlong max_duration_ms,
+    jboolean snake_neon_enabled,
     jobject callback_receiver
 ) {
     auto * handle = get_handle(env, handle_value);
@@ -630,6 +638,9 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
     ggml_brat_arm_f16f32_set_enabled(arm_kernel_requested);
+    ggml_brat_snake_neon_set_enabled(snake_neon_enabled == JNI_TRUE);
+    qwen_android_log(QT_LOG_INFO,
+        snake_neon_enabled == JNI_TRUE ? "[BRAT_SNAKE_NEON_REQUEST] enabled=1" : "[BRAT_SNAKE_NEON_REQUEST] enabled=0", nullptr);
 #if defined(__ANDROID__) && defined(__aarch64__)
     const bool arm_dotprod_available = (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
     qwen_android_log(QT_LOG_INFO,
@@ -638,6 +649,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     qwen_android_log(QT_LOG_INFO,
         "[BRAT_ARM_F16F32] native GGML kernel enabled; runtime HWCAP fallback active", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    ggml_brat_snake_neon_set_enabled(false);
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
