@@ -25,6 +25,7 @@ class Qwen3TtsRuntimeTest {
         assertEquals("qwen-tokenizer-12hz-Q4_K_M.gguf", config.codecModelFile)
         assertEquals("russian", config.languageCode)
         assertEquals("ryan", config.speakerName)
+        assertEquals(false, config.snakeNeonEnabled)
     }
 
     @Test
@@ -114,6 +115,48 @@ class Qwen3TtsRuntimeTest {
 
         assertEquals(1, fake.initializeCalls)
         assertEquals("vivian", fake.lastSpeaker)
+        runtime.release()
+    }
+
+    @Test
+    fun changingSnakeNeonModeOnSameModelDoesNotReloadNativeWeights() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        val model = descriptor(root)
+        runtime.prepare(model)
+        runtime.prepare(
+            model.copy(
+                runtimeConfiguration = Qwen3TtsRuntimeConfiguration(snakeNeonEnabled = true)
+            )
+        )
+
+        runtime.synthesize("Проверка SnakeBeta ON", object : VoiceCancellationSignal {
+            override fun isCancelled() = false
+        })
+
+        assertEquals(1, fake.initializeCalls)
+        assertEquals(true, fake.lastSnakeNeonEnabled)
+        runtime.release()
+    }
+
+    @Test
+    fun streamingSynthesisPassesSnakeNeonOnModeToNativeApi() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        runtime.prepare(
+            descriptor(root).copy(
+                runtimeConfiguration = Qwen3TtsRuntimeConfiguration(snakeNeonEnabled = true)
+            )
+        )
+
+        runtime.synthesizeStreaming(
+            "Потоковая проверка SnakeBeta ON",
+            object : VoiceCancellationSignal { override fun isCancelled() = false }
+        ) { true }
+
+        assertEquals(true, fake.lastSnakeNeonEnabled)
         runtime.release()
     }
 
@@ -252,6 +295,7 @@ class Qwen3TtsRuntimeTest {
         var lastSpeaker: String? = null
         var lastSampling: QwenSamplingParameters? = null
         var lastMaxDurationMs: Long = 0L
+        var lastSnakeNeonEnabled: Boolean? = null
 
         override fun initialize(talkerPath: String, codecPath: String, cpuThreads: Int): Long {
             initializeCalls++
@@ -269,11 +313,13 @@ class Qwen3TtsRuntimeTest {
             speaker: String,
             instruction: String?,
             sampling: QwenSamplingParameters,
+            snakeNeonEnabled: Boolean,
             maxDurationMs: Long
         ) = floatArrayOf(0.1f, 0.2f, 0.3f).also {
             lastSpeaker = speaker
             lastSampling = sampling
             lastMaxDurationMs = maxDurationMs
+            lastSnakeNeonEnabled = snakeNeonEnabled
         }
 
         override fun cancel(handle: Long) = Unit
