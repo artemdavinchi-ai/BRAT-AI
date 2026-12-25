@@ -2,29 +2,18 @@
 
 This file is the current operating supplement to the historical `state.md`. The authoritative full technology map is `docs/optimization/BRAT-Voice-Optimization-Atlas.md`.
 
-## Control and scope
+## Corrected historical baseline and active scope
 
-- Control: configuration A, original DAC F32 weights + F32 calculations.
-- Candidate source SHA: `78fd4dbc32362285a06e9f43ac4b229369c0423e`; exact historical session-to-binary mapping remains unproven because the JSONL does not embed build identity.
-- Best recorded A session: `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, RTF approximately 1.96–1.98.
-- Four CPU threads default.
-- Primary objective: improve mathematical PCM production, starting with DAC. Playback starvation is measured separately and does not redefine the bottleneck.
-- F32 is the active control arithmetic. F16 experiments are parked; no speculative hidden-F16 investigation is part of the active plan without concrete evidence.
+**This section supersedes the earlier clean-A/F32 control plan in this file and the 2026-12-26 clean-A-started checkpoint.** That plan was based on an incorrect reading of the historical log.
 
-## ACTIVE EXPERIMENT — MATH-04: clean configuration A / SnakeBeta F32 control RTF
-
-- **Question:** establish a fresh, repeatable RTF reference on the clean A baseline with SnakeBeta explicitly confirmed F32, so this control result can be archived and the SnakeBeta precision detour closed.
-- **Control:** clean configuration A; DAC weights, activations, intermediates, outputs and calculations all F32; SnakeBeta explicitly F32.
-- **Threads:** fixed 4.
-- **Only purpose of this run:** measure the clean control; no SBON/SBOFF comparison and no experimental precision switches.
-- **Thermals:** use the phone cooler and stabilize before measurement; record temperature and available thermal/clock state.
-- **Runs:** target 10 valid syntheses under identical fixed conditions.
-- **Validity:** verify source SHA, APK/build identity, F32 SnakeBeta runtime marker and all frozen F32 conditions before accepting results.
-- **Metrics:** native/app RTF, total time, output duration, first-chunk latency, DAC/Codec timing, quality, stability and thermal state.
-- **Previous C result:** SnakeBeta F32 mean RTF 3.072 versus F16 3.380 in the F16 tunnel configuration C. That comparison is not the clean A control and does not isolate conversion cost; it is retained as historical context only.
-- **Current preparation:** user is creating a separate phone archive folder for the clean build and its log. Do not create a duplicate folder structure or rename the user's existing archive.
-- **Detailed prior ON/OFF passport:** `docs/optimization/experiments/SB-ON-OFF-F32-Control-2026-12-26.md` is historical/planned context; its proposed ON/OFF matrix is superseded for the immediate next action by this clean F32 control measurement.
-- **No runtime implementation change has been made.**
+- **Historical best stack H-6d:** session 6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d ran with 4 threads, CPU backend, arm_dotprod=1 capability, native ggml_vec_dot_f16_f32 (BRAT_ARM_F16F32_HIT), and custom NEON SnakeBeta (BRAT_SNAKE_NEON_HIT, F32_polynomial_sin2). SnakeBeta was already active.
+- **Best-supported source/build association:** commit d5822c2cdd9e1267f3c24feff758f1aa654f528c on feature/brat-resource-orchestrator; Voice CI #283 / run 50656592613 succeeded. Artifact 17377958167 (brat-voice-release-apk), SHA-256 74a814866a7bba3331f84568dcd24e3f48cf7680d04eed674630573f6367ba33, was created at 17:29:24Z. The session began at 17:31:24Z. Strong time/build association, but not cryptographic APK-to-log proof because the JSONL does not embed the APK SHA.
+- Commit d5822c2 contains both F16F32 and F32 NEON SnakeBeta. It also removes the custom runtime K-quant SDOT wrapper before restoring GGML calls; do not confuse arm_dotprod=1 capability with a dedicated Q8 SDOT performance result.
+- The session's actual end-to-end metrics are native RTF 2.481 and app RTF 2.532 for 3.76 s of audio. The often-repeated 1.96–1.98 figure came from 640 ms chunk cadence versus 1.255–1.310 s production intervals; it is not whole-session RTF.
+- A-F32 remains a distinct strict all-F32 DAC control definition. It was not the configuration used by session 6d9 and is not the right base for the immediate SnakeBeta A/B.
+- **Decision:** use H-6d / d5822c2 as the experiment base. Preserve F16F32, the existing GGML/CPU path, 4 threads, same streaming pipeline and all other settings. Change only SnakeBeta: ON = NEON polynomial; OFF = scalar sinf reference.
+- Active code branch: experiment/snakebeta-runtime-switch-2026-12-26. Runtime toggle and Kotlin forwarding have been added; CI and on-device functional verification are pending. No performance conclusion exists yet.
+- Keep the user's existing phone archive structure unchanged. The clean A-F32-only run is no longer the immediate next action.
 
 ## Other technology statuses
 
