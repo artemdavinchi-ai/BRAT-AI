@@ -11,19 +11,20 @@ This file is the current operating supplement to the historical `state.md`. The 
 - Primary objective: improve mathematical PCM production, starting with DAC. Playback starvation is measured separately and does not redefine the bottleneck.
 - F32 is the active control arithmetic. F16 experiments are parked; no speculative hidden-F16 investigation is part of the active plan without concrete evidence.
 
-## ACTIVE EXPERIMENT — MATH-04: SnakeBeta ON/OFF on A
+## ACTIVE EXPERIMENT — MATH-04: clean configuration A / SnakeBeta F32 control RTF
 
-- **Question:** isolated end-to-end effect of custom SnakeBeta ON versus stock SnakeBeta OFF.
-- **Control:** verified configuration A; F32 DAC weights, activations, intermediates, outputs and calculations.
+- **Question:** establish a fresh, repeatable RTF reference on the clean A baseline with SnakeBeta explicitly confirmed F32, so this control result can be archived and the SnakeBeta precision detour closed.
+- **Control:** clean configuration A; DAC weights, activations, intermediates, outputs and calculations all F32; SnakeBeta explicitly F32.
 - **Threads:** fixed 4.
-- **Only changed variable:** SnakeBeta implementation toggle.
-- **Thermals:** phone cooler; stabilize before measurement; record temperature and available thermal/clock state.
-- **Runs:** alternate/randomize OFF and ON blocks; minimum 10 valid syntheses per arm, target 15–20 if variance remains high.
-- **Validity:** runtime marker must prove the selected implementation for every run. Crashes, fallback, missing marker or mismatched conditions invalidate that run.
-- **Metrics:** native/app RTF, total time, output duration, DAC/Codec time, SnakeBeta kernel time/call count, first-chunk latency, quality, stability and thermal state.
-- **Previous attempt:** invalid; synthesis failed around `ggml_compute_forward_mul_mat` / `ggml_compute_forward_conv_2d`. No valid A/B conclusion exists.
-- **Detailed passport:** `docs/optimization/experiments/SB-ON-OFF-F32-Control-2026-12-26.md`.
-- **No runtime implementation change has been made by the documentation update.**
+- **Only purpose of this run:** measure the clean control; no SBON/SBOFF comparison and no experimental precision switches.
+- **Thermals:** use the phone cooler and stabilize before measurement; record temperature and available thermal/clock state.
+- **Runs:** target 10 valid syntheses under identical fixed conditions.
+- **Validity:** verify source SHA, APK/build identity, F32 SnakeBeta runtime marker and all frozen F32 conditions before accepting results.
+- **Metrics:** native/app RTF, total time, output duration, first-chunk latency, DAC/Codec timing, quality, stability and thermal state.
+- **Previous C result:** SnakeBeta F32 mean RTF 3.072 versus F16 3.380 in the F16 tunnel configuration C. That comparison is not the clean A control and does not isolate conversion cost; it is retained as historical context only.
+- **Current preparation:** user is creating a separate phone archive folder for the clean build and its log. Do not create a duplicate folder structure or rename the user's existing archive.
+- **Detailed prior ON/OFF passport:** `docs/optimization/experiments/SB-ON-OFF-F32-Control-2026-12-26.md` is historical/planned context; its proposed ON/OFF matrix is superseded for the immediate next action by this clean F32 control measurement.
+- **No runtime implementation change has been made.**
 
 ## Other technology statuses
 
