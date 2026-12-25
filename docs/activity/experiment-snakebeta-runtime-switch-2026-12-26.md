@@ -35,3 +35,14 @@
 > fix(voice): correct SnakeBeta OFF marker escape
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:25:37+03:00
+
+- **Branch:** `experiment/snakebeta-runtime-switch-2026-12-26`
+- **Commit:** [`28067e1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/28067e1e2e2c9b4936165d13cc0bcac3eef992c9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): cover SnakeBeta runtime mode forwarding
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
