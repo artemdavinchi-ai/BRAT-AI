@@ -39,3 +39,15 @@ The active task must be taken from the latest user-approved experiment/checkpoin
 3. Reconcile all branch labels and historical passports only after those identities are supported by evidence.
 
 This branch is documentation-only; it is not an app build source. No runtime source changes are made by this chronology correction.
+
+
+## Newly approved next work — SB-CROSS-BASELINE
+
+The user has approved a two-base SnakeBeta test series, documented in [SB-CROSS-BASELINE-2026-12-26.md](docs/experiments/SB-CROSS-BASELINE-2026-12-26.md).
+
+- **Current phone state:** clean best-RTF build from the latest successful run is installed now. Configuration A was installed before this clean build; A is not the currently installed base.
+- **Phase 1:** establish exact provenance for the installed clean base, add only the isolated SB ON/OFF switch and path-proof diagnostics, then run matched repeated tests and freeze a separate report.
+- **Phase 2:** independently restore the exact configuration-A source/build (F16 DAC weights + F32 compute), port the same SB implementation, and run the same OFF/ON tests with a separate report.
+- **Phase 3:** compare within-base ON/OFF deltas and then cross-base deltas. Do not compare unlike base RTFs as a single baseline.
+
+The user is also creating a separate local folder with clean-base and configuration-A results kept apart. No SB tests/results are claimed yet. Provenance must be verified before either patch; no unrelated changes are allowed.
