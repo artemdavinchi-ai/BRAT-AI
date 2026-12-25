@@ -13,3 +13,14 @@
 > docs(voice): add authoritative optimization atlas and execution passport
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:02:42+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`31046ed`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/31046ed1aba32ed7c9595d0ee870d4bbaff45bec)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): checkpoint optimization atlas and execution order
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
