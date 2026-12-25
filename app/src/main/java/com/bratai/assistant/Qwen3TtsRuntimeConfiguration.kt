@@ -13,7 +13,9 @@ data class Qwen3TtsRuntimeConfiguration(
     val speakerName: String = "ryan",
     val instruction: String? = null,
     /** 0 keeps upstream auto selection; 1..8 enables measured device-specific tuning. */
-    val cpuThreads: Int = 0
+    val cpuThreads: Int = 0,
+    /** Enables the experimental F32 NEON SnakeBeta path; false keeps scalar sinf reference. */
+    val snakeNeonEnabled: Boolean = false
 ) : VoiceRuntimeConfiguration {
     init {
         validateModelFileName(talkerModelFile)
