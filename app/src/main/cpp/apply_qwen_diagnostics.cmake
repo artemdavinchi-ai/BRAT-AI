@@ -441,6 +441,7 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_CONV_PHASE_PROFILE")
     set(BRAT_OPS_INCLUDE_NEW [=[
 #include "ggml-cpu.h"
 #include "ggml-cpu-impl.h"
+#include <cstdlib>
 ]=])
     string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_INCLUDE_OLD}" BRAT_OPS_INCLUDE_OFFSET)
     if(BRAT_OPS_INCLUDE_OFFSET EQUAL -1)
@@ -540,7 +541,9 @@ void ggml_compute_forward_conv_2d(
         }
     }
 
-    if (brat_conv_profile && params->ith == 0) {
+    if (brat_conv_profile && params->ith == 0 &&
+        getenv("BRAT_QWEN_CODEC_VERBOSE") != NULL &&
+        getenv("BRAT_QWEN_CODEC_VERBOSE")[0] == '1') {
         GGML_LOG_INFO("[BRAT_CONV_PROFILE] stage=dac kernel=%s src=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld] kernel=[%lld,%lld,%lld,%lld] threads=%d patches=%lld batches=%lld gather_us=%llu gemm_us=%llu scatter_us=%llu total_us=%llu\n",
             ggml_type_name(kernel_type),
             (long long) src->ne[0], (long long) src->ne[1], (long long) src->ne[2], (long long) src->ne[3],
@@ -598,6 +601,7 @@ if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_codec_op_us")
     uint32_t     poll;        // Polling level (0 - no polling)
 
     bool         brat_codec_profile;
+    bool         brat_codec_verbose;
     uint64_t     brat_codec_op_us[6][GGML_OP_COUNT];
     uint32_t     brat_codec_op_count[6][GGML_OP_COUNT];
     int32_t      brat_codec_stage;
@@ -744,6 +748,11 @@ bool ggml_cpu_brat_codec_profile_active(const struct ggml_compute_params * param
     }
 
     threadpool->brat_codec_profile = false;
+    threadpool->brat_codec_verbose = false;
+    const char * brat_codec_verbose_env = getenv("BRAT_QWEN_CODEC_VERBOSE");
+    if (brat_codec_verbose_env != NULL && brat_codec_verbose_env[0] == '1') {
+        threadpool->brat_codec_verbose = true;
+    }
     const char * brat_codec_profile_env = getenv("BRAT_QWEN_CODEC_PROFILE");
     if (brat_codec_profile_env != NULL && brat_codec_profile_env[0] == '1') {
         for (int i = 0; i < cgraph->n_nodes; ++i) {
@@ -847,7 +856,7 @@ static void ggml_compute_forward(struct ggml_compute_params * params, struct ggm
 
     // extra_buffer op?
     const bool brat_extra_handled = ggml_cpu_extra_compute_forward(params, tensor);
-    if (brat_dac_conv_gate) {
+    if (brat_dac_conv_gate && brat_tp->brat_codec_verbose) {
         const struct ggml_tensor * brat_src0 = tensor->src[0];
         const struct ggml_tensor * brat_src1 = tensor->src[1];
         GGML_LOG_INFO("[BRAT_CONV_GATE] stage=dac op=%s route=%s src0_type=%s src1_type=%s dst_type=%s src0=[%lld,%lld,%lld,%lld] src1=[%lld,%lld,%lld,%lld] dst=[%lld,%lld,%lld,%lld]\n",
@@ -919,7 +928,8 @@ if(NOT BRAT_KLEIDIAI_SOURCE MATCHES "BRAT_KLEIDIAI_HIT")
                 handled = compute_forward_fp16(params, dst);
             }
         }
-        if (handled && params->ith == 0 && ggml_cpu_brat_codec_profile_active(params)) {
+        if (handled && params->ith == 0 && ggml_cpu_brat_codec_profile_active(params) &&
+            getenv("BRAT_QWEN_CODEC_VERBOSE") != NULL && getenv("BRAT_QWEN_CODEC_VERBOSE")[0] == '1') {
             GGML_LOG_INFO("[BRAT_KLEIDIAI_HIT] op=%s weight_type=%s\n",
                 ggml_op_name(dst->op), ggml_type_name(dst->src[0]->type));
         }

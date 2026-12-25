@@ -25,6 +25,7 @@ import java.util.Locale
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * On-device Qwen diagnostics against the same resident runtime used by VoiceController.
@@ -52,6 +53,7 @@ class QwenRuntimeSmokeTestPanel(
     private val releaseButton = Button(context)
     private val copyButton = Button(context)
     private val exportButton = Button(context)
+    private val diagnosticsModeButton = Button(context)
     private val seedModeButton = Button(context)
     private val synthesisModeButton = Button(context)
     private val seedInput = EditText(context)
@@ -66,6 +68,7 @@ class QwenRuntimeSmokeTestPanel(
     private var streamingMode = true
     private var synthesisCount = 0
     private val secureRandom = SecureRandom()
+    private val finalDumpStarted = AtomicBoolean(false)
 
     @Volatile
     private var modelReady = false
@@ -131,6 +134,10 @@ class QwenRuntimeSmokeTestPanel(
         }
     }
 
+    private fun diagnosticModeLabel(enabled: Boolean): String =
+        if (enabled) "Журнал: FULL · все события"
+        else "Журнал: SUMMARY · без per-chunk DEBUG"
+
     private fun buildView(): View {
         val panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -184,6 +191,20 @@ class QwenRuntimeSmokeTestPanel(
         cpuThreadsInput.setTextColor(Color.WHITE)
         cpuThreadsInput.hint = "CPU threads: 0 = upstream auto, 1..8 = override"
         panel.addView(cpuThreadsInput)
+        diagnosticsModeButton.text = diagnosticModeLabel(journal.fullDetailEnabled)
+        diagnosticsModeButton.setOnClickListener {
+            if (runtimeLoaded && !synthesizeButton.isEnabled) {
+                Toast.makeText(context, "Режим журнала фиксируется на время синтеза.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val next = !journal.fullDetailEnabled
+            journal.setFullDetailEnabled(next)
+            diagnosticsModeButton.text = diagnosticModeLabel(next)
+            record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "DIAGNOSTIC_MODE_CHANGED",
+                "Изменён режим детализации журнала.",
+                mapOf("fullDetailEnabled" to next.toString(), "mode" to if (next) "FULL" else "SUMMARY"))
+        }
+        panel.addView(diagnosticsModeButton)
         armKernelButton.text = "ARM F16×F32 kernel: OFF (штатный GGML)"
         armKernelButton.setOnClickListener {
             experimentalArmF16F32 = !experimentalArmF16F32
@@ -399,11 +420,12 @@ class QwenRuntimeSmokeTestPanel(
         val selectedStreamingMode = streamingMode
         val selectedExperimentalArmF16F32 = experimentalArmF16F32
         val selectedSnakeNeonEnabled = snakeNeonEnabled
+        val selectedFullDiagnostics = journal.fullDetailEnabled
         synthesisModeButton.isEnabled = false
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString(), "snakeNeonEnabled" to selectedSnakeNeonEnabled.toString()))
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString(), "snakeNeonEnabled" to selectedSnakeNeonEnabled.toString(), "fullDiagnostics" to selectedFullDiagnostics.toString(), "diagnosticMode" to if (selectedFullDiagnostics) "FULL" else "SUMMARY"))
         executor.execute {
             if (selectedStreamingMode) {
-                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32, selectedSnakeNeonEnabled)
+                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32, selectedSnakeNeonEnabled, selectedFullDiagnostics)
                 return@execute
             }
             val before = memorySnapshot()
@@ -445,7 +467,6 @@ class QwenRuntimeSmokeTestPanel(
                 onMain {
                     metricsText.text = "Синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\nRTF: ${String.format(Locale.US, "%.3f", rtf)} · PCM: ${formatBytes(pcmBytes)}\nЧастота: ${sampleRate} Гц\n${formatMemory(after)}"
                     setStatus("Синтез завершён. Сохраняю PCM без воспроизведения…")
-                    renderLog()
                 }
                 playback.play(
                     audio = audio,
@@ -464,7 +485,6 @@ class QwenRuntimeSmokeTestPanel(
                                     setStatus("Синтез завершён; PCM сохранён без воспроизведения.")
                                     synthesizeButton.isEnabled = synthesisCount < 5
                                     synthesisModeButton.isEnabled = true
-                                    renderLog()
                                 }
                             }
                         }, 150L)
@@ -479,7 +499,6 @@ class QwenRuntimeSmokeTestPanel(
                                     setStatus("Ошибка воспроизведения: ${playbackError.message}")
                                     synthesizeButton.isEnabled = synthesisCount < 5
                                     synthesisModeButton.isEnabled = true
-                                    renderLog()
                                 }
                             }
                         }, 150L)
@@ -493,7 +512,6 @@ class QwenRuntimeSmokeTestPanel(
                     setStatus(if (error is TimeoutException) "Синтез остановлен по тайм-ауту." else "Ошибка синтеза: ${error.message}")
                     synthesizeButton.isEnabled = synthesisCount < 5
                     synthesisModeButton.isEnabled = true
-                    renderLog()
                 }
             }
         }
@@ -507,7 +525,8 @@ class QwenRuntimeSmokeTestPanel(
         seed: Long,
         seedMode: String,
         experimentalArmF16F32: Boolean,
-        snakeNeonEnabled: Boolean
+        snakeNeonEnabled: Boolean,
+        fullDiagnostics: Boolean
     ) {
         val before = memorySnapshot()
         val started = System.nanoTime()
@@ -531,7 +550,6 @@ class QwenRuntimeSmokeTestPanel(
                             setStatus("Потоковый синтез и воспроизведение AudioTrack завершены.")
                             synthesizeButton.isEnabled = synthesisCount < 5
                             synthesisModeButton.isEnabled = true
-                            renderLog()
                         }
                     }
                 },
@@ -541,7 +559,6 @@ class QwenRuntimeSmokeTestPanel(
                         setStatus("Ошибка потокового воспроизведения: ${error.message}")
                         synthesizeButton.isEnabled = synthesisCount < 5
                         synthesisModeButton.isEnabled = true
-                        renderLog()
                     }
                 }
             )
@@ -553,14 +570,15 @@ class QwenRuntimeSmokeTestPanel(
                 sampling,
                 speaker,
                 maxDurationMsOverride = 90_000L,
-                experimentalArmF16F32 = experimentalArmF16F32
+                experimentalArmF16F32 = experimentalArmF16F32,
+                fullDiagnostics = fullDiagnostics
             ) { chunk ->
                 val producedAtNs = System.nanoTime()
                 val index = ++chunkIndex
                 val sincePreviousMs = (producedAtNs - previousChunkAtNs) / 1_000_000L
                 val sinceStartMs = (producedAtNs - started) / 1_000_000L
                 previousChunkAtNs = producedAtNs
-                record(VoiceDiagnosticLevel.DEBUG, "QWEN_CHUNK", "PCM_CHUNK_PRODUCED",
+                if (fullDiagnostics) record(VoiceDiagnosticLevel.DEBUG, "QWEN_CHUNK", "PCM_CHUNK_PRODUCED",
                     "Qwen выдал очередной PCM-чанк", mapOf(
                         "chunkIndex" to index.toString(), "samples" to chunk.size.toString(),
                         "audioDurationMs" to (chunk.size * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE).toString(),
@@ -569,13 +587,13 @@ class QwenRuntimeSmokeTestPanel(
                         "producerThread" to Thread.currentThread().name
                     ))
                 val handoffStartedNs = System.nanoTime()
-                record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_STARTED",
+                if (fullDiagnostics) record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_STARTED",
                     "Передача PCM-блока в независимый аккумулятор.",
                     mapOf("chunkIndex" to index.toString(), "sinkType" to "ANDROID_AUDIO_TRACK",
                         "audioOutputEnabled" to "true", "producerThread" to Thread.currentThread().name))
                 val accepted = activeStream.write(chunk)
                 val handoffDurationMs = (System.nanoTime() - handoffStartedNs) / 1_000_000L
-                record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
+                if (fullDiagnostics || !accepted) record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
                     "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_COMPLETED", "Аккумулятор завершил приём PCM-блока.",
                     mapOf("chunkIndex" to index.toString(), "accepted" to accepted.toString(),
                         "sinkType" to "ANDROID_AUDIO_TRACK", "audioOutputEnabled" to "true",
@@ -631,6 +649,8 @@ class QwenRuntimeSmokeTestPanel(
                     "seedMode" to seedMode,
                     "experimentalArmF16F32" to experimentalArmF16F32.toString(),
                     "snakeNeonEnabled" to snakeNeonEnabled.toString(),
+                    "fullDiagnostics" to fullDiagnostics.toString(),
+                    "diagnosticMode" to if (fullDiagnostics) "FULL" else "SUMMARY",
                     "text" to phrase,
                     "maxNewTokens" to sampling.maxNewTokens.toString()
                 )
@@ -643,7 +663,6 @@ class QwenRuntimeSmokeTestPanel(
                     "Частота: ${Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE} Гц\n${formatMemory(after)}"
                 setStatus("Синтез завершён; ожидание полного воспроизведения AudioTrack.")
                 synthesisModeButton.isEnabled = true
-                renderLog()
             }
         } catch (error: Throwable) {
             record(VoiceDiagnosticLevel.ERROR, "QWEN_SYNTHESIS", "STREAM_SYNTHESIS_ABORTED",
@@ -661,7 +680,6 @@ class QwenRuntimeSmokeTestPanel(
                 setStatus("Ошибка потокового синтеза: ${error.message}")
                 synthesizeButton.isEnabled = synthesisCount < 5
                 synthesisModeButton.isEnabled = true
-                renderLog()
             }
         }
     }
@@ -773,7 +791,6 @@ class QwenRuntimeSmokeTestPanel(
         attributes: Map<String, String> = emptyMap()
     ) {
         journal.record(level, component, event, message, attributes)
-        renderLog()
     }
 
     private fun renderLog() {
@@ -802,12 +819,22 @@ class QwenRuntimeSmokeTestPanel(
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
-    private fun exportJournal() {
+    private fun exportJournal(finalDump: Boolean = false) {
+        if (finalDump && !finalDumpStarted.compareAndSet(false, true)) return
         exportButton.isEnabled = false
         setStatus("Сохраняю полный JSONL-журнал…")
         executor.execute {
             val fileName = "brat-qwen-${journal.sessionId}.jsonl"
             try {
+                if (finalDump) {
+                    val metrics = journal.diagnosticMetrics().mapValues { it.value.toString() }
+                    journal.record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "DIAGNOSTIC_OVERHEAD_SUMMARY",
+                        "Итоговая стоимость журнала за сессию.", metrics)
+                    journal.record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "SESSION_FINAL_DUMP",
+                        "Единственный итоговый JSONL-дамп диагностической сессии.",
+                        mapOf("synthesisCount" to synthesisCount.toString(),
+                            "diagnosticMode" to if (journal.fullDetailEnabled) "FULL" else "SUMMARY"))
+                }
                 val jsonl = journal.toJsonLines()
                 val savedLocation: String
                 if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -877,6 +904,7 @@ class QwenRuntimeSmokeTestPanel(
             runCatching { runtime.release() }
             record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "SESSION_CLOSED", "Qwen diagnostic panel closed.")
         }
+        exportJournal(finalDump = true)
         executor.shutdown()
     }
 }

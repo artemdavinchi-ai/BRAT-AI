@@ -34,6 +34,56 @@ class VoiceDiagnosticJournalTest {
         assertEquals(1L, events.last().droppedEventsTotal)
     }
 
+
+    @Test
+    fun summarySuppressesDebugButRetainsSummaryEvents() {
+        val journal = VoiceDiagnosticJournal(sessionId = "summary-session")
+        journal.setFullDetailEnabled(false)
+
+        val suppressed = journal.record(
+            VoiceDiagnosticLevel.DEBUG, "PCM", "CHUNK_DETAIL", "Detailed chunk",
+            mapOf("samples" to "1024")
+        )
+        journal.record(VoiceDiagnosticLevel.INFO, "QWEN", "SYNTHESIS_COMPLETED", "Done")
+
+        assertEquals(null, suppressed)
+        assertEquals(listOf("SYNTHESIS_COMPLETED"), journal.snapshot().map { it.event })
+        val metrics = journal.diagnosticMetrics()
+        assertEquals(2L, metrics["recordCalls"])
+        assertEquals(1L, metrics["suppressedDebugEvents"])
+        assertEquals(1L, metrics["retainedEvents"])
+        assertEquals(0L, metrics["droppedEvents"])
+    }
+
+    @Test
+    fun journalModeCanSwitchBetweenFullAndSummaryWithinOneSession() {
+        val journal = VoiceDiagnosticJournal(sessionId = "mode-switch-session")
+
+        journal.record(VoiceDiagnosticLevel.DEBUG, "PCM", "FULL_BEFORE", "Full detail")
+        journal.setFullDetailEnabled(false)
+        journal.record(VoiceDiagnosticLevel.DEBUG, "PCM", "SUMMARY_SUPPRESSED", "Hidden detail")
+        journal.record(VoiceDiagnosticLevel.INFO, "QWEN", "SUMMARY_EVENT", "Retained summary")
+        journal.setFullDetailEnabled(true)
+        journal.record(VoiceDiagnosticLevel.DEBUG, "PCM", "FULL_AFTER", "Full detail restored")
+
+        assertEquals(
+            listOf("FULL_BEFORE", "SUMMARY_EVENT", "FULL_AFTER"),
+            journal.snapshot().map { it.event }
+        )
+        assertEquals(1L, journal.diagnosticMetrics()["suppressedDebugEvents"])
+    }
+
+    @Test
+    fun fullModeRetainsDebugEvents() {
+        val journal = VoiceDiagnosticJournal(sessionId = "full-session")
+        journal.setFullDetailEnabled(true)
+
+        journal.record(VoiceDiagnosticLevel.DEBUG, "PCM", "CHUNK_DETAIL", "Detailed chunk")
+
+        assertEquals(listOf("CHUNK_DETAIL"), journal.snapshot().map { it.event })
+        assertEquals(0L, journal.diagnosticMetrics()["suppressedDebugEvents"])
+    }
+
     @Test
     fun exportsEscapedJsonLines() {
         val journal = VoiceDiagnosticJournal(sessionId = "s")

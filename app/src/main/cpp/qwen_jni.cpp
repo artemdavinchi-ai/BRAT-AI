@@ -130,6 +130,7 @@ struct BratQwenStreamCallback {
     std::atomic<int64_t> chunkCount{0};
     std::atomic<int64_t> firstChunkNs{0};
     int64_t startedNs = 0;
+    bool fullDiagnostics = true;
 };
 
 // Qwen invokes PCM callbacks on its persistent native worker thread. Keep that
@@ -169,7 +170,7 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         return false;
     }
 
-    const int64_t callback_entry_ns = monotonic_time_ns();
+    const int64_t callback_entry_ns = callback->fullDiagnostics ? monotonic_time_ns() : 0;
     JNIEnv * env = nullptr;
     bool attached_now = false;
     const jint state = callback->vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
@@ -189,7 +190,8 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         __android_log_write(ANDROID_LOG_INFO, "BRAT-QWEN", "[JNI] Qwen worker attached once; retained for worker lifetime");
     }
 
-    // Full PCM boundary snapshot before the JNI copy.
+    // Full PCM boundary snapshot is expensive; SUMMARY preserves the same PCM copy/delivery.
+    if (callback->fullDiagnostics) {
     double pcm_sum = 0.0;
     double pcm_sum_squares = 0.0;
     double pcm_peak = 0.0;
@@ -221,6 +223,7 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         samples[0], samples[n_samples - 1],
         std::hash<std::thread::id>{}(std::this_thread::get_id()));
     qwen_android_log(QT_LOG_INFO, pcm_line, nullptr);
+    }
 
     bool accepted = false;
     jfloatArray chunk = env->NewFloatArray(static_cast<jsize>(n_samples));
@@ -235,12 +238,14 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         }
         env->DeleteLocalRef(chunk);
     }
-    const int64_t callback_elapsed_us = (monotonic_time_ns() - callback_entry_ns) / 1000;
-    char perf_line[160];
-    std::snprintf(perf_line, sizeof(perf_line),
-                  "[Perf] JNIChunkCallback %.1f us (%d samples, accepted=%s)",
-                  static_cast<double>(callback_elapsed_us), n_samples, accepted ? "true" : "false");
-    qwen_android_log(QT_LOG_INFO, perf_line, nullptr);
+    if (callback->fullDiagnostics) {
+        const int64_t callback_elapsed_us = (monotonic_time_ns() - callback_entry_ns) / 1000;
+        char perf_line[160];
+        std::snprintf(perf_line, sizeof(perf_line),
+                      "[Perf] JNIChunkCallback %.1f us (%d samples, accepted=%s)",
+                      static_cast<double>(callback_elapsed_us), n_samples, accepted ? "true" : "false");
+        qwen_android_log(QT_LOG_INFO, perf_line, nullptr);
+    }
 
     if (accepted) {
         callback->sampleCount.fetch_add(n_samples, std::memory_order_relaxed);
@@ -528,6 +533,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     jlong max_duration_ms,
     jboolean experimental_arm_f16f32,
     jboolean snake_neon_enabled,
+    jboolean full_diagnostics,
     jobject callback_receiver
 ) {
     auto * handle = get_handle(env, handle_value);
@@ -572,6 +578,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     stream_callback.receiver = global_receiver;
     stream_callback.method = receiver_method;
     stream_callback.startedNs = started_ns;
+    stream_callback.fullDiagnostics = full_diagnostics == JNI_TRUE;
 
     qt_tts_params params;
     qt_tts_default_params(&params);
@@ -599,6 +606,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
         max_duration_ms > 0 && experimental_arm_f16f32 == JNI_TRUE;
     if (max_duration_ms > 0) setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
     else unsetenv("BRAT_QWEN_CODEC_PROFILE");
+    if (max_duration_ms > 0 && full_diagnostics == JNI_TRUE) setenv("BRAT_QWEN_CODEC_VERBOSE", "1", 1);
+    else unsetenv("BRAT_QWEN_CODEC_VERBOSE");
 
     qt_audio audio = {};
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
@@ -615,6 +624,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
+    unsetenv("BRAT_QWEN_CODEC_VERBOSE");
     char arm_kernel_report[160];
     std::snprintf(arm_kernel_report, sizeof(arm_kernel_report),
         "[BRAT_ARM_F16F32] result requested=%s; execution marker is emitted once per GGML worker",
