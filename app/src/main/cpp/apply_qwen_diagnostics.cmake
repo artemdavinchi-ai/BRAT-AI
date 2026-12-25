@@ -1267,7 +1267,7 @@ extern "C" void ggml_brat_snake_neon_set_enabled(bool enabled) {
             } else {
                 static thread_local bool brat_snake_neon_off_reported = false;
                 if (!brat_snake_neon_off_reported) {
-                    GGML_LOG_INFO("[BRAT_SNAKE_NEON_OFF] path=scalar_sinf_reference\\n");
+                    GGML_LOG_INFO("[BRAT_SNAKE_NEON_OFF] path=scalar_sinf_reference\n");
                     brat_snake_neon_off_reported = true;
                 }
                 for (int64_t t = 0; t < T; t++) {
