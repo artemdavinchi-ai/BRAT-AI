@@ -145,3 +145,14 @@
 > docs: add SB cross-baseline experiment plan
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T01:34:20+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`f8702d8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f8702d8fe0174e0f34245d9a9ec6df30baac64bb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record approved SB cross-baseline plan
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
