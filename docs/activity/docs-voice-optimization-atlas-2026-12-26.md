@@ -134,3 +134,14 @@
 > Correct BRAT Voice current operating chronology
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T01:34:07+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`b865d5b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b865d5b44db61a3864641db73be2d8432ffa374e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: add SB cross-baseline experiment plan
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
