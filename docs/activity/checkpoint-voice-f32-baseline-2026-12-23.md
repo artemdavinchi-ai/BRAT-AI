@@ -46,3 +46,14 @@
 > docs: correct Voice next-step and link operating memo
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-25T23:51:02+03:00
+
+- **Branch:** `checkpoint/voice-f32-baseline-2026-12-23`
+- **Commit:** [`cf3e07a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cf3e07ae62bda201fb7d7880a1dc9cc7fcbb85b1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): correct DAC A/B/C baseline chronology
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
