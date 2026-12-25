@@ -1,64 +1,78 @@
-# SnakeBeta ON/OFF — isolated F32 control experiment
+# SnakeBeta NEON ON/OFF — isolated H-6d control experiment
 
 **Date opened:** 2026-12-26  
-**Status:** ACTIVE — preparation and execution  
+**Status:** ACTIVE — implementation branch created; CI and device functional verification pending  
 **Workstream:** MATH / DAC  
-**Control:** configuration A (original DAC F32 weights + F32 calculations)  
+**Selected base:** H-6d, source d5822c2cdd9e1267f3c24feff758f1aa654f528c  
 **Threads:** fixed at 4  
 **AudioTrack:** frozen at 400 ms; not part of this experiment.
 
-## Question
+## Correction to the previous passport
 
-Does the custom SnakeBeta implementation (SBON) improve, regress, or leave unchanged DAC PCM production compared with the stock implementation (SBOFF), when every other part of configuration A is held constant?
+The earlier passport incorrectly treated the historical best session as a strict all-F32 DAC run with SnakeBeta off. The raw session JSONL proves otherwise: session 6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d logged both BRAT_ARM_F16F32_HIT (ggml_vec_dot_f16_f32) and BRAT_SNAKE_NEON_HIT (F32_polynomial_sin2). The immediate experiment must preserve that working math configuration and isolate only the SnakeBeta implementation.
 
-## Why this test is required
+The session's end-to-end RTF was 2.481 native / 2.532 app for 3.76 s audio. The older 1.96–1.98 figure was a chunk-cadence ratio, not whole-session RTF.
 
-Earlier SnakeBeta work was bundled with other changes and cannot isolate its effect. The previous planned SBON/SBOFF attempt (Actions #456, version 0.3.5.10.0, code 1142) failed during synthesis around `ggml_compute_forward_mul_mat` / `ggml_compute_forward_conv_2d`. It produced no valid A/B result. Results from F16 tunnel configuration C are unrelated and must not be used as the answer to this question.
+## Provenance and chosen source
+
+- Source base: d5822c2cdd9e1267f3c24feff758f1aa654f528c on feature/brat-resource-orchestrator.
+- Voice System CI #283 / run 50656592613: successful.
+- Artifact: brat-voice-release-apk, artifact ID 17377958167, SHA-256 74a814866a7bba3331f84568dcd24e3f48cf7680d04eed674630573f6367ba33, created 17:29:24Z.
+- Session 6d9ef5ac started 17:31:24Z. Strongest available build association, although the log does not itself contain the APK SHA.
+- Source d5822c2 includes F16F32 and NEON SnakeBeta. It also removes the custom runtime K-quant SDOT wrapper. Preserve that exact state; do not introduce new SDOT, Q8, affinity, GEMM, MatMul, PIPE, GPU or AUDIO changes.
+
+## Experiment question
+
+Does the custom F32 NEON polynomial SnakeBeta path improve, regress, or leave unchanged DAC PCM production compared with the scalar sinf reference, when all other parts of H-6d are frozen?
+
+## Arms
+
+- **SBON:** snakeNeonEnabled=true; executes the F32 NEON polynomial (F32_polynomial_sin2).
+- **SBOFF:** snakeNeonEnabled=false; executes the scalar sinf reference inside the same fused streaming graph.
+- Batch-fusion structure remains identical in both arms. OFF disables only the polynomial NEON math path; it does not change graph shape or dispatch structure.
+- Default remains ON to preserve historical H-6d behavior.
 
 ## Frozen conditions
 
-- Start from the verified configuration A source/runtime. Do not use B or C.
-- The only implementation difference between arms is SnakeBeta ON versus OFF.
-- Keep DAC weights, activations, intermediates, outputs and calculations F32.
-- Keep 4 threads fixed.
-- Keep model, speaker, text, seed, generation settings, app/runtime settings and logging mode identical.
-- Do not change GEMM, MatMul, Q8, CPU affinity, pipeline, GPU, AudioTrack or unrelated diagnostics.
-- Use the phone cooler and allow temperature to stabilize before measured runs.
-- Record device temperature and thermal/clock state for each run/block.
+- Base source is H-6d / d5822c2.
+- Keep F16F32 enabled exactly as in the historical run.
+- Keep the existing CPU backend, 4 shared threads, no Talker/Codec split.
+- Keep model Q4_K_M, speaker, text, seed, sampling settings, PCM pipeline, AudioTrack threshold and diagnostics identical.
+- The only variable is the SnakeBeta selector.
+- Use the phone cooler and stabilize thermals before measured runs; record temperature and available thermal/clock state.
+- Do not change GEMM, MatMul, Q8, CPU affinity, PIPE, GPU, AudioTrack or unrelated diagnostics.
 
-## Run protocol
+## Implementation branch
 
-1. Confirm the A source SHA and build identity before producing the test APK. The historical A session-to-binary mapping has a provenance caveat; do not silently claim exact identity without evidence.
-2. Build the two arms from the same source revision, changing only the SB implementation toggle.
-3. Alternate or randomize OFF/ON blocks to reduce thermal and time-order bias.
+- Branch: experiment/snakebeta-runtime-switch-2026-12-26.
+- Adds snakeNeonEnabled to runtime configuration, defaults to true, and passes it per synthesis through JNI.
+- Native selector is an atomic GGML control scoped to the synthesis call.
+- ON logs BRAT_SNAKE_NEON_HIT; OFF logs BRAT_SNAKE_NEON_OFF; JNI records the requested mode.
+- F16F32 remains unchanged.
+- JVM tests cover default ON, OFF forwarding, streaming forwarding, and switching the mode without reloading model weights.
+- CI and phone-side functional verification are pending; no device-side performance result exists.
+
+## Run protocol after CI/build validation
+
+1. Verify source SHA, APK build identity and selected mode marker before testing.
+2. Verify both modes produce non-empty PCM, expected sample rate/chunks, finite samples, no crash, no fallback and acceptable sound.
+3. Alternate or randomize OFF/ON blocks to reduce thermal/time-order bias.
 4. Collect at least 10 valid syntheses per arm; target 15–20 per arm if variance remains material.
-5. Keep the same fixed input and generation conditions for every synthesis.
-6. A run is invalid if it crashes, falls back to the other implementation, lacks the expected runtime marker, or differs in a frozen condition.
-7. Do not cherry-pick the fastest run. Report all valid and invalid runs with reasons.
+5. Keep all generation and device conditions identical.
+6. Invalidate runs with missing/wrong mode marker, crashes, empty/invalid PCM, mismatched frozen conditions or thermal instability.
+7. Preserve every raw log in the user's existing archive structure; do not create or rename archive folders.
 
-## Required evidence and metrics
+## Required metrics
 
-For every synthesis, preserve:
-- source SHA, CI run/artifact, APK/version/code identity;
-- device, model, speaker, fixed text/seed/settings, thread count and logging mode;
-- selected SB implementation runtime marker;
-- RTF (native and app, where available), total synthesis time and output duration;
-- SnakeBeta kernel time and call count;
-- DAC/Codec timing and first-chunk latency;
-- device temperature and available thermal/clock state;
-- output quality and stability/failure notes.
+For every synthesis: source SHA, CI run/artifact, APK identity, device/model/speaker/text/seed/settings, mode marker, native/app RTF, total time, audio duration, first-chunk latency, DAC/Codec timing, SnakeBeta kernel time/call count, thermal/clock state, output quality and stability notes.
 
-For each arm, report count, mean, median and spread (standard deviation or robust equivalent). Report paired/delta effect and whether the difference exceeds run-to-run variability. Dispatch confirmation proves which path ran; it does not prove acceleration.
+Report count, mean, median, spread and paired ON/OFF delta. Dispatch markers prove which path ran; they do not prove speedup.
 
 ## Decision rules
 
-- **SBON wins:** repeatable improvement in the primary end-to-end metric, with no unacceptable quality/stability regression.
-- **SBOFF wins:** repeatable regression from SBON or stock path is materially better.
+- **SBON wins:** repeatable end-to-end improvement with no quality/stability regression.
+- **SBOFF wins:** repeatable regression from SBON or stock scalar path is materially better.
 - **No meaningful difference:** effect is within observed variability; retain the simpler/safer path.
-- **Inconclusive:** thermal drift, missing markers, crashes, mismatched conditions or excessive variance prevent a fair comparison.
+- **Inconclusive:** missing markers, crashes, thermal drift, mismatched conditions or excessive variance.
 
-No performance conclusion is recorded until the series is complete and validated.
-
-## Current state
-
-Experiment is formally opened. No new runtime code has been changed by this documentation update. The next implementation step is to verify the exact A source and add/use a clean SB-only switch without touching other math or runtime settings.
+No performance conclusion is recorded until functional checks and the repeated device series are complete.
