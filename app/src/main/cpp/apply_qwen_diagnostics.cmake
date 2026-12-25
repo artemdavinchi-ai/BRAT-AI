@@ -1055,3 +1055,261 @@ endif()
 
 # BRAT_CODEC_WORKER disabled: retain upstream synchronous Qwen codec execution.
 # The async worker patch caused a native GGML abort in get_rows on rodin.
+
+
+# ARM NEON SnakeBeta fast path for the fused DAC activation.
+# AArch64 guarantees Advanced SIMD; range-reduction outliers/non-finite values
+# retain the reference sinf path. Polynomial is evaluated on [-pi/2, pi/2].
+set(BRAT_GGML_OPS_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+file(READ "${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
+if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_POLY_V1")
+    set(BRAT_OPS_INCLUDE_OLD [=[
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+]=])
+    set(BRAT_OPS_INCLUDE_NEW [=[
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <type_traits>
+#if defined(__ANDROID__) && defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_OPS_INCLUDE_OLD}" BRAT_OPS_INCLUDE_OFFSET)
+    if(BRAT_OPS_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT NEON Snake: pinned ops.cpp include block changed.")
+    endif()
+    string(REPLACE "${BRAT_OPS_INCLUDE_OLD}" "${BRAT_OPS_INCLUDE_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_LOOP_OLD [=[
+        for (int64_t t = 0; t < T; t++) {
+            const float xi = type_conversion_table<elem_t>::to_f32(xc[t]);
+            const float si = sinf(ac * xi);
+            yc[t] = type_conversion_table<elem_t>::from_f32(xi + si * si * bc);
+        }
+]=])
+    set(BRAT_SNAKE_LOOP_NEW [=[
+        // BRAT_SNAKE_NEON_POLY_V1: vectorized F32 SnakeBeta; scalar reference fallback.
+#if defined(__ANDROID__) && defined(__aarch64__)
+        if constexpr (std::is_same_v<elem_t, float>) {
+            static thread_local bool brat_snake_neon_hit_reported = false;
+            if (!brat_snake_neon_hit_reported) {
+                GGML_LOG_INFO("[BRAT_SNAKE_NEON_HIT] path=F32_polynomial_sin2\n");
+                brat_snake_neon_hit_reported = true;
+            }
+            const float32x4_t va = vdupq_n_f32(ac);
+            const float32x4_t vbc = vdupq_n_f32(bc);
+            const float32x4_t vpi = vdupq_n_f32(3.14159265358979323846f);
+            const float32x4_t vinv_pi = vdupq_n_f32(0.31830988618379067154f);
+            int64_t t = 0;
+            for (; t + 4 <= T; t += 4) {
+                const float32x4_t vx = vld1q_f32(xc + t);
+                const float32x4_t vax = vmulq_f32(va, vx);
+                const float max_abs = vmaxvq_f32(vabsq_f32(vax));
+                if (!std::isfinite(max_abs) || max_abs > 128.0f) {
+                    for (int lane = 0; lane < 4; ++lane) {
+                        const float xi = xc[t + lane];
+                        const float si = sinf(ac * xi);
+                        yc[t + lane] = xi + si * si * bc;
+                    }
+                    continue;
+                }
+
+                // sin² has period pi: nearest-integer reduction maps to [-pi/2, pi/2].
+                const int32x4_t turns = vcvtnq_s32_f32(vmulq_f32(vax, vinv_pi));
+                const float32x4_t z = vsubq_f32(vax, vmulq_f32(vcvtq_f32_s32(turns), vpi));
+                const float32x4_t z2 = vmulq_f32(z, z);
+                float32x4_t p = vdupq_n_f32(-1.0f / 39916800.0f);
+                p = vfmaq_f32(vdupq_n_f32(1.0f / 362880.0f), p, z2);
+                p = vfmaq_f32(vdupq_n_f32(-1.0f / 5040.0f), p, z2);
+                p = vfmaq_f32(vdupq_n_f32(1.0f / 120.0f), p, z2);
+                p = vfmaq_f32(vdupq_n_f32(-1.0f / 6.0f), p, z2);
+                const float32x4_t vs = vmulq_f32(z, vfmaq_f32(vdupq_n_f32(1.0f), p, z2));
+                const float32x4_t result = vfmaq_f32(vx, vbc, vmulq_f32(vs, vs));
+                vst1q_f32(yc + t, result);
+            }
+            for (; t < T; ++t) {
+                const float xi = xc[t];
+                const float si = sinf(ac * xi);
+                yc[t] = xi + si * si * bc;
+            }
+        } else
+#endif
+        {
+            for (int64_t t = 0; t < T; t++) {
+                const float xi = type_conversion_table<elem_t>::to_f32(xc[t]);
+                const float si = sinf(ac * xi);
+                yc[t] = type_conversion_table<elem_t>::from_f32(xi + si * si * bc);
+            }
+        }
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_LOOP_OLD}" BRAT_SNAKE_LOOP_OFFSET)
+    if(BRAT_SNAKE_LOOP_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT NEON Snake: pinned fused SnakeBeta loop changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_LOOP_OLD}" "${BRAT_SNAKE_LOOP_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+    file(WRITE "${BRAT_GGML_OPS_CPP}" "${BRAT_GGML_OPS_SOURCE}")
+    message(STATUS "BRAT ARM NEON: fused F32 SnakeBeta polynomial path enabled with scalar fallback.")
+endif()
+
+# Runtime ON/OFF selector for the proven F32 NEON SnakeBeta implementation.
+# ON executes the polynomial NEON path; OFF executes the original scalar sinf reference.
+set(BRAT_GGML_OPS_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+file(READ "${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
+if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_RUNTIME_SWITCH_V1")
+    set(BRAT_SNAKE_RUNTIME_INCLUDE_OLD [=[
+#include <type_traits>
+#if defined(__ANDROID__) && defined(__aarch64__)
+]=])
+    set(BRAT_SNAKE_RUNTIME_INCLUDE_NEW [=[
+#include <type_traits>
+#include <atomic>
+// BRAT_SNAKE_NEON_RUNTIME_SWITCH_V1: call-scoped runtime selector.
+static std::atomic<bool> brat_snake_neon_enabled{true};
+extern "C" void ggml_brat_snake_neon_set_enabled(bool enabled) {
+    brat_snake_neon_enabled.store(enabled, std::memory_order_relaxed);
+}
+#if defined(__ANDROID__) && defined(__aarch64__)
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_RUNTIME_INCLUDE_OLD}" BRAT_SNAKE_RUNTIME_INCLUDE_OFFSET)
+    if(BRAT_SNAKE_RUNTIME_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake runtime switch: include anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_RUNTIME_INCLUDE_OLD}" "${BRAT_SNAKE_RUNTIME_INCLUDE_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_RUNTIME_IF_OLD [=[
+        if constexpr (std::is_same_v<elem_t, float>) {
+            static thread_local bool brat_snake_neon_hit_reported = false;
+]=])
+    set(BRAT_SNAKE_RUNTIME_IF_NEW [=[
+        if constexpr (std::is_same_v<elem_t, float>) {
+            if (brat_snake_neon_enabled.load(std::memory_order_relaxed)) {
+            static thread_local bool brat_snake_neon_hit_reported = false;
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_RUNTIME_IF_OLD}" BRAT_SNAKE_RUNTIME_IF_OFFSET)
+    if(BRAT_SNAKE_RUNTIME_IF_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake runtime switch: vector path anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_RUNTIME_IF_OLD}" "${BRAT_SNAKE_RUNTIME_IF_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_RUNTIME_ELSE_OLD [=[
+        } else
+#endif
+        {
+            for (int64_t t = 0; t < T; t++) {
+]=])
+    set(BRAT_SNAKE_RUNTIME_ELSE_NEW [=[
+            } else {
+                static thread_local bool brat_snake_neon_off_reported = false;
+                if (!brat_snake_neon_off_reported) {
+                    GGML_LOG_INFO("[BRAT_SNAKE_NEON_OFF] path=scalar_sinf_reference\n");
+                    brat_snake_neon_off_reported = true;
+                }
+                for (int64_t t = 0; t < T; t++) {
+                    const float xi = xc[t];
+                    const float si = sinf(ac * xi);
+                    yc[t] = xi + si * si * bc;
+                }
+            }
+        } else
+#endif
+        {
+            for (int64_t t = 0; t < T; t++) {
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_RUNTIME_ELSE_OLD}" BRAT_SNAKE_RUNTIME_ELSE_OFFSET)
+    if(BRAT_SNAKE_RUNTIME_ELSE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake runtime switch: scalar fallback anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_RUNTIME_ELSE_OLD}" "${BRAT_SNAKE_RUNTIME_ELSE_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+    file(WRITE "${BRAT_GGML_OPS_CPP}" "${BRAT_GGML_OPS_SOURCE}")
+endif()
+
+
+
+# Extend the fused SnakeBeta CPU kernel to the batched streaming codec graph.
+# The stream graph is [T, C, M]; the reference offline graph is [T, C].
+set(BRAT_GGML_CPU_DISPATCH_C "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
+file(READ "${BRAT_GGML_CPU_DISPATCH_C}" BRAT_GGML_CPU_DISPATCH_SOURCE)
+if(NOT BRAT_GGML_CPU_DISPATCH_SOURCE MATCHES "BRAT_SNAKE_NEON_BATCH_FUSE_V1")
+    set(BRAT_SNAKE_DIM_OLD [=[
+            const bool dim_ok =
+                x->ne[2] == 1 && x->ne[3] == 1 &&
+                add->ne[2] == 1 && add->ne[3] == 1 &&
+                a->ne[2] == 1 && a->ne[3] == 1 &&
+                inv_b->ne[2] == 1 && inv_b->ne[3] == 1;
+]=])
+    set(BRAT_SNAKE_DIM_NEW [=[
+            // BRAT_SNAKE_NEON_BATCH_FUSE_V1: allow the stream lane dimension M.
+            const bool dim_ok =
+                x->ne[3] == 1 && add->ne[3] == 1 &&
+                a->ne[2] == 1 && a->ne[3] == 1 &&
+                inv_b->ne[2] == 1 && inv_b->ne[3] == 1;
+]=])
+    string(FIND "${BRAT_GGML_CPU_DISPATCH_SOURCE}" "${BRAT_SNAKE_DIM_OLD}" BRAT_SNAKE_DIM_OFFSET)
+    if(BRAT_SNAKE_DIM_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch fusion: pinned GGML fusion dimension guard changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_DIM_OLD}" "${BRAT_SNAKE_DIM_NEW}" BRAT_GGML_CPU_DISPATCH_SOURCE "${BRAT_GGML_CPU_DISPATCH_SOURCE}")
+    file(WRITE "${BRAT_GGML_CPU_DISPATCH_C}" "${BRAT_GGML_CPU_DISPATCH_SOURCE}")
+endif()
+
+set(BRAT_GGML_OPS_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+file(READ "${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
+if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_BATCH_KERNEL_V1")
+    set(BRAT_SNAKE_M_OLD [=[
+    const int64_t C = x->ne[1];
+]=])
+    set(BRAT_SNAKE_M_NEW [=[
+    const int64_t C = x->ne[1];
+    const int64_t M = x->ne[2];
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_M_OLD}" BRAT_SNAKE_M_OFFSET)
+    if(BRAT_SNAKE_M_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch kernel: pinned fused handler shape block changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_M_OLD}" "${BRAT_SNAKE_M_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_BATCH_LOOP_OLD [=[
+    for (int64_t c = ith; c < C; c += nth) {
+        const float ac = ad[c];
+        const float bc = bd[c];
+        const elem_t * xc = xd + c * T;
+        elem_t       * yc = yd + c * T;
+]=])
+    set(BRAT_SNAKE_BATCH_LOOP_NEW [=[
+    // BRAT_SNAKE_NEON_BATCH_KERNEL_V1: process every independent stream lane.
+    for (int64_t m = 0; m < M; ++m) {
+      for (int64_t c = ith; c < C; c += nth) {
+        const float ac = ad[c];
+        const float bc = bd[c];
+        const elem_t * xc = xd + (m * C + c) * T;
+        elem_t       * yc = yd + (m * C + c) * T;
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_BATCH_LOOP_OLD}" BRAT_SNAKE_BATCH_LOOP_OFFSET)
+    if(BRAT_SNAKE_BATCH_LOOP_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch kernel: fused channel loop changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_BATCH_LOOP_OLD}" "${BRAT_SNAKE_BATCH_LOOP_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_BATCH_END_OLD [=[
+    }
+}
+
+void ggml_compute_forward_snake_fused(
+]=])
+    set(BRAT_SNAKE_BATCH_END_NEW [=[
+      }
+    }
+}
+
+void ggml_compute_forward_snake_fused(
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_BATCH_END_OLD}" BRAT_SNAKE_BATCH_END_OFFSET)
+    if(BRAT_SNAKE_BATCH_END_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake batch kernel: fused handler ending changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_BATCH_END_OLD}" "${BRAT_SNAKE_BATCH_END_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+    file(WRITE "${BRAT_GGML_OPS_CPP}" "${BRAT_GGML_OPS_SOURCE}")
+endif()
