@@ -46,3 +46,14 @@
 > test(voice): cover SnakeBeta runtime mode forwarding
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:26:20+03:00
+
+- **Branch:** `experiment/snakebeta-runtime-switch-2026-12-26`
+- **Commit:** [`c2c254f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c2c254ffa8b5364a0c57f84984439ce08b2bef60)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(voice): run Voice CI on SnakeBeta experiment branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
