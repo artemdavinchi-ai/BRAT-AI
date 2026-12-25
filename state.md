@@ -1,46 +1,26 @@
 # BRAT Voice — current state
 
-**Corrected:** 2026-12-25  
-**Checkpoint/documentation branch:** `checkpoint/voice-f32-baseline-2026-12-23`  
-**Performance reference A (original DAC F32):** candidate source `78fd4dbc32362285a06e9f43ac4b229369c0423e`  
-**Weight-only experiment B:** `83933af97dfc08cbf531f17e2226d507cbb2df2f`  
-**F16 tunnel experiment C:** `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`
+**Corrected:** 2026-12-26  
+**Documentation branch:** `docs/voice-optimization-atlas-2026-12-26`
 
-> **Correction:** the previous checkpoint incorrectly called commit `83933af` the legacy DAC F32 baseline. That commit is configuration B (F16 DAC convolution weights with F32 activations/intermediates). It is not the original F32 baseline. The previous “golden baseline” passport and preservation branch therefore archive B, not A. See the chronology correction checkpoint and corrected passport before using any branch or artifact as a source reference.
+## Corrected historical chronology
 
-## Current operating decision
+### Stage 0 — clean pre-DAC base
+After the experimental ARM runtime switch was abandoned and stock GGML retained, there was a clean working build before DAC convolution/weight/tunnel experiments. The user recalls its best RTF as below 2.0. Exact SHA, APK/build identity, and matching raw measurement are not yet recovered. Do not assign this identity to 2.087, 78fd, or H-6d without evidence.
 
-**Performance reference A is the original all-F32 DAC path.** Preserve it as the reference for future optimization comparisons. The best recorded user run is session `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, run #7 / epoch `1797787884`: about 1,255–1,310 ms to produce 640 ms of audio (RTF approximately 1.96–1.98), with 4 threads, `arm_dotprod=1`, `experimentalArmF16F32=true`, and four Codec threads. The profiler summary identifies all 26 DAC Conv2D operations as F32.
+### Stage 1 — configuration A: F16 DAC weights + F32 computation
+The user's corrected definition of A is F16 DAC weights with F32 mathematics/computation. The F16 weights were converted for F32 compute, adding time; memory use decreased. The user's approximate recollection is that RTF rose to around 2.2–2.5 versus the clean pre-DAC build. Exact paired metrics and the reason A was retained as the working configuration are not confirmed. Previous statements in this file calling A original all-F32 DAC are superseded.
 
-The candidate source recorded for the best-build line is `78fd4dbc32362285a06e9f43ac4b229369c0423e` on `feature/brat-resource-orchestrator`; CI #200 / run `50558694738` succeeded for that exact SHA. **Provenance caveat:** the historical `6d9ef5ac` JSONL does not embed Git SHA, app version or CI run ID. The session's exact binary-to-commit mapping is therefore not cryptographically proven. Keep the measured session and the candidate source association distinct.
+### Stage 2 — attempted full-F16 tunnel
+The subsequent full-F16 tunnel attempt did not achieve native F16 computation because the GGML MatMul path retained an F32 computation/conversion boundary. The attempt was abandoned and the DAC format experiments were archived. Do not schedule these completed DAC format experiments again unless the user explicitly asks. The exact rollback checkpoint to A remains to be verified against the DAC archive and Git history.
 
-## DAC precision chronology
+## Performance references — keep separate
+- **Pre-DAC clean base:** recalled best RTF below 2.0; exact identity unresolved.
+- **2.087 result:** from an older build that still contained the ARM runtime switch and had no detailed journal; predates later full-math DAC testing. Not proven to be the clean post-switch-removal base.
+- **78fd4dbc32362285a06e9f43ac4b229369c0423e / CI #200:** recorded native RTF 2.217 / app RTF 2.235 / first chunk 509 ms. Not proof of the pre-DAC <2.0 build.
+- **H-6d session 6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d:** whole-session native RTF 2.481 / app RTF 2.532 for 3.76 s output. The often-cited 1.96–1.98 was chunk cadence versus production interval, not whole-session RTF. Not the pre-DAC <2.0 reference.
 
-### A — original DAC F32 performance reference
-- Candidate source: `78fd4dbc32362285a06e9f43ac4b229369c0423e`; CI #200 / run `50558694738`, success.
-- Branch at build: `feature/brat-resource-orchestrator`; installable release line was later preserved in `release/qwen-best-rtf-installable-1138`.
-- Best recorded run: session `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, run #7, approximately 1.96–1.98 RTF for 640 ms audio.
-- 4 threads; `arm_dotprod=1`; `experimentalArmF16F32=true`; Codec thread count 4.
-- All 26 DAC Conv2D operations reported F32 in the contemporaneous analysis.
-- Do not claim exact APK provenance for the 6d9 session: the JSONL does not contain a Git SHA/build identity.
-- This is the performance reference the user meant by the “golden middle”, not the later 2.699 RTF weight-only build.
-
-### B — DAC F16 weights / F32 activations (weight-storage experiment)
-- Source commit: `83933af97dfc08cbf531f17e2226d507cbb2df2f`; CI #429 / run `51177239524`, success.
-- All 30 expected DAC convolution kernel weights were targeted for F16 storage; activations/intermediates and outputs/accumulation remained F32 where required.
-- 4-thread series: 10 syntheses, mean app RTF **2.699**, median 2.695, mean duration 10.150 s.
-- 8-thread series: 10 syntheses, mean app RTF **3.111**, median 3.029, mean duration 11.697 s.
-- This is a within-B 4T/8T comparison, not a clean A-vs-B test. Do not claim B improved performance over A.
-- The logs did not contain the expected 30/30 `[BRAT_DAC_WEIGHT]` markers. Operation-level F16×F32→F32 evidence exists, but do not claim all weight loads were runtime-marker verified.
-- Keep B as a separate weight-storage experiment, not the golden performance reference.
-
-### C — F16 DAC tunnel / activation-intermediate experiment
-- Tested source commit: `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`; CI #463 / run `51211801883`, success.
-- The attempted F16 path used F16 operands/scratch with F32 accumulation/widening regions and explicit F32 matmul boundaries; it was not a uniformly native-F16 arithmetic graph.
-- DAC F16 + SnakeBeta F32: mean app RTF **3.072**; mean duration 11,551 ms; first chunk 691 ms; summed Conv2D profile ~6,408 ms.
-- DAC F16 + SnakeBeta F16: mean app RTF **3.380**; mean duration 12,711 ms; first chunk 704 ms; summed Conv2D profile ~6,991 ms.
-- SnakeBeta F16 was about 10% slower than SnakeBeta F32 within the same build.
-- Do not attribute all A-to-C differences solely to the tunnel: the commits differ materially. The experiment is not promoted; pause further full-F16 DAC work.
+> Historical configuration labels in older reports may conflict with this corrected A definition. Do not use a stale A=all-F32 label as authoritative. Reconcile the DAC archive and Git history before assigning exact source identities or changing source-build recommendations.
 
 ## Current next direction
 
