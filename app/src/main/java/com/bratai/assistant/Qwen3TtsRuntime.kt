@@ -145,6 +145,7 @@ class Qwen3TtsRuntime internal constructor(
                 sampling = sampling,
                 maxDurationMs = maxDurationMs,
                 fullDiagnostics = fullDiagnostics,
+                snakeNeonEnabled = configuration.snakeNeonEnabled,
                 onChunk = QwenPcmChunkCallback { samples ->
                     !cancellation.isCancelled() && onChunk(samples)
                 }
@@ -188,12 +189,20 @@ class Qwen3TtsRuntime internal constructor(
             val samples = nativeApi.synthesize(
                 handle = handle, text = text, language = configuration.languageCode,
                 speaker = speakerOverride ?: configuration.speakerName, instruction = configuration.instruction,
-                sampling = sampling, maxDurationMs = maxDurationMs
+                sampling = sampling, maxDurationMs = maxDurationMs,
+                snakeNeonEnabled = configuration.snakeNeonEnabled
             )
 
             if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
             check(samples.isNotEmpty()) { "Qwen returned empty audio" }
             VoiceAudio(samples = samples, sampleRate = OUTPUT_SAMPLE_RATE)
+        }
+    }
+
+    fun setSnakeNeonEnabled(enabled: Boolean) {
+        synchronized(lock) {
+            val configuration = activeConfiguration ?: return
+            activeConfiguration = configuration.copy(snakeNeonEnabled = enabled)
         }
     }
 
