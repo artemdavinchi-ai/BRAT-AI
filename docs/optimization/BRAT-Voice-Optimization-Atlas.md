@@ -41,7 +41,7 @@ The following are separate experiment units. Similar names do not imply shared i
 | MATH-01 | ARM NEON FP16×F32 vector dot | GGML vector-dot dispatch, not a DAC-only kernel | Tested on POCO with APK 1142. 4T means: FULL OFF 2.228 / ON 2.218; SUMMARY OFF 2.131 / ON 2.327. 8T means: FULL OFF 2.7586 / ON 2.8268; SUMMARY OFF 2.704 / ON 2.731. Actual custom and stock path markers both recorded. No consistent end-to-end gain; journal-mode direction varied. | **Rejected for active config.** Keep stock GGML. ARM 16/32 switch removed from app. Do not repeat without a materially different kernel hypothesis. |
 | MATH-02 | KleidiAI / ARM DotProd / SDOT general dispatch | Quantized GGML dot-product backend | Routing/feature checks existed historically; no isolated repeatable end-to-end benefit established. | Historical/infrastructure status only. Do not confuse this with the untested Q8 SDOT kernel experiment below. |
 | MATH-03 | Q8_0 SDOT dot kernel | Q8_0 block dot-product arithmetic using ARM SDOT | **Not tested as an isolated Q8_0 SDOT experiment.** | New isolated test candidate. Verify exact Q8_0 block/layout handling and actual dispatch markers before measuring. |
-| MATH-04 | NEON SnakeBeta | DAC activation function | Earlier code path and approximation work existed, but its effect was bundled with other changes. The current SBON/SBOFF series did not produce a valid A/B result; see §3. C's F16-vs-F32 SnakeBeta comparison is a different experiment. | **ACTIVE — 2026-12-26.** Clean SB-only ON/OFF test on A is formally opened; detailed passport: `docs/optimization/experiments/SB-ON-OFF-F32-Control-2026-12-26.md`. No result yet. |
+| MATH-04 | SnakeBeta F32 control baseline | DAC activation function in clean A | C's F32/F16 comparison was bundled into the F16 tunnel: F32 mean RTF 3.072; F16 3.380. It does not isolate conversion cost or establish A's clean RTF. | **ACTIVE — 2026-12-26.** First establish clean A RTF with SnakeBeta explicitly F32, 4 threads, target 10 syntheses. Immediate task is a control measurement, not an ON/OFF comparison. |
 | MATH-05 | DAC Q8_0 ConvTranspose | Four transposed-convolution blocks | Earlier attempt recorded ~234.9 ms vs ~231–232 ms in CodecStreamPerf, but this was not accepted as a clean, fully controlled test on A. Treat as historical signal, not final verdict. | **Re-test required** on A with exact tensor conversion, padding, dispatch and timings verified. |
 | MATH-06 | DAC Q8_0 ordinary Conv2D | 26 regular DAC convolutions | Prior full conversion test did not execute: loader expected 26 weights but loaded 0. This is a setup/loader failure, not evidence Q8 is slow. | **Not tested.** Fix loader and prove 26/26 runtime Q8 weights before performance test. |
 | MATH-07 | Q8_0 pointwise matrices | DAC pointwise/matrix operations | Experimental implementation existed; independent runtime coverage and benefit were not established. | **Not tested.** Identify exact pointwise ops and verify dispatch separately. |
@@ -55,8 +55,8 @@ The following are separate experiment units. Similar names do not imply shared i
 
 ### MATH execution order
 
-1. Establish A source/build/runtime and a stable baseline test protocol.
-2. **ACTIVE:** clean SBON/SBOFF A/B on verified A, 4 threads, cooler, repeated valid runs and per-run implementation markers.
+1. **ACTIVE:** establish a fresh clean-A RTF control with SnakeBeta explicitly F32, 4 threads and 10 repeat syntheses; archive source/build identity and raw logs.
+2. Only if a concrete unresolved question remains, separately reconsider a clean SBON/SBOFF test; do not conflate it with this control measurement.
 3. Audit exact DAC operation graph and timing: 26 Conv2D, 4 ConvTranspose, SnakeBeta, pointwise/matrix ops.
 4. Test Q8_0 SDOT independently.
 5. Test Q8 ConvTranspose independently.
@@ -78,18 +78,16 @@ Do not force this order if source-level profiling shows another operation is the
 
 **Separate C result:** in F16 tunnel build C, SnakeBeta F32 mean RTF 3.072; SnakeBeta F16 3.380. This only says F16 SnakeBeta was worse inside C. It does not measure custom NEON SBON vs stock SBOFF on A.
 
-**Next test requirements:**
-- Start from verified A code/runtime, not B or C.
-- One code change: SnakeBeta implementation toggle only.
-- Same APK except toggle; same F32 DAC tensors and arithmetic; 4 threads.
-- Keep text, seed, speaker, model, generation settings and diagnostic mode fixed.
-- Use the arriving phone cooler; record device temperature and clock/thermal state before and after each block.
-- Randomize or alternate blocks (OFF/ON) to reduce time/thermal-order bias.
-- Minimum 10 valid syntheses per arm; preferably 15–20 if variance remains high.
-- Capture native/app RTF, DAC/Codec time, SnakeBeta kernel time/call count, first-chunk latency, output duration, audio quality and failures.
-- Confirm runtime marker proves the selected implementation on every synthesis.
-- If any crash, fallback, missing marker or configuration mismatch occurs, mark that run invalid and explain why.
-- Report mean, median, standard deviation or robust spread, and paired difference. No cherry-picking best run.
+**Immediate run requirements:**
+- Use verified clean A code/runtime, not B or C.
+- DAC weights, activations, intermediates, outputs and all calculations remain F32; explicitly verify SnakeBeta F32.
+- Fixed 4 threads; no experimental switches or unrelated optimization changes.
+- Keep model, speaker, fixed text, seed, generation settings and logging mode identical.
+- Use the phone cooler; stabilize thermals and record temperature/clock state.
+- Target 10 valid syntheses.
+- Capture source SHA, CI/build/APK identity, native/app RTF, total time, output duration, first-chunk latency, DAC/Codec timing, quality, stability and thermal state.
+- Reject runs with crashes, fallback, missing F32 marker or mismatched conditions.
+- Report every run plus mean, median and spread; do not cherry-pick.
 
 ## 4. CPU — scheduling and affinity
 
@@ -191,7 +189,7 @@ The attempted F16 MatMul route belongs in MATH-12 as an unsuccessful/invalid att
 ## 11. Project-wide next-action sequence
 
 1. **Freeze A:** verify exact clean A source/build, model, device and benchmark protocol. Preserve its F32 DAC path.
-2. **SB test:** run clean isolated SnakeBeta OFF/ON series with cooler, 4 threads and verified runtime markers.
+2. **ACTIVE:** measure clean A with SnakeBeta explicitly F32, 4 threads and 10 repeated syntheses; save raw logs in the user's existing archive.
 3. **DAC map:** profile 26 Conv2D, 4 ConvTranspose, SnakeBeta and matrix/pointwise operations on A.
 4. **Q8 arithmetic:** Q8_0 SDOT, Q8 ConvTranspose, Q8 26×Conv2D, Q8 pointwise — each separate.
 5. **Matrix arithmetic:** F32 GEMM, F32 MatMul — separate; then combined GEMM+MatMul.
