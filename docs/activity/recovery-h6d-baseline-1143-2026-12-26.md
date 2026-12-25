@@ -24,3 +24,14 @@
 > ci(voice): enable H-6d baseline recovery build
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:37:01+03:00
+
+- **Branch:** `recovery/h6d-baseline-1143-2026-12-26`
+- **Commit:** [`2e1f656`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2e1f656ee75b239e254e83e25dff94628931053d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(android): enable BuildConfig for recovery build
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
