@@ -13,3 +13,14 @@
 > feat(voice): add SnakeBeta NEON runtime path to config A
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T02:37:39+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`51e5ad7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/51e5ad71682cd08986cf4e630b418745dfe8199c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): wire SnakeBeta selection through JNI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
