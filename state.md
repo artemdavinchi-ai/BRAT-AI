@@ -110,3 +110,15 @@ This change makes **all DAC convolution kernel weights F16**. It does not conver
 - Test controls: 4 CPU threads, same model/speaker/text/seed and AudioTrack path as the clean-base SB runs; only the DAC configuration changes.
 - Build: versionCode 1147 / versionName 0.3.5.10.5. Voice CI is enabled for this branch.
 - Pending: successful CI build, artifact verification, install/smoke test, then matched SB OFF/ON measurements on configuration A. No performance result is claimed yet.
+
+## 2026-12-26 — Configuration A SnakeBeta cross-test setup
+
+- Experiment branch: experiment/sb-config-a-f16weights-2026-12-26
+- Base checkpoint: 83933af97dfc08cbf531f17e2226d507cbb2df2f (checkpoint/dac-f16-weights-2026-12-23).
+- DAC configuration: F16 convolution weights with F32 activations/computation; do not replace this with the all-F32 DAC baseline or the failed full-F16 tunnel.
+- SnakeBeta: selectable ON (F32 NEON polynomial path) / OFF (scalar sinf reference); capture native execution markers for both.
+- ARM: no ARM selector in the diagnostic UI or Kotlin API. The experimental ARM route is not requested; keep its runtime selection disabled so stock GGML arithmetic remains active.
+- Journal: retain FULL/SUMMARY selection, detailed event capture, one final JSONL dump at session close, and final dump marker/overhead summary.
+- Test controls: 4 CPU threads, same model/speaker/text/seed and AudioTrack path as the clean-base SB runs; only the DAC configuration changes.
+- Build: versionCode 1147 / versionName 0.3.5.10.5. Voice CI is enabled for this branch.
+- Pending: successful CI build, artifact verification, install/smoke test, then matched SB OFF/ON measurements on configuration A. No performance result is claimed yet.
