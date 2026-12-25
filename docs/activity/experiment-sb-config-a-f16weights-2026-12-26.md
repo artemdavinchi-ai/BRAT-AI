@@ -68,3 +68,14 @@
 > chore(voice): clarify stock GGML diagnostic path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T02:58:56+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`5649c01`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5649c019e76f50d376ba65934428765bc4c0d7c0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): record Config A F16 rejection and SB result
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
