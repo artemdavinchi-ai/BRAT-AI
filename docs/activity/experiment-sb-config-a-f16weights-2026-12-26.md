@@ -24,3 +24,14 @@
 > feat(voice): wire SnakeBeta selection through JNI
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T02:38:14+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`8fd24da`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8fd24da7454350588991c231ea8979b51bc71e24)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): verify live SnakeBeta runtime switching
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
