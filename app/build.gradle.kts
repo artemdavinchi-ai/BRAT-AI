@@ -17,14 +17,16 @@ android {
         }
 
         // Native runtime is a single GGML CPU configuration; no backend/precision switches.
-        
+
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
-        // Continue the app-wide installable version sequence after versionCode 1135.
-        // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1136
-        versionName = "0.3.$buildNumber"
+        // Recovery build from the historical H-6d baseline. Must update over installed 1142.
+        versionCode = 1143
+        versionName = "0.3.5.10.1"
+        buildConfigField("String", "BRAT_GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"${System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
     }
 
     signingConfigs {
