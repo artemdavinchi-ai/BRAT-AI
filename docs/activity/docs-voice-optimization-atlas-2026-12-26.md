@@ -101,3 +101,14 @@
 > docs(voice): correct SnakeBeta passport to H-6d
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:28:35+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`3ea4f8a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3ea4f8a35ebab103fdee755996b5211f9b4b8be4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): mark F32 SnakeBeta passport superseded
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
