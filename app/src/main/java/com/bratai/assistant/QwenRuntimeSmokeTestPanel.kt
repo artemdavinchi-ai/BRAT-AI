@@ -25,6 +25,7 @@ import java.util.Locale
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * On-device Qwen diagnostics against the same resident runtime used by VoiceController.
@@ -58,11 +59,14 @@ class QwenRuntimeSmokeTestPanel(
     private val speakerInput = EditText(context)
     private val cpuThreadsInput = EditText(context)
     private val diagnosticsModeButton = Button(context)
+    private val snakeNeonButton = Button(context)
     private val testCounterText = TextView(context)
+    private var snakeNeonEnabled = false
     private var fixedSeedMode = true
     private var streamingMode = true
     private var synthesisCount = 0
     private val secureRandom = SecureRandom()
+    private val finalDumpStarted = AtomicBoolean(false)
 
     @Volatile
     private var modelReady = false
@@ -215,6 +219,22 @@ class QwenRuntimeSmokeTestPanel(
             )
         }
         panel.addView(diagnosticsModeButton)
+        snakeNeonButton.text = "SnakeBeta NEON: OFF (штатный sinf)"
+        snakeNeonButton.setOnClickListener {
+            if (runtimeLoaded && !synthesizeButton.isEnabled) {
+                Toast.makeText(context, "Переключатель SB фиксируется на время синтеза.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            snakeNeonEnabled = !snakeNeonEnabled
+            if (runtimeLoaded) runtime.setSnakeNeonEnabled(snakeNeonEnabled)
+            snakeNeonButton.text = if (snakeNeonEnabled)
+                "SnakeBeta NEON: ON"
+            else
+                "SnakeBeta NEON: OFF (штатный sinf)"
+            record(VoiceDiagnosticLevel.INFO, "QWEN_RUNTIME", "SNAKEBETA_MODE_CHANGED",
+                "Изменён режим SnakeBeta.", mapOf("snakeNeonEnabled" to snakeNeonEnabled.toString()))
+        }
+        panel.addView(snakeNeonButton)
         synthesisModeButton.text = "Режим теста: STREAMING · ACCUMULATOR · AUDIOTRACK"
         synthesisModeButton.isEnabled = false
         synthesisModeButton.visibility = View.GONE
@@ -298,10 +318,12 @@ class QwenRuntimeSmokeTestPanel(
     private fun startLoad() {
         if (!modelReady || runtimeLoaded) return
         loadButton.isEnabled = false
+        snakeNeonButton.isEnabled = false
         setStatus("Загружаю модель в нативный runtime…")
         val requestedCpuThreads = cpuThreadsInput.text?.toString()?.toIntOrNull() ?: 0
         if (requestedCpuThreads !in 0..8) {
             loadButton.isEnabled = true
+            snakeNeonButton.isEnabled = true
             Toast.makeText(context, "CPU threads: 0 (auto) или от 1 до 8", Toast.LENGTH_LONG).show()
             return
         }
@@ -316,7 +338,7 @@ class QwenRuntimeSmokeTestPanel(
                     ?: error("Qwen model descriptor is missing from registry")
                 val configuredModel = model.copy(
                     runtimeConfiguration = (model.runtimeConfiguration as Qwen3TtsRuntimeConfiguration)
-                        .copy(cpuThreads = requestedCpuThreads)
+                        .copy(cpuThreads = requestedCpuThreads, snakeNeonEnabled = snakeNeonEnabled)
                 )
                 runtime.prepare(configuredModel)
                 val durationMs = (System.nanoTime() - started) / 1_000_000L
@@ -343,6 +365,7 @@ class QwenRuntimeSmokeTestPanel(
                     metricsText.text = "Холодная загрузка: ${durationMs} мс\n${formatMemory(after)}"
                     setStatus("Qwen загружен в RAM. Можно запускать тестовый синтез.")
                     synthesizeButton.isEnabled = synthesisCount < 5
+                    snakeNeonButton.isEnabled = true
                     releaseButton.isEnabled = true
                     renderLog()
                 }
@@ -352,6 +375,7 @@ class QwenRuntimeSmokeTestPanel(
                 onMain {
                     setStatus("Не удалось загрузить Qwen: ${error.message}")
                     loadButton.isEnabled = modelReady
+                    snakeNeonButton.isEnabled = true
                     renderLog()
                 }
             }
@@ -402,15 +426,17 @@ class QwenRuntimeSmokeTestPanel(
             "subtalkerTopK" to sampling.subtalkerTopK.toString(),
             "subtalkerTopP" to sampling.subtalkerTopP.toString(),
             "maxNewTokens" to sampling.maxNewTokens.toString(),
-            "maxDurationMs" to maxDurationMs.toString()
+            "maxDurationMs" to maxDurationMs.toString(),
+            "snakeNeonEnabled" to snakeNeonEnabled.toString()
         )
         val selectedStreamingMode = streamingMode
+        val selectedSnakeNeonEnabled = snakeNeonEnabled
         val selectedFullDiagnostics = journal.fullDetailEnabled
         synthesisModeButton.isEnabled = false
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "fullDiagnostics" to selectedFullDiagnostics.toString()))
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "snakeNeonEnabled" to selectedSnakeNeonEnabled.toString(), "fullDiagnostics" to selectedFullDiagnostics.toString(), "diagnosticMode" to if (selectedFullDiagnostics) "FULL" else "SUMMARY"))
         executor.execute {
             if (selectedStreamingMode) {
-                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedFullDiagnostics)
+                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedSnakeNeonEnabled, selectedFullDiagnostics)
                 return@execute
             }
             val before = memorySnapshot()
@@ -513,6 +539,7 @@ class QwenRuntimeSmokeTestPanel(
         testNumber: Int,
         seed: Long,
         seedMode: String,
+        snakeNeonEnabled: Boolean,
         fullDiagnostics: Boolean
     ) {
         val before = memorySnapshot()
@@ -589,6 +616,15 @@ class QwenRuntimeSmokeTestPanel(
                         "handoffDurationMs" to handoffDurationMs.toString()))
                 accepted
             }
+            val snakeHitMarkers = stats.profilerLines.count { it.contains("[BRAT_SNAKE_NEON_HIT]") }
+            val snakeOffMarkers = stats.profilerLines.count { it.contains("[BRAT_SNAKE_NEON_OFF]") }
+            record(VoiceDiagnosticLevel.INFO, "QWEN_PROFILER", "SNAKEBETA_PATH_VERIFICATION",
+                if (snakeNeonEnabled && snakeHitMarkers > 0) "SnakeBeta NEON path confirmed by native execution marker."
+                else if (!snakeNeonEnabled && snakeOffMarkers > 0) "SnakeBeta scalar sinf reference path confirmed by native execution marker."
+                else "SnakeBeta requested state was not confirmed by an execution marker.",
+                mapOf("requestedEnabled" to snakeNeonEnabled.toString(), "neonHitMarkers" to snakeHitMarkers.toString(),
+                    "scalarOffMarkers" to snakeOffMarkers.toString(),
+                    "status" to if ((snakeNeonEnabled && snakeHitMarkers > 0) || (!snakeNeonEnabled && snakeOffMarkers > 0)) "EXECUTED" else "NOT_OBSERVED"))
             stats.profilerLines.forEachIndexed { index, line ->
                 record(VoiceDiagnosticLevel.INFO, "QWEN_PROFILER", "NATIVE_PERF_LINE",
                     "Строка внутреннего профилировщика Qwen",
@@ -627,6 +663,8 @@ class QwenRuntimeSmokeTestPanel(
                     "seed" to seed.toString(),
                     "seedMode" to seedMode,
                     "fullDiagnostics" to fullDiagnostics.toString(),
+                    "diagnosticMode" to if (fullDiagnostics) "FULL" else "SUMMARY",
+                    "snakeNeonEnabled" to snakeNeonEnabled.toString(),
                     "text" to phrase,
                     "maxNewTokens" to sampling.maxNewTokens.toString()
                 )
@@ -800,12 +838,22 @@ class QwenRuntimeSmokeTestPanel(
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
-    private fun exportJournal() {
+    private fun exportJournal(finalDump: Boolean = false) {
+        if (finalDump && !finalDumpStarted.compareAndSet(false, true)) return
         exportButton.isEnabled = false
         setStatus("Сохраняю полный JSONL-журнал…")
         executor.execute {
             val fileName = "brat-qwen-${journal.sessionId}.jsonl"
             try {
+                if (finalDump) {
+                    val metrics = journal.diagnosticMetrics().mapValues { it.value.toString() }
+                    journal.record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "DIAGNOSTIC_OVERHEAD_SUMMARY",
+                        "Итоговая стоимость журнала за сессию.", metrics)
+                    journal.record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "SESSION_FINAL_DUMP",
+                        "Единственный итоговый JSONL-дамп диагностической сессии.",
+                        mapOf("synthesisCount" to synthesisCount.toString(),
+                            "diagnosticMode" to if (journal.fullDetailEnabled) "FULL" else "SUMMARY"))
+                }
                 val jsonl = journal.toJsonLines()
                 val savedLocation: String
                 if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -875,6 +923,7 @@ class QwenRuntimeSmokeTestPanel(
             runCatching { runtime.release() }
             record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "SESSION_CLOSED", "Qwen diagnostic panel closed.")
         }
+        exportJournal(finalDump = true)
         executor.shutdown()
     }
 }
