@@ -51,3 +51,8 @@ The user has approved a two-base SnakeBeta test series, documented in [SB-CROSS-
 - **Phase 3:** compare within-base ON/OFF deltas and then cross-base deltas. Do not compare unlike base RTFs as a single baseline.
 
 The user is also creating a separate local folder with clean-base and configuration-A results kept apart. No SB tests/results are claimed yet. Provenance must be verified before either patch; no unrelated changes are allowed.
+
+
+## Active work — SB Phase 1
+
+The current active code branch is `experiment/sb-cross-baseline-clean-1145-2026-12-26`, based on source commit `ebfc6b9062f7bb9176903bc775d8dc531bfb71e0` (base 1144 / CI #468 / artifact `17875181080`). It adds the SnakeBeta NEON ON/OFF switch to the Qwen runtime diagnostics panel, with OFF as default and native path markers for execution proof. Target app version: 1145 / `0.3.5.10.3`; Voice CI #469 is the required gate before installation. Keep the existing ARM F16×F32 switch OFF, set CPU threads explicitly to 4, and keep the Phase 1 logs separate from the future configuration-A phase. This is implementation progress only; no phone measurement is claimed.
