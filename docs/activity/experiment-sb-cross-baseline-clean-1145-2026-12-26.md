@@ -13,3 +13,14 @@
 > feat(voice): add isolated SnakeBeta runtime switch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T01:39:14+03:00
+
+- **Branch:** `experiment/sb-cross-baseline-clean-1145-2026-12-26`
+- **Commit:** [`de32ec4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/de32ec43c44b79fe9d431f2a64b27146ea7aa068)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: enable clean-baseline SnakeBeta experiment
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
