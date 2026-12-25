@@ -24,3 +24,14 @@
 > ci: enable clean-baseline SnakeBeta experiment
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T02:02:53+03:00
+
+- **Branch:** `experiment/sb-cross-baseline-clean-1145-2026-12-26`
+- **Commit:** [`7e5553a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7e5553ad0cdc8284ad7aec65ea27af1d39b27712)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): restore FULL/SUMMARY journal on SB experiment
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
