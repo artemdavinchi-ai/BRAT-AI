@@ -57,3 +57,14 @@
 > docs(voice): checkpoint config A SnakeBeta cross-test
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T02:39:07+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`1c4bd97`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1c4bd974be7d120730ad5d20bc9d8c72cfa5da74)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> chore(voice): clarify stock GGML diagnostic path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
