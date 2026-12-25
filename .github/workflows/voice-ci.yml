@@ -7,6 +7,7 @@ on:
       - feature/brat-voice-system
       - feature/brat-qwen3-tts-prototype
       - feature/brat-resource-orchestrator
+      - experiment/snakebeta-runtime-switch-2026-12-26
   pull_request:
     branches:
       - main
