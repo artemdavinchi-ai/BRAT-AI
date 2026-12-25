@@ -98,3 +98,15 @@ This change makes **all DAC convolution kernel weights F16**. It does not conver
 - FULL versus SUMMARY does not show a stable, meaningful performance effect. The direction varies between ARM OFF/ON and between series; do not attribute an acceleration or regression to journal mode from these runs.
 - **Decision: do not use ARM F16×F32 for now.** Keep it out of the active optimization configuration. Revisit only if a distinct implementation change or a concrete new reason justifies a fresh isolated test.
 - Playback completed for all 20 runs; 100 PCM queue-starvation/AudioTrack underrun events were recorded (5 per run). This is a separate playback-pipeline issue and is not evidence for or against the vector-dot kernel's compute speed.
+
+## 2026-12-26 — Configuration A SnakeBeta cross-test setup
+
+- Experiment branch: experiment/sb-config-a-f16weights-2026-12-26
+- Base checkpoint: 83933af97dfc08cbf531f17e2226d507cbb2df2f (checkpoint/dac-f16-weights-2026-12-23).
+- DAC configuration: F16 convolution weights with F32 activations/computation; do not replace this with the all-F32 DAC baseline or the failed full-F16 tunnel.
+- SnakeBeta: selectable ON (F32 NEON polynomial path) / OFF (scalar sinf reference); capture native execution markers for both.
+- ARM: no ARM selector in the diagnostic UI or Kotlin API. The experimental ARM route is not requested; keep its runtime selection disabled so stock GGML arithmetic remains active.
+- Journal: retain FULL/SUMMARY selection, detailed event capture, one final JSONL dump at session close, and final dump marker/overhead summary.
+- Test controls: 4 CPU threads, same model/speaker/text/seed and AudioTrack path as the clean-base SB runs; only the DAC configuration changes.
+- Build: versionCode 1147 / versionName 0.3.5.10.5. Voice CI is enabled for this branch.
+- Pending: successful CI build, artifact verification, install/smoke test, then matched SB OFF/ON measurements on configuration A. No performance result is claimed yet.
