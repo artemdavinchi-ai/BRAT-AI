@@ -198,6 +198,7 @@ class Qwen3TtsRuntimeTest {
         // diagnostic-only safeguards must never leak into ordinary synthesis.
         assertEquals(2048, fake.lastSampling?.maxNewTokens)
         assertEquals(0L, fake.lastMaxDurationMs)
+        assertEquals(true, fake.lastSnakeNeonEnabled)
         runtime.release()
     }
 
@@ -224,6 +225,26 @@ class Qwen3TtsRuntimeTest {
         assertEquals(1, receivedChunks)
         assertEquals(3L, stats.sampleCount)
         assertEquals(1L, stats.chunkCount)
+        runtime.release()
+    }
+
+    @Test
+    fun streamingSynthesisPassesSnakeNeonOffModeToNativeApi() {
+        val root = createModelDirectory()
+        val fake = FakeQwenNativeApi()
+        val runtime = Qwen3TtsRuntime(fake)
+        runtime.prepare(
+            descriptor(root).copy(
+                runtimeConfiguration = Qwen3TtsRuntimeConfiguration(snakeNeonEnabled = false)
+            )
+        )
+
+        runtime.synthesizeStreaming(
+            "Потоковая проверка SnakeBeta OFF",
+            object : VoiceCancellationSignal { override fun isCancelled() = false }
+        ) { true }
+
+        assertEquals(false, fake.lastSnakeNeonEnabled)
         runtime.release()
     }
 
