@@ -42,3 +42,16 @@
 5. Before assigning exact SHAs or changing build-source recommendations, reconcile the DAC archive, experiment reports, and Git history.
 6. Keep the current active experiment separate from this historical correction; this checkpoint changes documentation/labels only, not runtime code.
 
+
+
+## Added checkpoint — SB-CROSS-BASELINE
+
+On 2026-12-26 the user approved a new two-phase SnakeBeta comparison. The clean best-RTF build from the latest successful run is currently installed. Configuration A (F16 DAC weights + F32 computation) was the previous installed build and is to be restored independently for Phase 2.
+
+- Phase 1: instrument the clean base with only the SB ON/OFF switch and runtime path proof; test OFF/ON; save a separate report.
+- Phase 2: start from the exact A source/build, port the same isolated switch, test OFF/ON; save a separate report.
+- Phase 3: compare each base's SB delta, then compare deltas across bases.
+- Keep user-side folders, raw logs and reports separate for the two bases.
+- Verify exact SHA/CI/artifact/APK provenance before patching. Four threads default. No unrelated changes. This checkpoint is a plan, not a record of completed SB measurements.
+
+Full protocol and proposed folder tree: [SB-CROSS-BASELINE-2026-12-26.md](../experiments/SB-CROSS-BASELINE-2026-12-26.md).
