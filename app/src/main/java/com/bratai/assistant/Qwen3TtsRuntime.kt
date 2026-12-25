@@ -141,6 +141,7 @@ class Qwen3TtsRuntime internal constructor(
                 instruction = configuration.instruction,
                 sampling = sampling,
                 maxDurationMs = maxDurationMs,
+                snakeNeonEnabled = configuration.snakeNeonEnabled,
                 onChunk = QwenPcmChunkCallback { samples ->
                     !cancellation.isCancelled() && onChunk(samples)
                 }
@@ -184,7 +185,9 @@ class Qwen3TtsRuntime internal constructor(
             val samples = nativeApi.synthesize(
                 handle = handle, text = text, language = configuration.languageCode,
                 speaker = speakerOverride ?: configuration.speakerName, instruction = configuration.instruction,
-                sampling = sampling, maxDurationMs = maxDurationMs
+                sampling = sampling,
+                snakeNeonEnabled = configuration.snakeNeonEnabled,
+                maxDurationMs = maxDurationMs
             )
 
             if (cancellation.isCancelled()) throw CancellationException("Qwen synthesis cancelled")
