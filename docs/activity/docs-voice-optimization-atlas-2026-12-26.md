@@ -112,3 +112,14 @@
 > docs(voice): mark F32 SnakeBeta passport superseded
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T01:30:18+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`cdcd7da`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cdcd7daa17b06861af6f402d9f824438624208db)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Correct BRAT Voice pre-DAC and DAC configuration chronology
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
