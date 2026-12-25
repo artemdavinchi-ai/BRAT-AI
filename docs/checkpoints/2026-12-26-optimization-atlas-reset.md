@@ -1,44 +1,44 @@
-# Checkpoint — BRAT Voice optimization plan reset
+# Checkpoint — BRAT Voice chronology correction
 
 **Date:** 2026-12-26  
 **Branch:** `docs/voice-optimization-atlas-2026-12-26`  
-**Purpose:** synchronize project direction after correcting technology statuses and baseline classification.
+**Purpose:** correct the chronology and configuration labels for the pre-DAC base, DAC weight experiment, and failed full-F16 tunnel.
 
-## Control configuration
+## Corrected chronology
 
-Configuration A remains the comparison control: original DAC F32 weights + F32 calculations. Candidate source association: `78fd4dbc32362285a06e9f43ac4b229369c0423e`; historical best session `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, approximately RTF 1.96–1.98. The JSONL does not embed build SHA, so exact binary provenance remains unproven.
+### Stage 0 — clean pre-DAC base
+- This was the clean working build after the decision to abandon the experimental ARM runtime switch and return to stock GGML, and before the DAC convolution/weight/tunnel experiments.
+- The user recalls this build as the best RTF result, below 2.0.
+- Its exact commit, APK/build identity, and matching raw measurement have **not yet been recovered**. Do not assign it the 2.087 result, H-6d, or commit 78fd without evidence.
+- This is the original performance starting point from which the later DAC experiments grew. It is not configuration A.
 
-Commit `83933af97dfc08cbf531f17e2226d507cbb2df2f` is configuration B (F16 DAC weights/F32 activations), not A. Commit `a3556d5ef58c4d16784ab067fec7a86496a3f3d8` is configuration C (F16 tunnel). Neither replaces A.
+### Stage 1 — configuration A: F16 DAC weights, F32 computation
+- The user's corrected recollection defines A as **F16 DAC weights with F32 mathematics/computation** (F32 activations/intermediates/compute path).
+- The F16 weights were converted for F32 computation; this conversion cost time.
+- Compared with the clean pre-DAC build, the user's recollection is that end-to-end RTF rose into roughly the 2.2–2.5 range. This range is recollection, not a verified exact benchmark.
+- A also reduced memory use. The precise reason it was retained as the working configuration is not confirmed; memory savings are a possible reason, not an established decision record.
+- Existing documentation that labels A as original all-F32 DAC is superseded and must not be used.
 
-## Corrections to the optimization map
+### Stage 2 — attempted full-F16 tunnel
+- The next attempt was to move the wider DAC tunnel to F16.
+- GGML MatMul continued to use an F32 computation path / F32 conversion boundary, so the intended native-F16 tunnel was not achieved.
+- The full-F16 tunnel was abandoned. The DAC format experiments were considered complete and archived; do not reopen or repeat them unless explicitly requested.
+- The user's recollection is that the working configuration was rolled back to A after the failed tunnel. The exact final checkpoint/commit for that rollback still needs confirmation from the DAC archive and Git history.
 
-- ARM NEON FP16×F32 vector dot was tested on-device. ON did not show a consistent end-to-end advantage; keep stock GGML dispatch. The app switch is removed.
-- SnakeBeta is unresolved: previous SBON/SBOFF test attempt did not yield valid paired results. C's F16-vs-F32 SnakeBeta numbers do not answer custom NEON ON vs stock OFF on A.
-- Q8_0 SDOT has not had a dedicated isolated test.
-- DAC Q8 ConvTranspose needs a clean A-based retest; historical data is not accepted as final.
-- DAC Q8 Conv2D was not performance-tested: loader loaded 0 of 26 expected weights.
-- Q8 pointwise matrices were not independently tested.
-- F32 GEMM and F32 MatMul are separate, both untested as clean A-based experiments. Test separately before testing their combination.
-- F16 MatMul attempt hit GGML conversion/fallback to F32, adding conversion cost; park until a native F16 dispatch path is proven.
-- Talker math remains untouched.
-- CPU affinity/cluster work needs a clean repeat because prior records are insufficient.
-- PIPE chunk ordering and first-output sensor work were bundled/poorly preserved; recover history before isolated retests.
-- Pure C Engine, Piper and Supertonic are removed from the active catalogue.
-- Vulkan's previous Mali-G720 integration regressed badly (reported full RTF around 23); do not infer Vulkan is inherently unusable. Re-test later from clean A with per-node backend and fallback proof.
-- AUDIO is deferred; AudioTrack remains at 400 ms.
-- FULL/SUMMARY journaling showed no stable meaningful performance effect. Instrumentation overhead reductions remain untested.
-- Ideas remain parked until they fit a measured bottleneck.
+## Results and identities that must remain distinct
 
-## Immediate next work
+- **Pre-DAC clean base:** recalled best RTF below 2.0; exact identity unresolved.
+- **2.087 run:** explicitly belongs to an older build that still contained the ARM runtime switch and had no detailed journal. It predates the later full-math DAC testing. It is not proven to be the clean post-switch-removal base.
+- **78fd4dbc32362285a06e9f43ac4b229369c0423e / CI #200:** previously accepted reference with native RTF 2.217 / app RTF 2.235 / first chunk 509 ms. Do not relabel it as the verified pre-DAC below-2 build.
+- **H-6d session:** session 6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d has whole-session native RTF 2.481 / app RTF 2.532 for 3.76 s output. The often-cited 1.96–1.98 was chunk cadence versus production interval, not whole-session RTF. Do not use H-6d as proof of the pre-DAC below-2 build.
+- **Existing B/C labels and commit associations:** retain as historical labels only where their underlying reports support them. They do not override the user's corrected A definition.
 
-1. Verify/freeze A and establish the exact benchmark protocol.
-2. Run isolated SnakeBeta OFF/ON series on A, 4 threads, with runtime markers and enough repetitions.
-3. Map DAC operation timings and dispatch.
-4. Proceed with isolated Q8 and F32 matrix candidates as listed in the Atlas.
-5. Keep CPU, PIPE, Vulkan, AUDIO and DIAG as separate workstreams.
+## Operating consequences
 
-## Documentation contract
+1. Treat the clean pre-DAC build as the original performance reference, but mark its exact source/build identity unresolved.
+2. Treat A as F16 DAC weights + F32 computation. Do not describe A as all-F32 DAC.
+3. Treat the full-F16 tunnel as a completed, failed experiment, not an open task.
+4. Do not ask the user to repeat completed DAC format experiments.
+5. Before assigning exact SHAs or changing build-source recommendations, reconcile the DAC archive, experiment reports, and Git history.
+6. Keep the current active experiment separate from this historical correction; this checkpoint changes documentation/labels only, not runtime code.
 
-The authoritative map is `docs/optimization/BRAT-Voice-Optimization-Atlas.md`. The current state file is retained as historical source until its update can be applied safely; this checkpoint is the dated operating decision. Every meaningful experiment must update its experiment report, state, dated checkpoint and Atlas. Never promote an invalid setup to a performance result, or confuse dispatch proof with acceleration.
-
-This is a documentation-only branch based on the corrected checkpoint lineage. It contains no runtime source changes and is not an A build branch.
