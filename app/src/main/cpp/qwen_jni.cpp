@@ -458,8 +458,8 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     params.cancel = cancellation_requested;
     params.cancel_user_data = handle;
 
-    // Diagnostic calls opt into profiling and the experimental ARM F16xF32 kernel.
-    // Production synthesis keeps the stock GGML arithmetic path.
+    // Diagnostic calls opt into profiling; stock GGML arithmetic remains the default.
+    // SnakeBeta is selected independently by the explicit per-synthesis runtime flag.
     if (max_duration_ms > 0) {
         setenv("BRAT_QWEN_CODEC_PROFILE", "1", 1);
     } else {
