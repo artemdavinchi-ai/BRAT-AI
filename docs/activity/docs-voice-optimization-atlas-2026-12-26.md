@@ -46,3 +46,14 @@
 > docs(voice): checkpoint SnakeBeta F32 A/B start
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T00:17:49+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`03097af`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/03097af1d88f0ef6502e78bc02646909d4c4583c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: set clean A SnakeBeta F32 control as active task
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
