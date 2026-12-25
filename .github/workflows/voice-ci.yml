@@ -8,6 +8,7 @@ on:
       - feature/brat-qwen3-tts-prototype
       - feature/brat-resource-orchestrator
       - recovery/rtf-2.235-baseline-1144-2026-12-26
+      - experiment/sb-cross-baseline-clean-1145-2026-12-26
   pull_request:
     branches:
       - main
