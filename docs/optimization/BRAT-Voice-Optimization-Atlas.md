@@ -8,29 +8,38 @@
 
 ## 0. Ground rules
 
-1. Configuration A is the immutable comparison control: DAC weights F32, activations/intermediates/outputs and calculations F32. Do not mix B or C into A.
-2. One technology per experiment build. A combination is a later, separate experiment.
-3. Default CPU count: 4 threads. Change only when the tested hypothesis requires it.
-4. Every result needs exact source SHA, CI run/artifact, APK identity, device, model, text/seed, thread count, diagnostics mode, repeated runs, mean/median/spread, TTFA, native/app RTF, relevant stage/kernel timings, audio quality and stability.
-5. Distinguish **not tested**, **test failed to execute**, **tested/no gain**, **tested/regression**, **noisy/inconclusive**, **parked**, and **removed**. A failed setup is not a negative performance result.
-6. PCM starvation and AudioTrack underruns are continuity symptoms. They do not automatically move the primary objective away from mathematical PCM production.
-7. Do not edit the implementation branch during a documentation/audit pass. Do not build from this docs branch.
+1. Keep A-F32 (strict all-F32 DAC) distinct from H-6d (the historical best-performing stack). Do not use the labels interchangeably.
+2. The immediate SnakeBeta experiment uses H-6d, not A-F32: preserve the F16F32 native dot path, NEON SnakeBeta baseline, 4 shared threads, CPU backend and all other recorded settings; change only the SnakeBeta ON/OFF selector.
+3. One technology per experiment build. A combination is a later, separate experiment.
+4. Default CPU count: 4 threads. Change only when the tested hypothesis requires it.
+5. Every result needs exact source SHA, CI run/artifact, APK identity, device, model, text/seed, thread count, diagnostics mode, repeated runs, mean/median/spread, TTFA, native/app RTF, relevant stage/kernel timings, audio quality and stability.
+6. Distinguish not tested, test failed to execute, tested/no gain, tested/regression, noisy/inconclusive, parked, and removed. A failed setup is not a negative performance result.
+7. PCM starvation and AudioTrack underruns are continuity symptoms. They do not automatically move the primary objective away from mathematical PCM production.
+8. Do not build runtime binaries from the documentation branch.
 
-## 1. Control configuration A — immutable reference
+## 1. Historical best stack H-6d and separate A-F32 control
 
-- Meaning: original DAC path with F32 weights and F32 arithmetic.
-- Candidate source association: `78fd4dbc32362285a06e9f43ac4b229369c0423e`, branch `feature/brat-resource-orchestrator`, CI #200 / run `50558694738` succeeded for that SHA.
-- Best recorded user run: session `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, run #7 / epoch `1797787884`; 640 ms audio produced in about 1,255–1,310 ms; RTF approximately 1.96–1.98.
-- Recorded conditions: 4 threads, `arm_dotprod=1`, legacy `experimentalArmF16F32=true` setting in that historical build, Codec threads 4; profiler identified 26 DAC Conv2D operations as F32.
-- Provenance caveat: the historical session log does not embed Git SHA, app version or CI run ID. The association to 78fd4dbc is the best recorded source candidate, not cryptographic APK-to-log proof.
-- This is the reference, not a claim that every optional runtime switch in that old build should be restored. In particular, the ARM custom vector-dot path was later tested and rejected; stock GGML dispatch is the current policy.
-- **Never relabel commit `83933af` as A.** It is B.
+### H-6d — selected base for the SnakeBeta ON/OFF experiment
 
-### Rejected precision branches — keep separate
+- Session: 6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d, started 2026-12-20T17:31:24Z.
+- Runtime markers prove the run used arm_dotprod=1 capability, BRAT_ARM_F16F32_HIT (ggml_vec_dot_f16_f32), BRAT_SNAKE_NEON_HIT (F32_polynomial_sin2), CPU backend and 4 requested GGML threads with no Talker/Codec split.
+- Best-supported source: d5822c2cdd9e1267f3c24feff758f1aa654f528c on feature/brat-resource-orchestrator.
+- CI: Voice System CI #283, run 50656592613, successful. APK artifact 17377958167, SHA-256 74a814866a7bba3331f84568dcd24e3f48cf7680d04eed674630573f6367ba33, created two minutes before the session began. Strong source/build association; not cryptographic proof because the JSONL does not embed the APK SHA.
+- Actual end-to-end result: 3.76 s audio, native duration 9,327 ms, native RTF 2.481 and app RTF 2.532. The 1.96–1.98 figure describes chunk cadence relative to 640 ms audio chunks, not total-session RTF.
+- d5822c2 retains F16F32 and custom F32 NEON SnakeBeta. It removes the custom runtime K-quant SDOT wrapper; arm_dotprod=1 is a capability marker, not proof of a separate Q8 SDOT experiment.
+- This is the chosen baseline for isolating SnakeBeta. Do not rebuild it as pure F32 or remove F16F32.
 
-**B — F16 DAC weights / F32 activations:** source `83933af97dfc08cbf531f17e2226d507cbb2df2f`, CI #429 / run `51177239524`; 4T mean app RTF 2.699 (10 syntheses), 8T 3.111 (10). This is not a clean A/B performance comparison. Runtime logs lacked all expected 30 weight markers. Do not promote.
+### A-F32 — separate strict arithmetic control
 
-**C — F16 activation/intermediate tunnel:** source `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`, CI #463 / run `51211801883`. SnakeBeta F32 mean RTF 3.072; SnakeBeta F16 3.380. F16 SnakeBeta was ~10% worse within C. This does not answer the isolated SnakeBeta question on A. Full F16 tunnel is paused/rejected.
+- Definition: DAC weights, activations, intermediates, outputs and calculations all F32.
+- A-F32 was not used by session 6d9 and is not the immediate baseline for the SnakeBeta test.
+- Keep it available as a separate future control if a question specifically requires strict all-F32 DAC arithmetic.
+
+### Earlier precision branches — keep separate
+
+**B — F16 DAC weights / F32 activations:** source 83933af97dfc08cbf531f17e2226d507cbb2df2f, CI #429 / run 51177239524; 4T mean app RTF 2.699 (10 syntheses), 8T 3.111 (10). Runtime logs lacked all expected 30 weight markers. Do not promote.
+
+**C — F16 activation/intermediate tunnel:** source a3556d5ef58c4d16784ab067fec7a86496a3f3d8, CI #463 / run 51211801883. SnakeBeta F32 mean RTF 3.072; SnakeBeta F16 3.380. F16 SnakeBeta was ~10% worse within C. This does not answer the isolated SnakeBeta question on H-6d. Full F16 tunnel remains parked/rejected.
 
 ## 2. MATH — compute kernels and numeric operations
 
