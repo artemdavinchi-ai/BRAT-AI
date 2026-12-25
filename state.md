@@ -111,3 +111,12 @@ The next approved work is a separate SnakeBeta comparison across two bases. The 
 3. **Phase 3: compare.** Compare ON-vs-OFF deltas within each base, then compare those deltas across bases. Never merge raw RTF baselines or assume SB's effect transfers between bases.
 
 Keep the two phases' logs/reports separate in the user's planned local folder. Suggested structure and the full measurement protocol are in [SB-CROSS-BASELINE-2026-12-26.md](docs/experiments/SB-CROSS-BASELINE-2026-12-26.md). This is a plan only: no SB device result is claimed. Verify exact source/artifact identity before patching either base; stop if provenance is uncertain. Four threads remain default; no DAC/CPU/AudioTrack or unrelated changes may be bundled.
+
+
+## Active execution — SB Phase 1 clean reference (2026-12-26)
+
+- Source branch: `experiment/sb-cross-baseline-clean-1145-2026-12-26`, based on exact clean-reference source commit `ebfc6b9062f7bb9176903bc775d8dc531bfb71e0` (the 1144 recovery build, CI #468, artifact `17875181080`).
+- SB runtime switch and on-device panel control have been added. OFF is the default scalar `sinf` reference; ON selects the F32 NEON polynomial path. The diagnostic journal records requested mode and actual native path markers.
+- App version is bumped to 1145 / `0.3.5.10.3`. Voice CI #469 (run `51858743807`) is the validation gate; do not install or benchmark before it is green and the signed APK artifact is verified.
+- The current base source still contains the legacy ARM F16×F32 switch control; leave it OFF for all SB runs. Keep CPU threads explicitly at 4, fixed seed/text/speaker and all other settings unchanged.
+- Full details and folder/report separation are in `docs/experiments/SB-CROSS-BASELINE-2026-12-26.md`. No on-device SB result is claimed yet.
