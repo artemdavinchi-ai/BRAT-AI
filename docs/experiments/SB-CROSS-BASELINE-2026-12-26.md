@@ -76,3 +76,36 @@ Keep each base's raw logs and report separate. Store the exact APK/build provena
 - Do not bundle the switch with an optimization or unrelated cleanup.
 - Do not merge the experiment switch into either reference baseline by default. Keep experiment branches/artifacts identifiable and preserve the original bases.
 - If the exact source/artifact identity for either base cannot be established, stop and resolve provenance before patching it.
+
+
+## Phase 1 implementation record — clean best-RTF base
+
+**Recorded:** 2026-12-26  
+**Status:** source changes pushed; CI #469 was running at the time of this record; no APK or on-device SB result is claimed yet.
+
+### Reference build provenance
+
+- Base source commit: `ebfc6b9062f7bb9176903bc775d8dc531bfb71e0` (restored from the `78fd4dbc32362285a06e9f43ac4b229369c0423e` clean-reference source).
+- Base branch used for recovery: `recovery/rtf-2.235-baseline-1144-2026-12-26`.
+- Base Voice CI run: #468, run ID `51853234845`, completed successfully.
+- Base artifact: `brat-voice-release-apk`, artifact ID `17875181080`, SHA-256 digest of artifact ZIP `22aaec6c443e7a80d5c7a7ce4d70eab11c6ca7210d5e0f54ed4d2de8cf745436`.
+- Base app version: versionCode 1144, versionName `0.3.5.10.2`.
+- Recorded reference performance for source `78fd4dbc`: native RTF 2.217 / app RTF 2.235 / first chunk 509 ms. This is the current chosen working base for Phase 1; it is not proof of the separately recalled historical pre-DAC result below 2.0.
+
+### SB implementation branch
+
+- Branch: `experiment/sb-cross-baseline-clean-1145-2026-12-26`.
+- SB source change is based directly on `ebfc6b9062f7bb9176903bc775d8dc531bfb71e0`; baseline branch/main was not modified.
+- App version bumped to versionCode 1145 / versionName `0.3.5.10.3`.
+- Added an explicit SnakeBeta NEON ON/OFF control in the Qwen runtime smoke-test panel. Default is **OFF**, selecting the scalar `sinf` reference. ON selects the experimental F32 NEON polynomial implementation.
+- Select the mode before loading Qwen. The toggle is locked while the model is resident; release and reload to switch modes between test groups.
+- Runtime request marker: `[BRAT_SNAKE_NEON_REQUEST]`. Actual path proof: `[BRAT_SNAKE_NEON_HIT]` for NEON execution and `[BRAT_SNAKE_NEON_OFF]` for scalar reference execution. The diagnostic journal records requested state, hit counts, and whether the requested path was actually observed.
+- The streaming-lane dimension support required by the fused SnakeBeta kernel is included as part of this SB implementation so the marker can prove execution in the streaming codec graph. It is common to ON and OFF runs; ON/OFF selects the arithmetic path inside the same fused operation.
+- The legacy ARM F16×F32 control is still present in the recovered 1144 source/UI, although OFF is its default. Keep it OFF throughout this SB series; do not change it during either ON/OFF pair. It was not modified by this SB patch.
+
+### CI and test status
+
+- SB build commit: `de32ec43c44b79fe9d431f2a64b27146ea7aa068`.
+- Voice CI run: #469, run ID `51858743807`; it was in progress when this record was written.
+- Do not install or benchmark until CI #469 is completed successfully and its signed APK artifact is verified.
+- No POCO synthesis, performance result, audio-quality result, or thermal result is claimed yet.
