@@ -7,6 +7,7 @@ on:
       - feature/brat-voice-system
       - feature/brat-qwen3-tts-prototype
       - feature/brat-resource-orchestrator
+      - recovery/h6d-baseline-1143-2026-12-26
   pull_request:
     branches:
       - main
@@ -43,7 +44,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Prepare signing key
         env:
