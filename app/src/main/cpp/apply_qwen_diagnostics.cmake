@@ -1217,6 +1217,78 @@ if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_POLY_V1")
     message(STATUS "BRAT ARM NEON: fused F32 SnakeBeta polynomial path enabled with scalar fallback.")
 endif()
 
+# Runtime ON/OFF selector for the proven F32 NEON SnakeBeta implementation.
+# ON executes the polynomial NEON path; OFF executes the original scalar sinf reference.
+set(BRAT_GGML_OPS_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ops.cpp")
+file(READ "${BRAT_GGML_OPS_CPP}" BRAT_GGML_OPS_SOURCE)
+if(NOT BRAT_GGML_OPS_SOURCE MATCHES "BRAT_SNAKE_NEON_RUNTIME_SWITCH_V1")
+    set(BRAT_SNAKE_RUNTIME_INCLUDE_OLD [=[
+#include <type_traits>
+#if defined(__ANDROID__) && defined(__aarch64__)
+]=])
+    set(BRAT_SNAKE_RUNTIME_INCLUDE_NEW [=[
+#include <type_traits>
+#include <atomic>
+// BRAT_SNAKE_NEON_RUNTIME_SWITCH_V1: call-scoped runtime selector.
+static std::atomic<bool> brat_snake_neon_enabled{true};
+extern "C" void ggml_brat_snake_neon_set_enabled(bool enabled) {
+    brat_snake_neon_enabled.store(enabled, std::memory_order_relaxed);
+}
+#if defined(__ANDROID__) && defined(__aarch64__)
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_RUNTIME_INCLUDE_OLD}" BRAT_SNAKE_RUNTIME_INCLUDE_OFFSET)
+    if(BRAT_SNAKE_RUNTIME_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake runtime switch: include anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_RUNTIME_INCLUDE_OLD}" "${BRAT_SNAKE_RUNTIME_INCLUDE_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_RUNTIME_IF_OLD [=[
+        if constexpr (std::is_same_v<elem_t, float>) {
+            static thread_local bool brat_snake_neon_hit_reported = false;
+]=])
+    set(BRAT_SNAKE_RUNTIME_IF_NEW [=[
+        if constexpr (std::is_same_v<elem_t, float>) {
+            if (brat_snake_neon_enabled.load(std::memory_order_relaxed)) {
+            static thread_local bool brat_snake_neon_hit_reported = false;
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_RUNTIME_IF_OLD}" BRAT_SNAKE_RUNTIME_IF_OFFSET)
+    if(BRAT_SNAKE_RUNTIME_IF_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake runtime switch: vector path anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_RUNTIME_IF_OLD}" "${BRAT_SNAKE_RUNTIME_IF_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+
+    set(BRAT_SNAKE_RUNTIME_ELSE_OLD [=[
+        } else
+#endif
+        {
+            for (int64_t t = 0; t < T; t++) {
+]=])
+    set(BRAT_SNAKE_RUNTIME_ELSE_NEW [=[
+            } else {
+                static thread_local bool brat_snake_neon_off_reported = false;
+                if (!brat_snake_neon_off_reported) {
+                    GGML_LOG_INFO("[BRAT_SNAKE_NEON_OFF] path=scalar_sinf_reference\\n");
+                    brat_snake_neon_off_reported = true;
+                }
+                for (int64_t t = 0; t < T; t++) {
+                    const float xi = xc[t];
+                    const float si = sinf(ac * xi);
+                    yc[t] = xi + si * si * bc;
+                }
+            }
+        } else
+#endif
+        {
+            for (int64_t t = 0; t < T; t++) {
+]=])
+    string(FIND "${BRAT_GGML_OPS_SOURCE}" "${BRAT_SNAKE_RUNTIME_ELSE_OLD}" BRAT_SNAKE_RUNTIME_ELSE_OFFSET)
+    if(BRAT_SNAKE_RUNTIME_ELSE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT Snake runtime switch: scalar fallback anchor changed.")
+    endif()
+    string(REPLACE "${BRAT_SNAKE_RUNTIME_ELSE_OLD}" "${BRAT_SNAKE_RUNTIME_ELSE_NEW}" BRAT_GGML_OPS_SOURCE "${BRAT_GGML_OPS_SOURCE}")
+    file(WRITE "${BRAT_GGML_OPS_CPP}" "${BRAT_GGML_OPS_SOURCE}")
+endif()
+
 
 
 # Extend the fused SnakeBeta CPU kernel to the batched streaming codec graph.
