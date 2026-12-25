@@ -20,9 +20,9 @@ android {
 
         // Continue the app-wide installable version sequence after versionCode 1135.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1142
+        versionCode = 1147
         // Per-run ARM F16xF32 path markers are included in this diagnostic build.
-        versionName = "0.3.5.10.0"
+        versionName = "0.3.5.10.5"
         buildConfigField("String", "BRAT_GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
         buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"${System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
         buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
