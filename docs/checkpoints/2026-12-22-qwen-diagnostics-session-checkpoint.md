@@ -542,3 +542,31 @@ Continue with 4 threads by default. For each new optimization, include an 8-thre
 3. Confirm no DAC convolution weight is loaded through the legacy F32 path and the ARM switch/custom kernel is absent.
 4. Run 5–10 syntheses at 4 CPU threads with the journal mode and all other settings unchanged.
 5. Compare DAC/Codec timing, app/native RTF, playback integrity and voice quality; update `state.md` and the optimization inventory with measured results only.
+
+## 16. Checkpoint — Config A F16-weight rejection and SnakeBeta cross-test (2026-12-26)
+
+### Config A: final disposition of F16 DAC weights
+
+- Config A means **F16 DAC convolution weights with F32 activations/intermediates/accumulation and F32 computation**. The F16 weights are converted to F32 for the compute path.
+- The reduced weight storage improves memory use, but the F16→F32 conversion introduces execution overhead and worsens the speed objective. The user has decided that the memory saving is not worth the performance cost.
+- **Decision: reject F16 DAC weights for the speed-focused BRAT Voice path. Return to an F32-weight configuration.** Keep the F16 implementation, reports and raw logs as historical experiment evidence; do not delete or silently relabel them.
+- The attempted fully-F16 tunnel was not achieved because GGML matrix multiplication remained on the F32 path. Config A must not be described as fully-F16 compute.
+- This decision is independent of the hot 42 °C test below: the conversion overhead and memory/performance trade-off were already known before that thermally degraded series.
+
+### SnakeBeta ON/OFF result on Config A
+
+- Dedicated report: [experiment-config-a-f16weights-snakebeta-results-2026-12-26.md](../activity/experiment-config-a-f16weights-snakebeta-results-2026-12-26.md).
+- Raw latest log: [ConfA v16s32 sbOnOff.jsonl](../../scrin/ConfA%20v16s32%20sbOnOff.jsonl).
+- The observed SB effect is small and variable, approximately **1–3%**. This does not establish a stable, repeatable end-to-end speedup.
+- Compatibility/audio-quality implications remain **inconclusive**; this performance comparison does not prove broad compatibility or incompatibility.
+- The latest series is thermally confounded. The user reports earlier tests around **26 °C**, while the phone reached approximately **42 °C** during the final test after the USB-powered cooler was disconnected for charging.
+- The hot series shows RTF degradation, with the final hot run reaching approximately 3.4 native RTF. CodecDecode also rose materially in the hot portion. Thermal throttling is a plausible contributor; therefore this is recorded as an observed regression under elevated temperature, **not** as a clean A/B result attributing the slowdown to SB or a precise Config A penalty.
+- Do not compare the 42 °C result directly with 26 °C runs as if thermal conditions were matched.
+
+### Operating decision
+
+1. F16 DAC weights are out of the speed-focused configuration; F32 weights are the target.
+2. SB remains an unproven, small-effect optimization (roughly 1–3% variation); no compatibility conclusion is claimed.
+3. Preserve the Config A/SB experiment and its logs as historical evidence.
+4. Any future SB check should be performed on the chosen F32-weight configuration with matched temperature, interleaved/randomized ON/OFF order, and the permanent FULL/SUMMARY journal capability retained.
+5. Keep the final-only detailed journal dump behavior; do not change journal architecture as part of this decision.
