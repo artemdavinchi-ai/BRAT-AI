@@ -4,7 +4,7 @@ This directory is the project knowledge base.
 
 ## Sections
 
-- [Project status](PROJECT.md) — implemented capabilities and known boundaries.
+- [Project status and canonical BRAT Voice checkpoint](PROJECT.md) — single cross-branch source of truth for current project state, decisions and next actions.
 - [Activity journals](activity/) — automatically generated, separate Markdown journal for each Git branch.
 - [GitHub events](activity/events.md) — pull request and issue lifecycle events recorded on `main`.
 - [Architecture decisions](decisions/) — accepted and proposed technical decisions.
