@@ -542,3 +542,259 @@ Continue with 4 threads by default. For each new optimization, include an 8-thre
 3. Confirm no DAC convolution weight is loaded through the legacy F32 path and the ARM switch/custom kernel is absent.
 4. Run 5–10 syntheses at 4 CPU threads with the journal mode and all other settings unchanged.
 5. Compare DAC/Codec timing, app/native RTF, playback integrity and voice quality; update `state.md` and the optimization inventory with measured results only.
+
+## 16. Checkpoint — Config A F16-weight rejection and SnakeBeta cross-test (2026-12-26)
+
+### Config A: final disposition of F16 DAC weights
+
+- Config A means **F16 DAC convolution weights with F32 activations/intermediates/accumulation and F32 computation**. The F16 weights are converted to F32 for the compute path.
+- The reduced weight storage improves memory use, but the F16→F32 conversion introduces execution overhead and worsens the speed objective. The user has decided that the memory saving is not worth the performance cost.
+- **Decision: reject F16 DAC weights for the speed-focused BRAT Voice path. Return to an F32-weight configuration.** Keep the F16 implementation, reports and raw logs as historical experiment evidence; do not delete or silently relabel them.
+- The attempted fully-F16 tunnel was not achieved because GGML matrix multiplication remained on the F32 path. Config A must not be described as fully-F16 compute.
+- This decision is independent of the hot 42 °C test below: the conversion overhead and memory/performance trade-off were already known before that thermally degraded series.
+
+### SnakeBeta ON/OFF result on Config A
+
+- Dedicated report: [experiment-config-a-f16weights-snakebeta-results-2026-12-26.md](../activity/experiment-config-a-f16weights-snakebeta-results-2026-12-26.md).
+- Raw latest log: [ConfA v16s32 sbOnOff.jsonl](../../scrin/ConfA%20v16s32%20sbOnOff.jsonl).
+- The observed SB effect is small and variable, approximately **1–3%**. This does not establish a stable, repeatable end-to-end speedup.
+- Compatibility/audio-quality implications remain **inconclusive**; this performance comparison does not prove broad compatibility or incompatibility.
+- The latest series is thermally confounded. The user reports earlier tests around **26 °C**, while the phone reached approximately **42 °C** during the final test after the USB-powered cooler was disconnected for charging.
+- The hot series shows RTF degradation, with the final hot run reaching approximately 3.4 native RTF. CodecDecode also rose materially in the hot portion. Thermal throttling is a plausible contributor; therefore this is recorded as an observed regression under elevated temperature, **not** as a clean A/B result attributing the slowdown to SB or a precise Config A penalty.
+- Do not compare the 42 °C result directly with 26 °C runs as if thermal conditions were matched.
+
+### Operating decision
+
+1. F16 DAC weights are out of the speed-focused configuration; F32 weights are the target.
+2. SB remains an unproven, small-effect optimization (roughly 1–3% variation); no compatibility conclusion is claimed.
+3. Preserve the Config A/SB experiment and its logs as historical evidence.
+4. Any future SB check should be performed on the chosen F32-weight configuration with matched temperature, interleaved/randomized ON/OFF order, and the permanent FULL/SUMMARY journal capability retained.
+5. Keep the final-only detailed journal dump behavior; do not change journal architecture as part of this decision.
+
+## 17. Authoritative optimization roadmap — 2026-12-26
+
+This is the user's current authoritative plan. Follow this staged order and update this checkpoint whenever a plan step or substep is completed. Do not ask the user to restate or reconfirm this roadmap.
+
+### Stage I — MATH: optimize the computations themselves
+
+Work through these four independent substeps:
+
+1. **Talker** — optimize the Talker stage's decoding and mathematical operations.
+2. **CodePredictor** — optimize CodePredictor and its code-production computations.
+3. **Codec Production** — optimize the codec production stage.
+4. **Codec Decoder** — optimize the codec decoder stage.
+5. **Individual GGML operations (profile-driven)** — inspect profiling data and optimize expensive primitives such as `MUL_MAT`, `CONV_2D`, and any other operations shown to be significant. This is a separate substep, not an assumption that these two operations are necessarily the only targets.
+
+Keep the four model-stage substeps distinct from the profile-driven individual-GGML-operations substep. Select concrete kernels/operations from measured profiles rather than guessing.
+
+### Stage II — CPU: distribute computation across CPU clusters
+
+Work through these two independent substeps:
+
+1. **Stage placement across clusters** — test placement of Talker and Codec stages on the available CPU clusters; establish which cluster placement is best for each workload/stage.
+2. **Thread distribution across clusters** — test how many threads to assign to each cluster and how to distribute them. Evaluate combinations to find the placement/thread allocation that gives the best end-to-end result without harmful contention between concurrent stages.
+
+The objective of Stage II is to find the most productive stage placement and thread distribution for this device, based on measured results.
+
+### Experimental rules for both stages
+
+- Use the already established clean F32 baseline. Its identity is settled in the project history; do not ask the user to choose or reconfirm the baseline.
+- Change one optimization variable at a time. Keep all other relevant settings fixed.
+- Use repeated comparable runs, record temperature/thermal state, and compare against the fixed clean baseline.
+- Profile first; prioritize work by measured contribution to total latency/RTF.
+- Keep MATH changes separate from CPU placement/thread-allocation changes.
+- Preserve the permanent FULL/SUMMARY journal capability and its final-only dump behavior in every build.
+- Record each completed step, implementation/build provenance, test conditions, results, decision, and next substep in this checkpoint. Update it after every completed plan step/substep, not only at the end of a stage.
+
+### Current position
+
+- Roadmap defined and user-confirmed.
+- Stage I (MATH): not yet started under this roadmap.
+- Stage II (CPU): not yet started under this roadmap.
+- Immediate work remains the controlled thermal-influence check on the established clean F32 baseline; record its result before beginning the optimization substeps.
+
+
+## 18. Talker optimization subplan — isolated technologies and combination tree (2026-12-26)
+
+The user has refined Stage I / Talker into a dedicated sequence. This plan is authoritative for the Talker substep and must be followed before moving to CodePredictor.
+
+### Three primary technologies
+
+Evaluate these three independently, one at a time:
+
+1. **A — Gate-Up / SwiGLU computation fusion (packed Gate-Up).**
+   - Goal: combine the Gate and Up projections/work where the architecture and tensor layout permit it, reducing separate operation and intermediate-tensor overhead.
+   - There was an earlier implementation, later disabled; it is not accepted as proof that the approach is ineffective. Inspect that implementation and its failure/disable history first, then compare it with sound implementations in other existing projects before designing a corrected implementation.
+2. **B — GEMM / matrix-multiplication optimization.**
+   - First map the actual Talker matrix-multiplication workload: operation shapes, tensor types/layouts, selected GGML kernels, and measured time share.
+   - Compare candidate approaches and their implementation in other projects before changing code.
+   - Keep Talker-local changes distinct from a general-purpose GGML `MUL_MAT` kernel rewrite. A generic primitive optimization belongs to the separate Stage I profile-driven individual-GGML-operations substep unless the change is demonstrably local to Talker.
+3. **C — KleidiAI / ARM DotProd / SDOT path.**
+   - Establish which Talker operations and quantized data formats can actually use the path, and verify real dispatch/hit coverage rather than relying on compile-time availability.
+   - Inspect existing implementation and prior measurements, then compare with external project implementations before making a change.
+   - Treat this as a separate candidate from the deferred ARM NEON FP16×F32 Vector Dot experiment below.
+
+### Required workflow for each primary technology
+
+For A, then B, then C:
+
+1. Inspect our current implementation, previous attempts, commits and logs. Identify exactly what was done before and why it was disabled, inconclusive or unsuccessful.
+2. Find and examine relevant implementations in existing external projects. Prefer source code and technical documentation over claims or benchmark headlines. Record what the implementation changes, prerequisites, data types/layouts, correctness constraints and reported trade-offs.
+3. Compare the external design with our Talker/GGML execution path. State the expected benefit and concrete failure/regression risks before coding.
+4. Implement only this one technology. Do not bundle another optimization, CPU scheduling change, thread-count change or pipeline modification.
+5. Verify that the intended path actually executes. Check numerical correctness, synthesis stability, audio quality and end-to-end performance.
+6. Run repeated comparable tests against the established clean F32 baseline, holding the permanent journal mode and other settings constant and recording device temperature/thermal state.
+7. Record source references, implementation details, commit/build provenance, raw logs, measurements, conclusion and keep/reject decision before proceeding to the next technology.
+
+### Combination tree after independent A/B/C results
+
+Do not start combination testing until all three primary technologies have individual results. Test each directed pair as a fresh controlled configuration, because implementation order may affect integration and performance:
+
+- A → B
+- B → A
+- A → C
+- C → A
+- B → C
+- C → B
+
+Then test the three-way combination A + B + C, provided the pairwise results and correctness checks justify it. Compare all combinations against the same clean F32 baseline; do not compare only against the immediately preceding modified build. Preserve each configuration and its provenance so that a better result can be reproduced or rolled back.
+
+The final Talker configuration may be one technology, a pair, or all three. Do not assume that stacking every optimization is automatically best.
+
+### Deferred ARM experiment
+
+- Defer **ARM NEON FP16×F32 Vector Dot**. Its previous isolated results were conflicting and did not establish reliable standalone benefit.
+- Do not spend the first Talker optimization cycle re-running it alone.
+- After A/B/C have been tested individually and in combinations, add this ARM vector-dot path to the best-performing justified configuration(s) and measure whether it provides an additional benefit in combination.
+- Keep this deferred vector-dot experiment conceptually separate from candidate C (KleidiAI / DotProd / SDOT); do not silently merge their names or evidence.
+
+### Scope and controls
+
+- This subplan is part of Stage I (MATH), Talker only. CPU cluster placement, thread allocation, affinity and pipeline/scheduling changes remain outside this substep and belong to their designated later stages.
+- Profiling Talker's `MUL_MAT` workload is allowed here to understand the stage. A broad GGML primitive rewrite remains reserved for the separate profile-driven GGML-operations substep.
+- The clean F32 baseline already established in project history remains the control. Do not substitute Config A/F16 DAC weights or ask the user to select the baseline again.
+- Preserve the permanent FULL/SUMMARY journal capability and final-only dump behavior in every build.
+- Update this checkpoint after each technology's independent result and after each completed combination test. Do not wait until the entire Talker substep is finished.
+
+### Current Talker position
+
+- Plan split into three primary independent technologies: A (Gate-Up/SwiGLU fusion), B (GEMM/MUL_MAT), C (KleidiAI/DotProd/SDOT).
+- ARM NEON FP16×F32 Vector Dot deferred until after the primary technology and combination matrix.
+- No new Talker optimization implementation or benchmark is claimed by this planning entry.
+- Next action: begin the A investigation—inspect our prior Gate-Up/SwiGLU implementation and compare it with external project implementations before proposing a new implementation.
+
+
+## 19. Gate-Up integration decision — separate A/B procedures and fallback kernel branch (2026-12-26)
+
+This section refines the Talker A technology from Section 18 and is authoritative for the Gate-Up work.
+
+### Overall decision
+
+Do not begin by writing a fully specialized custom CPU kernel. That is a separate contingency branch, considered only if both integration approaches A and B fail to deliver a worthwhile, correct result.
+
+Prepare and evaluate two independent integration procedures:
+
+- **Branch A — packed Gate-Up projection:** combine the Gate and Up weights in the loader, execute one combined `MUL_MAT`, split the projection result into Gate and Up views, then retain the existing `SwiGLU` graph operation.
+- **Branch B — Gate-Up + SwiGLU graph/backend fusion:** integrate the two projections with the `SiLU(Gate) × Up` operation so the graph/backend can avoid materializing full Gate and Up intermediate tensors, if the existing GGML execution model permits this without sacrificing critical optimized matrix-multiplication paths.
+
+These are separate implementations and must have separate integration plans, branches/build provenance, validation and measurements. Do not combine A and B in one experiment.
+
+### Branch A preparation and implementation procedure
+
+1. Inspect the existing Talker loader, Gate/Up tensor naming, tensor dimensions, GGUF storage types, row layout, alignment and weight-loading lifetime.
+2. Inspect the Talker graph at the exact projection call sites. Confirm input/output shapes for both single-token decode and multi-token/prefill execution.
+3. Reconstruct the packed-weight loader transformation and prove that the packed tensor preserves the original Gate and Up row order and byte representation for every supported tensor type.
+4. Check allocation/ownership, fallback behavior, incompatible types/shapes, offsets, row sizes, strides and tensor lifetimes. Do not assume concatenation is safe merely because the two tensors have matching dimensions.
+5. Change only the loader and graph representation required for A. Keep the existing SwiGLU operation and all unrelated compute/runtime settings unchanged.
+6. Verify graph structure and actual execution markers on-device; confirm that one combined projection executes and the fallback is not silently being used.
+7. Compare combined projection outputs and post-SwiGLU outputs against the original two-projection F32 graph, including max/mean absolute error, relative error, NaN/Inf checks and output shape/layout.
+8. Only after numerical equivalence is established, run repeated on-device tests and assess end-to-end RTF, TTFA/first chunk, stage timings, PCM integrity, synthesis completion and audible speech quality.
+
+### Branch B preparation and implementation procedure
+
+1. Map the exact Gate/Up projection and SwiGLU graph dependencies and determine where the two projection results are currently materialized.
+2. Inspect GGML graph scheduling and CPU backend constraints to establish whether a fused graph operation can compute both dot products and emit `SiLU(Gate) × Up` without losing the optimized kernels currently used by `MUL_MAT`.
+3. Evaluate the impact separately for single-token decode and multi-token/prefill shapes.
+4. Preserve the original F32 computation semantics and explicitly document any changed accumulation/order/rounding behavior.
+5. Implement B independently of A. Do not assume that a fused operation is faster: compare saved intermediate writes/reads and graph overhead against possible loss of optimized GEMM kernels, parallelism or cache behavior.
+6. Apply the same graph-execution, numerical, PCM, stability, end-to-end and listening checks required for A.
+
+### Diagnostic journal requirements for both branches
+
+The permanent FULL/SUMMARY journal capability and final-only dump remain mandatory. Extend the journal only where necessary to capture:
+
+- separate Gate projection, Up projection, combined projection and SwiGLU timings where applicable;
+- tensor shapes, element counts, data types, strides/layout and selected kernel/backend path;
+- loader packing/validation result and fallback reason;
+- graph operation counts and markers proving the intended path executed;
+- pre-SwiGLU Gate/Up comparison data or bounded numerical summaries, plus post-SwiGLU output error metrics against the F32 reference;
+- NaN/Inf, min/max and suitable RMS/error statistics without forcing expensive full-tensor scans into the compute hot path;
+- downstream Talker, CodePredictor/codec stage timings, PCM chunk production/integrity and end-to-end synthesis metrics;
+- synthesis errors, dropped chunks/events, playback starvation/underruns and device thermal state.
+
+Capture compact counters/timers during computation; defer expensive formatting, serialization and the complete diagnostic dump until the run ends. Do not let FULL/SUMMARY change the actual compute path. Avoid logging every tensor element or adding heavy per-element instrumentation to the hot path.
+
+### Acceptance gates
+
+A candidate does not pass merely because its isolated projection is faster.
+
+1. **Structural correctness:** loader, tensor layout and graph are verified; intended path demonstrably executes.
+2. **Numerical correctness:** outputs remain within an explicitly measured tolerance against the original F32 reference, with no NaN/Inf or shape/layout errors.
+3. **Speech integrity:** PCM remains valid and complete; synthesized speech is intelligible and has no material new artifacts.
+4. **Runtime stability:** repeated long and normal syntheses complete without Talker decode errors, crashes or hangs.
+5. **End-to-end value:** repeated comparable phone runs show a worthwhile improvement in full synthesis/RTF, not just a local operation timing win. Record temperature and all relevant fixed settings.
+
+A failure at an earlier gate blocks performance claims.
+
+### Separate contingency branch — fully specialized kernel
+
+- A custom specialized Gate-Up/SwiGLU kernel is **not** the next step after A or an intermediate between A and B.
+- It is a separate fallback direction, opened only after the independent A and B procedures have been implemented/evaluated and neither provides an acceptable result.
+- Before opening it, record why A and B failed or were insufficient and define the concrete performance opportunity that justifies bypassing existing GGML kernels.
+- If opened, it receives its own design, correctness tests, dispatch verification, build provenance and on-device benchmark series.
+
+### Current position and next action
+
+- The decision to keep A and B separate, and to defer a fully specialized kernel, is confirmed.
+- No new implementation, source change, build or on-device result is claimed by this checkpoint entry.
+- Prepare Branch A first: inspect the actual loader and Talker graph on the established clean F32 baseline, map shapes/types/layouts for decode and prefill, and produce the concrete integration design before changing code.
+
+
+## 20. Branch A preparation findings — 2026-12-26
+
+### Branch and immutable control
+
+- Created working branch `optimization/talker-gate-up-a-2026-12-26` directly from the frozen clean F32 source commit `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
+- The preservation branch `baseline/dac-f32-known-good-2026-12-23` remains untouched. Do not branch from the Config A/F16 experiment.
+- Preparation passport: [talker-gate-up-branch-a-preparation-2026-12-26.md](../activity/talker-gate-up-branch-a-preparation-2026-12-26.md).
+- Branch creation and documentation do not constitute an implementation or benchmark.
+
+### Exact pinned upstream source inspected
+
+BRAT's Android CMake pins `ServeurpersoCom/qwentts.cpp@f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`.
+
+At this revision:
+
+- `src/talker-weights.h` stores separate `gate_proj_w`, `up_proj_w`, and `down_proj_w` pointers in `TalkerMLP`.
+- The loader reads `talker.blk.{layer}.ffn_gate.weight` and `talker.blk.{layer}.ffn_up.weight` independently.
+- `src/talker-forward.h` contains two equivalent MLP graph call sites: prefill and batched decode. Both build separate Gate and Up `ggml_mul_mat` nodes followed by `ggml_swiglu_split`; the down projection remains downstream.
+- The upstream source already has `gf_load_qkv_fused` in `src/gguf-weights.h`. It validates matching inner dimension and type, allocates a combined tensor and queues the source row-byte ranges at consecutive offsets. This is the closest local precedent for packed Gate-Up weights.
+- The upstream graph comments that CUDA can fuse the adjacent Gate/Up/GLU sequence. BRAT's Android build is configured for GGML CPU, with CUDA/Vulkan disabled; therefore this CUDA fusion comment does not prove that the POCO CPU path already performs the same fusion.
+- Current BRAT `apply_qwen_diagnostics.cmake` operation timing is scoped to the codec/DAC stage. Talker Gate/Up/SwiGLU timing and path proof are not yet present.
+
+### Branch A design constraints
+
+1. Reuse the QKV packing pattern only after strict Gate/Up source shape, type, row-size, byte-offset and alignment checks.
+2. Keep a safe separate-weight fallback for incompatible tensors; record the reason explicitly.
+3. Change both prefill and batched decode graph call sites consistently.
+4. Derive split-view shapes/strides/offsets from the actual graph input; do not hardcode token/batch width.
+5. Preserve the existing `ggml_swiglu_split` and down-projection path.
+6. Read actual tensor types from the runtime GGUF/logs; do not assume every tensor in a Q4_K_M model has the same quantization type.
+7. Add Talker-specific operation timers and proof markers without changing the FULL/SUMMARY compute path or moving expensive scans/serialization into the hot path.
+8. Numerical and speech-integrity gates precede all performance claims.
+
+### Current position
+
+- Branch A preparation is complete at the source-mapping/design level.
+- No source implementation, CMake transformation, Kotlin/JNI change, APK build, phone test or performance result has been made.
+- Next: implement the isolated loader + graph transformation and minimal Talker journal coverage on `optimization/talker-gate-up-a-2026-12-26`, then build and validate structure/numerics before on-device performance testing.
