@@ -22,9 +22,9 @@ android {
         // Do not derive versionCode from this feature branch's isolated Actions run number.
         versionCode = 1153
         versionName = "0.3.5.11.3"
-        buildConfigField("String", "BRAT_GIT_SHA", "\"\u0024{System.getenv("GITHUB_SHA") ?: "local"}\"")
-        buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"\u0024{System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
-        buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"\u0024{System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GIT_SHA", "\"\${System.getenv("GITHUB_SHA") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"\${System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"\${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
     }
 
     signingConfigs {
