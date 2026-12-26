@@ -255,3 +255,14 @@
 > docs: correct assistant protocol link
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:30:53+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`3e00bf7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3e00bf71862fdf2320897f812de15162d0b3ce75)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): add thermal test result to optimization atlas
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
