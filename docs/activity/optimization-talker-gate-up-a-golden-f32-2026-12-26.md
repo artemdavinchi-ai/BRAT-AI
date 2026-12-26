@@ -24,3 +24,14 @@
 > ci(voice): enable golden F32 Gate-Up branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:59:53+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`c2dd847`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c2dd84779f7db41a8d9407f26cb70f93b689884a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag(voice): preserve FULL/SUMMARY journal capability on golden F32 branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
