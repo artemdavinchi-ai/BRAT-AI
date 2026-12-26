@@ -231,3 +231,15 @@ Implementation was re-enabled for the target ARM route and versioned as app buil
 > chore(voice): bump Group B test build to 1151
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## 2026-12-26 — paired ARM Q4_K executor implementation
+
+- Replaced the earlier sequential Gate/Up vec_dot calls with a paired ARM Q4_K/Q8_K routine injected into the pinned src/ggml-cpu/arch/arm/quants.c.
+- The paired routine accepts two independent Q4_K weight-row pointers and one shared Q8_K activation row. Its single K-block loop loads each activation block once, updates separate Gate and Up accumulators, and returns both completed dot products together.
+- The scheduler fusion now calls that paired routine once per output element and immediately applies one SiLU(Gate) × Up epilogue into the final GLU output. Gate/Up full result tensors are not written.
+- The existing upstream Q4_K NEON/DotProd arithmetic and Q4_K scale/min correction are mirrored for both lanes. The ordinary upstream single-projection path is untouched. The paired route is restricted to plain Q4_K weights with no extra-backend ownership and Q8_K activation packing; unsupported cases fall back.
+- Both prefill and batched decode use the same graph sequence and are covered by the scheduler hook.
+- App version metadata: versionCode 1152, versionName 0.3.5.11.2.
+- Validation status: source patch committed; compilation, numerical equivalence, runtime activation on POCO, audio quality and performance remain unverified. This is the first implementation of the agreed shared-K paired receiver, not yet a validated optimization. One CI build is being used as a compile gate; after it passes, the next meaningful test is the planned 10 phone runs against the clean F32 baseline.
+- Technical boundary: the paired implementation is a dedicated two-output extension of the pinned ARM Q4_K dot arithmetic, not the x86-only tiled executor and not the unsupported SME2 KleidiAI Q4_K path. It does not change the generic single-MUL_MAT implementation.
