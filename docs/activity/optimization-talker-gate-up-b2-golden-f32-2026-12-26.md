@@ -163,3 +163,14 @@ B2 is not a successful optimization unless all of these are met:
 - Group A tested device log: `scrin/In base Gate и Up to TLK.jsonl`.
 - Clean F32 SUMMARY baseline: `scrin/Clear bild rtf2.0 sbOnOff nfj.jsonl`.
 - Group B device log: `scrin/Gate и Up group B to TLK.jsonl`.
+
+## 2026-12-26T20:59:36+03:00
+
+- **Branch:** `optimization/talker-gate-up-b2-golden-f32-2026-12-26`
+- **Commit:** [`61e0469`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/61e0469c2ed9006a88faf7e68ecfa8b7d90d2b21)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): add Group B2 packed Gate-Up graph patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
