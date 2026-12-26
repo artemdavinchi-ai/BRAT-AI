@@ -109,6 +109,9 @@
 
 ## Дополнение 2026-12-26 — термальный результат
 
-- Пользователь подтвердил просадку производительности clean F32 при температуре POCO X7 Pro около 44 °C; по наблюдению пользователя, при таком нагреве хуже работает весь телефон. Не считать 44 °C универсальным порогом и не приписывать конкретную причину без частот/thermal telemetry.
+- Пользователь подтвердил просадку производительности clean F32 при температуре POCO X7 Pro около 44 °C; по наблюдению пользователя, при таком нагреве хуже работает весь телефон. Модель эффекта — непрерывная температурная деградация: нет универсального порога начала; с ростом температуры постепенно растёт RTF. Точную форму/наклон зависимости пока не измеряли; 26/27/30 °C примеры пользователя, не извлечённые данные.
 - Пользователь не наблюдал дополнительной SB-регрессии на горячем устройстве. В raw JSONL SB ON/OFF блоки дают противоположное направление в FULL и SUMMARY; не объявлять причинную нейтральность SB доказанной.
 - Горячий тест не использовать как normal-temperature baseline. Ссылки и числа находятся в разделе THERMAL Atlas и отчёте `docs/activity/thermal-test-clean-f32-44c-2026-12-26.md` на clean F32 experiment branch.
+
+
+- **Thermal interpretation correction (2026-12-26):** do not frame the effect as threshold-triggered. User describes continuous temperature-dependent performance loss, with RTF progressively rising as device temperature rises. No universal onset temperature is assumed. The illustrative 26/27/30 °C values are not a measured curve; do not claim exact linear proportionality until multi-point controlled data exists.
