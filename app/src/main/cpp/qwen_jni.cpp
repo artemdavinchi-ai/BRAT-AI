@@ -53,7 +53,8 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_TALKER_GATE_UP_LOAD]") != std::string::npos ||
         line.find("[BRAT_TALKER_GATE_UP_GRAPH]") != std::string::npos ||
-        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||\n        line.find("[BRAT_EMLL_GEMM]") != std::string::npos;
+        line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
+        line.find("[BRAT_EMLL_GEMM]") != std::string::npos ||
         line.find("[BRAT_EMLL_SELFTEST]") != std::string::npos;
 }
 
