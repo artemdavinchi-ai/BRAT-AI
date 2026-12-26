@@ -86,3 +86,15 @@ If the backend cannot expose a safe epilogue hook without replacing the optimize
 > Enable Talker Group B CPU SwiGLU fusion patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## Group B implementation candidate — 2026-12-26
+
+- Added `app/src/main/cpp/apply_qwen_talker_swiglu_fusion.cmake` and included it from the Android CMake entry point.
+- The configure-time patch inserts a CPU graph-scheduler fusion for the consecutive `MUL_MAT(Gate)`, `MUL_MAT(Up)`, `GLU(SWIGLU)` subgraph.
+- It validates graph use-count closure with `ggml_can_fuse_subgraph_ext`, shared input identity, F32 contiguous activation/output tensors, matching projection weight types/shapes, and the expected SwiGLU mode. Unsupported shapes fall back to the original graph.
+- It reuses `type_traits_cpu[weight_type].vec_dot` and the matching `vec_dot_type` conversion. The shared input is quantized once, both projection dots are evaluated per output element, and SwiGLU writes directly to the final GLU tensor. Gate and Up result tensors are not written.
+- The same graph sequence is used by Qwen Talker prefill and batched decode, so the scheduler hook covers both.
+- Activation marker: `[BRAT_TALKER_GLU_FUSED]`.
+- **Important implementation limitation:** this scheduler-level fused route calls the existing type-trait `vec_dot` kernels directly. It does not go through the ordinary `ggml_compute_forward_mul_mat_tiled` fast path or KleidiAI extra-backend dispatch. This is a deliberate first candidate to validate the fused epilogue and must be measured against the clean F32 base; it is not yet a performance win or proof that the 100–200 ms target is reachable.
+- Numerical equivalence and on-device performance are not yet validated. CI compilation is the next gate; only the phone logs can establish activation and speed.
