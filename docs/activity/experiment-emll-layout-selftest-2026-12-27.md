@@ -13,3 +13,14 @@
 > Add odd-shape partitioned EMLL layout self-test
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T01:10:56+03:00
+
+- **Branch:** `experiment/emll-layout-selftest-2026-12-27`
+- **Commit:** [`fb465b3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fb465b3efe9a00f63d010f764f9061b516800ca9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix EMLL layout self-test log newline
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
