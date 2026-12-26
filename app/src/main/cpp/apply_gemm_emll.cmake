@@ -158,6 +158,63 @@ static int brat_emll_gemm_selftest(void) {
                             0.0f,
                             1);
                         GGML_ASSERT(emll_rc == 0);
+
+                        // BRAT_EMLL_MATMUL_TRACE: diagnostic-only scalar reference
+                        // over the exact EMLL inputs and output. This deliberately
+                        // costs extra CPU and is not a performance benchmark.
+                        double brat_sq_error = 0.0;
+                        float brat_max_abs = 0.0f;
+                        float brat_max_rel = 0.0f;
+                        float brat_ref_min = INFINITY;
+                        float brat_ref_max = -INFINITY;
+                        float brat_out_min = INFINITY;
+                        float brat_out_max = -INFINITY;
+                        uint64_t brat_mismatch_1e6 = 0;
+                        uint64_t brat_mismatch_1e5 = 0;
+                        uint64_t brat_checked = 0;
+                        for (int64_t brat_n = 0; brat_n < emll_n_end - emll_n_start; ++brat_n) {
+                            for (int64_t brat_m = 0; brat_m < ne01; ++brat_m) {
+                                float brat_ref = 0.0f;
+                                for (int64_t brat_k = 0; brat_k < ne00; ++brat_k) {
+                                    brat_ref += emll_a[brat_m * ne00 + brat_k] *
+                                        emll_b[brat_n * ne00 + brat_k];
+                                }
+                                const float brat_out = emll_c[brat_n * ne01 + brat_m];
+                                const float brat_abs = fabsf(brat_out - brat_ref);
+                                const float brat_rel = brat_abs / fmaxf(fabsf(brat_ref), 1.0e-12f);
+                                if (brat_abs > brat_max_abs) brat_max_abs = brat_abs;
+                                if (brat_rel > brat_max_rel) brat_max_rel = brat_rel;
+                                if (brat_ref < brat_ref_min) brat_ref_min = brat_ref;
+                                if (brat_ref > brat_ref_max) brat_ref_max = brat_ref;
+                                if (brat_out < brat_out_min) brat_out_min = brat_out;
+                                if (brat_out > brat_out_max) brat_out_max = brat_out;
+                                if (brat_abs > 1.0e-6f) ++brat_mismatch_1e6;
+                                if (brat_abs > 1.0e-5f) ++brat_mismatch_1e5;
+                                brat_sq_error += (double) brat_abs * (double) brat_abs;
+                                ++brat_checked;
+                            }
+                        }
+                        const float brat_rms = brat_checked > 0
+                            ? (float) sqrt(brat_sq_error / (double) brat_checked) : 0.0f;
+                        GGML_LOG_INFO(
+                            "[BRAT_EMLL_MATMUL_TRACE] ith=%d/%d batch=%lld,%lld m=%lld n=%lld k=%lld n_part=[%lld,%lld) rc=%d "
+                            "strides=nb01:%zu,nb11:%zu,nb1:%zu,nb02:%zu,nb03:%zu,nb12:%zu,nb13:%zu,nb2:%zu,nb3:%zu "
+                            "checked=%llu max_abs=%g max_rel=%g rms=%g gt1e6=%llu gt1e5=%llu "
+                            "ref_range=[%g,%g] out_range=[%g,%g] "
+                            "A0=%g,%g,%g,%g B0=%g,%g,%g,%g C0=%g,%g,%g,%g\n",
+                            ith, nth, (long long) emll_i12, (long long) emll_i13,
+                            (long long) ne01, (long long) (emll_n_end - emll_n_start),
+                            (long long) ne00, (long long) emll_n_start, (long long) emll_n_end, emll_rc,
+                            (size_t) nb01, (size_t) nb11, (size_t) nb1,
+                            (size_t) nb02, (size_t) nb03, (size_t) nb12,
+                            (size_t) nb13, (size_t) nb2, (size_t) nb3,
+                            (unsigned long long) brat_checked, brat_max_abs, brat_max_rel,
+                            brat_rms, (unsigned long long) brat_mismatch_1e6,
+                            (unsigned long long) brat_mismatch_1e5,
+                            brat_ref_min, brat_ref_max, brat_out_min, brat_out_max,
+                            emll_a[0], emll_a[1], emll_a[2], emll_a[3],
+                            emll_b[0], emll_b[1], emll_b[2], emll_b[3],
+                            emll_c[0], emll_c[1], emll_c[2], emll_c[3]);
                     }
                 }
             }
