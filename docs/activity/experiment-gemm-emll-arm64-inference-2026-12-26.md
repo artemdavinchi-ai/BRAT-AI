@@ -112,3 +112,14 @@
 > Add expanded EMLL layout self-test to main experiment
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T01:46:09+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`370f35f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/370f35f1858e5bb144b48e8afd0a2df30c9b83de)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Guard EMLL trace sample reads for narrow matrix shapes
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
