@@ -798,3 +798,54 @@ At this revision:
 - Branch A preparation is complete at the source-mapping/design level.
 - No source implementation, CMake transformation, Kotlin/JNI change, APK build, phone test or performance result has been made.
 - Next: implement the isolated loader + graph transformation and minimal Talker journal coverage on `optimization/talker-gate-up-a-2026-12-26`, then build and validate structure/numerics before on-device performance testing.
+
+
+## 21. Branch A implementation scope — packed Gate-Up + fused GLU as one experiment (2026-12-26)
+
+This section supersedes the Branch A staged validation sequence in Sections 19–20 where it calls for a separate intermediate implementation/test of packed Gate-Up projection while retaining the original SwiGLU. The user has explicitly chosen to implement the complete Gate-Up + GLU path as one integrated optimization experiment.
+
+### Confirmed implementation decision
+
+Implement Branch A as one complete transformation:
+
+1. **Loader:** combine each layer's Gate and Up weights into one packed Gate-Up tensor, with strict validation of source dimensions, tensor types, row sizes, byte ranges, alignment and ownership/lifetime.
+2. **Graph projections:** replace the two separate Gate and Up `MUL_MAT` operations with one combined projection using the packed tensor.
+3. **Split:** expose the combined projection output as correctly shaped/strided Gate and Up views, deriving dimensions from the actual graph input for each execution mode.
+4. **Fused GLU:** replace the existing separate SwiGLU graph operation with the intended fused Gate-Up activation operation implementing the original semantics `SiLU(Gate) × Up`.
+5. Apply the transformation consistently to both **prefill** and **batched decode** graph paths. Preserve the downstream down-projection and unrelated runtime behavior.
+
+The loader packing and graph projection change are not to be treated as a standalone intermediate experiment. Likewise, do not stop for a separate phone benchmark of “combined projection + original SwiGLU” before implementing the fused GLU. The target of Branch A is the complete combined-projection + fused-GLU construction.
+
+### Diagnostics and failure localization
+
+Although this is one integrated experiment, its internal stages must remain independently observable. Add compact journal counters/timers and explicit proof/failure markers for:
+
+- Gate-Up source tensor discovery and packing success/failure, including exact fallback/incompatibility reason;
+- combined projection dispatch, dimensions/types/layout and proof that one projection executes in both prefill and batched decode;
+- output split/view construction and validation;
+- fused GLU dispatch, input/output shapes and timing;
+- numerical validation summaries against the original F32 semantics, including bounded error metrics and NaN/Inf checks;
+- downstream Talker/CodePredictor/codec timings, PCM integrity and end-to-end synthesis outcomes.
+
+Keep the permanent FULL/SUMMARY journal capability and final-only dump invariant. Capture low-overhead counters/timers during compute; defer expensive scans, formatting and serialization. Do not silently use the old separate projection or old SwiGLU path while reporting the fused path as successful. Any fallback must be explicitly marked with its reason.
+
+### Validation strategy
+
+There is no separate intermediate performance gate between packed projection and fused GLU. Validate the integrated result through:
+
+1. source/build/CI checks and structural tests;
+2. explicit execution-path markers for loader, combined projection, split and fused GLU;
+3. numerical equivalence/correctness against the original F32 computation;
+4. short and long on-device synthesis, PCM integrity, intelligibility and stability;
+5. repeated comparable phone measurements against the frozen clean F32 baseline, including end-to-end RTF, TTFA/first chunk, stage timings and thermal state.
+
+CI success is the gate to proceed to device validation; it is not proof of on-device correctness or performance. If the integrated implementation fails, use the independent journal markers to localize whether the failure is in packing/loading, combined projection, split/view construction or fused GLU, then repair that component without redefining the experiment as two separate performance trials.
+
+A result with a broken component is not accepted as a successful optimization. The goal is a complete, measurable construction; diagnostic separability is retained so defects can be isolated and fixed.
+
+### Current position
+
+- Branch A's implementation target is now explicitly **packed Gate-Up loader + one combined projection + split views + fused GLU**, as one integrated experiment.
+- The previous proposal to phone-test packed projection separately before implementing GLU is withdrawn.
+- No source implementation, build, CI result, phone test or performance result is claimed by this checkpoint entry.
+- Work begins on `optimization/talker-gate-up-a-2026-12-26`, based on the frozen clean F32 source commit recorded in Section 20.
