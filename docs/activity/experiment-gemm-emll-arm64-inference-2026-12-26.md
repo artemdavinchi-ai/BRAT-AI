@@ -101,3 +101,14 @@
 > chore(release): bump EMLL runtime fix to 1156
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T01:12:44+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`49a0941`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/49a09411efa0b0af3287a78d2c67c52bf62b2f20)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add expanded EMLL layout self-test to main experiment
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
