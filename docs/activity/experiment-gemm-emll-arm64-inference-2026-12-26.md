@@ -13,3 +13,14 @@
 > feat(gemm): add guarded EMLL F32 MUL_MAT dispatch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T23:03:09+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`1a836ab`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1a836ab8f05478d45750659acabe02a075c9c2dc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(gemm): guard EMLL matrix output dimensions
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
