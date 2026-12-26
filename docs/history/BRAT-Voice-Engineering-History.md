@@ -1,0 +1,116 @@
+# BRAT Voice — единая инженерная история
+
+**Назначение:** непрерывная хронология всей инженерной работы над BRAT Voice, восстановленная из чекпоинтов, state-файлов, activity-журналов, паспортов экспериментов, CI и известных сырых логов. Новые записи добавляются в конец. Старые записи не переписываются задним числом; исправления добавляются отдельным пунктом с указанием, что именно было неверно.
+
+## Принцип доказательности
+
+Для каждого события отдельно фиксировать: намерение → изменение → source SHA → CI/build/artifact → установка/проверка на устройстве → runtime path proof → benchmark → вывод. Эти этапы не взаимозаменяемы.
+
+Если точный SHA, APK или сырой лог не найден, прямо отмечать это. Воспоминание пользователя сохраняется как воспоминание, а не превращается в измеренный факт.
+
+## 2026-12-20 — историческая сессия H-6d
+
+- Сессия: `6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d`, старт 17:31:24 UTC.
+- Runtime markers: `BRAT_ARM_F16F32_HIT` / `ggml_vec_dot_f16_f32`, `BRAT_SNAKE_NEON_HIT` / `F32_polynomial_sin2`; CPU backend; 4 GGML threads; Talker/Codec split отсутствовал.
+- Сильнейшая связь с исходниками: `d5822c2cdd9e1267f3c24feff758f1aa654f528c`; Voice CI #283 / run `50656592613` успешен. Artifact ID `17377958167`, SHA-256 `74a814866a7bba3331f84568dcd24e3f48cf7680d04eed674630573f6367ba33`. Связь сильная, но не криптографическая: JSONL не содержит APK SHA.
+- End-to-end: 3.76 s аудио; native duration 9,327 ms; native RTF 2.481; app RTF 2.532.
+- Часто цитируемые 1.96–1.98 — cadence чанков относительно 640 ms, а не полный RTF.
+- Важное различие: H-6d уже содержал F16F32 vector-dot и NEON SnakeBeta. Это не strict all-F32 контроль.
+- Этот факт позднее исправил прежнюю ошибочную трактовку H-6d как чистого F32/SnakeBeta OFF.
+
+## 2026-12-21 — Q8 DAC и CPU affinity
+
+- Создана ветка `experiment/dac-q8-0-weights`; серия коммитов добавляла Q8_0 conversion, im2col + mul_mat route, strict conversion guards и loader diagnostics.
+- Ключевые коммиты ветки включали `77659f5`, `0ade4fc`, `8a23867`, `64e374b`, `ec30a45`, `da7ebed`, `6774dd0`; это история разработки, а не доказательство runtime coverage.
+- Для обычных DAC Conv2D планировалось загрузить 26 Q8_0 convolution weights. Фактически loader ожидал 26, но загружал 0. Поэтому полноценный benchmark Q8 Conv2D не состоялся.
+- Q8 ConvTranspose исторически показывал около 234.9 ms против прежних 231–232 ms в CodecStreamPerf. Контроль был недостаточно чистым для окончательного причинного вывода.
+- Отдельная ветка `experiment/ggml-big-core-affinity` исследовала CPU affinity и pool placement. Позже стало ясно, что перенос нагрузки/overlap на ядра 4–7 способен создавать contention и throttling. Универсальный выигрыш affinity не доказан.
+- Вывод: Q8 Conv2D — setup failure, не performance regression; Q8 ConvTranspose — слабый исторический сигнал, требующий повторного изолированного теста; affinity — не принимать как default.
+
+## 2026-12-22 — диагностика, журнал и поиск честного baseline
+
+- Работа велась вокруг диагностической ветки `diagnostics/qwen-current-max-journal-1140`, связанной с baseline-кандидатом `78fd4dbc32362285a06e9f43ac4b229369c0423e`.
+- В документацию попали CI #394 / run `50968992268` (успешная диагностическая сборка), далее серии исправлений логирования, тесты FULL/SUMMARY, native journal и AudioTrack hot-path.
+- Добавлялись app version, versionCode, Git SHA, GitHub run metadata; исправлялись per-synthesis ARM path markers; аудитировалась разница FULL/SUMMARY.
+- В одном раннем наборе четыре app RTF были 2.248, 2.148, 2.060 и 1.974. 1.974 — лучший единичный результат, но не повторяемый clean baseline.
+- В другой серии из девяти прогонов значения app RTF в файле были 2.192–2.412. OFF: 2 прогона, mean 2.323; ON: 7 прогонов, mean 2.2456. Разные размеры выборок, порядок и термальные/нагрузочные различия не позволяют приписать разницу ARM kernel.
+- Во всех девяти прогонах отмечалось 5 starvation events; это не означало потерю всех PCM samples — в предыдущем разборе все 90,240 samples были воспроизведены.
+- Старый checkpoint подчёркивал, что Talker/Codec не следует без доказательств переносить на малые ядра; реальная цель — end-to-end RTF и first audible output.
+- Baseline 78fd: native RTF 2.217 / app RTF 2.235 / first chunk 509 ms; CI #200 / run `50558694738`. Сохранять отдельно от 1.974 и 2.087.
+- FULL/SUMMARY — режимы диагностики, не оптимизации. Позднейшие сопоставимые серии не выявили устойчивого преимущества одного режима.
+- Важный инженерный инвариант, закреплённый пользователем: подробный журнал остаётся в каждой сборке; пользователь выбирает DETAILED или SUMMARY; SUMMARY не вырезает реализацию журнала; полный dump — только один раз в конце сессии.
+
+## 2026-12-23 — DAC precision experiments
+
+- Началась серия DAC F16 convolution/weight/tunnel экспериментов в ветках `optimization/dac-f16-implementation-2026-12-23`, `optimization/dac-f16-full-2026-12-23`, `optimization/dac-f16-full-v2-2026-12-23`.
+- В планах и реализациях уточнялись tensor storage types, im2col scratch, streaming contexts, residuals, bias, SnakeBeta и границы F32/F16 casts.
+- Контракт full-F16 был скорректирован: ConvTranspose использовал F32 MatMul/col2im region; поэтому даже задуманная F16 convolution линия не была полностью F16 arithmetic.
+- В source `a3556d5ef58c4d16784ab067fec7a86496a3f3d8` / CI #463 / run `51211801883` тестировались SnakeBeta F32 и F16 в F16 tunnel. Mean RTF: 3.072 для SB F32 и 3.380 для SB F16; F16 SB хуже примерно на 10% в этой сборке.
+- Ветка `checkpoint/dac-f16-weights-2026-12-23` и коммит `83933af97dfc08cbf531f17e2226d507cbb2df2f` связаны с DAC F16 weights + F32 compute. 4T mean app RTF 2.699 (10 syntheses), 8T 3.111 (10); ожидаемые 30 runtime weight markers отсутствовали. Не продвигать как доказанный speedup.
+- Q8/F16 эксперименты не должны менять baseline задним числом. Отдельные отчёты и исходники сохранить.
+
+## 2026-12-24–25 — исправление происхождения конфигураций
+
+- В старых документах смешались: чистая pre-DAC база, 78fd baseline, старый build с RTF 2.087, H-6d и DAC F16 weights/F32 compute.
+- Пользователь прямо уточнил: RTF 2.087 относится к старой сборке с ARM runtime switch и без detailed journal. Это не доказательство stock-path build после удаления switch.
+- Пользователь исправил маркировку `83933af...`: это не legacy DAC F32. Это DAC F16 weights с F32 вычислением. Ранее созданный паспорт, называвший его legacy F32, неверен и не должен использоваться как доказательство.
+- Пользователь помнит более раннюю чистую pre-DAC сборку с RTF ниже 2.0, но точный SHA, APK identity и raw measurement пока не восстановлены.
+- Следствие: не использовать короткие буквенные labels A/B/C без определения precision path. Для baseline в новых документах писать полное имя конфигурации.
+
+## 2026-12-26 — SnakeBeta и новая документационная сборка
+
+### Config-A + SnakeBeta series
+- Ветка: `experiment/sb-config-a-f16weights-2026-12-26`.
+- Version 1147 / `0.3.5.10.5`.
+- Source commit `1c4bd974be7d120730ad5d20bc9d8c72cfa5da74`; CI #474 / run `51865490899` successful.
+- Artifact ID `17879850861`; archive SHA-256 `82a3e6522963065da37b640c53e8628871bb19690375d5cbfcb8636c14bce95a`.
+- Серия 5 OFF и 5 ON, path markers проверялись. Разница порядка 1–3% не была стабильной; вывод — значимый эффект не доказан, не объявлять победителя.
+- Документ результатов: `docs/activity/experiment-config-a-f16weights-snakebeta-results-2026-12-26.md` на соответствующей экспериментальной ветке.
+
+### Clean F32 thermal rebuild
+- Ветка: `experiment/sb-cross-baseline-clean-1145-2026-12-26`.
+- VersionCode 1148 / `0.3.5.10.6`; intended diff — только versionCode/versionName.
+- Commit `148f95cc126a1930123ffe180d4d2b1f74da8ac5`; CI #477 / run `51868456480`.
+- Повторная попытка CI завершилась `cancelled`; успешный APK/artifact не подтверждён. Не устанавливать и не ссылаться на него как на готовую сборку.
+- Один предыдущий Config-A лог был загрязнён термальными условиями: телефон около 42 °C, cooler отключился во время зарядки. Такой прогон не является честным сравнением.
+
+### Документационная архитектура
+- Обнаружено, что инженерные документы последних дней действительно разбросаны по веткам: baseline, diagnostics, Q8, F16, affinity, SnakeBeta, checkpoints и activity logs.
+- Ошибочная попытка сделать PR #25 с main-only «каноническим чекпоинтом» закрыта как не соответствующая задаче. PR #25 закрыт, не слит.
+- Правильная модель: единая история и единый реестр собирают данные из всех веток; экспериментальные ветки сохраняют свои source/build/test artifacts. Не требовать main как единственное место и не копировать один глобальный чекпоинт в каждую ветку.
+
+## Текущая инженерная позиция на конец 2026-12-26
+
+1. Основная цель — ускорять математическое производство PCM, не подменять её настройкой AudioTrack.
+2. 4 потока — стандарт.
+3. AudioTrack threshold — 400 ms, заморожен на время MATH экспериментов.
+4. Подробный journal + DETAILED/SUMMARY + final dump only at end — обязательная часть каждого build.
+5. ARM runtime F16F32 switch не возвращать без новой технической гипотезы.
+6. F16 DAC weights/F32 compute и full-F16 tunnel не продвигать как speed wins.
+7. Q8 Conv2D не был честно измерен: loader 0/26.
+8. F32 GEMM и F32 MatMul пока не получили независимые benchmarks.
+9. SnakeBeta ON/OFF на Config-A дал лишь шум/неустойчивую разницу 1–3%.
+10. Следующая работа начинается с восстановления точной текущей сборки и контрольного benchmark, затем узкий DAC profile. Не угадывать baseline по названию ветки.
+
+## Формат новой записи (добавлять в конец)
+
+### YYYY-MM-DD — краткое название работы
+
+- **Задача / гипотеза:**
+- **Категория и ID из Atlas:**
+- **Исходная ветка / SHA:**
+- **Изменения (ровно что менялось):**
+- **Что оставалось неизменным:**
+- **CI / run / artifact / APK SHA:**
+- **Устройство / модель / voice / text / seed / threads:**
+- **Диагностика FULL/SUMMARY:**
+- **Термальные условия / зарядка / cooler:**
+- **Число валидных прогонов:**
+- **Native RTF / App RTF / TTFA / first chunk:**
+- **Stage/kernel timings:**
+- **PCM integrity / starvation / underrun / audio quality:**
+- **Mean / median / spread:**
+- **Validity / confounders:**
+- **Результат и решение:**
+- **Следующий шаг:**
+- **Ссылки на raw logs и отдельный experiment report:**
