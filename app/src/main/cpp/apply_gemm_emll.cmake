@@ -197,12 +197,16 @@ static int brat_emll_gemm_selftest(void) {
                         const float brat_rms = brat_checked > 0
                             ? (float) sqrt(brat_sq_error / (double) brat_checked) : 0.0f;
                         GGML_LOG_INFO(
-                            "[BRAT_EMLL_MATMUL_TRACE] ith=%d/%d batch=%lld,%lld m=%lld n=%lld k=%lld n_part=[%lld,%lld) rc=%d "
+                            "[BRAT_EMLL_MATMUL_TRACE] node=%s src0=%s src1=%s ith=%d/%d batch=%lld,%lld src0_shape=[%lld,%lld,%lld,%lld] src1_shape=[%lld,%lld,%lld,%lld] dst_shape=[%lld,%lld,%lld,%lld] m=%lld n=%lld k=%lld n_part=[%lld,%lld) rc=%d "
                             "strides=nb01:%zu,nb11:%zu,nb1:%zu,nb02:%zu,nb03:%zu,nb12:%zu,nb13:%zu,nb2:%zu,nb3:%zu "
                             "checked=%llu max_abs=%g max_rel=%g rms=%g gt1e6=%llu gt1e5=%llu "
                             "ref_range=[%g,%g] out_range=[%g,%g] "
                             "A0=%g,%g,%g,%g B0=%g,%g,%g,%g C0=%g,%g,%g,%g\n",
-                            ith, nth, (long long) emll_i12, (long long) emll_i13,
+                            dst->name, src0->name, src1->name, ith, nth,
+                            (long long) emll_i12, (long long) emll_i13,
+                            (long long) src0->ne[0], (long long) src0->ne[1], (long long) src0->ne[2], (long long) src0->ne[3],
+                            (long long) src1->ne[0], (long long) src1->ne[1], (long long) src1->ne[2], (long long) src1->ne[3],
+                            (long long) dst->ne[0], (long long) dst->ne[1], (long long) dst->ne[2], (long long) dst->ne[3],
                             (long long) ne01, (long long) (emll_n_end - emll_n_start),
                             (long long) ne00, (long long) emll_n_start, (long long) emll_n_end, emll_rc,
                             (size_t) nb01, (size_t) nb11, (size_t) nb1,
