@@ -79,6 +79,15 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
         (params->wdata == NULL || params->wsize < (size_t) token_count * input_row_size)) {
         return 0;
     }
+    if (input_already_packed) {
+        const uintptr_t x_begin = (uintptr_t) x->data;
+        const uintptr_t y_begin = (uintptr_t) glu->data;
+        const uintptr_t x_end = x_begin + ggml_nbytes(x);
+        const uintptr_t y_end = y_begin + ggml_nbytes(glu);
+        if (x_begin < y_end && y_begin < x_end) {
+            return 0;
+        }
+    }
 
     void * packed_input = input_already_packed ? x->data : params->wdata;
 
