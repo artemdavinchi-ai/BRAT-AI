@@ -98,3 +98,14 @@ If the backend cannot expose a safe epilogue hook without replacing the optimize
 - Activation marker: `[BRAT_TALKER_GLU_FUSED]`.
 - **Important implementation limitation:** this scheduler-level fused route calls the existing type-trait `vec_dot` kernels directly. It does not go through the ordinary `ggml_compute_forward_mul_mat_tiled` fast path or KleidiAI extra-backend dispatch. This is a deliberate first candidate to validate the fused epilogue and must be measured against the clean F32 base; it is not yet a performance win or proof that the 100–200 ms target is reachable.
 - Numerical equivalence and on-device performance are not yet validated. CI compilation is the next gate; only the phone logs can establish activation and speed.
+
+## 2026-12-26T05:35:42+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`16dc3ba`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/16dc3bab5091281d5fd4af891869955fbc4e8ed5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Harden Group B fusion scheduler patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
