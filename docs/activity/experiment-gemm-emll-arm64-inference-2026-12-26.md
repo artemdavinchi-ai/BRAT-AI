@@ -123,3 +123,14 @@
 > Guard EMLL trace sample reads for narrow matrix shapes
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T01:53:12+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`8e6ff1f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8e6ff1f9ca064c5abcfd01dd2a792a4e9b654b1e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Avoid duplicate push CI on EMLL PR branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
