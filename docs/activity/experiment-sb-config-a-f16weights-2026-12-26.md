@@ -90,3 +90,14 @@
 > docs: record authoritative MATH and CPU optimization roadmap
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:45:30+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`6073097`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6073097eb3aa62346179c33d9f04d04f6d6dad08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: define isolated Talker optimization and combination plan
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
