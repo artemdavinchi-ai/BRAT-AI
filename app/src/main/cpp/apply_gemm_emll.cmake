@@ -69,50 +69,51 @@ static int brat_emll_gemm_selftest(void) {
             emll_state = atomic_load_explicit(&brat_emll_gemm_state, memory_order_acquire);
         }
         if (emll_state == 1) {
-        const int64_t emll_r2 = ne12 / ne02;
-        const int64_t emll_r3 = ne13 / ne03;
-    #if BRAT_EMLL_OPENMP_ENABLED
-        const uint32_t emll_threads = (uint32_t) (nth > 0 ? nth : 1);
-    #else
-        const uint32_t emll_threads = 1;
-    #endif
-        if (ith == 0) {
-            int emll_rc = 0;
-            for (int64_t emll_i13 = 0; emll_i13 < ne13; ++emll_i13) {
-                for (int64_t emll_i12 = 0; emll_i12 < ne12; ++emll_i12) {
-                    const float * emll_a = (const float *) (
-                        (const char *) src0->data +
-                        (emll_i12 / emll_r2) * nb02 +
-                        (emll_i13 / emll_r3) * nb03);
-                    const float * emll_b = (const float *) (
-                        (const char *) src1->data +
-                        emll_i12 * nb12 +
-                        emll_i13 * nb13);
-                    float * emll_c = (float *) (
-                        (char *) dst->data +
-                        emll_i12 * nb2 +
-                        emll_i13 * nb3);
-                    emll_rc = sgemm(
-                        1, 0,
-                        emll_a, emll_b, emll_c,
-                        (uint32_t) ne01,
-                        (uint32_t) ne11,
-                        (uint32_t) ne00,
-                        0.0f,
-                        emll_threads);
-                    GGML_ASSERT(emll_rc == 0);
+            const int64_t emll_r2 = ne12 / ne02;
+            const int64_t emll_r3 = ne13 / ne03;
+            // Partition output columns across GGML's existing workers. Each EMLL
+            // call is serial (one thread), so no nested thread pool is created.
+            const int64_t emll_n_start = (ne11 * ith) / nth;
+            const int64_t emll_n_end = (ne11 * (ith + 1)) / nth;
+            if (emll_n_start < emll_n_end) {
+                for (int64_t emll_i13 = 0; emll_i13 < ne13; ++emll_i13) {
+                    for (int64_t emll_i12 = 0; emll_i12 < ne12; ++emll_i12) {
+                        const float * emll_a = (const float *) (
+                            (const char *) src0->data +
+                            (emll_i12 / emll_r2) * nb02 +
+                            (emll_i13 / emll_r3) * nb03);
+                        const float * emll_b = (const float *) (
+                            (const char *) src1->data +
+                            emll_i12 * nb12 +
+                            emll_i13 * nb13 +
+                            emll_n_start * nb11);
+                        float * emll_c = (float *) (
+                            (char *) dst->data +
+                            emll_i12 * nb2 +
+                            emll_i13 * nb3 +
+                            emll_n_start * nb1);
+                        const int emll_rc = sgemm(
+                            1, 0,
+                            emll_a, emll_b, emll_c,
+                            (uint32_t) ne01,
+                            (uint32_t) (emll_n_end - emll_n_start),
+                            (uint32_t) ne00,
+                            0.0f,
+                            1);
+                        GGML_ASSERT(emll_rc == 0);
+                    }
                 }
             }
-            GGML_LOG_INFO(
-                "[BRAT_EMLL_GEMM] kernel=sgemm dtype=f32 m=%lld n=%lld k=%lld batches=%lld threads=%u openmp=%d\n",
-                (long long) ne01, (long long) ne11, (long long) ne00,
-                (long long) (ne12 * ne13), emll_threads,
-                (int) BRAT_EMLL_OPENMP_ENABLED);
-        }
-        ggml_barrier(params->threadpool);
-        ggml_compute_forward_mul_mat_scale(params, dst);
-        return;
-        }
+            if (ith == 0) {
+                GGML_LOG_INFO(
+                    "[BRAT_EMLL_GEMM] kernel=sgemm dtype=f32 m=%lld n=%lld k=%lld batches=%lld ggml_threads=%d emll_threads_per_call=1 openmp_build=%d\\n",
+                    (long long) ne01, (long long) ne11, (long long) ne00,
+                    (long long) (ne12 * ne13), nth,
+                    (int) BRAT_EMLL_OPENMP_ENABLED);
+            }
+            ggml_barrier(params->threadpool);
+            ggml_compute_forward_mul_mat_scale(params, dst);
+            return;
     }
 ]=])
 
