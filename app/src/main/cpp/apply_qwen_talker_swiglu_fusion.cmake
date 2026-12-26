@@ -41,6 +41,17 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
     const struct ggml_tensor * uw = up->src[0];
     const struct ggml_tensor * x  = gate->src[1];
 
+#if !defined(__aarch64__)
+    if (params->ith == 0) GGML_LOG_INFO("[BRAT_TALKER_GLU_FUSED] active=0 reason=non_aarch64\\n");
+    return 0;
+#endif
+    // The pinned KleidiAI Q4_K kernel is SME2-only. On non-SME2 ARM devices,
+    // preserve the existing ARM Q4_K->Q8_K vec_dot kernel and fuse around it.
+    if (gw->type != GGML_TYPE_Q4_K || gw->extra != NULL) {
+        if (params->ith == 0) GGML_LOG_INFO("[BRAT_TALKER_GLU_FUSED] active=0 reason=not_plain_q4_k_or_backend_owned\\n");
+        return 0;
+    }
+
     // Talker prefill and batched decode both use contiguous F32 [hidden, tokens]
     // activations and 2-D projection weights. Reject anything outside that shape.
     if (x->type != GGML_TYPE_F32 || !ggml_is_contiguous(x) ||
@@ -120,7 +131,7 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
 
     ggml_barrier(params->threadpool);
     if (params->ith == 0) {
-        GGML_LOG_INFO("[BRAT_TALKER_GLU_FUSED] active=1 backend=cpu weight_type=%s tokens=%lld width=%lld threads=%d\n",
+        GGML_LOG_INFO("[BRAT_TALKER_GLU_FUSED] active=1 backend=arm_vec_dot weight_type=%s tokens=%lld width=%lld threads=%d\n",
             ggml_type_name(weight_type), (long long) token_count,
             (long long) output_width, params->nth);
     }
