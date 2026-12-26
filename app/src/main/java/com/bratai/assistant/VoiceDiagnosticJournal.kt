@@ -1,6 +1,7 @@
 package com.bratai.assistant
 
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 
 enum class VoiceDiagnosticLevel { DEBUG, INFO, WARNING, ERROR }
 
@@ -30,7 +31,22 @@ class VoiceDiagnosticJournal(
     private val wallClockMs: () -> Long = System::currentTimeMillis,
     private val monotonicNanos: () -> Long = System::nanoTime
 ) {
+    @Volatile var fullDetailEnabled: Boolean = true
+        private set
     private val lock = Any()
+    private val recordCalls = AtomicLong(0L)
+    private val recordTimeNs = AtomicLong(0L)
+    private val suppressedDebugEvents = AtomicLong(0L)
+
+    fun setFullDetailEnabled(enabled: Boolean) { fullDetailEnabled = enabled }
+
+    fun diagnosticMetrics(): Map<String, Long> = mapOf(
+        "recordCalls" to recordCalls.get(),
+        "recordTimeNs" to recordTimeNs.get(),
+        "suppressedDebugEvents" to suppressedDebugEvents.get(),
+        "retainedEvents" to synchronized(lock) { events.size.toLong() },
+        "droppedEvents" to synchronized(lock) { droppedEventsTotal }
+    )
     private val startedAtNanos = monotonicNanos()
     private val events = ArrayDeque<VoiceDiagnosticEvent>()
     private var nextSequence = 1L
@@ -46,10 +62,17 @@ class VoiceDiagnosticJournal(
         event: String,
         message: String,
         attributes: Map<String, String> = emptyMap()
-    ): VoiceDiagnosticEvent {
+    ): VoiceDiagnosticEvent? {
+        val instrumentationStartedNs = System.nanoTime()
+        if (!fullDetailEnabled && level == VoiceDiagnosticLevel.DEBUG) {
+            suppressedDebugEvents.incrementAndGet()
+            recordCalls.incrementAndGet()
+            recordTimeNs.addAndGet(System.nanoTime() - instrumentationStartedNs)
+            return null
+        }
         require(component.isNotBlank()) { "Diagnostic component must not be blank" }
         require(event.isNotBlank()) { "Diagnostic event must not be blank" }
-        return synchronized(lock) {
+        return try { synchronized(lock) {
             val elapsedNanos = (monotonicNanos() - startedAtNanos).coerceAtLeast(0L)
             val willDropOldest = events.size >= maxEvents
             if (willDropOldest) droppedEventsTotal++
@@ -71,6 +94,9 @@ class VoiceDiagnosticJournal(
             events.addLast(item)
             while (events.size > maxEvents) events.removeFirst()
             item
+        } } finally {
+            recordCalls.incrementAndGet()
+            recordTimeNs.addAndGet(System.nanoTime() - instrumentationStartedNs)
         }
     }
 
