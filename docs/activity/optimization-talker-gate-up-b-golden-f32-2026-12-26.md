@@ -156,3 +156,32 @@ The exact pinned GGML source was inspected at `ServeurpersoCom/ggml@9b044a1dabb9
 Therefore, the scheduler-only hook cannot remove Gate/Up materialization while preserving the existing tiled matmul executor: it runs before the MUL_MAT node and does not have access to the tiled executor's internal accumulator/tile results. A true tilewise epilogue requires an explicit extension to the tiled backend (or another upstream backend hook that exposes the same capability). That integration point must be evaluated against the agreed Group B / Group C boundary before implementation; do not relabel a handwritten dot loop as Group B.
 
 CI run `51885542779` is rebuilding the branch after the unvalidated candidate was disabled. This run is an infrastructure/build check only.
+
+
+## 2026-12-26T05:49:00+03:00 — paired accumulator / single receiver contract
+
+The implementation must fuse the complete Gate + Up + SwiGLU sequence into one CPU execution unit. It is not sufficient to run two independent matmul nodes and then call the old activation receiver twice or serially.
+
+Required execution contract:
+
+- Gate and Up have distinct accumulator storage with no aliasing or shared write locations.
+- A single shared K traversal advances both projections together. The same activation tile is prepared once and consumed by both projection lanes.
+- Each lane accumulates its complete dot product across all K blocks. SwiGLU is nonlinear, so it must not be applied to partial K accumulations.
+- For each output tile, the receiver accepts the completed Gate and Up accumulator tiles as one pair. It has no "Gate received; wait for Up" state and no two-call sequential API.
+- The receiver applies SiLU(Gate) × Up once and writes only the final output tile. Full Gate and Up result tensors are not materialized.
+- The paired executor must own the output tile until both accumulators are complete; no worker may consume or overwrite the other lane's accumulator. Per-thread workspaces remain isolated, and tile ownership must be identical for both lanes.
+- Unsupported types/shapes must fall back to the original graph explicitly; a fallback must not emit the fused-active marker.
+
+### Existing implementation precedent
+
+Pinned Qwen source `src/talker-forward.h` explicitly notes that the CUDA backend fuses the adjacent Gate `MUL_MAT`, Up `MUL_MAT`, and `SWIGLU` sequence into one kernel (via `ggml_cuda_should_fuse_mul_mat`). This is a real upstream precedent for the single-receiver graph contract. It is not a CPU implementation and must not be misrepresented as one. Group B's CPU work is to bring the same paired-output semantics into the existing CPU tiled execution path while preserving its tile kernels.
+
+### CPU tiled source facts verified at the pinned GGML revision
+
+- The tiled driver currently has one `tiled_tile_src0`, one shared `tiled_tile_src1`, and one `acc[256*256]` per worker.
+- The current tiled microkernel adds partial dot products into the supplied accumulator; the store routine runs only after the K traversal.
+- The tiled workspace is one 512 KiB slot per worker, sized by `ggml_tiled_ws_size()`; `ggml_tiled_wdata_size()` reserves one slot per task.
+- The current generic tiled matmul driver owns chunk scheduling and writes a single completed matrix output. A paired implementation must extend that ownership/scheduling rather than invoke the driver twice.
+- The graph executor's fusion contract returns the number of skipped graph nodes. The fused Gate/Up/SwiGLU path must consume all three nodes and expose only the SwiGLU output as the graph result.
+
+No paired CPU implementation, numerical validation, CI result, or phone performance result is claimed by this note.
