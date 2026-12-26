@@ -1,8 +1,8 @@
 # BRAT Talker Group B: fuse two MUL_MAT nodes and their SwiGLU epilogue
 # in the GGML CPU graph scheduler. The existing per-weight-type vec_dot
 # kernels are reused; the shared activation is quantized only once.
-set(BRAT_GGML_CPU_CPP "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
-file(READ "\${BRAT_GGML_CPU_CPP}" BRAT_GGML_CPU_SOURCE)
+set(BRAT_GGML_CPU_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
+file(READ "${BRAT_GGML_CPU_CPP}" BRAT_GGML_CPU_SOURCE)
 
 if(NOT BRAT_GGML_CPU_SOURCE MATCHES "brat_talker_mul_mat_swiglu_fused")
     set(BRAT_SWIGLU_FUSED_HELPER [=[
@@ -107,7 +107,7 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
 
     ggml_barrier(params->threadpool);
     if (params->ith == 0) {
-        GGML_LOG_INFO("[BRAT_TALKER_GLU_FUSED] active=1 backend=cpu weight_type=%s tokens=%lld width=%lld threads=%d\\n",
+        GGML_LOG_INFO("[BRAT_TALKER_GLU_FUSED] active=1 backend=cpu weight_type=%s tokens=%lld width=%lld threads=%d\n",
             ggml_type_name(weight_type), (long long) token_count,
             (long long) output_width, params->nth);
     }
@@ -118,11 +118,11 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
     set(BRAT_SWIGLU_ANCHOR [=[
 static int ggml_cpu_try_fuse_ops(
 ]=])
-    string(FIND "\${BRAT_GGML_CPU_SOURCE}" "\${BRAT_SWIGLU_ANCHOR}" BRAT_SWIGLU_OFFSET)
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_SWIGLU_ANCHOR}" BRAT_SWIGLU_OFFSET)
     if(BRAT_SWIGLU_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT Talker SwiGLU fusion: pinned ggml_cpu_try_fuse_ops anchor changed.")
     endif()
-    string(REPLACE "\${BRAT_SWIGLU_ANCHOR}" "\${BRAT_SWIGLU_FUSED_HELPER}\\n\${BRAT_SWIGLU_ANCHOR}" BRAT_GGML_CPU_SOURCE "\${BRAT_GGML_CPU_SOURCE}")
+    string(REPLACE "${BRAT_SWIGLU_ANCHOR}" "${BRAT_SWIGLU_FUSED_HELPER}\n${BRAT_SWIGLU_ANCHOR}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
     set(BRAT_SWIGLU_CALL_ANCHOR [=[
     struct ggml_tensor * node = cgraph->nodes[node_n];
@@ -136,11 +136,11 @@ static int ggml_cpu_try_fuse_ops(
 
     struct ggml_tensor * node = cgraph->nodes[node_n];
 ]=])
-    string(FIND "\${BRAT_GGML_CPU_SOURCE}" "\${BRAT_SWIGLU_CALL_ANCHOR}" BRAT_SWIGLU_CALL_OFFSET)
+    string(FIND "${BRAT_GGML_CPU_SOURCE}" "${BRAT_SWIGLU_CALL_ANCHOR}" BRAT_SWIGLU_CALL_OFFSET)
     if(BRAT_SWIGLU_CALL_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT Talker SwiGLU fusion: scheduler fusion-dispatch anchor changed.")
     endif()
-    string(REPLACE "\${BRAT_SWIGLU_CALL_ANCHOR}" "\${BRAT_SWIGLU_CALL_REPLACEMENT}" BRAT_GGML_CPU_SOURCE "\${BRAT_GGML_CPU_SOURCE}")
+    string(REPLACE "${BRAT_SWIGLU_CALL_ANCHOR}" "${BRAT_SWIGLU_CALL_REPLACEMENT}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
-    file(WRITE "\${BRAT_GGML_CPU_CPP}" "\${BRAT_GGML_CPU_SOURCE}")
+    file(WRITE "${BRAT_GGML_CPU_CPP}" "${BRAT_GGML_CPU_SOURCE}")
 endif()
