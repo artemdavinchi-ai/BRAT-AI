@@ -24,3 +24,14 @@
 > fix(gemm): guard EMLL matrix output dimensions
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T23:03:56+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`3eb5882`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3eb5882d95e79358253bb2acad055eae20e16ec9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(gemm): pin EMLL v1.0 source commit
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
