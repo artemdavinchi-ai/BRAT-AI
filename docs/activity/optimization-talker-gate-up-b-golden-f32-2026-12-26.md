@@ -243,3 +243,14 @@ Implementation was re-enabled for the target ARM route and versioned as app buil
 - App version metadata: versionCode 1152, versionName 0.3.5.11.2.
 - Validation status: source patch committed; compilation, numerical equivalence, runtime activation on POCO, audio quality and performance remain unverified. This is the first implementation of the agreed shared-K paired receiver, not yet a validated optimization. One CI build is being used as a compile gate; after it passes, the next meaningful test is the planned 10 phone runs against the clean F32 baseline.
 - Technical boundary: the paired implementation is a dedicated two-output extension of the pinned ARM Q4_K dot arithmetic, not the x86-only tiled executor and not the unsupported SME2 KleidiAI Q4_K path. It does not change the generic single-MUL_MAT implementation.
+
+## 2026-12-26T06:06:32+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`84f98ce`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/84f98ce49cd9c821a498bc894334e6233478f1d6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Harden paired Gate-Up backend eligibility checks
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
