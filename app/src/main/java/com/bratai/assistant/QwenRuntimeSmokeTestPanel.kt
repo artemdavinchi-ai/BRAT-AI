@@ -57,9 +57,10 @@ class QwenRuntimeSmokeTestPanel(
     private val seedInput = EditText(context)
     private val speakerInput = EditText(context)
     private val cpuThreadsInput = EditText(context)
+    private val diagnosticsModeButton = Button(context)
     private val armKernelButton = Button(context)
-    private val testCounterText = TextView(context)
     private var experimentalArmF16F32 = false
+    private val testCounterText = TextView(context)
     private var fixedSeedMode = true
     private var streamingMode = true
     private var synthesisCount = 0
@@ -86,6 +87,11 @@ class QwenRuntimeSmokeTestPanel(
                 "audioOutputEnabled" to "true",
                 "audioTrackCreated" to "false",
                 "journalSchemaVersion" to "2",
+                "appVersionName" to BuildConfig.VERSION_NAME,
+                "appVersionCode" to BuildConfig.VERSION_CODE.toString(),
+                "gitSha" to BuildConfig.BRAT_GIT_SHA,
+                "githubRunId" to BuildConfig.BRAT_GITHUB_RUN_ID,
+                "githubRunNumber" to BuildConfig.BRAT_GITHUB_RUN_NUMBER,
                 "manufacturer" to android.os.Build.MANUFACTURER,
                 "model" to android.os.Build.MODEL,
                 "device" to android.os.Build.DEVICE,
@@ -128,6 +134,10 @@ class QwenRuntimeSmokeTestPanel(
             }
         }
     }
+
+    private fun diagnosticModeLabel(enabled: Boolean): String =
+        if (enabled) "Журнал: FULL · все события"
+        else "Журнал: SUMMARY · без per-chunk DEBUG"
 
     private fun buildView(): View {
         val panel = LinearLayout(context).apply {
@@ -191,6 +201,31 @@ class QwenRuntimeSmokeTestPanel(
                 "ARM F16×F32 kernel: OFF (штатный GGML)"
         }
         panel.addView(armKernelButton)
+        diagnosticsModeButton.text = "Журнал: FULL · все события"
+        diagnosticsModeButton.text = diagnosticModeLabel(journal.fullDetailEnabled)
+        diagnosticsModeButton.setOnClickListener {
+            // Allow selection before model load, but freeze it while a loaded runtime
+            // is synthesizing so Kotlin filtering cannot diverge from the native mode
+            // snapshot captured at SYNTHESIS_STARTED.
+            if (runtimeLoaded && !synthesizeButton.isEnabled) {
+                Toast.makeText(context, "Режим журнала фиксируется на время синтеза.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val next = !journal.fullDetailEnabled
+            journal.setFullDetailEnabled(next)
+            diagnosticsModeButton.text = diagnosticModeLabel(next)
+            record(
+                VoiceDiagnosticLevel.INFO,
+                "DIAGNOSTICS",
+                "DIAGNOSTIC_MODE_CHANGED",
+                "Изменён режим детализации журнала.",
+                mapOf(
+                    "fullDetailEnabled" to next.toString(),
+                    "mode" to if (next) "FULL" else "SUMMARY"
+                )
+            )
+        }
+        panel.addView(diagnosticsModeButton)
         synthesisModeButton.text = "Режим теста: STREAMING · ACCUMULATOR · AUDIOTRACK"
         synthesisModeButton.isEnabled = false
         synthesisModeButton.visibility = View.GONE
@@ -381,12 +416,13 @@ class QwenRuntimeSmokeTestPanel(
             "maxDurationMs" to maxDurationMs.toString()
         )
         val selectedStreamingMode = streamingMode
+        val selectedFullDiagnostics = journal.fullDetailEnabled
         val selectedExperimentalArmF16F32 = experimentalArmF16F32
         synthesisModeButton.isEnabled = false
-        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString()))
+        record(VoiceDiagnosticLevel.INFO, "QWEN_SYNTHESIS", "SYNTHESIS_STARTED", "Начат тестовый синтез #$testNumber.", inputAttributes + mapOf("mode" to if (selectedStreamingMode) "streaming" else "buffered", "fullDiagnostics" to selectedFullDiagnostics.toString(), "experimentalArmF16F32" to selectedExperimentalArmF16F32.toString()))
         executor.execute {
             if (selectedStreamingMode) {
-                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32)
+                runStreamingDiagnostic(phrase, speaker, sampling, testNumber, seed, selectedSeedMode, selectedExperimentalArmF16F32, selectedFullDiagnostics)
                 return@execute
             }
             val before = memorySnapshot()
@@ -489,7 +525,8 @@ class QwenRuntimeSmokeTestPanel(
         testNumber: Int,
         seed: Long,
         seedMode: String,
-        experimentalArmF16F32: Boolean
+        experimentalArmF16F32: Boolean,
+        fullDiagnostics: Boolean
     ) {
         val before = memorySnapshot()
         val started = System.nanoTime()
@@ -535,14 +572,15 @@ class QwenRuntimeSmokeTestPanel(
                 sampling,
                 speaker,
                 maxDurationMsOverride = 90_000L,
-                experimentalArmF16F32 = experimentalArmF16F32
+                experimentalArmF16F32 = experimentalArmF16F32,
+                fullDiagnostics = fullDiagnostics
             ) { chunk ->
                 val producedAtNs = System.nanoTime()
                 val index = ++chunkIndex
                 val sincePreviousMs = (producedAtNs - previousChunkAtNs) / 1_000_000L
                 val sinceStartMs = (producedAtNs - started) / 1_000_000L
                 previousChunkAtNs = producedAtNs
-                record(VoiceDiagnosticLevel.DEBUG, "QWEN_CHUNK", "PCM_CHUNK_PRODUCED",
+                if (fullDiagnostics) record(VoiceDiagnosticLevel.DEBUG, "QWEN_CHUNK", "PCM_CHUNK_PRODUCED",
                     "Qwen выдал очередной PCM-чанк", mapOf(
                         "chunkIndex" to index.toString(), "samples" to chunk.size.toString(),
                         "audioDurationMs" to (chunk.size * 1000L / Qwen3TtsRuntime.OUTPUT_SAMPLE_RATE).toString(),
@@ -551,13 +589,13 @@ class QwenRuntimeSmokeTestPanel(
                         "producerThread" to Thread.currentThread().name
                     ))
                 val handoffStartedNs = System.nanoTime()
-                record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_STARTED",
+                if (fullDiagnostics) record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_STARTED",
                     "Передача PCM-блока в независимый аккумулятор.",
                     mapOf("chunkIndex" to index.toString(), "sinkType" to "ANDROID_AUDIO_TRACK",
                         "audioOutputEnabled" to "true", "producerThread" to Thread.currentThread().name))
                 val accepted = activeStream.write(chunk)
                 val handoffDurationMs = (System.nanoTime() - handoffStartedNs) / 1_000_000L
-                record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
+                if (fullDiagnostics || !accepted) record(if (accepted) VoiceDiagnosticLevel.DEBUG else VoiceDiagnosticLevel.ERROR,
                     "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_HANDOFF_COMPLETED", "Аккумулятор завершил приём PCM-блока.",
                     mapOf("chunkIndex" to index.toString(), "accepted" to accepted.toString(),
                         "sinkType" to "ANDROID_AUDIO_TRACK", "audioOutputEnabled" to "true",
@@ -602,11 +640,13 @@ class QwenRuntimeSmokeTestPanel(
                     "speaker" to speaker,
                     "seed" to seed.toString(),
                     "seedMode" to seedMode,
-                    "experimentalArmF16F32" to experimentalArmF16F32.toString(),
+                    "fullDiagnostics" to fullDiagnostics.toString(),
                     "text" to phrase,
                     "maxNewTokens" to sampling.maxNewTokens.toString()
                 )
             )
+            val diagnosticMetrics = journal.diagnosticMetrics()
+            record(VoiceDiagnosticLevel.INFO, "DIAGNOSTICS", "DIAGNOSTIC_OVERHEAD_SUMMARY", "Стоимость самого журнала за сессию.", diagnosticMetrics.mapValues { it.value.toString() })
             recordMemory("MEMORY_AFTER_STREAM_SYNTHESIS", before, after)
             onMain {
                 metricsText.text = "Потоковый синтез: ${durationMs} мс · аудио: ${audioDurationMs} мс\n" +
@@ -743,8 +783,9 @@ class QwenRuntimeSmokeTestPanel(
         message: String,
         attributes: Map<String, String> = emptyMap()
     ) {
+        // Do not snapshot/format the entire journal and post a UI update for every event.
+        // The journal is rendered at explicit UI checkpoints (session start/end and export).
         journal.record(level, component, event, message, attributes)
-        renderLog()
     }
 
     private fun renderLog() {
