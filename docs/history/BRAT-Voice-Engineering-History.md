@@ -172,3 +172,21 @@ The user explicitly corrected the interpretation: there is **no universal temper
 Illustrative values supplied by the user — around 26 °C with RTF below 2.0, 27 °C around 2.01, and 30 °C around 2.1 — explain the expected trend; they are not extracted measurements from the 44 °C JSONL and do not establish a fitted linear law. Until a multi-point controlled series exists, document the relationship as monotonic / temperature-dependent and leave its exact shape and slope unmeasured. Future thermal characterization should use several stabilized temperature points, not a binary threshold search.
 
 Correction to prior wording: references to 44 °C as "not a universal threshold" were still too threshold-centric. 44 °C is simply the temperature observed in this run, at which degradation was pronounced.
+
+
+## 2026-12-26 — Correction: approved order for the next math technologies
+
+The user clarified the actual plan that follows the Gate-Up stage. Gate-Up (packed Gate+Up / SwiGLU, including Group B2) is the preceding, separate workstream. It is not to be conflated with the next technologies.
+
+The approved order is:
+
+1. **GEMM** — first. Recover the exact external source/project previously found online, inspect its original implementation, license, Android ARM64 compatibility, supported dtypes/shapes, dependencies, and the concrete integration point in the current GGML/Qwen runtime. Prepare an integration passport, then implement and benchmark independently.
+2. **MUL_MAT / GGML MatMul** — second, only after the independent GEMM stage. Recover its exact external source, inspect GGML operator/backend dispatch and integration requirements, then implement and benchmark independently.
+3. **KleidiAI** — third, after GEMM and MUL_MAT.
+4. **ARM DotProd / SDOT**, including K-Quant/Q8 dot paths — fourth, after KleidiAI.
+
+GEMM and MUL_MAT must not be collapsed into one initial implementation or benchmark. A combined test is allowed only after both standalone paths have been integrated and measured. The external primary sources for GEMM and MUL_MAT have not yet been recovered in this correction; no upstream project/library is asserted until its source is verified.
+
+**Explicit correction:** the previously documented “NEON F32 4×4 multi-output GEMM microkernel” was not part of the user's plan and was not approved. Remove it from the active inventory/ideas and do not reintroduce it as a presumed technology. This was an assistant-introduced error, not a user-selected direction.
+
+The next task is source recovery and integration-path analysis for GEMM, not another Gate-Up change, DAC optimization, or an invented NEON kernel.
