@@ -20,15 +20,69 @@ if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
 static int brat_emll_gemm_state = 0;
 
 static int brat_emll_gemm_selftest(void) {
-    const float a[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // row-major 2x3
-    const float b[6] = { 7.0f, 9.0f, 11.0f, 8.0f, 10.0f, 12.0f }; // column-major 3x2
-    float c[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // column-major 2x2
-    const int rc = sgemm(1, 0, a, b, c, 2, 2, 3, 0.0f, 1);
-    if (rc != 0) return 0;
-    return fabsf(c[0] - 58.0f) < 0.0001f &&
-           fabsf(c[1] - 139.0f) < 0.0001f &&
-           fabsf(c[2] - 64.0f) < 0.0001f &&
-           fabsf(c[3] - 154.0f) < 0.0001f;
+    // Non-square, odd-tail matrix test. Exercise the exact mixed layouts used
+    // by GGML: A row-major MxK, B column-major KxN, C column-major MxN.
+    // Also reproduce BRAT's four-worker output-column partitioning.
+    enum { M = 5, N = 7, K = 3, THREADS = 4 };
+    float a[M * K];
+    float b[K * N];
+    float c[M * N];
+    float c_initial[M * N];
+    float expected[M * N];
+    for (int m = 0; m < M; ++m) {
+        for (int k = 0; k < K; ++k) {
+            a[m * K + k] = (float) ((m + 1) * 3 - k * 2) * 0.125f;
+        }
+    }
+    for (int n = 0; n < N; ++n) {
+        for (int k = 0; k < K; ++k) {
+            b[n * K + k] = (float) ((n + 2) * (k + 1) - 4) * 0.0625f;
+        }
+        for (int m = 0; m < M; ++m) {
+            const int idx = n * M + m;
+            c_initial[idx] = (float) (idx % 9 - 4) * 0.03125f;
+            c[idx] = c_initial[idx];
+        }
+    }
+
+    for (int ith = 0; ith < THREADS; ++ith) {
+        const int n_start = (N * ith) / THREADS;
+        const int n_end = (N * (ith + 1)) / THREADS;
+        if (n_start == n_end) continue;
+        const int rc = sgemm(1, 0,
+            a, b + n_start * K, c + n_start * M,
+            M, n_end - n_start, K, 0.25f, 1);
+        if (rc != 0) return 0;
+    }
+
+    double sum_sq = 0.0;
+    float max_abs = 0.0f;
+    float max_rel = 0.0f;
+    int mismatches = 0;
+    for (int n = 0; n < N; ++n) {
+        for (int m = 0; m < M; ++m) {
+            float dot = 0.0f;
+            for (int k = 0; k < K; ++k) {
+                dot += a[m * K + k] * b[n * K + k];
+            }
+            const int idx = n * M + m;
+            expected[idx] = dot + 0.25f * c_initial[idx];
+            const float diff = fabsf(c[idx] - expected[idx]);
+            const float denom = fmaxf(fabsf(expected[idx]), 1.0e-6f);
+            const float rel = diff / denom;
+            if (diff > max_abs) max_abs = diff;
+            if (rel > max_rel) max_rel = rel;
+            sum_sq += (double) diff * (double) diff;
+            if (diff > 1.0e-5f && rel > 1.0e-5f) ++mismatches;
+        }
+    }
+    const float rms = (float) sqrt(sum_sq / (double) (M * N));
+    const int pass = max_abs <= 1.0e-5f && mismatches == 0;
+    GGML_LOG_INFO(
+        "[BRAT_EMLL_LAYOUT_TEST] status=%s m=%d n=%d k=%d partitions=%d max_abs=%g max_rel=%g rms=%g mismatches=%d beta=0.25\n",
+        pass ? "PASS" : "FAIL", M, N, K, THREADS,
+        max_abs, max_rel, rms, mismatches);
+    return pass;
 }
 
 ]=])
