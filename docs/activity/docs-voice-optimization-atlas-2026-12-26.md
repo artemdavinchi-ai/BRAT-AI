@@ -354,3 +354,14 @@
 > docs: add EMLL candidate to operating memo
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T23:06:09+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`eeb9af8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/eeb9af83b0712d412c0c672a19346a6157fa412f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(gemm): update active EMLL integration state
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
