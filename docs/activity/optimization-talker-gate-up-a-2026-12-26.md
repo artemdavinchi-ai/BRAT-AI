@@ -24,3 +24,14 @@
 > docs: checkpoint integrated Gate-Up and fused GLU implementation scope
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:33:08+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-2026-12-26`
+- **Commit:** [`d04882f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d04882f9b11cce606568fb1a43c03e2d0fc3f3e7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add packed Talker Gate-Up graph transformation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
