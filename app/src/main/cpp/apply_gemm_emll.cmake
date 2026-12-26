@@ -52,8 +52,11 @@ static int brat_emll_gemm_selftest(void) {
         ggml_is_contiguous(src1) &&
         nb01 == (size_t) ne00 * sizeof(float) &&
         nb11 == (size_t) ne10 * sizeof(float) &&
-        nb0  == sizeof(float) &&\n        nb1  == (size_t) ne0  * sizeof(float) &&
-        ne0 == ne01 && ne1 == ne11 && ne2 == ne12 && ne3 == ne13 &&\n        ne00 == ne10 &&\n        ne00 > 0 && ne01 > 0 && ne11 > 0 &&
+        nb0  == sizeof(float) &&
+        nb1  == (size_t) ne0  * sizeof(float) &&
+        ne0 == ne01 && ne1 == ne11 && ne2 == ne12 && ne3 == ne13 &&
+        ne00 == ne10 &&
+        ne00 > 0 && ne01 > 0 && ne11 > 0 &&
         ne02 > 0 && ne03 > 0 &&
         ne12 % ne02 == 0 && ne13 % ne03 == 0 &&
         ne00 <= UINT32_MAX && ne01 <= UINT32_MAX && ne11 <= UINT32_MAX) {
@@ -62,7 +65,7 @@ static int brat_emll_gemm_selftest(void) {
             if (ith == 0) {
                 emll_state = brat_emll_gemm_selftest() ? 1 : -1;
                 atomic_store_explicit(&brat_emll_gemm_state, emll_state, memory_order_release);
-                GGML_LOG_INFO("[BRAT_EMLL_SELFTEST] status=%s layout=row-major-A,column-major-B,column-major-C\\n",
+                GGML_LOG_INFO("[BRAT_EMLL_SELFTEST] status=%s layout=row-major-A,column-major-B,column-major-C\n",
                     emll_state == 1 ? "PASS" : "FAIL_FALLBACK_GGML");
             }
             ggml_barrier(params->threadpool);
@@ -106,7 +109,7 @@ static int brat_emll_gemm_selftest(void) {
             }
             if (ith == 0) {
                 GGML_LOG_INFO(
-                    "[BRAT_EMLL_GEMM] kernel=sgemm dtype=f32 m=%lld n=%lld k=%lld batches=%lld ggml_threads=%d emll_threads_per_call=1 openmp_build=%d\\n",
+                    "[BRAT_EMLL_GEMM] kernel=sgemm dtype=f32 m=%lld n=%lld k=%lld batches=%lld ggml_threads=%d emll_threads_per_call=1 openmp_build=%d\n",
                     (long long) ne01, (long long) ne11, (long long) ne00,
                     (long long) (ne12 * ne13), nth,
                     (int) BRAT_EMLL_OPENMP_ENABLED);
