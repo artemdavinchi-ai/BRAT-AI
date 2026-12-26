@@ -16,7 +16,7 @@ The active BRAT Voice optimization target is streaming PCM production with Qwen3
 - Config-A SnakeBeta ON/OFF series did not establish a repeatable winner.
 - The 1148 thermal rebuild CI attempt was cancelled; no successful APK is confirmed.
 
-See the [Optimization Atlas](optimization/BRAT-Voice-Optimization-Atlas.md) for all technologies and decisions, the [Engineering History](history/BRAT-Voice-Engineering-History.md) for chronology and provenance, and the [Assistant Work Protocol](ASSISTANT_WORK_PROTOCOL.md) for session recovery and mandatory rules.
+See the [Optimization Atlas](optimization/BRAT-Voice-Optimization-Atlas.md) for all technologies and decisions, the [Engineering History](history/BRAT-Voice-Engineering-History.md) for chronology and provenance, and the [Assistant Work Protocol](checkpoints/assistant-operating-memo-voice-optimization.md) for session recovery and mandatory rules.
 
 ## Other verified capabilities
 
