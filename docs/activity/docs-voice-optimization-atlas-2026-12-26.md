@@ -244,3 +244,14 @@
 > docs: link primary experiment records across branches
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:18:05+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`4625f7b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4625f7bb47c92673d8eb8c7a48382b2f63d89569)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: correct assistant protocol link
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
