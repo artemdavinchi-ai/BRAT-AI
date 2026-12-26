@@ -53,6 +53,8 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_DAC_WEIGHT]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
+        line.find("[BRAT_TALKER_GATE_UP_LOAD]") != std::string::npos ||
+        line.find("[BRAT_TALKER_GATE_UP_GRAPH]") != std::string::npos ||
         line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
         line.find("[BRAT_ARM_F16F32") != std::string::npos;
 }
@@ -473,6 +475,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
     ggml_brat_arm_f16f32_set_enabled(false);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    unsetenv("BRAT_QWEN_CODEC_VERBOSE");
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
