@@ -1,6 +1,6 @@
 # Development activity: Talker Group B — Gate-Up + SwiGLU backend fusion
 
-Status: implementation design / source audit. Group B is not yet implemented and no performance claim is made.
+Status: paired ARM Q4_K implementation committed; compile, numerical, device activation, audio quality and performance validation pending. No performance claim is made.
 
 ## Branch and baseline
 
@@ -10,7 +10,7 @@ Status: implementation design / source audit. Group B is not yet implemented and
 - Pinned GGML submodule: `ServeurpersoCom/ggml@9b044a1dabb929ba14444fab3fdff5ddebe067ee`
 - Group A's packed Gate-Up patch is deliberately absent from this branch.
 - The permanent FULL/SUMMARY diagnostic journal and final synthesis dump were ported from the Group A golden-F32 branch as infrastructure only. The obsolete ARM F16xF32 runtime switch/patch was not carried forward.
-- App version metadata: versionCode 1150, versionName 0.3.5.11.0.
+- App version metadata: versionCode 1152, versionName 0.3.5.11.2.
 
 ## Group B objective
 
@@ -60,7 +60,7 @@ If the backend cannot expose a safe epilogue hook without replacing the optimize
 
 - No Group A packed Gate-Up loader/projection.
 - No DAC, PCM, AudioTrack, SnakeBeta, precision, quantization or thread-count changes.
-- No ARM experimental kernel.
+- No unrelated ARM experimental precision/kernel path; Group B's paired Q4_K extension is in scope.
 - No Group C custom specialized kernel.
 - No changes to model weights, sampling parameters, voice or playback behavior.
 
