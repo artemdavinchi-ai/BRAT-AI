@@ -174,3 +174,14 @@ B2 is not a successful optimization unless all of these are met:
 > feat(voice): add Group B2 packed Gate-Up graph patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T20:59:50+03:00
+
+- **Branch:** `optimization/talker-gate-up-b2-golden-f32-2026-12-26`
+- **Commit:** [`a386dc4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a386dc47893a89eec69f2bcdb8d466b22bdb155b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(voice): select Group B2 graph path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
