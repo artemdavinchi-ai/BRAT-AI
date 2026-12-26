@@ -17,7 +17,7 @@ if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
 
     set(GGML_SELFTEST_ANCHOR [=[// Note: once we move threading into a separate C++ file]=])
     set(GGML_SELFTEST_CODE [=[
-static atomic_int brat_emll_gemm_state = ATOMIC_VAR_INIT(0);
+static int brat_emll_gemm_state = 0;
 
 static int brat_emll_gemm_selftest(void) {
     const float a[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // row-major 2x3
@@ -60,16 +60,16 @@ static int brat_emll_gemm_selftest(void) {
         ne02 > 0 && ne03 > 0 &&
         ne12 % ne02 == 0 && ne13 % ne03 == 0 &&
         ne00 <= UINT32_MAX && ne01 <= UINT32_MAX && ne11 <= UINT32_MAX) {
-        int emll_state = atomic_load_explicit(&brat_emll_gemm_state, memory_order_acquire);
+        int emll_state = brat_emll_gemm_state;
         if (emll_state == 0) {
             if (ith == 0) {
                 emll_state = brat_emll_gemm_selftest() ? 1 : -1;
-                atomic_store_explicit(&brat_emll_gemm_state, emll_state, memory_order_release);
+                brat_emll_gemm_state = emll_state;
                 GGML_LOG_INFO("[BRAT_EMLL_SELFTEST] status=%s layout=row-major-A,column-major-B,column-major-C\n",
                     emll_state == 1 ? "PASS" : "FAIL_FALLBACK_GGML");
             }
             ggml_barrier(params->threadpool);
-            emll_state = atomic_load_explicit(&brat_emll_gemm_state, memory_order_acquire);
+            emll_state = brat_emll_gemm_state;
         }
         if (emll_state == 1) {
             const int64_t emll_r2 = ne12 / ne02;
