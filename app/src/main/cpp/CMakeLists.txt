@@ -75,15 +75,24 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(EML_TEST OFF CACHE BOOL "" FORCE)
 set(EML_ARMV7A OFF CACHE BOOL "" FORCE)
 file(READ "${emll_source_SOURCE_DIR}/CMakeLists.txt" EMLL_CMAKE_CONTENT)
-string(REPLACE
-    "  include(${ANDROID_NDK}/build/cmake/android.toolchain.cmake)"
+set(EMLL_ANDROID_TOOLCHAIN_ANCHOR [=[  include(${ANDROID_NDK}/build/cmake/android.toolchain.cmake)]=])
+string(FIND "${EMLL_CMAKE_CONTENT}" "${EMLL_ANDROID_TOOLCHAIN_ANCHOR}" EMLL_TOOLCHAIN_OFFSET)
+if(EMLL_TOOLCHAIN_OFFSET EQUAL -1)
+    message(FATAL_ERROR "EMLL integration: upstream Android toolchain include anchor changed.")
+endif()
+string(REPLACE "${EMLL_ANDROID_TOOLCHAIN_ANCHOR}"
     "  # BRAT: Android toolchain is already configured by AGP."
     EMLL_CMAKE_CONTENT "${EMLL_CMAKE_CONTENT}")
 if(NOT EMLL_CMAKE_CONTENT MATCHES "BRAT_EMLL_OPENMP_ENABLED")
-    string(REPLACE
-        "include_directories(\"${PROJECT_SOURCE_DIR}/include\")"
-        "set(BRAT_EMLL_OPENMP_ENABLED ${EMLL_COMPILER_OPENMP_SUPPORTED} CACHE INTERNAL \"\" FORCE)\nset(BRAT_EMLL_RUNTIME_LIB \"${RUNTIME_LIB}\" CACHE INTERNAL \"\" FORCE)\ninclude_directories(\"${PROJECT_SOURCE_DIR}/include\")"
+    set(EMLL_INCLUDE_ANCHOR [=[include_directories("${PROJECT_SOURCE_DIR}/include")]=])
+    set(EMLL_INCLUDE_PATCH [=[set(BRAT_EMLL_OPENMP_ENABLED ${EMLL_COMPILER_OPENMP_SUPPORTED} CACHE INTERNAL "" FORCE)
+set(BRAT_EMLL_RUNTIME_LIB "${RUNTIME_LIB}" CACHE INTERNAL "" FORCE)
+include_directories("${PROJECT_SOURCE_DIR}/include")]=])
+    string(REPLACE "${EMLL_INCLUDE_ANCHOR}" "${EMLL_INCLUDE_PATCH}"
         EMLL_CMAKE_CONTENT "${EMLL_CMAKE_CONTENT}")
+endif()
+if(NOT EMLL_CMAKE_CONTENT MATCHES "BRAT_EMLL_OPENMP_ENABLED")
+    message(FATAL_ERROR "EMLL integration: failed to expose upstream OpenMP/runtime link mode.")
 endif()
 file(WRITE "${emll_source_SOURCE_DIR}/CMakeLists.txt" "${EMLL_CMAKE_CONTENT}")
 add_subdirectory("${emll_source_SOURCE_DIR}" "${emll_source_BINARY_DIR}")
