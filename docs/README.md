@@ -1,25 +1,26 @@
 # BRAT AI documentation
 
-This directory is the project knowledge base.
+This directory is the project knowledge base. BRAT Voice engineering records are consolidated across development branches; no single branch name is treated as a mandatory home for all project history.
 
-## Sections
+## BRAT Voice engineering documentation
 
-- [Project status](PROJECT.md) — implemented capabilities and known boundaries.
-- [Activity journals](activity/) — automatically generated, separate Markdown journal for each Git branch.
-- [GitHub events](activity/events.md) — pull request and issue lifecycle events recorded on `main`.
-- [Architecture decisions](decisions/) — accepted and proposed technical decisions.
-- [ADR template](decisions/ADR-TEMPLATE.md) — format for recording a decision.
-- [Telegram publication workflow](../.github/workflows/telegram-publication.yml) — manually triggered publication of a repository-stored photo and formatted text to a selected forum topic.
-- [Release publication workflow](../.github/workflows/publish-release.yml) — publishes a selected successful Android build as a GitHub Release and sends its APK plus full release notes to a Telegram forum topic.
-- [Release 0.2.120 notes](publications/posts/release-v0.2.120.txt) — first complete release description and installation instructions.
+- [Optimization Atlas](optimization/BRAT-Voice-Optimization-Atlas.md) — one catalogue of optimization technologies, experiments, results, evidence levels, decisions and next candidates.
+- [Engineering History](history/BRAT-Voice-Engineering-History.md) — continuous chronological record. Append after every meaningful code change, build or test; never replace old entries.
+- [Assistant Work Protocol](ASSISTANT_WORK_PROTOCOL.md) — session recovery, experiment discipline, build invariants and documentation update procedure.
+- [Project status](PROJECT.md) — concise overall project status and links to the engineering records.
+- [Activity journals](activity/) — automatically generated per-branch source history; supporting evidence, not a substitute for the consolidated engineering history.
+- [Checkpoints](checkpoints/) — preserved historical snapshots and handoffs. They remain source material; do not create competing copies of the global history.
+- [Baselines](baselines/) — immutable source/build/benchmark passports where provenance is verified.
+- [Experiments](experiments/) — experiment-specific protocols and reports.
 
-## Documentation rules
+## Documentation architecture
 
-1. Record verified behavior as implemented; keep proposals and future work separate.
-2. Link entries to their source commits and pull requests whenever possible.
-3. Keep branch activity in its own journal. Do not treat a branch journal as a substitute for the Git history.
-4. Record PR and issue events in the central `main` event journal; never execute code from an external PR in this workflow.
-5. Write meaningful architecture choices as ADRs, including alternatives, trade-offs, and verification criteria.
-6. Update the project status when a meaningful feature is verified, not merely when code is proposed.
-7. Never include secrets, tokens, signing credentials, or personal data in documentation.
-8. Publish Telegram announcements only for meaningful milestones. Use the Telegram publication workflow for editorial posts and the release publication workflow for verified APK releases. The release workflow checks that the selected Android build succeeded, downloads its APK artifact, creates a GitHub Release, attaches the APK in Telegram, and sends the full description as one or more text messages to avoid Telegram's 1024-character document-caption limit. Store publication images under `docs/assets/publications/` and plain-text post bodies under `docs/publications/posts/`.
+1. The **Atlas** answers: what technologies have we considered or tested, what happened, what is the current status, and what should not be repeated.
+2. The **Engineering History** answers: what happened, in what order, with which source/build/logs, what we concluded and why.
+3. The **Assistant Work Protocol** answers: how to resume work after a break and how to keep the first two documents correct.
+4. Experiment branches retain code and their own raw reports. The consolidated Atlas and History are updated from evidence across all branches.
+5. No requirement exists that all documentation must be committed to `main`. Use the documentation work branch and repository workflow appropriate to the task. Do not copy the full global checkpoint into every experiment branch.
+6. Preserve original activity logs, raw benchmark logs, old checkpoints and experiment passports. Correct mistakes by adding explicit corrections; never silently erase the provenance.
+7. Distinguish proposed, implemented, compiled, CI-passed, artifact-created, device-tested, runtime-path-verified and performance-proven.
+8. Every BRAT Voice build must preserve the DETAILED/SUMMARY diagnostic journal and one final dump at session end only.
+9. Never include secrets, tokens, signing credentials or personal data in documentation.
