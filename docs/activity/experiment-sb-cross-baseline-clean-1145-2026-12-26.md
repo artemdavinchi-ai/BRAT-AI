@@ -35,3 +35,14 @@
 > feat(voice): restore FULL/SUMMARY journal on SB experiment
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:06:07+03:00
+
+- **Branch:** `experiment/sb-cross-baseline-clean-1145-2026-12-26`
+- **Commit:** [`148f95c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/148f95cc126a1930123ffe180d4d2b1f74da8ac5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Rebuild clean F32 baseline as APK 1148 for thermal check
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
