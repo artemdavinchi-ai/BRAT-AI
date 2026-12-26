@@ -849,3 +849,30 @@ A result with a broken component is not accepted as a successful optimization. T
 - The previous proposal to phone-test packed projection separately before implementing GLU is withdrawn.
 - No source implementation, build, CI result, phone test or performance result is claimed by this checkpoint entry.
 - Work begins on `optimization/talker-gate-up-a-2026-12-26`, based on the frozen clean F32 source commit recorded in Section 20.
+
+
+## 22. Branch A first implementation pass — packed Gate-Up graph patch (2026-12-26)
+
+### Source changes committed
+
+The first source implementation pass is now present on `optimization/talker-gate-up-a-2026-12-26`:
+
+- Added `app/src/main/cpp/apply_qwen_talker_gate_up.cmake`, a configure-time transformation for the exact pinned qwentts.cpp source.
+- Included the transformation from `app/src/main/cpp/CMakeLists.txt` after FetchContent populates the pinned upstream source.
+- Added `gf_load_gate_up_fused` to the patched `src/gguf-weights.h`. It validates 2D shapes, matching input/output dimensions, matching GGML types, canonical row-byte sizes, GGUF tensor indices, mapped-file offsets and byte bounds before packing the original Gate and Up row bytes into one tensor.
+- Extended `TalkerMLP` with `gate_up_proj_w`. Compatible tensors use the packed tensor; incompatible tensors retain the original separate-weight load and emit an explicit fallback reason.
+- Replaced both matching MLP graph blocks in the pinned `src/talker-forward.h` with one combined `ggml_mul_mat`, two `ggml_view_2d` zero-copy views and `ggml_swiglu_split`. The down projection and residual path remain unchanged.
+- Added named graph tensors and explicit loader/graph path log markers. The graph marker records the packed projection dimensions, token/batch width, view offset and GLU op.
+- Added this optimization branch to the Voice CI push trigger so source changes on this branch receive the Android build/test gate.
+
+### Important operator interpretation
+
+At the pinned upstream revision, `ggml_swiglu_split(ctx, gate, up)` is already the GGML SwiGLU activation operation implementing `SiLU(Gate) × Up`. Branch A therefore uses the combined projection output as the backing storage for two zero-copy views and feeds those views to that existing fused activation op. This does **not** claim that a single CPU kernel fuses the matrix multiplication itself with the GLU activation; such a specialized projection-plus-activation kernel remains outside this implementation.
+
+### Current verification status
+
+- Source transformation and build integration are committed, but have not yet been validated by a completed Android CI run.
+- Voice CI run for the branch-head workflow-trigger commit is queued: run ID `51878151947`, head commit `00547b8ba6c977def16359c6eda5f13191c073c1`.
+- No APK, device execution, numerical-equivalence result, speech-quality result or performance result is claimed.
+- The transformation is intended to fail closed when pinned upstream source anchors drift. Build output must be inspected for CMake transformation and compile failures before any APK is treated as usable.
+- Next: complete CI, fix any configure/compile/test failures, then add dedicated numerical/graph-path validation before device testing.
