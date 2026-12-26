@@ -114,3 +114,30 @@
 - **Результат и решение:**
 - **Следующий шаг:**
 - **Ссылки на raw logs и отдельный experiment report:**
+
+
+## Архив первичных документов и веток-источников
+
+Эти материалы сохранены в исходных ветках. Они являются первичными/поддерживающими записями; сводные выводы выше должны оставаться согласованными с ними. Не удалять их после консолидации.
+
+| Область | Ветка / источник | Что там лежит |
+|---|---|---|
+| Общая инвентаризация и аудит | [docs/comprehensive-audit-2026-12-22](https://github.com/artemdavinchi-ai/BRAT-AI/tree/docs/comprehensive-audit-2026-12-22/docs/audits) | Предварительный список технологий, аудит репозитория и ранние ограничения. Atlas выше — нормализованная версия с поздними исправлениями. |
+| Большой диагностический checkpoint | [diagnostics/qwen-current-max-journal-1140](https://github.com/artemdavinchi-ai/BRAT-AI/tree/diagnostics/qwen-current-max-journal-1140/docs/checkpoints) | Полный checkpoint 22.12, ранние RTF серии, FULL/SUMMARY, ARM switch, TTFA/underrun, диагностические исправления. |
+| Q8_0 DAC | [experiment/dac-q8-0-weights](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/dac-q8-0-weights/docs/activity) | Loader, Q8 conversion, Conv2D 26/26 failure, diagnostics и activity commits. |
+| CPU affinity | [experiment/ggml-big-core-affinity](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/ggml-big-core-affinity/docs/activity) | История pinning, cluster/pool placement и попыток устранения contention. |
+| DAC F16 implementation | [optimization/dac-f16-implementation-2026-12-23](https://github.com/artemdavinchi-ai/BRAT-AI/tree/optimization/dac-f16-implementation-2026-12-23/docs/activity) | Патчи Conv2D, typed scratch/state, SnakeBeta precision, CI/build activity. |
+| DAC F16 full / v2 | [optimization/dac-f16-full-v2-2026-12-23](https://github.com/artemdavinchi-ai/BRAT-AI/tree/optimization/dac-f16-full-v2-2026-12-23) | Исправленный precision contract: F16 convolution interfaces, F32 MatMul/col2im islands, conversion accounting. |
+| Legacy baseline archive | [baseline/dac-f32-known-good-2026-12-23](https://github.com/artemdavinchi-ai/BRAT-AI/tree/baseline/dac-f32-known-good-2026-12-23) | Сохранённые benchmark JSONL и старый baseline passport. ВАЖНО: паспорт ошибочно связывает 83933af с legacy F32; SHA/label не использовать без исправления. |
+| SnakeBeta Config-A series | [experiment/sb-config-a-f16weights-2026-12-26](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/sb-config-a-f16weights-2026-12-26/docs/activity) | Полный отчёт 5 OFF / 5 ON, CI #474, artifact и вывод об отсутствии устойчивого выигрыша. |
+| Clean F32 thermal rebuild | [experiment/sb-cross-baseline-clean-1145-2026-12-26](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/sb-cross-baseline-clean-1145-2026-12-26/docs/activity) | Паспорт сборки 1148 и отменённый CI #477; не считать APK выпущенным. |
+| Ранние H-6d / SnakeBeta паспорта | [docs/voice-optimization-atlas-2026-12-26](https://github.com/artemdavinchi-ai/BRAT-AI/tree/docs/voice-optimization-atlas-2026-12-26/docs) | Исторические checkpoints и исправление H-6d: фактически F16F32 + NEON SnakeBeta, не all-F32. |
+| Ошибочная main-only попытка | [PR #25](https://github.com/artemdavinchi-ai/BRAT-AI/pull/25) | Закрыт без merge как не соответствующий требуемой архитектуре. |
+
+## Что осталось восстановить из первичных данных
+
+1. Точный SHA + APK + raw JSONL той самой clean pre-DAC сборки, которую пользователь помнит с RTF ниже 2.0.
+2. Исправленную привязку golden baseline passport к реальному source precision path; не использовать ошибочную запись 83933af как all-F32.
+3. Полную первичную математику/статистику для ранних Q8 ConvTranspose и affinity тестов, если эти темы снова станут приоритетными.
+4. Точный результат старого chunk queue reordering / first-output sensor теста; пока это пользовательское воспоминание без восстановленного источника.
+
