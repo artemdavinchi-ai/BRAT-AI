@@ -8,6 +8,7 @@ on:
       - feature/brat-qwen3-tts-prototype
       - feature/brat-resource-orchestrator
       - optimization/talker-gate-up-a-golden-f32-2026-12-26
+      - optimization/talker-gate-up-b-golden-f32-2026-12-26
   pull_request:
     branches:
       - main
