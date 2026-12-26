@@ -114,6 +114,7 @@ static int brat_emll_gemm_selftest(void) {
             ggml_barrier(params->threadpool);
             ggml_compute_forward_mul_mat_scale(params, dst);
             return;
+        }
     }
 ]=])
 
