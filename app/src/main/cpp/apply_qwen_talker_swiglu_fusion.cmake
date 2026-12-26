@@ -1,6 +1,91 @@
 # BRAT Talker Group B: fuse two MUL_MAT nodes and their SwiGLU epilogue
 # in the GGML CPU graph scheduler. The existing per-weight-type vec_dot
 # kernels are reused; the shared activation is quantized only once.
+
+# BRAT paired ARM Q4_K kernel: one shared Q8_K K-loop updates Gate and Up accumulators.
+set(BRAT_ARM_QUANTS_C "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/arch/arm/quants.c")
+file(READ "\${BRAT_ARM_QUANTS_C}" BRAT_ARM_QUANTS_SOURCE)
+if(NOT BRAT_ARM_QUANTS_SOURCE MATCHES "ggml_vec_dot_q4_K_q8_K_pair")
+    set(BRAT_Q4K_PAIR_IMPL [=[
+void ggml_vec_dot_q4_K_q8_K_pair(
+        int n, float * GGML_RESTRICT sg, float * GGML_RESTRICT su,
+        const void * GGML_RESTRICT vgate, const void * GGML_RESTRICT vup,
+        const void * GGML_RESTRICT vy) {
+    assert(n % QK_K == 0);
+#if defined(__ARM_NEON)
+    const block_q4_K * GGML_RESTRICT gate = vgate;
+    const block_q4_K * GGML_RESTRICT up   = vup;
+    const block_q8_K * GGML_RESTRICT y    = vy;
+    const int nb = n / QK_K;
+    const uint8x16_t m4b = vdupq_n_u8(0x0f);
+    const int32x4_t mzero = vdupq_n_s32(0);
+    float sum_gate = 0.0f;
+    float sum_up = 0.0f;
+
+    for (int i = 0; i < nb; ++i) {
+        uint32_t gate_tmp[4] = {0}, up_tmp[4] = {0};
+        memcpy(gate_tmp, gate[i].scales, 12);
+        memcpy(up_tmp, up[i].scales, 12);
+        uint32x2_t gate_mins8 = {0}, up_mins8 = {0};
+        gate_mins8 = vset_lane_u32(gate_tmp[1] & 0x3f3f3f3f, gate_mins8, 0);
+        gate_mins8 = vset_lane_u32(((gate_tmp[2] >> 4) & 0x0f0f0f0f) | (((gate_tmp[1] >> 6) & 0x03030303) << 4), gate_mins8, 1);
+        up_mins8 = vset_lane_u32(up_tmp[1] & 0x3f3f3f3f, up_mins8, 0);
+        up_mins8 = vset_lane_u32(((up_tmp[2] >> 4) & 0x0f0f0f0f) | (((up_tmp[1] >> 6) & 0x03030303) << 4), up_mins8, 1);
+        gate_tmp[1] = (gate_tmp[2] & 0x0f0f0f0f) | (((gate_tmp[0] >> 6) & 0x03030303) << 4);
+        gate_tmp[0] &= 0x3f3f3f3f;
+        up_tmp[1] = (up_tmp[2] & 0x0f0f0f0f) | (((up_tmp[0] >> 6) & 0x03030303) << 4);
+        up_tmp[0] &= 0x3f3f3f3f;
+
+        const int16x8_t q8sums = vpaddq_s16(vld1q_s16(y[i].bsums), vld1q_s16(y[i].bsums + 8));
+        const int16x8_t gate_mins = vreinterpretq_s16_u16(vmovl_u8(vreinterpret_u8_u32(gate_mins8)));
+        const int16x8_t up_mins = vreinterpretq_s16_u16(vmovl_u8(vreinterpret_u8_u32(up_mins8)));
+        const int32x4_t gate_min_prod = vaddq_s32(vmull_s16(vget_low_s16(q8sums), vget_low_s16(gate_mins)), vmull_s16(vget_high_s16(q8sums), vget_high_s16(gate_mins)));
+        const int32x4_t up_min_prod = vaddq_s32(vmull_s16(vget_low_s16(q8sums), vget_low_s16(up_mins)), vmull_s16(vget_high_s16(q8sums), vget_high_s16(up_mins)));
+        const uint8_t * gate_scales = (const uint8_t *) gate_tmp;
+        const uint8_t * up_scales = (const uint8_t *) up_tmp;
+        const uint8_t * gate_q4 = gate[i].qs;
+        const uint8_t * up_q4 = up[i].qs;
+        const int8_t * q8 = y[i].qs;
+        int32_t gate_sumi1 = 0, gate_sumi2 = 0, up_sumi1 = 0, up_sumi2 = 0;
+        sum_gate -= y[i].d * GGML_CPU_FP16_TO_FP32(gate[i].dmin) * vaddvq_s32(gate_min_prod);
+        sum_up -= y[i].d * GGML_CPU_FP16_TO_FP32(up[i].dmin) * vaddvq_s32(up_min_prod);
+
+        for (int j = 0; j < QK_K/64; ++j) {
+            const ggml_uint8x16x2_t gate_bits = ggml_vld1q_u8_x2(gate_q4); gate_q4 += 32;
+            const ggml_uint8x16x2_t up_bits = ggml_vld1q_u8_x2(up_q4); up_q4 += 32;
+            const ggml_int8x16x2_t q8_low = ggml_vld1q_s8_x2(q8); q8 += 32;
+            const int32x4_t gate_low = ggml_vdotq_s32(ggml_vdotq_s32(mzero, vreinterpretq_s8_u8(vandq_u8(gate_bits.val[0], m4b)), q8_low.val[0]), vreinterpretq_s8_u8(vandq_u8(gate_bits.val[1], m4b)), q8_low.val[1]);
+            const int32x4_t up_low = ggml_vdotq_s32(ggml_vdotq_s32(mzero, vreinterpretq_s8_u8(vandq_u8(up_bits.val[0], m4b)), q8_low.val[0]), vreinterpretq_s8_u8(vandq_u8(up_bits.val[1], m4b)), q8_low.val[1]);
+            gate_sumi1 += vaddvq_s32(gate_low) * gate_scales[2*j];
+            up_sumi1 += vaddvq_s32(up_low) * up_scales[2*j];
+
+            const ggml_int8x16x2_t q8_high = ggml_vld1q_s8_x2(q8); q8 += 32;
+            const int32x4_t gate_high = ggml_vdotq_s32(ggml_vdotq_s32(mzero, vreinterpretq_s8_u8(vshrq_n_u8(gate_bits.val[0], 4)), q8_high.val[0]), vreinterpretq_s8_u8(vshrq_n_u8(gate_bits.val[1], 4)), q8_high.val[1]);
+            const int32x4_t up_high = ggml_vdotq_s32(ggml_vdotq_s32(mzero, vreinterpretq_s8_u8(vshrq_n_u8(up_bits.val[0], 4)), q8_high.val[0]), vreinterpretq_s8_u8(vshrq_n_u8(up_bits.val[1], 4)), q8_high.val[1]);
+            gate_sumi2 += vaddvq_s32(gate_high) * gate_scales[2*j+1];
+            up_sumi2 += vaddvq_s32(up_high) * up_scales[2*j+1];
+        }
+        sum_gate += y[i].d * GGML_CPU_FP16_TO_FP32(gate[i].d) * (gate_sumi1 + gate_sumi2);
+        sum_up += y[i].d * GGML_CPU_FP16_TO_FP32(up[i].d) * (up_sumi1 + up_sumi2);
+    }
+    *sg = sum_gate;
+    *su = sum_up;
+#else
+    ggml_vec_dot_q4_K_q8_K_generic(n, sg, 0, vgate, 0, vy, 0, 1);
+    ggml_vec_dot_q4_K_q8_K_generic(n, su, 0, vup, 0, vy, 0, 1);
+#endif
+}
+]=])
+    set(BRAT_Q4K_PAIR_ANCHOR [=[
+void ggml_vec_dot_q5_K_q8_K(]=])
+    string(FIND "\${BRAT_ARM_QUANTS_SOURCE}" "\${BRAT_Q4K_PAIR_ANCHOR}" BRAT_Q4K_PAIR_OFFSET)
+    if(BRAT_Q4K_PAIR_OFFSET EQUAL -1)
+        message(FATAL_ERROR "BRAT paired Q4_K: pinned ARM quants insertion point changed.")
+    endif()
+    string(REPLACE "\${BRAT_Q4K_PAIR_ANCHOR}" "\${BRAT_Q4K_PAIR_IMPL}\\n\\n\${BRAT_Q4K_PAIR_ANCHOR}" BRAT_ARM_QUANTS_SOURCE "\${BRAT_ARM_QUANTS_SOURCE}")
+    file(WRITE "\${BRAT_ARM_QUANTS_C}" "\${BRAT_ARM_QUANTS_SOURCE}")
+endif()
+
 set(BRAT_GGML_CPU_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
 file(READ "${BRAT_GGML_CPU_CPP}" BRAT_GGML_CPU_SOURCE)
 
@@ -70,11 +155,11 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
         return 0;
     }
 
-    const enum ggml_type weight_type = gw->type;
+    extern void ggml_vec_dot_q4_K_q8_K_pair(int n, float * sg, float * su, const void * gate, const void * up, const void * input);\n\n    const enum ggml_type weight_type = gw->type;
     const enum ggml_type vec_dot_type = type_traits_cpu[weight_type].vec_dot_type;
     ggml_vec_dot_t const vec_dot = type_traits_cpu[weight_type].vec_dot;
     ggml_from_float_t const from_float = type_traits_cpu[vec_dot_type].from_float;
-    if (vec_dot == NULL || from_float == NULL) {
+    if (vec_dot == NULL || from_float == NULL || vec_dot_type != GGML_TYPE_Q8_K) {
         return 0;
     }
 
@@ -122,8 +207,7 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
         float gate_value = 0.0f;
         float up_value = 0.0f;
 
-        vec_dot(input_width, &gate_value, 0, gate_row, 0, input_row, 0, 1);
-        vec_dot(input_width, &up_value, 0, up_row, 0, input_row, 0, 1);
+        ggml_vec_dot_q4_K_q8_K_pair(input_width, &gate_value, &up_value, gate_row, up_row, input_row);
 
         float * out = (float *) ((char *) glu->data + token * glu->nb[1]) + row;
         ggml_vec_swiglu_f32(1, out, &gate_value, &up_value);
