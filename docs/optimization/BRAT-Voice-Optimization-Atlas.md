@@ -193,3 +193,16 @@ GPU test gate: подтвердить backend init на Mali-G720, фактич�
 - обновить текущую сводку проекта и активный паспорт, не стирая предыдущие результаты.
 
 Ветка с экспериментом хранит исходный код и локальные артефакты этой проверки. Реестр и хронология собирают сведения из всех веток; ни одна экспериментальная ветка не является отдельной «истиной» для всего проекта.
+
+
+## 12. Первичные документы и происхождение данных
+
+- Диагностический checkpoint 22.12: [diagnostics/qwen-current-max-journal-1140](https://github.com/artemdavinchi-ai/BRAT-AI/tree/diagnostics/qwen-current-max-journal-1140/docs/checkpoints).
+- Q8_0 DAC loader/Conv2D/ConvTranspose activity: [experiment/dac-q8-0-weights](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/dac-q8-0-weights/docs/activity).
+- CPU affinity history: [experiment/ggml-big-core-affinity](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/ggml-big-core-affinity/docs/activity).
+- DAC F16 implementation and precision contract: [implementation branch](https://github.com/artemdavinchi-ai/BRAT-AI/tree/optimization/dac-f16-implementation-2026-12-23) and [full-v2 contract](https://github.com/artemdavinchi-ai/BRAT-AI/tree/optimization/dac-f16-full-v2-2026-12-23).
+- Config-A + SnakeBeta results: [experiment/sb-config-a-f16weights-2026-12-26](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/sb-config-a-f16weights-2026-12-26/docs/activity).
+- Clean F32 thermal rebuild passport: [experiment/sb-cross-baseline-clean-1145-2026-12-26](https://github.com/artemdavinchi-ai/BRAT-AI/tree/experiment/sb-cross-baseline-clean-1145-2026-12-26/docs/activity).
+- Предварительный аудит технологий: [docs/comprehensive-audit-2026-12-22](https://github.com/artemdavinchi-ai/BRAT-AI/tree/docs/comprehensive-audit-2026-12-22/docs/audits). При конфликте использовать более поздние исправления в этом Atlas и Engineering History.
+- Сохранённый baseline archive содержит большой JSONL, но его старый паспорт ошибочно называет 83933af legacy DAC F32. Не повторять эту маркировку.
+
