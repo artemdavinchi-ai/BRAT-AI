@@ -120,3 +120,14 @@ If the backend cannot expose a safe epilogue hook without replacing the optimize
 > Guard in-place aliasing in Group B fusion
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## 2026-12-26 — candidate rejected before device testing
+
+The first scheduler-level fusion candidate compiled in CI, but it is **not approved for device testing** and is not accepted as the Group B implementation.
+
+Reason: it calculates each Gate/Up output row by directly calling the type-trait `vec_dot` in a scalar row loop. This bypasses the normal tiled MUL_MAT executor (and any extra backend dispatch), so it may discard the optimized matrix-multiplication path. It demonstrates an activation-fusion concept but does not meet the agreed Group B requirement to preserve the fast matmul implementation and fuse the epilogue into its block/tile execution.
+
+The candidate is now disabled from the Android CMake build. Its source file is retained as historical experiment material only. The green CI run for commit `03422f496fd38ea61b8d3971c1b6259498885e46` proves that this candidate compiles and the configured JVM/build steps pass; it does not prove numerical equivalence, correct runtime activation, or a performance gain.
+
+Next implementation gate: identify and integrate a backend-supported tile/epilogue mechanism that keeps the existing MUL_MAT executor, emits only the final SwiGLU output, and is shared by prefill and batched decode. If the pinned GGML backend exposes no suitable hook, document the blocker rather than silently replacing the matmul executor with a bespoke kernel. No phone APK test until this gate and numerical-equivalence checks pass.
