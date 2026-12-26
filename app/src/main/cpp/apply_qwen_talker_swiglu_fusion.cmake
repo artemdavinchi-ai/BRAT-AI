@@ -49,6 +49,7 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
         gw->type != uw->type || !ggml_is_contiguous(gw) || !ggml_is_contiguous(uw) ||
         gw->ne[0] != x->ne[0] || uw->ne[0] != x->ne[0] ||
         gw->ne[1] != gate->ne[0] || uw->ne[1] != up->ne[0] ||
+        gate->ne[1] != x->ne[1] || up->ne[1] != x->ne[1] ||
         gate->ne[0] != up->ne[0] || !ggml_are_same_shape(gate, up) ||
         !ggml_are_same_shape(gate, glu) ||
         x->ne[2] != 1 || x->ne[3] != 1 ||
@@ -70,6 +71,9 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
     const int64_t output_width = gate->ne[0];
     const int64_t token_count = ggml_nrows(x);
     const size_t input_row_size = ggml_row_size(vec_dot_type, input_width);
+    if (input_width % ggml_blck_size(vec_dot_type) != 0) {
+        return 0;
+    }
     const bool input_already_packed = x->type == vec_dot_type;
     if (!input_already_packed &&
         (params->wdata == NULL || params->wsize < (size_t) token_count * input_row_size)) {
@@ -125,9 +129,17 @@ static int ggml_cpu_try_fuse_ops(
     string(REPLACE "${BRAT_SWIGLU_ANCHOR}" "${BRAT_SWIGLU_FUSED_HELPER}\n${BRAT_SWIGLU_ANCHOR}" BRAT_GGML_CPU_SOURCE "${BRAT_GGML_CPU_SOURCE}")
 
     set(BRAT_SWIGLU_CALL_ANCHOR [=[
+    if (ggml_cpu_disable_fusion || cplan->use_ref) {
+        return 0;
+    }
+
     struct ggml_tensor * node = cgraph->nodes[node_n];
 ]=])
     set(BRAT_SWIGLU_CALL_REPLACEMENT [=[
+    if (ggml_cpu_disable_fusion || cplan->use_ref) {
+        return 0;
+    }
+
     const int brat_talker_mul_mat_swiglu_fused =
         ggml_cpu_try_fuse_mul_mat_swiglu(cgraph, node_n, params, cplan);
     if (brat_talker_mul_mat_swiglu_fused > 0) {
