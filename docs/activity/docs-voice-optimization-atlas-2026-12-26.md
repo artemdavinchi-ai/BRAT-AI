@@ -343,3 +343,14 @@
 > docs: update current GEMM starting point
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T22:56:06+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`de27b80`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/de27b80f8cc2dfdd25ea680b8e0825727e5910c4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: add EMLL candidate to operating memo
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
