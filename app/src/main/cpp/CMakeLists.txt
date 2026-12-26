@@ -20,6 +20,18 @@ if(NOT qwentts_source_POPULATED)
     FetchContent_Populate(qwentts_source)
 endif()
 
+# EMLL v1.0 is the selected ARM64 GEMM candidate. Pin the upstream tag.
+FetchContent_Declare(
+    emll_source
+    GIT_REPOSITORY https://github.com/netease-youdao/EMLL.git
+    GIT_TAG v1.0
+    GIT_SHALLOW FALSE
+)
+FetchContent_GetProperties(emll_source)
+if(NOT emll_source_POPULATED)
+    FetchContent_Populate(emll_source)
+endif()
+
 # Instrument the pinned Qwen/GGML sources for opt-in codec diagnostics.
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
 
@@ -57,6 +69,25 @@ static int backend_cpu_n_threads(void) {
 endif()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+# Build EMLL as a static AArch64 library inside the already-configured Android
+# toolchain. Do not let the upstream project re-include the NDK toolchain.
+set(EML_TEST OFF CACHE BOOL "" FORCE)
+set(EML_ARMV7A OFF CACHE BOOL "" FORCE)
+file(READ "${emll_source_SOURCE_DIR}/CMakeLists.txt" EMLL_CMAKE_CONTENT)
+string(REPLACE
+    "  include(${ANDROID_NDK}/build/cmake/android.toolchain.cmake)"
+    "  # BRAT: Android toolchain is already configured by AGP."
+    EMLL_CMAKE_CONTENT "${EMLL_CMAKE_CONTENT}")
+if(NOT EMLL_CMAKE_CONTENT MATCHES "BRAT_EMLL_OPENMP_ENABLED")
+    string(REPLACE
+        "include_directories(\"${PROJECT_SOURCE_DIR}/include\")"
+        "set(BRAT_EMLL_OPENMP_ENABLED ${EMLL_COMPILER_OPENMP_SUPPORTED} CACHE INTERNAL \"\" FORCE)\nset(BRAT_EMLL_RUNTIME_LIB \"${RUNTIME_LIB}\" CACHE INTERNAL \"\" FORCE)\ninclude_directories(\"${PROJECT_SOURCE_DIR}/include\")"
+        EMLL_CMAKE_CONTENT "${EMLL_CMAKE_CONTENT}")
+endif()
+file(WRITE "${emll_source_SOURCE_DIR}/CMakeLists.txt" "${EMLL_CMAKE_CONTENT}")
+add_subdirectory("${emll_source_SOURCE_DIR}" "${emll_source_BINARY_DIR}")
+
 set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_SERVER OFF CACHE BOOL "" FORCE)
@@ -73,6 +104,19 @@ set(GGML_SOURCE_DIR "${qwentts_source_SOURCE_DIR}/ggml" CACHE PATH "" FORCE)
 
 add_compile_definitions(GGML_MAX_NAME=128)
 add_subdirectory("${GGML_SOURCE_DIR}" "${qwentts_source_BINARY_DIR}/ggml")
+
+# Apply the EMLL fast path to the pinned GGML CPU MUL_MAT implementation.
+include("${CMAKE_CURRENT_LIST_DIR}/apply_gemm_emll.cmake")
+if(NOT TARGET eml-armneon OR NOT TARGET ggml-cpu)
+    message(FATAL_ERROR "EMLL/GGML integration targets are missing.")
+endif()
+target_include_directories(ggml-cpu PRIVATE "${emll_source_SOURCE_DIR}/include")
+target_link_libraries(ggml-cpu PRIVATE eml-armneon ${BRAT_EMLL_RUNTIME_LIB})
+if(BRAT_EMLL_OPENMP_ENABLED)
+    target_compile_definitions(ggml-cpu PRIVATE BRAT_EMLL_OPENMP_ENABLED=1)
+else()
+    target_compile_definitions(ggml-cpu PRIVATE BRAT_EMLL_OPENMP_ENABLED=0)
+endif()
 
 set(QWEN_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${QWEN_GENERATED_DIR}")
