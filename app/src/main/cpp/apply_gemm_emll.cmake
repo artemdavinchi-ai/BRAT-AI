@@ -1,0 +1,89 @@
+# Patch the pinned GGML CPU MUL_MAT implementation to use EMLL SGEMM
+# only for contiguous F32 x F32 matrices. All other dtypes/shapes retain GGML.
+set(GGML_CPU_C_FILE "${GGML_SOURCE_DIR}/src/ggml-cpu/ggml-cpu.c")
+if(NOT EXISTS "${GGML_CPU_C_FILE}")
+    message(FATAL_ERROR "EMLL integration: pinned ggml-cpu.c not found: ${GGML_CPU_C_FILE}")
+endif()
+
+file(READ "${GGML_CPU_C_FILE}" GGML_CPU_C_CONTENT)
+if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
+    set(GGML_INCLUDE_ANCHOR "#include \"tiled/tiled.h\"")
+    set(GGML_INCLUDE_PATCH "#include \"tiled/tiled.h\"\n#include \"Gemm.h\" // BRAT_EMLL_GEMM_DISPATCH")
+    string(FIND "${GGML_CPU_C_CONTENT}" "${GGML_INCLUDE_ANCHOR}" GGML_INCLUDE_OFFSET)
+    if(GGML_INCLUDE_OFFSET EQUAL -1)
+        message(FATAL_ERROR "EMLL integration: ggml-cpu.c include anchor changed; refusing patch.")
+    endif()
+    string(REPLACE "${GGML_INCLUDE_ANCHOR}" "${GGML_INCLUDE_PATCH}" GGML_CPU_C_CONTENT "${GGML_CPU_C_CONTENT}")
+
+    set(GGML_MUL_MAT_ANCHOR "    // TODO: a more efficient F16 x F16 path can be used here if ggml_prec_get_src(dst, 1) allows converting src1 to F16")
+    set(GGML_EMLL_DISPATCH [=[
+    // BRAT_EMLL_GEMM_DISPATCH:
+    // GGML src0 [K,M] is row-major MxK; src1 [K,N] is column-major KxN;
+    // EMLL writes column-major MxN, matching GGML dst [M,N] byte layout.
+    // No physical transpose or intermediate copy is required.
+    if (!params->use_ref &&
+        src0->type == GGML_TYPE_F32 &&
+        src1->type == GGML_TYPE_F32 &&
+        dst->type == GGML_TYPE_F32 &&
+        ggml_is_contiguous(src0) &&
+        ggml_is_contiguous(src1) &&
+        nb01 == (size_t) ne00 * sizeof(float) &&
+        nb11 == (size_t) ne10 * sizeof(float) &&
+        nb1  == (size_t) ne0  * sizeof(float) &&
+        ne00 > 0 && ne01 > 0 && ne11 > 0 &&
+        ne02 > 0 && ne03 > 0 &&
+        ne12 % ne02 == 0 && ne13 % ne03 == 0 &&
+        ne00 <= UINT32_MAX && ne01 <= UINT32_MAX && ne11 <= UINT32_MAX) {
+        const int64_t emll_r2 = ne12 / ne02;
+        const int64_t emll_r3 = ne13 / ne03;
+    #if BRAT_EMLL_OPENMP_ENABLED
+        const uint32_t emll_threads = (uint32_t) (nth > 0 ? nth : 1);
+    #else
+        const uint32_t emll_threads = 1;
+    #endif
+        if (ith == 0) {
+            int emll_rc = 0;
+            for (int64_t emll_i13 = 0; emll_i13 < ne13; ++emll_i13) {
+                for (int64_t emll_i12 = 0; emll_i12 < ne12; ++emll_i12) {
+                    const float * emll_a = (const float *) (
+                        (const char *) src0->data +
+                        (emll_i12 / emll_r2) * nb02 +
+                        (emll_i13 / emll_r3) * nb03);
+                    const float * emll_b = (const float *) (
+                        (const char *) src1->data +
+                        emll_i12 * nb12 +
+                        emll_i13 * nb13);
+                    float * emll_c = (float *) (
+                        (char *) dst->data +
+                        emll_i12 * nb2 +
+                        emll_i13 * nb3);
+                    emll_rc = sgemm(
+                        1, 0,
+                        emll_a, emll_b, emll_c,
+                        (uint32_t) ne01,
+                        (uint32_t) ne11,
+                        (uint32_t) ne00,
+                        0.0f,
+                        emll_threads);
+                    GGML_ASSERT(emll_rc == 0);
+                }
+            }
+            GGML_LOG_INFO(
+                "[BRAT_EMLL_GEMM] kernel=sgemm dtype=f32 m=%lld n=%lld k=%lld batches=%lld threads=%u openmp=%d\n",
+                (long long) ne01, (long long) ne11, (long long) ne00,
+                (long long) (ne12 * ne13), emll_threads,
+                (int) BRAT_EMLL_OPENMP_ENABLED);
+        }
+        ggml_barrier(params->threadpool);
+        ggml_compute_forward_mul_mat_scale(params, dst);
+        return;
+    }
+]=])
+
+    string(FIND "${GGML_CPU_C_CONTENT}" "${GGML_MUL_MAT_ANCHOR}" GGML_MUL_MAT_OFFSET)
+    if(GGML_MUL_MAT_OFFSET EQUAL -1)
+        message(FATAL_ERROR "EMLL integration: pinned MUL_MAT anchor changed; refusing patch.")
+    endif()
+    string(REPLACE "${GGML_MUL_MAT_ANCHOR}" "${GGML_EMLL_DISPATCH}\n${GGML_MUL_MAT_ANCHOR}" GGML_CPU_C_CONTENT "${GGML_CPU_C_CONTENT}")
+    file(WRITE "${GGML_CPU_C_FILE}" "${GGML_CPU_C_CONTENT}")
+endif()
