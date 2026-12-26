@@ -2,7 +2,7 @@
 
 ## Result and user observation
 
-The user confirms a performance regression when the POCO X7 Pro is hot. During this test the user-reported device temperature was approximately **44 °C**. The user also reports that the whole phone feels significantly worse at this temperature, not only BRAT Voice. This is recorded as a device-level thermal observation: system thermal management / throttling is a plausible explanation, but this JSONL does not contain thermal sensor readings, CPU frequencies, or throttle-state events.
+The user confirms a performance regression when the POCO X7 Pro is hot. During this test the user-reported device temperature was approximately **44 °C**. The user also reports that the whole phone feels significantly worse at this temperature, not only BRAT Voice. This is recorded as a device-level thermal observation. The user's interpretation is a continuous temperature-dependent performance regression: as device temperature rises, performance degrades progressively and RTF rises; the effect is not expected to begin at one universal trigger temperature. System thermal management / frequency reduction is a plausible mechanism, but this JSONL does not contain thermal sensor readings, CPU frequencies, or throttle-state events. The exact curve and whether it is linear have not yet been measured.
 
 The user further confirms that **there was no additional SnakeBeta-related regression at the elevated temperature** in their interpretation of the test. Preserve that as the user's observed conclusion, with the measurement caveat below.
 
@@ -46,9 +46,9 @@ The four blocks ran in this order: FULL/SB OFF → FULL/SB ON → SUMMARY/SB ON 
 
 ## Interpretation and decision
 
-1. **Thermal regression:** accepted as a user-confirmed device observation at approximately 44 °C. Treat 44 °C as the condition observed in this test, **not** as a universal throttling threshold.
+1. **Thermal regression:** accepted as a user-confirmed device observation. Interpret it as continuous temperature-dependent performance degradation, not a threshold event: there is no assumed universal temperature at which regression suddenly starts. Higher temperature is expected to progressively worsen performance and increase RTF. The user's illustrative estimates (about 26 °C / RTF below 2.0, 27 °C / ~2.01, 30 °C / ~2.1) are a hypothesis/example, not measurements recovered from this JSONL; do not fit or claim a linear coefficient from them.
 2. **Scope:** the user's observation that the entire phone degrades at this temperature suggests a system-level thermal condition rather than a BRAT-only issue. The journal lacks thermal sensors / CPU frequency telemetry, so the exact mechanism is not proven by this file.
 3. **SnakeBeta:** user reports no additional SB regression at high temperature. Keep this as the observed conclusion, but preserve the mixed per-mode RTF data and the confounding caveat above.
 4. **Baseline integrity:** do not use this hot run as the normal-temperature clean F32 baseline. Keep the clean F32 configuration identity separate from Config A (F16 DAC weights + F32 compute).
-5. **Next comparison:** if the thermal effect needs a numerical magnitude, compare the same APK/configuration at a stable cool condition and at a controlled hot condition, with temperature/charging/cooler state and preferably CPU frequency/thermal status recorded. Keep SB state and journal mode fixed during that thermal A/B.
+5. **Next comparison:** characterize the continuous temperature-response curve using the same APK/configuration at several stabilized temperature points (not merely cool vs. hot), with repeated runs at each point and temperature/charging/cooler state recorded; CPU frequency/thermal status telemetry is desirable. Keep SB state and journal mode fixed. Do not search for a single 'throttling threshold'; estimate the RTF-versus-temperature relationship from measurements.
 
