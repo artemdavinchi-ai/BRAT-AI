@@ -20,6 +20,9 @@ if(NOT qwentts_source_POPULATED)
     FetchContent_Populate(qwentts_source)
 endif()
 
+# Apply the integrated Talker Gate-Up projection + fused SwiGLU graph patch.
+include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_talker_gate_up.cmake")
+
 # Instrument the pinned Qwen/GGML sources for opt-in codec diagnostics.
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
 
