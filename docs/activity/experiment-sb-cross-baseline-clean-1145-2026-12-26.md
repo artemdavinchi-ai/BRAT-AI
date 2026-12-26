@@ -57,3 +57,14 @@
 > docs: consolidate clean F32 thermal checkpoint
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:10:59+03:00
+
+- **Branch:** `experiment/sb-cross-baseline-clean-1145-2026-12-26`
+- **Commit:** [`2ace26c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2ace26cd926abbe9dc44349315a2a06bb1ebf88f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: remove duplicated branch-local project checkpoint
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
