@@ -83,6 +83,21 @@ endif()
 string(REPLACE "${EMLL_ANDROID_TOOLCHAIN_ANCHOR}"
     "  # BRAT: Android toolchain is already configured by AGP."
     EMLL_CMAKE_CONTENT "${EMLL_CMAKE_CONTENT}")
+# EMLL's OpenMP probe succeeds with Android NDK Clang and adds
+# -fopenmp to RUNTIME_LIB, creating a DT_NEEDED libomp.so dependency.
+# BRAT deliberately uses GGML's worker pool; keep EMLL serial to avoid a
+# missing Android OpenMP runtime and nested thread pools.
+set(EMLL_OPENMP_IF_ANCHOR [=[if (EMLL_COMPILER_OPENMP_SUPPORTED)]=])
+set(EMLL_OPENMP_IF_PATCH [=[# BRAT: GGML owns parallelism; EMLL must remain serial-only.
+set(EMLL_COMPILER_OPENMP_SUPPORTED FALSE)
+if (EMLL_COMPILER_OPENMP_SUPPORTED)]=])
+string(FIND "${EMLL_CMAKE_CONTENT}" "${EMLL_OPENMP_IF_ANCHOR}" EMLL_OPENMP_IF_OFFSET)
+if(EMLL_OPENMP_IF_OFFSET EQUAL -1)
+    message(FATAL_ERROR "EMLL integration: upstream OpenMP decision anchor changed.")
+endif()
+string(REPLACE "${EMLL_OPENMP_IF_ANCHOR}" "${EMLL_OPENMP_IF_PATCH}"
+    EMLL_CMAKE_CONTENT "${EMLL_CMAKE_CONTENT}")
+
 if(NOT EMLL_CMAKE_CONTENT MATCHES "BRAT_EMLL_OPENMP_ENABLED")
     set(EMLL_INCLUDE_ANCHOR [=[include_directories("${PROJECT_SOURCE_DIR}/include")]=])
     set(EMLL_INCLUDE_PATCH [=[set(BRAT_EMLL_OPENMP_ENABLED ${EMLL_COMPILER_OPENMP_SUPPORTED} CACHE INTERNAL "" FORCE)
