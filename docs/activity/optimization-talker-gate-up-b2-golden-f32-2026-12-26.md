@@ -203,4 +203,19 @@ The B2 CMake integration no longer includes `apply_qwen_talker_swiglu_fusion.cma
 
 The graph marker is explicitly `[BRAT_TALKER_GATE_UP_GRAPH]` and reports `glu=ggml_swiglu_split`. The existing JNI profiler allow-list already forwards both Group A load and graph markers.
 
-**Implementation status:** source patch and app metadata committed. This is not yet a build or correctness claim. No CI run has been triggered and no phone validation has occurred. The next step is one CI compile/test gate, followed by the planned controlled phone comparison. Check both prefill and batched decode markers, confirm no Group B fused marker/path is present, and verify 47 Talker frames / 90240 PCM samples / expected chunking against the clean F32 and Group A references before drawing acoustic or performance conclusions.
+**Implementation status:** source patch and app metadata committed. This is not yet a build or correctness claim. The voice-CI workflow now includes this branch. No matching CI run was visible at checkpoint verification time; no phone validation has occurred. The next step is one CI compile/test gate, followed by the planned controlled phone comparison. Check both prefill and batched decode markers, confirm no Group B fused marker/path is present, and verify 47 Talker frames / 90240 PCM samples / expected chunking against the clean F32 and Group A references before drawing acoustic or performance conclusions.
+
+
+## Follow-up checkpoint — implementation and CI branch wiring
+
+- **B2 implementation branch head:** `e913faf51ab83052cfd8681780494201cf1df25e`.
+- **App build metadata:** versionCode 1153 / versionName 0.3.5.11.3.
+- **New configure-time patch:** `app/src/main/cpp/apply_qwen_talker_gate_up_b2.cmake`.
+- **Build integration:** `app/src/main/cpp/CMakeLists.txt` includes the B2 patch and does not include the Group B paired-receiver patch.
+- **CI:** `.github/workflows/voice-ci.yml` now lists the B2 branch under push triggers.
+- The JNI allow-list already includes `[BRAT_TALKER_GATE_UP_LOAD]` and `[BRAT_TALKER_GATE_UP_GRAPH]`, so the B2 path's loader/graph markers are collected.
+- The B2 graph log names the stock operation `ggml_swiglu_split` and uses a distinct output tensor name `brat_talker_stock_swiglu_split`.
+
+The implementation deliberately reuses the known Group A packed projection and zero-copy-view design, while keeping the stock SwiGLU operation. The Group B paired ARM Q4_K implementation file remains present for historical comparison but is not included in the B2 CMake path.
+
+**Validation remains pending:** no compile result, no signed APK confirmation, no device run, no numerical equivalence result and no performance claim. The first next step is to confirm the branch's voice-CI run and fix any compile/configure issue before installing build 1153.
