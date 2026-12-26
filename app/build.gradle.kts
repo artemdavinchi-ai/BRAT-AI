@@ -18,7 +18,7 @@ android {
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
-        // Continue the app-wide installable version sequence after versionCode 1149.
+        // Continue the app-wide installable version sequence after versionCode 1154.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
         versionCode = 1155
         versionName = "0.3.5.11.5"
