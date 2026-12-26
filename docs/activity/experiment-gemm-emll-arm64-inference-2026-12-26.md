@@ -57,3 +57,14 @@
 > legal(gemm): include EMLL Apache-2.0 license notice
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T23:14:30+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`7f7dc2e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7f7dc2e3d228da649941f6d04bb7712c5d400a63)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(diag): correct EMLL profiler marker condition
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
