@@ -15,7 +15,7 @@ if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
     endif()
     string(REPLACE "${GGML_INCLUDE_ANCHOR}" "${GGML_INCLUDE_PATCH}" GGML_CPU_C_CONTENT "${GGML_CPU_C_CONTENT}")
 
-    set(GGML_SELFTEST_ANCHOR [=[// Note: once we move threading into a separate C file]=])
+    set(GGML_SELFTEST_ANCHOR [=[// Note: once we move threading into a separate C++ file]=])
     set(GGML_SELFTEST_CODE [=[
 static atomic_int brat_emll_gemm_state = ATOMIC_VAR_INIT(0);
 
