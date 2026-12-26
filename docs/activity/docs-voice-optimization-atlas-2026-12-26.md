@@ -211,3 +211,14 @@
 > Document permanent diagnostic journal build invariant
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:16:59+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`3c2741e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3c2741e329d2798c222d033abb65bfabea53d516)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: consolidate BRAT Voice optimization evidence and decisions
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
