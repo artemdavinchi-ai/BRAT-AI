@@ -24,3 +24,14 @@
 > docs: record initial GEMM and MUL_MAT source review
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T21:54:39+03:00
+
+- **Branch:** `checkpoint/gemm-source-recovery-start-2026-12-26`
+- **Commit:** [`8fccd00`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8fccd00c5d7ea2983c53a2a40ffaee82c7fea192)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: detail EMLL source review and integration risks
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
