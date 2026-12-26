@@ -75,3 +75,14 @@ If the backend cannot expose a safe epilogue hook without replacing the optimize
 > ci(voice): enable Group B branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:34:14+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`cc392b9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cc392b910b9cdf339e212a9a4da7fe51e2d3b4ca)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Enable Talker Group B CPU SwiGLU fusion patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
