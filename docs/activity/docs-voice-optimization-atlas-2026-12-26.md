@@ -222,3 +222,14 @@
 > docs: consolidate BRAT Voice optimization evidence and decisions
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:17:07+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`23280b8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/23280b8e78edf8adc1d7657470779b2bd48c92b5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: refresh BRAT project status and engineering links
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
