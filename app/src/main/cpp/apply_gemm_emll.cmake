@@ -212,9 +212,15 @@ static int brat_emll_gemm_selftest(void) {
                             brat_rms, (unsigned long long) brat_mismatch_1e6,
                             (unsigned long long) brat_mismatch_1e5,
                             brat_ref_min, brat_ref_max, brat_out_min, brat_out_max,
-                            emll_a[0], emll_a[1], emll_a[2], emll_a[3],
-                            emll_b[0], emll_b[1], emll_b[2], emll_b[3],
-                            emll_c[0], emll_c[1], emll_c[2], emll_c[3]);
+                            emll_a[0], emll_a[(ne01 * ne00 > 1) ? 1 : 0],
+                            emll_a[(ne01 * ne00 > 2) ? 2 : 0],
+                            emll_a[(ne01 * ne00 > 3) ? 3 : 0],
+                            emll_b[0], emll_b[((emll_n_end - emll_n_start) * ne00 > 1) ? 1 : 0],
+                            emll_b[((emll_n_end - emll_n_start) * ne00 > 2) ? 2 : 0],
+                            emll_b[((emll_n_end - emll_n_start) * ne00 > 3) ? 3 : 0],
+                            emll_c[0], emll_c[((emll_n_end - emll_n_start) * ne01 > 1) ? 1 : 0],
+                            emll_c[((emll_n_end - emll_n_start) * ne01 > 2) ? 2 : 0],
+                            emll_c[((emll_n_end - emll_n_start) * ne01 > 3) ? 3 : 0]);
                     }
                 }
             }
