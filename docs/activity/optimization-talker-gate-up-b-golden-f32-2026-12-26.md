@@ -196,3 +196,16 @@ Therefore the paired implementation must NOT be added only to `src/ggml-cpu/tile
 The actual target is the ARM CPU execution route selected for Talker's Gate/Up weight type, including any CPU extra-backend interception. Before enabling fusion, the implementation must preserve the target route's optimized dot-product kernel (or provide an explicitly measured replacement), share activation preparation, own two independent accumulators, and deliver both completed values to one SwiGLU epilogue. The previous scalar-row candidate that directly called `vec_dot` is not accepted as proof of this requirement.
 
 Status remains **not implemented / no APK / no phone test**. This is a target-backend correction, not a performance result.
+
+
+## 2026-12-26 — ARM execution-path correction and Group B activation
+
+The previous rejection of the scheduler candidate was based on preserving the x86 tiled executor. That constraint does not apply to the target phone:
+
+- In the pinned GGML revision, `ggml_tiled_supported()` unconditionally returns false without AVX/AVX2/AVX512. The ARM tiled microkernel fallback is scalar reference code and is explicitly documented as slower than the normal `vec_dot` route. Simply removing the AVX gate would not be a valid ARM optimization.
+- The pinned ARM CPU type table maps `GGML_TYPE_Q4_K` to `ggml_vec_dot_q4_K_q8_K`, with `GGML_TYPE_Q8_K` activation packing. This is the existing ARM CPU math path.
+- The pinned KleidiAI Q4_K selector contains only an SME2 Q4_K GEMM/GEMV kernel. It does not provide a DotProd/I8MM Q4_K fallback in this revision. The KleidiAI extra-buffer path is therefore only available when a compatible Q4_K kernel is selected and the weights are owned by that backend.
+- The Group B fused path is now restricted to AArch64, plain Q4_K weights, and the absence of a KleidiAI-owned weight buffer. It reuses the existing Q4_K-to-Q8_K type-trait dot kernel, quantizes the shared activation once, computes both Gate and Up values within the same graph-scheduler work unit, and applies one SwiGLU epilogue directly to the final output. It does not implement a handwritten dot product and does not attempt to enable the scalar x86 tiled reference path.
+- Unsupported types, non-AArch64 builds, and backend-owned weights fall back to the original graph. The active marker identifies `backend=arm_vec_dot`.
+
+Implementation was re-enabled for the target ARM route and versioned as app build 1151 / 0.3.5.11.1. This is an implementation candidate only: CI compilation, numerical equivalence, runtime activation on the POCO, audio quality, and performance remain to be verified. No speedup is claimed.
