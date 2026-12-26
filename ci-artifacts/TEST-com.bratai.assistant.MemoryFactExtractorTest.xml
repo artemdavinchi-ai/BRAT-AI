@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bratai.assistant.MemoryFactExtractorTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-18T00:09:52.467Z" hostname="prdfree-linux-use1b-58fa603c-4ac5-4765-8378-a0a1fcabf5c5" time="0.008">
+  <properties/>
+  <testcase name="extractsVehicleAndSetsVehicleContext" classname="com.bratai.assistant.MemoryFactExtractorTest" time="0.004"/>
+  <testcase name="extractsRoleAndFieldFromOneSentence" classname="com.bratai.assistant.MemoryFactExtractorTest" time="0.001"/>
+  <testcase name="ignoresBlankInput" classname="com.bratai.assistant.MemoryFactExtractorTest" time="0.0"/>
+  <testcase name="extractsVehicleColorFromFollowUpContext" classname="com.bratai.assistant.MemoryFactExtractorTest" time="0.001"/>
+  <testcase name="extractsUserName" classname="com.bratai.assistant.MemoryFactExtractorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
