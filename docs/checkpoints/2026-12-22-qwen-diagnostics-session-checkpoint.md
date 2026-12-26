@@ -570,3 +570,45 @@ Continue with 4 threads by default. For each new optimization, include an 8-thre
 3. Preserve the Config A/SB experiment and its logs as historical evidence.
 4. Any future SB check should be performed on the chosen F32-weight configuration with matched temperature, interleaved/randomized ON/OFF order, and the permanent FULL/SUMMARY journal capability retained.
 5. Keep the final-only detailed journal dump behavior; do not change journal architecture as part of this decision.
+
+## 17. Authoritative optimization roadmap — 2026-12-26
+
+This is the user's current authoritative plan. Follow this staged order and update this checkpoint whenever a plan step or substep is completed. Do not ask the user to restate or reconfirm this roadmap.
+
+### Stage I — MATH: optimize the computations themselves
+
+Work through these four independent substeps:
+
+1. **Talker** — optimize the Talker stage's decoding and mathematical operations.
+2. **CodePredictor** — optimize CodePredictor and its code-production computations.
+3. **Codec Production** — optimize the codec production stage.
+4. **Codec Decoder** — optimize the codec decoder stage.
+5. **Individual GGML operations (profile-driven)** — inspect profiling data and optimize expensive primitives such as `MUL_MAT`, `CONV_2D`, and any other operations shown to be significant. This is a separate substep, not an assumption that these two operations are necessarily the only targets.
+
+Keep the four model-stage substeps distinct from the profile-driven individual-GGML-operations substep. Select concrete kernels/operations from measured profiles rather than guessing.
+
+### Stage II — CPU: distribute computation across CPU clusters
+
+Work through these two independent substeps:
+
+1. **Stage placement across clusters** — test placement of Talker and Codec stages on the available CPU clusters; establish which cluster placement is best for each workload/stage.
+2. **Thread distribution across clusters** — test how many threads to assign to each cluster and how to distribute them. Evaluate combinations to find the placement/thread allocation that gives the best end-to-end result without harmful contention between concurrent stages.
+
+The objective of Stage II is to find the most productive stage placement and thread distribution for this device, based on measured results.
+
+### Experimental rules for both stages
+
+- Use the already established clean F32 baseline. Its identity is settled in the project history; do not ask the user to choose or reconfirm the baseline.
+- Change one optimization variable at a time. Keep all other relevant settings fixed.
+- Use repeated comparable runs, record temperature/thermal state, and compare against the fixed clean baseline.
+- Profile first; prioritize work by measured contribution to total latency/RTF.
+- Keep MATH changes separate from CPU placement/thread-allocation changes.
+- Preserve the permanent FULL/SUMMARY journal capability and its final-only dump behavior in every build.
+- Record each completed step, implementation/build provenance, test conditions, results, decision, and next substep in this checkpoint. Update it after every completed plan step/substep, not only at the end of a stage.
+
+### Current position
+
+- Roadmap defined and user-confirmed.
+- Stage I (MATH): not yet started under this roadmap.
+- Stage II (CPU): not yet started under this roadmap.
+- Immediate work remains the controlled thermal-influence check on the established clean F32 baseline; record its result before beginning the optimization substeps.
