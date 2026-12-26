@@ -209,3 +209,14 @@ The previous rejection of the scheduler candidate was based on preserving the x8
 - Unsupported types, non-AArch64 builds, and backend-owned weights fall back to the original graph. The active marker identifies `backend=arm_vec_dot`.
 
 Implementation was re-enabled for the target ARM route and versioned as app build 1151 / 0.3.5.11.1. This is an implementation candidate only: CI compilation, numerical equivalence, runtime activation on the POCO, audio quality, and performance remain to be verified. No speedup is claimed.
+
+## 2026-12-26T06:01:52+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`f704b25`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f704b25d571fe2f0be399d691f258890d426fc79)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): target Group B fusion at ARM Q4_K vec_dot
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
