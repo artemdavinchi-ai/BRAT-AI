@@ -79,3 +79,14 @@
 > fix(diag): capture Gate-Up markers and reset verbose mode
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:01:13+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`0a8586a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0a8586a5506d0168ac46f72166ddd2c05c0ea276)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(diag): reset FULL logging after streaming synthesis
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
