@@ -35,3 +35,14 @@
 > diag(voice): preserve FULL/SUMMARY journal capability on golden F32 branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:00:04+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`2251953`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2251953c4f353751ad1b45903046c4dadecd89a9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag(voice): thread FULL/SUMMARY mode through Qwen runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
