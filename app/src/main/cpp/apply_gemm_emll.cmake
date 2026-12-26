@@ -166,13 +166,13 @@ static int brat_emll_gemm_selftest(void) {
                     "src0=%s src1=%s dst=%s "
                     "src0_shape=[%lld,%lld,%lld,%lld] src1_shape=[%lld,%lld,%lld,%lld] "
                     "dst_shape=[%lld,%lld,%lld,%lld] "
-                    "M=%lld N=%lld K=%lld batch_count=%lld batch_ratio=[%lld,%lld] "
+                    "M=%lld N=%lld K=%lld batch_count=%lld batch_ratio=[%lld,%lld] batch_map=src0:[i12/r2,i13/r3],src1:[i12,i13],dst:[i12,i13] "
                     "strides_src0=[%zu,%zu,%zu,%zu] strides_src1=[%zu,%zu,%zu,%zu] "
                     "strides_dst=[%zu,%zu,%zu,%zu] "
                     "ptr_src0=%p ptr_src1=%p ptr_dst=%p "
                     "worker_count=%d partition=output_columns formula=floor(N*ith/nth) "
                     "this_worker_range=[%lld,%lld) trans_a=1 trans_b=0 beta=0 emll_threads=1 "
-                    "contiguous_src0=%d contiguous_src1=%d use_ref=%d\\n",
+                    "contiguous_src0=%d contiguous_src1=%d use_ref=%d\n",
                     (int) src0->type, (int) src1->type, (int) dst->type,
                     src0->name, src1->name, dst->name,
                     (long long) src0->ne[0], (long long) src0->ne[1], (long long) src0->ne[2], (long long) src0->ne[3],
