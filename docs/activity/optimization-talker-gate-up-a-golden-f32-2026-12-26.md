@@ -125,3 +125,39 @@ Both sets used the same text, 47 Talker frames and 3760 ms audio duration. The c
 4. Treat it as a neutral teammate for now—not a known saboteur, but not a useful accelerator yet. Any future claim of benefit must be supported by comparable repeated phone runs.
 
 **Evidence files:** `scrin/Clear bild rtf2.0 sbOnOff nfj.jsonl` (clean F32 base) and `scrin/In base Gate и Up to TLK.jsonl` (Gate-Up A; use SUMMARY runs for the fair comparison).
+
+---
+
+## 2026-12-26 — Checkpoint: Group A complete; transition to Group B
+
+### Group A — Gate-Up combined projection
+
+**Status: implemented and tested on device; no standalone performance gain demonstrated.**
+
+- Packed Gate/Up weights and a single combined projection are active.
+- Combined projection output is split into zero-copy Gate and Up views.
+- The views feed the existing GGML `ggml_swiglu_split` operation (`SiLU(Gate) × Up`).
+- Both prefill and batched decode paths were observed active through the Gate-Up graph markers.
+- The comparable SUMMARY-mode phone measurements recorded above show TalkerDecode at 1195.02 ms on the clean F32 base (n=10) and 1197.68 ms with Group A (n=5), a +2.66 ms / +0.22% mean difference. Treat this as effectively neutral, not a speedup.
+- Full implementation details and measured result remain in this checkpoint record; no further Group A tuning is planned now.
+
+### Group B — next optimization group
+
+**Status: next; not yet implemented.**
+
+Start Group B from the clean golden F32 base, not from the Group A branch or its packed Gate-Up implementation.
+
+Goal: move beyond the separate combined projection + existing SwiGLU graph operation and investigate deeper GGML graph/backend fusion of Gate-Up projection with `SiLU(Gate) × Up`, aiming to avoid materializing the intermediate Gate and Up tensors where possible, while preserving the optimized matrix-multiplication path. Validate correctness and performance before treating this as an optimization.
+
+The Group B branch must retain the permanent diagnostic journal capability (FULL/SUMMARY selectable mode and final dump at synthesis end) but must not inherit Group A's Gate-Up implementation. The removed experimental ARM F16xF32 path stays removed.
+
+### Group C — reserved fallback
+
+A custom specialized kernel remains the third, deferred group. Consider it only if Groups A and B fail to deliver a worthwhile result. Do not start Group C as part of this transition.
+
+### Transition rules
+
+1. Keep Group A implementation and its measurements intact as a completed experiment.
+2. Create Group B from the clean golden F32 baseline; do not stack Group B on top of Group A.
+3. One implementation change per build; preserve the golden F32 math as the comparison reference.
+4. No performance claim without comparable repeated on-device measurements.
