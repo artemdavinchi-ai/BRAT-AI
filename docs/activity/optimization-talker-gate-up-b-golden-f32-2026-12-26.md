@@ -185,3 +185,14 @@ Pinned Qwen source `src/talker-forward.h` explicitly notes that the CUDA backend
 - The graph executor's fusion contract returns the number of skipped graph nodes. The fused Gate/Up/SwiGLU path must consume all three nodes and expose only the SwiGLU output as the graph result.
 
 No paired CPU implementation, numerical validation, CI result, or phone performance result is claimed by this note.
+
+
+## 2026-12-26 — target-device backend correction
+
+A source audit of the pinned GGML revision found that `ggml_tiled_supported()` is compiled to an unconditional `false` when none of `__AVX512VNNI__`, `__AVX2__`, or `__AVX__` is defined. The POCO X7 Pro target is ARM/NEON, so the x86 tiled executor audited above is not the Talker execution path on the target phone.
+
+Therefore the paired implementation must NOT be added only to `src/ggml-cpu/tiled/tiled.cpp`. That would produce a build that can pass CI while leaving the phone's Talker path unchanged.
+
+The actual target is the ARM CPU execution route selected for Talker's Gate/Up weight type, including any CPU extra-backend interception. Before enabling fusion, the implementation must preserve the target route's optimized dot-product kernel (or provide an explicitly measured replacement), share activation preparation, own two independent accumulators, and deliver both completed values to one SwiGLU epilogue. The previous scalar-row candidate that directly called `vec_dot` is not accepted as proof of this requirement.
+
+Status remains **not implemented / no APK / no phone test**. This is a target-backend correction, not a performance result.
