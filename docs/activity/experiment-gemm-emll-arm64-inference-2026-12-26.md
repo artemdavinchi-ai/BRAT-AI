@@ -79,3 +79,14 @@
 > fix(gemm): initialize EMLL self-test state through GGML barrier
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T00:49:00+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`889cc1b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/889cc1bf8d7cd1fe6d657e36f2f09d17b2777373)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(gemm): force EMLL serial mode on Android
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
