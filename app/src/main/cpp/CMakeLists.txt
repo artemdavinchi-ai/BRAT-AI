@@ -24,7 +24,7 @@ endif()
 FetchContent_Declare(
     emll_source
     GIT_REPOSITORY https://github.com/netease-youdao/EMLL.git
-    GIT_TAG v1.0
+    GIT_TAG 4ceb69587acfad44cae29ebd1d5a00482f1ffd85
     GIT_SHALLOW FALSE
 )
 FetchContent_GetProperties(emll_source)
