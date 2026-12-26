@@ -46,3 +46,14 @@
 > Rebuild clean F32 baseline as APK 1148 for thermal check
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:09:03+03:00
+
+- **Branch:** `experiment/sb-cross-baseline-clean-1145-2026-12-26`
+- **Commit:** [`6a7bb1b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6a7bb1b8ac28cc5ca5867b2160f5bf86eda03101)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: consolidate clean F32 thermal checkpoint
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
