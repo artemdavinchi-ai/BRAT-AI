@@ -145,3 +145,14 @@
 > CI: restore push builds for EMLL experiment branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T02:02:32+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`63e49db`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/63e49dbd5559fc8ec18ca6d6267858bbd8548b3e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix passive EMLL journal record formatting
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
