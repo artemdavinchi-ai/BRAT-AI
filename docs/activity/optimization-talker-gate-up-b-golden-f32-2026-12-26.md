@@ -265,3 +265,71 @@ Implementation was re-enabled for the target ARM route and versioned as app buil
 > Bump app version for paired Gate-Up Group B
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## 2026-12-26 — checkpoint: first POCO run, Group B observability and Ryan voice shift
+
+**Checkpoint purpose:** freeze the exact state reached before pausing at approximately 06:30 local project time. Resume from the dedicated checkpoint branch below. No source implementation was changed as part of this checkpoint.
+
+### Build and device run
+
+- Installed and tested app build **1152 / 0.3.5.11.2**.
+- Source branch: \`optimization/talker-gate-up-b-golden-f32-2026-12-26\`.
+- Source commit before this checkpoint: \`999ccf880646d3cea5dae91b38310026375cde51\`.
+- CI run #538 succeeded, including JVM tests, signed Release APK assembly and artifact upload.
+- Device log: [Gate и Up group B to TLK.jsonl](https://github.com/artemdavinchi-ai/BRAT-AI/blob/main/scrin/Gate%20%D0%B8%20Up%20group%20B%20to%20TLK.jsonl).
+- The submitted session contains 16 syntheses (FULL/SUMMARY diagnostic modes). The first review found no visible \`[BRAT_TALKER_GLU_FUSED]\` activation record. Therefore **runtime activation of Group B is not yet confirmed**.
+- The previous quick performance comparison against the clean F32 SUMMARY baseline was only provisional: five SUMMARY samples in this session, with TalkerDecode around 1.22 s and RTF around 2.10 versus the prior baseline means around 1.195 s and RTF 2.00. Do not treat this as a final performance verdict until execution path and test conditions are established.
+- The log also contains playback starvation/underrun observations. Keep playback symptoms separate from model-compute timings.
+
+### Correction: model quantization
+
+The installed Talker model is the Q4_K_M model package. This is relevant evidence about the model's quantization family; however, Q4_K_M is a mixed per-tensor quantization scheme, not a guarantee that every tensor in the file is Q4_K. The paired executor's eligibility must be verified against the actual loaded Gate and Up tensor types, rather than inferred solely from the package label. The next journal must print the actual Gate/Up types and all eligibility values.
+
+### Group B observability defect and next instrumentation task
+
+The JNI profiler allow-list in \`app/src/main/cpp/qwen_jni.cpp\` includes Group A markers \`[BRAT_TALKER_GATE_UP_LOAD]\` and \`[BRAT_TALKER_GATE_UP_GRAPH]\`, but does not include Group B's \`[BRAT_TALKER_GLU_FUSED]\` marker. This means the marker can be emitted natively yet omitted from the app's collected profiler journal. Fix this allow-list before using the absence of the marker as evidence of fallback.
+
+Extend diagnostics so every attempted Gate-Up-SwiGLU fusion has a deterministic outcome record, including:
+- fusion candidate detected / graph pattern matched / fusion attempted / fusion active;
+- explicit fallback reason enum for every rejected candidate;
+- Gate and Up tensor type, dimensions, strides, row sizes, quantization type and backend ownership (\`extra\` presence);
+- activation tensor type, dimensions, strides, contiguity and selected Q8_K conversion path;
+- workspace allocation/size/alignment/success for Q8_K activation packing;
+- graph node op types, shared-input identity, use counts and shape compatibility;
+- architecture/backend eligibility and the exact selected dot implementation;
+- prefill versus decode context;
+- one final per-synthesis summary with attempted/active/fallback counts and reason counts.
+
+Required fallback reasons should distinguish at least: graph pattern not found, wrong node/op sequence, non-shared activation, unsupported Gate type, unsupported Up type, Gate/Up type mismatch, shape mismatch, stride/layout mismatch, unsupported activation type, Q8_K conversion unavailable, workspace allocation failure, backend-owned weights, architecture mismatch, graph use-count/aliasing constraint, and any unexpected internal error. Do not silently return from an eligibility check without recording its reason. Active marker must only be emitted after the paired executor actually completes work.
+
+### Ryan voice observation and investigation plan
+
+User noticed that **Ryan sounds subjectively about ten years younger** in the new build. This is an observation, not yet an established change in voice identity or a proven effect of Group B.
+
+The currently exposed log fields show the familiar sampler values (seed 42, temperature 0.9, topK 50, topP 1.0, repetition penalty 1.05, subtalker temperature 0.9, subtalker topK 50, subtalker topP 1.0) and the Ryan speaker selection. These fields alone do not represent the complete voice-generation configuration. Do not conclude that the configuration is unchanged based only on this subset.
+
+Next voice-diagnostics pass must capture and compare the complete effective configuration at the native synthesis boundary, not just UI/default settings:
+- model and tokenizer file identity/version/checksum and runtime/library revision;
+- speaker/profile ID and resolved speaker name/index/conditioning data;
+- language ID and resolved language token;
+- instruct text, style/emotion/prosody controls, reference-audio or speaker-prompt inputs if present;
+- all Talker sampling controls, seed actually passed to the sampler and RNG reset/state behavior;
+- all subtalker/audio-token sampling controls, sampler order and effective defaults;
+- repetition/frequency/presence penalties, token limits, CFG/guidance values, speed/duration controls and any other native parameters;
+- text normalization, segmentation, phonemization/tokenizer output and exact token IDs;
+- any defaults or config fields that differ between app/UI and native Qwen runtime.
+
+For voice comparison, preserve identical text and conditions, capture raw PCM, and compare duration, pitch/F0 distribution, spectral envelope/formants, energy/prosody and token sequence where available. First establish whether the same effective config and token sequence were used. A small numerical change in the paired math could alter autoregressive token selection, but that is only one hypothesis and must not be assumed before Group B activation and numerical correctness are verified. Also rule out configuration/default changes elsewhere in the runtime and audio pipeline.
+
+### Resume plan — evening 2026-12-26
+
+1. Resume from the checkpoint branch; do not rebuild or alter the current installed APK until the journal patch is ready.
+2. Fix JNI marker filtering and add structured Group B activation/fallback diagnostics.
+3. Audit every fusion eligibility return path and ensure it emits a reason code.
+4. Add a complete effective voice-configuration snapshot at synthesis start, including values actually passed into native Qwen.
+5. Compare the new snapshot with the prior clean F32 logs/build configuration; identify missing historical fields rather than guessing.
+6. Only after observability is trustworthy, determine whether Group B ran on the POCO. Then perform numerical/audio checks and interpret performance.
+7. Keep Ryan voice investigation separate from performance conclusions; do not change voice settings during the controlled comparison.
+
+**Frozen decision:** pause here. No DAC work, no Group C kernel, no speculative tuning, and no claim that Group B is active or that the voice change is caused by it. This checkpoint is the authoritative restart point for the next session.
