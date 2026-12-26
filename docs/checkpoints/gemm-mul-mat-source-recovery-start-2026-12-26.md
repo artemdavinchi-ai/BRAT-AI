@@ -144,3 +144,12 @@ EMLL не обязательно требует внешнего transpose/copy 
 ## Следующий конкретный шаг
 
 Снять пять реальных матричных форм из pinned Qwen graphs/профиля и отдельно проверить layout mapping EMLL на CPU reference. Затем собрать изолированный Android ARM64 benchmark EMLL serial vs текущий GGML F32 путь. До результатов — никаких изменений GGML runtime или основного BRAT CMake.
+
+
+## Уточнение по OpenMP EMLL — 2026-12-26
+
+Проверен upstream EMLL CMakeLists.txt v1.0. Он делает try_compile с -fopenmp: если компилятор поддерживает OpenMP, библиотека собирается с OpenMP и добавляет соответствующую runtime-зависимость; если нет — выставляет EMLL_SERIAL_ONLY и собирает serial version. Следовательно, serial-режим предусмотрен самим upstream, а не требует вырезать OpenMP вручную.
+
+Для первого Android ARM64 isolated benchmark использовать upstream serial-only build path и не включать OpenMP в BRAT. Затем отдельно проверить, какой режим реально выбрал Android NDK toolchain, и подтвердить это compile definitions/link dependencies в build output. Не предполагать, что Android toolchain автоматически выберет serial-only.
+
+Это уточняет прежний риск: OpenMP не является безусловным блокером EMLL, но параллельный режим всё равно нельзя подключать поверх GGML threadpool без отдельного дизайна. Первый тест остаётся serial EMLL против GGML baseline на тех же матричных формах.
