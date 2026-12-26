@@ -101,3 +101,27 @@
 > remove(voice): remove obsolete ARM experiment toggle
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## 2026-12-26 — On-device result: Gate-Up A (interim assessment)
+
+**Status: no demonstrated performance benefit; classify as a provisional “placeholder” optimization, not a successful speedup.**
+
+The packed Gate-Up projection path was confirmed active in both prefill and decode by `[BRAT_TALKER_GATE_UP_GRAPH] path=packed projection=1` markers. The implementation is architecturally valid as a combined projection plus zero-copy Gate/Up views feeding the existing `ggml_swiglu_split` operation. However, the current phone measurements do not show a meaningful reduction in Talker time.
+
+### Comparable SUMMARY-mode measurements
+
+- Clean F32 base, no Gate-Up: 10 runs; TalkerDecode mean **1195.02 ms**, median **1192.2 ms**; **25.43 ms/frame**.
+- Gate-Up A, SUMMARY subset: 5 runs; TalkerDecode mean **1197.68 ms**, median **1180.95 ms**; **25.45 ms/frame**.
+- Difference in mean: **+2.66 ms (+0.22%)**, i.e. effectively unchanged / marginally slower within the observed run-to-run spread.
+
+Both sets used the same text, 47 Talker frames and 3760 ms audio duration. The comparison is useful but not a definitive thermal-controlled benchmark; the smaller Gate-Up sample (n=5) does not justify claiming a gain.
+
+### Decision
+
+1. Record Gate-Up A as **architectural groundwork with no demonstrated standalone performance gain**. In the current optimization ledger it is a **“placeholder” / “empty” result by numbers**, not a proven optimization.
+2. Do not spend more time polishing or defending it as a speedup, and do not count it as progress toward the RTF target.
+3. Keep the implementation available as a structural foundation for subsequent Talker optimizations. Re-evaluate only if a later change composes with it and produces a measurable end-to-end or Talker-stage improvement without regressions.
+4. Treat it as a neutral teammate for now—not a known saboteur, but not a useful accelerator yet. Any future claim of benefit must be supported by comparable repeated phone runs.
+
+**Evidence files:** `scrin/Clear bild rtf2.0 sbOnOff nfj.jsonl` (clean F32 base) and `scrin/In base Gate и Up to TLK.jsonl` (Gate-Up A; use SUMMARY runs for the fair comparison).
