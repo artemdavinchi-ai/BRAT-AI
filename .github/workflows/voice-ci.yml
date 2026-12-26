@@ -8,6 +8,7 @@ on:
       - feature/brat-qwen3-tts-prototype
       - feature/brat-resource-orchestrator
       - diagnostics/qwen-current-max-journal-1140
+      - optimization/talker-gate-up-a-2026-12-26
   pull_request:
     branches:
       - main
