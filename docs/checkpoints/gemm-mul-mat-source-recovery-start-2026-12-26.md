@@ -113,3 +113,34 @@ GEMM и MUL_MAT проверяются раздельно и именно в э�
 - MUL_MAT: точный источник ускорения F32 CPU path всё ещё не найден; найденные #5183, #34405 и #31854 не подходят как готовая F32 оптимизация.
 - Исторические ссылки пользователя пока не восстановлены. Новые находки явно отделены от старых.
 - В runtime-код BRAT изменений не вносилось.
+
+
+## Привязка к фактическому BRAT runtime — 2026-12-26
+
+Проверен код BRAT на рабочем этапе Group B2 (2edef41e740d2bdf541b465760ff56f2fa04736a) и его фактическая цепочка зависимостей.
+
+- app/src/main/cpp/CMakeLists.txt закрепляет qwentts.cpp на commit f7e9ad57e01b2fb6a3f55785d683e09a19cc0153.
+- В этом qwentts commit GGML подключён как git submodule на точном commit 9b044a1dabb929ba14444fab3fdff5ddebe067ee.
+- BRAT собирает GGML_CPU=ON, GGML_OPENMP=OFF, GGML_CPU_KLEIDIAI=ON. Поэтому EMLL OpenMP нельзя просто подключить поверх существующего runtime без отдельного решения по зависимости и владению потоками.
+- Реальная CPU точка вычисления находится в ggml/src/ggml-cpu/ggml-cpu.c, функция ggml_compute_forward_mul_mat. До обычного vec-dot цикла там уже есть ранние ветви tiled и optional llamafile; дополнительно в ggml-cpu.cpp есть ggml_cpu_extra_compute_forward для extra buffer/backend path. Это карта точек интеграции, не разрешение обходить существующий dispatch.
+- ggml/src/ggml-cpu/ops.cpp включает simd-gemm.h и вызывает его в отдельных tiled attention-вычислениях. Сам заголовок действительно содержит ARM_NEON 4×4 F32 SIMD GEMM microkernel, но это существующая внутренняя реализация pinned GGML для конкретного attention path. Она не была и не становится отдельной технологией в утверждённом плане пользователя. Не путать наличие исходника с утверждённым экспериментом или с общим ускорителем GGML_OP_MUL_MAT.
+
+## EMLL ↔ GGML layout: новая проверяемая гипотеза
+
+Документация EMLL подтверждает, что sgemm принимает независимо заданный порядок хранения A и B, но результат C всегда column-major. Для обычного GGML F32 MUL_MAT результат хранится contiguous с первой размерностью по ne[0], то есть как row-major матрица результата в обычной записи M×N.
+
+Есть способ проверить вызов без отдельной перестановки входов и результата: использовать тождество C^T = B^T × A^T. Передать в EMLL исходный GGML src1 как A' = B^T, src0 как B' = A^T, поменять местами M и N и объявить оба входа column-major. Тогда column-major выход EMLL размером N×M занимает тот же линейный порядок байтов, что и row-major выход GGML размером M×N.
+
+Это layout mapping hypothesis, не подтверждённая реализация. Её надо проверить на маленьких матрицах с разными M/N/K, хвостами, beta=0/1, сравнением с GGML reference и проверкой реальных strides/batches. Не считать, что mapping автоматически покрывает broadcast, non-contiguous tensors, quantized inputs или все Qwen shapes.
+
+## Предварительный интеграционный вывод по EMLL
+
+EMLL не обязательно требует внешнего transpose/copy для contiguous F32 GEMM: transpose-identity выше потенциально решает несовпадение output layout. Это снимает один крупный риск, но оставляет три обязательные проверки:
+
+1. OpenMP/thread ownership: текущий BRAT GGML собран без OpenMP. Нельзя допустить вложенный пул EMLL поверх четырёх GGML workers или конкурирующие пулы. Для первого изолированного теста рассмотреть EMLL serial mode (num_threads=1) и отдельно измерить; параллельный режим допускается только с явной схемой владения worker threads.
+2. Actual workload: получить точные F32 shapes и частоты вызова из Talker/Codec, затем benchmark на тех же M/N/K, а не на произвольных больших квадратных матрицах.
+3. Dispatch and fallback: ограничить кандидат только contiguous F32 × F32 → F32, поддерживаемыми strides/batches и безопасными размерами. Любая неподдерживаемая форма должна штатно идти в исходный GGML путь. Не менять quantized matmul и не затрагивать DAC Conv.
+
+## Следующий конкретный шаг
+
+Снять пять реальных матричных форм из pinned Qwen graphs/профиля и отдельно проверить layout mapping EMLL на CPU reference. Затем собрать изолированный Android ARM64 benchmark EMLL serial vs текущий GGML F32 путь. До результатов — никаких изменений GGML runtime или основного BRAT CMake.
