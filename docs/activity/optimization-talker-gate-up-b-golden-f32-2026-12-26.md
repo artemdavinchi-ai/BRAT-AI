@@ -131,3 +131,14 @@ Reason: it calculates each Gate/Up output row by directly calling the type-trait
 The candidate is now disabled from the Android CMake build. Its source file is retained as historical experiment material only. The green CI run for commit `03422f496fd38ea61b8d3971c1b6259498885e46` proves that this candidate compiles and the configured JVM/build steps pass; it does not prove numerical equivalence, correct runtime activation, or a performance gain.
 
 Next implementation gate: identify and integrate a backend-supported tile/epilogue mechanism that keeps the existing MUL_MAT executor, emits only the final SwiGLU output, and is shared by prefill and batched decode. If the pinned GGML backend exposes no suitable hook, document the blocker rather than silently replacing the matmul executor with a bespoke kernel. No phone APK test until this gate and numerical-equivalence checks pass.
+
+## 2026-12-26T05:42:17+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`140d3ef`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/140d3ef5f24d8df3ae4900c1aa4b078101b52e5a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> chore(voice): disable unvalidated Group B dot-loop candidate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
