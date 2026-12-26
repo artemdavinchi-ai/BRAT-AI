@@ -471,7 +471,6 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesize(
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     unsetenv("BRAT_QWEN_CODEC_VERBOSE");
-    ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
     const bool timed_out = handle->timedOut.load(std::memory_order_relaxed);
@@ -602,7 +601,6 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     std::unique_lock<std::mutex> synthesis_guard(g_qt_synthesis_mutex);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
     unsetenv("BRAT_QWEN_CODEC_VERBOSE");
-    ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
     const int64_t finished_ns = monotonic_time_ns();
