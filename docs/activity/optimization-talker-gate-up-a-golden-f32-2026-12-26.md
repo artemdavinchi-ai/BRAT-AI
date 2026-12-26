@@ -57,3 +57,14 @@
 > diag(voice): gate expensive JNI diagnostics by FULL/SUMMARY mode
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:00:40+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`bb29045`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/bb2904555ef8155717dc3437d7ac6deb1440ca7d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag(voice): add FULL/SUMMARY selector without removing ARM control
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
