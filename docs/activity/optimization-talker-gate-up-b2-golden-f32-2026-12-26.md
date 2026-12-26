@@ -4,7 +4,7 @@
 **Branch:** `optimization/talker-gate-up-b2-golden-f32-2026-12-26`  
 **Branch base:** Group B checkpoint commit `4f238a48391a24fdbf02d226727c25fe03aed677`  
 **Golden F32 source reference:** `78fd4dbc32362285a06e9f43ac4b229369c0423e`  
-**Status:** branch/checkpoint created; implementation not yet changed or validated.
+**Status:** first B2 implementation committed; compile, runtime activation, numerical/audio equivalence and performance validation pending.
 
 ## Purpose
 
@@ -185,3 +185,22 @@ B2 is not a successful optimization unless all of these are met:
 > build(voice): select Group B2 graph path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## 2026-12-26 — first B2 implementation pass
+
+**App version:** 1153 / 0.3.5.11.3  
+**Implementation file:** `app/src/main/cpp/apply_qwen_talker_gate_up_b2.cmake`
+
+The B2 branch now selects a dedicated Group B2 configure-time patch. It reuses the already device-tested Group A architecture:
+
+- packed Gate+Up weight loading;
+- one combined `ggml_mul_mat`;
+- two zero-copy `ggml_view_2d` outputs;
+- stock `ggml_swiglu_split` after the views.
+
+The B2 CMake integration no longer includes `apply_qwen_talker_swiglu_fusion.cmake`. The Group B paired ARM Q4_K receiver and its direct custom SwiGLU epilogue are therefore not selected by this branch. The old Group B source file remains in the repository for historical comparison, but is not included in the B2 build.
+
+The graph marker is explicitly `[BRAT_TALKER_GATE_UP_GRAPH]` and reports `glu=ggml_swiglu_split`. The existing JNI profiler allow-list already forwards both Group A load and graph markers.
+
+**Implementation status:** source patch and app metadata committed. This is not yet a build or correctness claim. No CI run has been triggered and no phone validation has occurred. The next step is one CI compile/test gate, followed by the planned controlled phone comparison. Check both prefill and batched decode markers, confirm no Group B fused marker/path is present, and verify 47 Talker frames / 90240 PCM samples / expected chunking against the clean F32 and Group A references before drawing acoustic or performance conclusions.
