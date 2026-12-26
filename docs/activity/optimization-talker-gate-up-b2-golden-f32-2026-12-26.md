@@ -219,3 +219,14 @@ The graph marker is explicitly `[BRAT_TALKER_GATE_UP_GRAPH]` and reports `glu=gg
 The implementation deliberately reuses the known Group A packed projection and zero-copy-view design, while keeping the stock SwiGLU operation. The Group B paired ARM Q4_K implementation file remains present for historical comparison but is not included in the B2 CMake path.
 
 **Validation remains pending:** no compile result, no signed APK confirmation, no device run, no numerical equivalence result and no performance claim. The first next step is to confirm the branch's voice-CI run and fix any compile/configure issue before installing build 1153.
+
+## 2026-12-26T21:12:50+03:00
+
+- **Branch:** `optimization/talker-gate-up-b2-golden-f32-2026-12-26`
+- **Commit:** [`2edef41`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2edef41e740d2bdf541b465760ff56f2fa04736a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix CI metadata environment interpolation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
