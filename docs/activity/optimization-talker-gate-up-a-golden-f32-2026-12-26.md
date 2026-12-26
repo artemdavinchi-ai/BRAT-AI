@@ -90,3 +90,14 @@
 > fix(diag): reset FULL logging after streaming synthesis
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:03:19+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`c4d3436`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c4d343612b5bdeca163e471eeed2c8fabb0d303a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> remove(voice): remove obsolete ARM experiment toggle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
