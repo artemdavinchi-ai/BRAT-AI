@@ -682,3 +682,79 @@ The final Talker configuration may be one technology, a pair, or all three. Do n
 - ARM NEON FP16×F32 Vector Dot deferred until after the primary technology and combination matrix.
 - No new Talker optimization implementation or benchmark is claimed by this planning entry.
 - Next action: begin the A investigation—inspect our prior Gate-Up/SwiGLU implementation and compare it with external project implementations before proposing a new implementation.
+
+
+## 19. Gate-Up integration decision — separate A/B procedures and fallback kernel branch (2026-12-26)
+
+This section refines the Talker A technology from Section 18 and is authoritative for the Gate-Up work.
+
+### Overall decision
+
+Do not begin by writing a fully specialized custom CPU kernel. That is a separate contingency branch, considered only if both integration approaches A and B fail to deliver a worthwhile, correct result.
+
+Prepare and evaluate two independent integration procedures:
+
+- **Branch A — packed Gate-Up projection:** combine the Gate and Up weights in the loader, execute one combined `MUL_MAT`, split the projection result into Gate and Up views, then retain the existing `SwiGLU` graph operation.
+- **Branch B — Gate-Up + SwiGLU graph/backend fusion:** integrate the two projections with the `SiLU(Gate) × Up` operation so the graph/backend can avoid materializing full Gate and Up intermediate tensors, if the existing GGML execution model permits this without sacrificing critical optimized matrix-multiplication paths.
+
+These are separate implementations and must have separate integration plans, branches/build provenance, validation and measurements. Do not combine A and B in one experiment.
+
+### Branch A preparation and implementation procedure
+
+1. Inspect the existing Talker loader, Gate/Up tensor naming, tensor dimensions, GGUF storage types, row layout, alignment and weight-loading lifetime.
+2. Inspect the Talker graph at the exact projection call sites. Confirm input/output shapes for both single-token decode and multi-token/prefill execution.
+3. Reconstruct the packed-weight loader transformation and prove that the packed tensor preserves the original Gate and Up row order and byte representation for every supported tensor type.
+4. Check allocation/ownership, fallback behavior, incompatible types/shapes, offsets, row sizes, strides and tensor lifetimes. Do not assume concatenation is safe merely because the two tensors have matching dimensions.
+5. Change only the loader and graph representation required for A. Keep the existing SwiGLU operation and all unrelated compute/runtime settings unchanged.
+6. Verify graph structure and actual execution markers on-device; confirm that one combined projection executes and the fallback is not silently being used.
+7. Compare combined projection outputs and post-SwiGLU outputs against the original two-projection F32 graph, including max/mean absolute error, relative error, NaN/Inf checks and output shape/layout.
+8. Only after numerical equivalence is established, run repeated on-device tests and assess end-to-end RTF, TTFA/first chunk, stage timings, PCM integrity, synthesis completion and audible speech quality.
+
+### Branch B preparation and implementation procedure
+
+1. Map the exact Gate/Up projection and SwiGLU graph dependencies and determine where the two projection results are currently materialized.
+2. Inspect GGML graph scheduling and CPU backend constraints to establish whether a fused graph operation can compute both dot products and emit `SiLU(Gate) × Up` without losing the optimized kernels currently used by `MUL_MAT`.
+3. Evaluate the impact separately for single-token decode and multi-token/prefill shapes.
+4. Preserve the original F32 computation semantics and explicitly document any changed accumulation/order/rounding behavior.
+5. Implement B independently of A. Do not assume that a fused operation is faster: compare saved intermediate writes/reads and graph overhead against possible loss of optimized GEMM kernels, parallelism or cache behavior.
+6. Apply the same graph-execution, numerical, PCM, stability, end-to-end and listening checks required for A.
+
+### Diagnostic journal requirements for both branches
+
+The permanent FULL/SUMMARY journal capability and final-only dump remain mandatory. Extend the journal only where necessary to capture:
+
+- separate Gate projection, Up projection, combined projection and SwiGLU timings where applicable;
+- tensor shapes, element counts, data types, strides/layout and selected kernel/backend path;
+- loader packing/validation result and fallback reason;
+- graph operation counts and markers proving the intended path executed;
+- pre-SwiGLU Gate/Up comparison data or bounded numerical summaries, plus post-SwiGLU output error metrics against the F32 reference;
+- NaN/Inf, min/max and suitable RMS/error statistics without forcing expensive full-tensor scans into the compute hot path;
+- downstream Talker, CodePredictor/codec stage timings, PCM chunk production/integrity and end-to-end synthesis metrics;
+- synthesis errors, dropped chunks/events, playback starvation/underruns and device thermal state.
+
+Capture compact counters/timers during computation; defer expensive formatting, serialization and the complete diagnostic dump until the run ends. Do not let FULL/SUMMARY change the actual compute path. Avoid logging every tensor element or adding heavy per-element instrumentation to the hot path.
+
+### Acceptance gates
+
+A candidate does not pass merely because its isolated projection is faster.
+
+1. **Structural correctness:** loader, tensor layout and graph are verified; intended path demonstrably executes.
+2. **Numerical correctness:** outputs remain within an explicitly measured tolerance against the original F32 reference, with no NaN/Inf or shape/layout errors.
+3. **Speech integrity:** PCM remains valid and complete; synthesized speech is intelligible and has no material new artifacts.
+4. **Runtime stability:** repeated long and normal syntheses complete without Talker decode errors, crashes or hangs.
+5. **End-to-end value:** repeated comparable phone runs show a worthwhile improvement in full synthesis/RTF, not just a local operation timing win. Record temperature and all relevant fixed settings.
+
+A failure at an earlier gate blocks performance claims.
+
+### Separate contingency branch — fully specialized kernel
+
+- A custom specialized Gate-Up/SwiGLU kernel is **not** the next step after A or an intermediate between A and B.
+- It is a separate fallback direction, opened only after the independent A and B procedures have been implemented/evaluated and neither provides an acceptable result.
+- Before opening it, record why A and B failed or were insufficient and define the concrete performance opportunity that justifies bypassing existing GGML kernels.
+- If opened, it receives its own design, correctness tests, dispatch verification, build provenance and on-device benchmark series.
+
+### Current position and next action
+
+- The decision to keep A and B separate, and to defer a fully specialized kernel, is confirmed.
+- No new implementation, source change, build or on-device result is claimed by this checkpoint entry.
+- Prepare Branch A first: inspect the actual loader and Talker graph on the established clean F32 baseline, map shapes/types/layouts for decode and prefill, and produce the concrete integration design before changing code.
