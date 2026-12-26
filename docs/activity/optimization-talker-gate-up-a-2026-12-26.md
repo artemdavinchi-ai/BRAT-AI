@@ -46,3 +46,14 @@
 > diag: mark packed Gate-Up graph execution
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:33:43+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-2026-12-26`
+- **Commit:** [`00547b8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/00547b8ba6c977def16359c6eda5f13191c073c1)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: run Voice CI on Talker Gate-Up branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
