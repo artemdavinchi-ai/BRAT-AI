@@ -612,3 +612,73 @@ The objective of Stage II is to find the most productive stage placement and thr
 - Stage I (MATH): not yet started under this roadmap.
 - Stage II (CPU): not yet started under this roadmap.
 - Immediate work remains the controlled thermal-influence check on the established clean F32 baseline; record its result before beginning the optimization substeps.
+
+
+## 18. Talker optimization subplan — isolated technologies and combination tree (2026-12-26)
+
+The user has refined Stage I / Talker into a dedicated sequence. This plan is authoritative for the Talker substep and must be followed before moving to CodePredictor.
+
+### Three primary technologies
+
+Evaluate these three independently, one at a time:
+
+1. **A — Gate-Up / SwiGLU computation fusion (packed Gate-Up).**
+   - Goal: combine the Gate and Up projections/work where the architecture and tensor layout permit it, reducing separate operation and intermediate-tensor overhead.
+   - There was an earlier implementation, later disabled; it is not accepted as proof that the approach is ineffective. Inspect that implementation and its failure/disable history first, then compare it with sound implementations in other existing projects before designing a corrected implementation.
+2. **B — GEMM / matrix-multiplication optimization.**
+   - First map the actual Talker matrix-multiplication workload: operation shapes, tensor types/layouts, selected GGML kernels, and measured time share.
+   - Compare candidate approaches and their implementation in other projects before changing code.
+   - Keep Talker-local changes distinct from a general-purpose GGML `MUL_MAT` kernel rewrite. A generic primitive optimization belongs to the separate Stage I profile-driven individual-GGML-operations substep unless the change is demonstrably local to Talker.
+3. **C — KleidiAI / ARM DotProd / SDOT path.**
+   - Establish which Talker operations and quantized data formats can actually use the path, and verify real dispatch/hit coverage rather than relying on compile-time availability.
+   - Inspect existing implementation and prior measurements, then compare with external project implementations before making a change.
+   - Treat this as a separate candidate from the deferred ARM NEON FP16×F32 Vector Dot experiment below.
+
+### Required workflow for each primary technology
+
+For A, then B, then C:
+
+1. Inspect our current implementation, previous attempts, commits and logs. Identify exactly what was done before and why it was disabled, inconclusive or unsuccessful.
+2. Find and examine relevant implementations in existing external projects. Prefer source code and technical documentation over claims or benchmark headlines. Record what the implementation changes, prerequisites, data types/layouts, correctness constraints and reported trade-offs.
+3. Compare the external design with our Talker/GGML execution path. State the expected benefit and concrete failure/regression risks before coding.
+4. Implement only this one technology. Do not bundle another optimization, CPU scheduling change, thread-count change or pipeline modification.
+5. Verify that the intended path actually executes. Check numerical correctness, synthesis stability, audio quality and end-to-end performance.
+6. Run repeated comparable tests against the established clean F32 baseline, holding the permanent journal mode and other settings constant and recording device temperature/thermal state.
+7. Record source references, implementation details, commit/build provenance, raw logs, measurements, conclusion and keep/reject decision before proceeding to the next technology.
+
+### Combination tree after independent A/B/C results
+
+Do not start combination testing until all three primary technologies have individual results. Test each directed pair as a fresh controlled configuration, because implementation order may affect integration and performance:
+
+- A → B
+- B → A
+- A → C
+- C → A
+- B → C
+- C → B
+
+Then test the three-way combination A + B + C, provided the pairwise results and correctness checks justify it. Compare all combinations against the same clean F32 baseline; do not compare only against the immediately preceding modified build. Preserve each configuration and its provenance so that a better result can be reproduced or rolled back.
+
+The final Talker configuration may be one technology, a pair, or all three. Do not assume that stacking every optimization is automatically best.
+
+### Deferred ARM experiment
+
+- Defer **ARM NEON FP16×F32 Vector Dot**. Its previous isolated results were conflicting and did not establish reliable standalone benefit.
+- Do not spend the first Talker optimization cycle re-running it alone.
+- After A/B/C have been tested individually and in combinations, add this ARM vector-dot path to the best-performing justified configuration(s) and measure whether it provides an additional benefit in combination.
+- Keep this deferred vector-dot experiment conceptually separate from candidate C (KleidiAI / DotProd / SDOT); do not silently merge their names or evidence.
+
+### Scope and controls
+
+- This subplan is part of Stage I (MATH), Talker only. CPU cluster placement, thread allocation, affinity and pipeline/scheduling changes remain outside this substep and belong to their designated later stages.
+- Profiling Talker's `MUL_MAT` workload is allowed here to understand the stage. A broad GGML primitive rewrite remains reserved for the separate profile-driven GGML-operations substep.
+- The clean F32 baseline already established in project history remains the control. Do not substitute Config A/F16 DAC weights or ask the user to select the baseline again.
+- Preserve the permanent FULL/SUMMARY journal capability and final-only dump behavior in every build.
+- Update this checkpoint after each technology's independent result and after each completed combination test. Do not wait until the entire Talker substep is finished.
+
+### Current Talker position
+
+- Plan split into three primary independent technologies: A (Gate-Up/SwiGLU fusion), B (GEMM/MUL_MAT), C (KleidiAI/DotProd/SDOT).
+- ARM NEON FP16×F32 Vector Dot deferred until after the primary technology and combination matrix.
+- No new Talker optimization implementation or benchmark is claimed by this planning entry.
+- Next action: begin the A investigation—inspect our prior Gate-Up/SwiGLU implementation and compare it with external project implementations before proposing a new implementation.
