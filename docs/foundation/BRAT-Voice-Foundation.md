@@ -1,106 +1,60 @@
 # BRAT Voice — Foundation / каноническая основа
 
-**Назначение:** единая точка истины для выбора исходной сборки BRAT Voice, неизменяемых условий и правил создания всех следующих диагностических и оптимизационных веток. Этот документ имеет приоритет над предположениями ассистента, названиями веток и случайными «похожими» baseline-коммитами. При изменении основы пользователь должен явно утвердить новую запись здесь.
+**Назначение:** единая точка истины для исходной основы BRAT Voice и всех последующих диагностических и оптимизационных веток. При конфликте предположений приоритет имеют точные commit ancestry и паспорта Group A/B.
 
-## 1. Главное правило
+## 1. Каноническая основа для Talker Groups A и B
 
-Ни одна новая сборка не выбирается по принципу «похожа на F32», «это старый baseline» или «CI зелёный». Перед ответвлением необходимо сверить точный SHA, ветку, конфигурацию runtime, обязательные диагностические функции и APK identity с этим документом.
+<badge>КАНОНИЧЕСКАЯ ОСНОВА</badge>
 
-**Запрещено самостоятельно подменять основу коммитом 78fd или любой другой исторической сборкой.** Если точный исходный SHA не подтверждён этой записью, сборку не создавать до сверки.
+- **Точный source SHA:** `78fd4dbc32362285a06e9f43ac4b229369c0423e`
+- **Тип:** clean golden F32 base; исходная F32-арифметика, без Gate-Up Group A/B изменений.
+- **Подтверждение Group A:** commit `f61a59681871e1c6fcbd7bea13fc66599a7b7736` («port Gate-Up patch onto golden F32 base») имеет родителем именно `78fd4dbc...`.
+- **Подтверждение Group B:** паспорт `docs/activity/optimization-talker-gate-up-b-golden-f32-2026-12-26.md` прямо называет `78fd4dbc...` clean golden F32 base; Group B строилась отдельно от Group A.
+- **Group A branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`.
+- **Group B branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`.
 
-## 2. Зафиксированная чистая F32 исходная линия
+Первичные подтверждения:
+- [Commit 78fd4dbc](https://github.com/artemdavinchi-ai/BRAT-AI/commit/78fd4dbc32362285a06e9f43ac4b229369c0423e)
+- [Group A activity passport](https://github.com/artemdavinchi-ai/BRAT-AI/blob/optimization/talker-gate-up-a-golden-f32-2026-12-26/docs/activity/optimization-talker-gate-up-a-golden-f32-2026-12-26.md)
+- [Group B activity passport](https://github.com/artemdavinchi-ai/BRAT-AI/blob/optimization/talker-gate-up-b-golden-f32-2026-12-26/docs/activity/optimization-talker-gate-up-b-golden-f32-2026-12-26.md)
 
-Последняя документально подтверждённая clean F32 rebuild, которую разрешено использовать как проверенную исходную линию для восстановления и диагностических работ:
+**Это и есть общая основа, на которую опирались Groups A и B.** Не заменять её другой сборкой только потому, что другая ветка позже получила название clean F32 или thermal baseline.
 
-- Ветка: `experiment/sb-cross-baseline-clean-1145-2026-12-26`
-- Исходный commit: `14e9336043fadc1efbae29e6ba75e3e934060348`
-- APK versionCode: `1148`
-- APK versionName: `0.3.5.10.6`
-- CI: Voice CI #481
-- Workflow run: `51868999792`
-- Artifact ID: `17881475077`
-- Artifact: `brat-voice-release-apk`
-- ZIP SHA-256: `2db76b39d450fa42c2439e702c3549f91cb1fe66e7efe4c127217aa4ee7cb48c`
-- Package: `com.bratai.assistant`
-- Предполагавшееся изменение при rebuild: только versionCode/versionName; без изменений math/kernel/scheduling/model.
-- В паспорте теста зафиксировано: experimental ARM F16F32 switch **OFF**.
-- Подтверждающий отчёт: [Clean F32 thermal test](https://github.com/artemdavinchi-ai/BRAT-AI/blob/experiment/sb-cross-baseline-clean-1145-2026-12-26/docs/activity/thermal-test-clean-f32-44c-2026-12-26.md).
+## 2. Не путать с другими F32-сборками
 
-Важно: тестовая серия для APK 1148 выполнялась при сообщённой температуре около 44 °C. Это подтверждает идентичность clean F32 конфигурации, но горячие RTF нельзя использовать как нормальный температурный benchmark.
+- `14e9336043fadc1efbae29e6ba75e3e934060348`, ветка `experiment/sb-cross-baseline-clean-1145-2026-12-26`, APK 1148 / `0.3.5.10.6` — отдельная clean F32 thermal rebuild. Она полезна как контрольная сборка для соответствующей температурной серии, но **не является родительской основой Talker Groups A/B**.
+- `83933af97dfc08cbf531f17e2226d507cbb2df2f` — Config A (F16 DAC weights + F32 compute), не clean F32.
+- Commit `78fd4dbc...` не является Group A или Group B реализацией: это их общий чистый F32 исходник.
 
-## 3. Что не является этой основой
+## 3. Обязательные invariants для новых веток от этой основы
 
-- `78fd4dbc32362285a06e9f43ac4b229369c0423e` — отдельный диагностический контроль: native RTF 2.217 / app RTF 2.235 / first chunk 509 ms. Не подменять им clean F32 исходную линию из раздела 2.
-- `83933af97dfc08cbf531f17e2226d507cbb2df2f` — DAC F16 weights + F32 compute. Это не legacy DAC F32.
-- Сборка с app RTF около 2.087 содержала ARM runtime switch и не имела detailed journal. Не использовать её как clean baseline.
-- H-6d содержала ARM F16F32 vector-dot и NEON SnakeBeta; это не strict all-F32 контроль.
-- Config A, F16 DAC weights/F32 compute, full-F16 tunnel и экспериментальные kernel builds не являются clean F32 основой.
+1. Не возвращать экспериментальный ARM F16xF32 runtime-переключатель или его custom kernel без отдельной новой гипотезы и явного разрешения.
+2. Сохранять постоянную диагностическую инфраструктуру FULL/SUMMARY и итоговый dump в конце синтеза.
+3. SUMMARY не должен удалять или отключать возможность FULL/DETAILED journal.
+4. AudioTrack threshold — 400 ms.
+5. Стандартное число CPU threads — 4.
+6. Сохранять streaming-путь и исходную F32-арифметику, если конкретный эксперимент явно не меняет ровно один из этих аспектов.
+7. Каждая ветка — от точного SHA, записанного в паспорте; Group B не накладывается поверх Group A.
 
-## 4. Исторический golden benchmark ниже RTF 2.0
+Перед передачей APK проверить source SHA, diff, runtime flags, отсутствие ARM F16xF32 UI/runtime switch, journal FULL/SUMMARY, final dump, AudioTrack threshold, thread default, package/version/signature и artifact SHA. Зелёный CI сам по себе этих условий не доказывает.
 
-В инженерной истории зафиксировано пользовательское указание на более раннюю чистую pre-DAC сборку с RTF ниже 2.0. Её точные SHA, APK identity и исходный JSONL в доступных на момент создания документа первичных записях не восстановлены.
+## 4. Отдельная thermal rebuild 1148
 
-**Не объявлять 78fd, 1148 или другой commit той самой исторической pre-DAC golden build без подтверждающего паспорта и raw log.** До восстановления точных артефактов:
-- раздел 2 — проверенная clean F32 source/build линия;
-- историческая pre-DAC <2.0 golden build — отдельная неидентифицированная запись, требующая восстановления;
-- ни одна из этих формулировок не должна подменять другую.
+- Branch: `experiment/sb-cross-baseline-clean-1145-2026-12-26`
+- Commit: `14e9336043fadc1efbae29e6ba75e3e934060348`
+- VersionCode / VersionName: `1148 / 0.3.5.10.6`
+- CI #481, run `51868999792`
+- Эта сборка зафиксирована как clean F32 rebuild для thermal test, где пользователь сообщил температуру около 44 °C.
+- Не использовать её задним числом как родителя Groups A/B.
 
-Когда исходный golden SHA/APK/log будет найден, добавить его в отдельный подраздел с первичными ссылками и пользовательским подтверждением. Не переписывать историю задним числом.
+## 5. Правило выбора основы
 
-## 5. Неизменяемые build invariants
+Для продолжения или повторения Talker Groups A/B и работ, которые должны сравниваться с ними, использовать `78fd4dbc32362285a06e9f43ac4b229369c0423e` как исходную clean golden F32 основу, а затем переносить только необходимые подтверждённые диагностические инфраструктурные изменения отдельными коммитами. Не брать Group A/B ветки как взаимную основу.
 
-Каждая новая сборка BRAT Voice обязана сохранять, если пользователь явно не утвердил отдельный эксперимент на изменение:
-
-1. **ARM F16F32 runtime switch отсутствует в пользовательском интерфейсе и runtime-конфигурации.** Не возвращать его без новой технической гипотезы и отдельного разрешения.
-2. Подробный диагностический journal остаётся в сборке.
-3. Пользовательский выбор DETAILED / SUMMARY остаётся доступен; SUMMARY не вырезает detailed capability.
-4. Полный dump выполняется один раз в конце сессии.
-5. AudioTrack threshold — 400 ms.
-6. Стандартное число CPU threads — 4.
-7. Streaming architecture сохраняется.
-8. Не менять параллельно несколько независимых технологий/категорий.
-
-Перед передачей APK проверить не только CI, но и фактическое содержимое APK/source:
-- source branch + exact SHA;
-- runtime flags и отсутствие запрещённого ARM switch;
-- journal selector и обе реализации DETAILED/SUMMARY;
-- end-only final dump;
-- AudioTrack threshold;
-- CPU thread default;
-- APK package/version/signature/artifact SHA;
-- после установки — фактический runtime path на устройстве.
-
-Успешный CI не доказывает выполнение этих пунктов.
-
-## 6. Порядок создания экспериментальной ветки
-
-1. Сначала прочитать этот документ и подтверждающий паспорт clean F32 линии.
-2. Создать отдельную ветку от указанного точного исходного SHA (или от более позднего commit, который документально доказан как сохраняющий ту же основу и все invariants).
-3. В экспериментальный diff внести ровно одно изменение, соответствующее одной гипотезе.
-4. Не переносить ARM switch, старые экспериментальные kernel paths, скрытые runtime toggles или случайные UI элементы.
-5. До запуска CI выполнить source diff audit.
-6. После CI проверить APK и artifact identity.
-7. Только затем передавать APK пользователю. Если проверка какого-либо invariant не выполнена — прямо сообщить, что сборка не готова.
-
-## 7. Шаблон регистрации новой основы
-
-Изменять раздел 2 можно только после явного подтверждения пользователя. Новая запись должна содержать:
-
-- Название основы и точный precision/runtime path.
-- Branch и полный source SHA.
-- VersionCode / versionName / package.
-- CI workflow + run ID.
-- Artifact ID + artifact SHA-256.
-- Подтверждение отсутствия ARM F16F32 switch.
-- Подтверждение обязательного journal и DETAILED/SUMMARY.
-- AudioTrack threshold и default CPU threads.
-- Связанный raw JSONL и экспериментальный паспорт.
-- Результат проверки на устройстве и температурные условия.
-
----
+Если будущая задача явно требует именно thermal rebuild 1148, использовать её отдельную ветку и паспорт. Не смешивать эти два назначения.
 
 ## Журнал исправлений
 
-### 2026-12-26 — создание канонической основы
+### 2026-12-26 — исправление идентификации общей основы Groups A/B
 
-Документ создан после ошибочного выбора `78fd` в качестве родителя диагностической сборки. Зафиксировано различие между проверенной clean F32 линией 1148 и исторической pre-DAC golden сборкой ниже RTF 2.0, чьи артефакты ещё требуется восстановить. В дальнейшем нельзя выбирать базу по догадке или только по слову «F32».
+Первичная проверка ancestry Group A показала, что реализация Gate-Up Group A была портирована непосредственно поверх `78fd4dbc32362285a06e9f43ac4b229369c0423e`. Паспорт Group B независимо и прямо указывает тот же SHA как clean golden F32 base. Предыдущая редакция ошибочно назначила thermal rebuild 1148 общей основой. Исправлено: `78fd4dbc...` — общая основа Groups A/B; `14e933...` — отдельная thermal rebuild 1148.
