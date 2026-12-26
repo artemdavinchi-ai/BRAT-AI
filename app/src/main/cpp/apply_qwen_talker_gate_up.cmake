@@ -120,6 +120,8 @@ if(NOT FS MATCHES "BRAT_TALKER_GATE_UP_GRAPH")
         ggml_set_name(up, "brat_talker_up_view");
         gu = ggml_swiglu_split(ctx, gate, up);
         ggml_set_name(gu, "brat_talker_fused_swiglu");
+        qt_log(QT_LOG_INFO, "[BRAT_TALKER_GATE_UP_GRAPH] path=packed projection=1 gate_up_ne0=%lld tokens=%lld gate_offset=0 up_offset=%zu glu=ggml_swiglu_split",
+               (long long)packed->ne[0], (long long)packed->ne[1], (size_t)I * packed->nb[0]);
     } else {
         qt_log(QT_LOG_WARN, "[BRAT_TALKER_GATE_UP_GRAPH] path=separate_fallback");
         gate = ggml_mul_mat(ctx, layer.mlp.gate_proj_w, h2);
