@@ -132,7 +132,7 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
 #endif
     // The pinned KleidiAI Q4_K kernel is SME2-only. On non-SME2 ARM devices,
     // preserve the existing ARM Q4_K->Q8_K vec_dot kernel and fuse around it.
-    if (gw->type != GGML_TYPE_Q4_K || gw->extra != NULL) {
+    if (gw->type != GGML_TYPE_Q4_K || gw->extra != NULL || uw->extra != NULL) {
         if (params->ith == 0) GGML_LOG_INFO("[BRAT_TALKER_GLU_FUSED] active=0 reason=not_plain_q4_k_or_backend_owned\\n");
         return 0;
     }
@@ -159,9 +159,8 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
 
     const enum ggml_type weight_type = gw->type;
     const enum ggml_type vec_dot_type = type_traits_cpu[weight_type].vec_dot_type;
-    ggml_vec_dot_t const vec_dot = type_traits_cpu[weight_type].vec_dot;
     ggml_from_float_t const from_float = type_traits_cpu[vec_dot_type].from_float;
-    if (vec_dot == NULL || from_float == NULL || vec_dot_type != GGML_TYPE_Q8_K) {
+    if (from_float == NULL || vec_dot_type != GGML_TYPE_Q8_K) {
         return 0;
     }
 
