@@ -101,3 +101,14 @@
 > docs: define isolated Talker optimization and combination plan
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:21:14+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`86ddac5`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/86ddac59d8a6c8ba96f610ba7e0afb7e64e98879)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Document separate Gate-Up A/B integration plans and fallback kernel branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
