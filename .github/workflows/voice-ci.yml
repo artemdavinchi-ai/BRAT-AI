@@ -12,6 +12,7 @@ on:
   pull_request:
     branches:
       - main
+      - ci/emll-validation-base-2026-12-26
 
 permissions:
   contents: read
