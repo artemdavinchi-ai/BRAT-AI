@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26  
 **Workstream:** MATH-10 / GEMM — first active technology after the Gate-Up stage  
-**Status:** candidate selected for isolated benchmark preparation; NOT approved for BRAT integration and NOT performance-proven.
+**Status:** first guarded source integration added on `experiment/gemm-emll-arm64-inference-2026-12-26`; Android build, runtime activation, numerical correctness and device performance remain unverified.
 
 ## 1. Primary source
 
@@ -47,16 +47,24 @@ The pinned loader preserves GGUF tensor types when creating GGML tensors; do not
 3. If hot weights are Q4_K/Q5_K/Q6_K, do not insert per-call dequantization. A one-time dequantized shadow copy is only a separate hypothesis, requiring memory/load-cost accounting, numerical/voice equivalence and end-to-end amortization.
 4. Do not treat EMLL int8 as a drop-in replacement for Q4_K_M. Quantization/conversion is a distinct precision experiment with its own quality gate.
 
-## 5. Output-layout bridge hypothesis — not yet validated
+## 5. GGML ↔ EMLL layout mapping — direct mapping implemented, validation pending
 
-EMLL returns column-major output, while GGML's conventional contiguous M×N result is row-major with the first dimension contiguous.
+The first adapter uses the native GGML tensor layout directly; it does not physically transpose either input.
 
-Potential no-physical-transpose mapping:
-- Use the identity C^T = B^T × A^T as an address/layout interpretation.
-- Pass GGML src1 as EMLL A' = B^T and GGML src0 as EMLL B' = A^T.
-- Swap logical M and N and describe the input layouts as column-major so the EMLL column-major result may share the same linear byte order as the GGML row-major M×N result.
+For a contiguous GGML `ggml_mul_mat(src0, src1)`:
+- `src0` has logical tensor dimensions `[K, M]`; its memory order is `k + m*K`, which is row-major storage for matrix A[M,K].
+- `src1` has logical tensor dimensions `[K, N]`; its memory order is `k + n*K`, which is column-major storage for matrix B[K,N].
+- `dst` has dimensions `[M, N]` and memory order `m + n*M`, which is column-major output C[M,N].
 
-This is only a layout-mapping hypothesis. It is not extra mathematical work and it is not yet a proven zero-copy adapter. Validate it against a GGML reference using non-square and square matrices, varied M/N/K, tails, beta=0 and beta=1, nontrivial strides, and batch/broadcast cases where relevant. Check numerical tolerances and memory layout directly. Do not claim zero overhead until verified.
+The adapter therefore calls:
+
+```c
+sgemm(1, 0, src0, src1, dst, M, N, K, 0.0f, num_threads);
+```
+
+Here `a_rowmajor=1`, `b_rowmajor=0`; EMLL's fixed column-major C layout matches GGML's contiguous destination byte order. No physical transpose, scratch transpose or extra matrix copy is performed by this adapter.
+
+The implementation is guarded to contiguous F32×F32 tensors with matching output dimensions and valid batch broadcasting. Other types/layouts fall through to stock GGML. The source-level mapping is mathematically consistent with the GGML dimension convention, but it is **not accepted as correct until numerical/layout tests and on-device synthesis confirm it**.
 
 ## 6. Required isolated benchmark sequence
 
@@ -70,6 +78,6 @@ This is only a layout-mapping hypothesis. It is not extra mathematical work and 
 
 ## 7. Decision
 
-**Proceed with source-level and standalone benchmark preparation only.** Do not modify the main app runtime yet. EMLL is a plausible FP32/FP16/int8 GEMM candidate, but model dtype coverage, layout mapping, serial build mode, A725 performance and end-to-end benefit remain unverified.
+**A narrow source integration is now present on the dedicated experiment branch.** EMLL is statically linked and the pinned GGML CPU MUL_MAT path can route eligible contiguous F32×F32 operations to EMLL SGEMM. The runtime marker is `[BRAT_EMLL_GEMM]`. This does not yet replace quantized Q4_K/Q5_K/Q6_K projection operations, and it is not a performance result. Build, OpenMP/serial mode, actual runtime hits, numerical equivalence, PCM integrity and POCO X7 Pro A/B remain mandatory gates.
 
 The next separate workstream remains MUL_MAT / GGML MatMul, and it starts only after the GEMM candidate has been independently evaluated. KleidiAI and ARM DotProd/SDOT remain later in the approved order.
