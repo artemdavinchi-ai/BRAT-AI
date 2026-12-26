@@ -1,0 +1,66 @@
+# Development activity: Talker Group B — Gate-Up + SwiGLU backend fusion
+
+Status: implementation design / source audit. Group B is not yet implemented and no performance claim is made.
+
+## Branch and baseline
+
+- Branch: `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- Clean golden F32 base: `78fd4dbc32362285a06e9f43ac4b229369c0423e`
+- Pinned Qwen source: `ServeurpersoCom/qwentts.cpp@f7e9ad57e01b2fb6a3f55785d683e09a19cc0153`
+- Pinned GGML submodule: `ServeurpersoCom/ggml@9b044a1dabb929ba14444fab3fdff5ddebe067ee`
+- Group A's packed Gate-Up patch is deliberately absent from this branch.
+- The permanent FULL/SUMMARY diagnostic journal and final synthesis dump were ported from the Group A golden-F32 branch as infrastructure only. The obsolete ARM F16xF32 runtime switch/patch was not carried forward.
+- App version metadata: versionCode 1150, versionName 0.3.5.11.0.
+
+## Group B objective
+
+Move Gate-Up + `SiLU(Gate) × Up` fusion deeper into the GGML CPU backend, avoiding full intermediate Gate and Up result tensors while preserving the existing optimized matrix-multiplication implementation. This is a backend/epilogue integration experiment, not permission to replace the general matmul path with a bespoke dot-product kernel (reserved Group C).
+
+## Source audit
+
+At the pinned Qwen revision, both prefill and decode in `src/talker-forward.h` build the same logical sequence:
+
+1. `ggml_mul_mat(gate_proj_w, h2)`
+2. `ggml_mul_mat(up_proj_w, h2)`
+3. `ggml_swiglu_split(gate, up)`
+
+The two projections use separate weight tensors. Group A's packed weight/projection path is not part of this branch.
+
+At the pinned GGML revision:
+
+- CPU matmul dispatch in `src/ggml-cpu/ggml-cpu.c` enters `ggml_compute_forward_mul_mat`, with tiled dispatch first and the existing `type_traits_cpu[src0->type].vec_dot` / `vec_dot_type` path for the generic implementation.
+- The GLU op is separately dispatched from `ggml-cpu.c` to `ggml_compute_forward_glu` in `src/ggml-cpu/ops.cpp`.
+- The current SwiGLU CPU implementation reads both complete source tensors and writes the result tensor. Merely changing the graph label or replacing the final GLU node cannot remove the two matmul output allocations.
+
+## Implementation constraints / design gate
+
+A valid Group B implementation must:
+
+- Keep the existing optimized matmul dot-product/type-trait path; do not introduce a separate handwritten matrix multiply.
+- Fuse the SwiGLU epilogue into the backend's matmul execution/scheduling so Gate and Up are consumed tilewise and only the final SwiGLU result is retained.
+- Avoid allocating complete Gate and Up activation tensors.
+- Preserve the original separate Gate and Up weights and exact model precision/quantization.
+- Cover both prefill and batched decode graphs.
+- Emit explicit activation markers for the fused backend path and explicit reasons for any fallback. A fallback must never be reported as a successful fused run.
+- Keep a correctness/reference path for numerical comparison against the unfused graph.
+- Preserve FULL/SUMMARY journal selection and the final dump at the end of synthesis.
+
+If the backend cannot expose a safe epilogue hook without replacing the optimized matmul executor with a new specialized kernel, stop and document the blocker rather than silently crossing into Group C.
+
+## Validation gates
+
+1. Configure-time patch anchors must fail closed if pinned upstream source changes.
+2. CI must compile native code and run JVM tests.
+3. Compare fused output numerically against the unfused reference for representative prefill and decode shapes; reject NaN/Inf and shape/stride mismatches.
+4. Verify explicit fused-path markers in both prefill and batched decode.
+5. Installable signed APK, then 10 repeated on-device runs with identical text, voice, seed, sampling, thread count and diagnostic mode.
+6. Compare TalkerDecode, per-frame time, CodePredictor, TTFA and total RTF against the clean F32 baseline. No performance claim until the repeated phone measurements support it.
+
+## Scope exclusions
+
+- No Group A packed Gate-Up loader/projection.
+- No DAC, PCM, AudioTrack, SnakeBeta, precision, quantization or thread-count changes.
+- No ARM experimental kernel.
+- No Group C custom specialized kernel.
+- No changes to model weights, sampling parameters, voice or playback behavior.
+
