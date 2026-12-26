@@ -310,3 +310,14 @@
 > docs(voice): update operating memo thermal model
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T21:52:26+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`78eafe1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/78eafe1bbdf04bf6a713a90781778ec7729bcec9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: correct math optimization order after Gate-Up
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
