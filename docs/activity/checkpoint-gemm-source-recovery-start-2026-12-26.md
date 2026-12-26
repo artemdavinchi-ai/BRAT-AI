@@ -46,3 +46,14 @@
 > docs: clarify EMLL serial build path
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T22:06:02+03:00
+
+- **Branch:** `checkpoint/gemm-source-recovery-start-2026-12-26`
+- **Commit:** [`241fd43`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/241fd4331514c2293ddb2b45294e9fda70f8e00e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: map pinned Qwen GEMM workload for EMLL
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
