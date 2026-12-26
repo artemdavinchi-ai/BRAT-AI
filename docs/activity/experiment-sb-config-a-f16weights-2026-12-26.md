@@ -79,3 +79,14 @@
 > docs(voice): record Config A F16 rejection and SB result
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:37:52+03:00
+
+- **Branch:** `experiment/sb-config-a-f16weights-2026-12-26`
+- **Commit:** [`9cc1a79`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9cc1a790134c5464906c8f77bfc64f3ddc26365a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record authoritative MATH and CPU optimization roadmap
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
