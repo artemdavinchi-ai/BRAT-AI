@@ -79,7 +79,7 @@ static int brat_emll_gemm_selftest(void) {
     const float rms = (float) sqrt(sum_sq / (double) (M * N));
     const int pass = max_abs <= 1.0e-5f && mismatches == 0;
     GGML_LOG_INFO(
-        "[BRAT_EMLL_LAYOUT_TEST] status=%s m=%d n=%d k=%d partitions=%d max_abs=%g max_rel=%g rms=%g mismatches=%d beta=0.25\\n",
+        "[BRAT_EMLL_LAYOUT_TEST] status=%s m=%d n=%d k=%d partitions=%d max_abs=%g max_rel=%g rms=%g mismatches=%d beta=0.25\n",
         pass ? "PASS" : "FAIL", M, N, K, THREADS,
         max_abs, max_rel, rms, mismatches);
     return pass;
