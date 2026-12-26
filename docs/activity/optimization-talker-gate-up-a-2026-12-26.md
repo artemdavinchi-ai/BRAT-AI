@@ -13,3 +13,14 @@
 > docs: carry Gate-Up A/B plan into clean F32 Branch A
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:31:14+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-2026-12-26`
+- **Commit:** [`05a1eb9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/05a1eb992b1da42ff55d28df942bd8d821765122)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: checkpoint integrated Gate-Up and fused GLU implementation scope
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
