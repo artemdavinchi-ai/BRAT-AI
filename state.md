@@ -35,7 +35,7 @@
 
 Gate-Up (packed Gate+Up / SwiGLU, Group B2) — предыдущий отдельный этап. Следующие работы выполнять строго по очереди:
 
-1. **GEMM — EMLL candidate selected.** Начать с [EMLL candidate passport](docs/optimization/GEMM-EMLL-Candidate-Passport.md): source-level audit, runtime dtype/shape inventory, standalone Android arm64 build and correctness/microbench. Это кандидат для изолированной проверки, не разрешение на интеграцию.
+1. **GEMM — EMLL integration branch active.** Ветка `experiment/gemm-emll-arm64-inference-2026-12-26`: EMLL v1.0 закреплён точным SHA; добавлен guarded F32×F32 путь в pinned GGML CPU MUL_MAT с маркером `[BRAT_EMLL_GEMM]`. Сборка и device validation pending; Q4_K_M projection kernels пока stock GGML. Следом — CI/build, runtime dtype/shape hits, correctness/PCM checks и POCO A/B. См. [EMLL candidate passport](docs/optimization/GEMM-EMLL-Candidate-Passport.md) и [integration activity](docs/activity/gemm-emll-arm64-inference-2026-12-26.md).
 2. **MUL_MAT / GGML MatMul** — отдельный этап после GEMM: восстановить источник, изучить backend dispatch и точку интеграции; затем отдельный A/B.
 3. **KleidiAI** — только после двух предыдущих этапов.
 4. **ARM DotProd / SDOT**, включая K-Quant/Q8 kernels — после KleidiAI.
