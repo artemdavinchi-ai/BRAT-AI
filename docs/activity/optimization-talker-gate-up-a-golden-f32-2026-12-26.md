@@ -68,3 +68,14 @@
 > diag(voice): add FULL/SUMMARY selector without removing ARM control
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:00:56+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`66a672b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/66a672b67b8297d8487df382cd609ef6f341edbe)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(diag): capture Gate-Up markers and reset verbose mode
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
