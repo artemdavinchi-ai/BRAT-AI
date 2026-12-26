@@ -190,3 +190,16 @@ GEMM and MUL_MAT must not be collapsed into one initial implementation or benchm
 **Explicit correction:** the previously documented “NEON F32 4×4 multi-output GEMM microkernel” was not part of the user's plan and was not approved. Remove it from the active inventory/ideas and do not reintroduce it as a presumed technology. This was an assistant-introduced error, not a user-selected direction.
 
 The next task is source recovery and integration-path analysis for GEMM, not another Gate-Up change, DAC optimization, or an invented NEON kernel.
+
+
+## 2026-12-26 — GEMM candidate selected: EMLL
+
+The first concrete GEMM candidate is **EMLL (Edge Machine Learning Library)**: https://github.com/netease-youdao/EMLL. Its v1.0 usage guide is https://github.com/netease-youdao/EMLL/blob/v1.0/doc/Usage_EN.md. License: Apache-2.0. The project provides a C/static-library model, AArch64/Android build path and FP32/FP16/int8 GEMM interfaces. It is an old, archived project and has no demonstrated tuning for the target Dimensity 8400 / Cortex-A725 device.
+
+This selection is limited to source audit and isolated benchmark preparation. It is **not** approval to integrate EMLL into BRAT and is not evidence of a speedup. The current Qwen3-TTS model is Q4_K_M; EMLL does not directly consume GGML Q4_K/Q5_K/Q6_K block-quantized weights. Runtime tensor-type/shape inventory is therefore a mandatory first gate. No per-inference dequantization path is to be assumed.
+
+The EMLL SGEMM output is column-major. A possible mapping to GGML's contiguous row-major result using the transposed identity C^T = B^T × A^T is only an addressing/layout hypothesis; it must be validated against a GGML reference across non-square shapes, strides, tails and beta modes before claiming a zero-copy bridge. This does not propose a physical transpose or additional mathematical operation.
+
+The first benchmark must also prove whether EMLL was compiled serial-only or with OpenMP. BRAT has GGML_OPENMP=OFF; avoid nested thread pools. Preserve the clean F32 + FULL/SUMMARY journal foundation, 4-thread default, final end-of-session dump and AudioTrack 400 ms. No ARM runtime switch and no playback changes.
+
+Detailed gate sequence and decision: [GEMM-EMLL-Candidate-Passport.md](../optimization/GEMM-EMLL-Candidate-Passport.md). Next technology remains MUL_MAT / GGML MatMul, only after this GEMM candidate has been independently evaluated.
