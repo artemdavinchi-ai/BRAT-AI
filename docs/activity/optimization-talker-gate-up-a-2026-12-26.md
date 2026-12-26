@@ -68,3 +68,14 @@
 > docs: record first Gate-Up implementation pass
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:46:35+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-2026-12-26`
+- **Commit:** [`804a7c0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/804a7c0f6990f2cbafac5f32287864bcd0c5105f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(android): bump installable version for Gate-Up test
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
