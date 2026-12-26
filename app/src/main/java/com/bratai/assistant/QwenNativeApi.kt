@@ -39,6 +39,7 @@ internal interface QwenNativeApi {
         sampling: QwenSamplingParameters,
         maxDurationMs: Long = 0L,
         experimentalArmF16F32: Boolean = false,
+        fullDiagnostics: Boolean = true,
         onChunk: QwenPcmChunkCallback
     ): QwenStreamingStats {
         val started = System.nanoTime()
@@ -93,6 +94,7 @@ class QwenNativeBridge {
         maxNewTokens: Int,
         maxDurationMs: Long,
         experimentalArmF16F32: Boolean,
+        fullDiagnostics: Boolean,
         callback: QwenPcmChunkCallback
     ): LongArray
     external fun nativeCancel(handle: Long)
@@ -141,6 +143,7 @@ internal class JniQwenNativeApi(
         sampling: QwenSamplingParameters,
         maxDurationMs: Long,
         experimentalArmF16F32: Boolean,
+        fullDiagnostics: Boolean,
         onChunk: QwenPcmChunkCallback
     ): QwenStreamingStats {
         bridge.nativeClearProfilerLogs()
@@ -149,7 +152,7 @@ internal class JniQwenNativeApi(
             sampling.seed, sampling.temperature, sampling.topK, sampling.topP,
             sampling.repetitionPenalty, sampling.subtalkerTemperature,
             sampling.subtalkerTopK, sampling.subtalkerTopP, sampling.maxNewTokens,
-            maxDurationMs, experimentalArmF16F32, onChunk
+            maxDurationMs, experimentalArmF16F32, fullDiagnostics, onChunk
         )
         check(result.size >= 4) { "Qwen native streaming returned incomplete statistics" }
         val profilerLines = bridge.nativeDrainProfilerLogs().toList()
