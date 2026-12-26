@@ -58,8 +58,8 @@ static int brat_emll_gemm_selftest(void) {
         ne12 % ne02 == 0 && ne13 % ne03 == 0 &&
         ne00 <= UINT32_MAX && ne01 <= UINT32_MAX && ne11 <= UINT32_MAX) {
         int emll_state = atomic_load_explicit(&brat_emll_gemm_state, memory_order_acquire);
-        if (emll_state >= 0) {
-            if (emll_state == 0 && ith == 0) {
+        if (emll_state == 0) {
+            if (ith == 0) {
                 emll_state = brat_emll_gemm_selftest() ? 1 : -1;
                 atomic_store_explicit(&brat_emll_gemm_state, emll_state, memory_order_release);
                 GGML_LOG_INFO("[BRAT_EMLL_SELFTEST] status=%s layout=row-major-A,column-major-B,column-major-C\\n",
