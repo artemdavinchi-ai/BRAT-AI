@@ -35,7 +35,7 @@
 
 Gate-Up (packed Gate+Up / SwiGLU, Group B2) — предыдущий отдельный этап. Следующие работы выполнять строго по очереди:
 
-1. **GEMM** — восстановить исходный внешний интернет-источник/проект, изучить оригинальный код и определить конкретный путь интеграции в GGML/Qwen на Android ARM64; затем отдельный A/B.
+1. **GEMM — EMLL candidate selected.** Начать с [EMLL candidate passport](docs/optimization/GEMM-EMLL-Candidate-Passport.md): source-level audit, runtime dtype/shape inventory, standalone Android arm64 build and correctness/microbench. Это кандидат для изолированной проверки, не разрешение на интеграцию.
 2. **MUL_MAT / GGML MatMul** — отдельный этап после GEMM: восстановить источник, изучить backend dispatch и точку интеграции; затем отдельный A/B.
 3. **KleidiAI** — только после двух предыдущих этапов.
 4. **ARM DotProd / SDOT**, включая K-Quant/Q8 kernels — после KleidiAI.
