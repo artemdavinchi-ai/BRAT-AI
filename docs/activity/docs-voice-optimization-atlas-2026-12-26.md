@@ -233,3 +233,14 @@
 > docs: refresh BRAT project status and engineering links
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T03:17:48+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`aa69029`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/aa69029221a14fcb518dd5ae2a9264c9acc3ad2d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: link primary experiment records across branches
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
