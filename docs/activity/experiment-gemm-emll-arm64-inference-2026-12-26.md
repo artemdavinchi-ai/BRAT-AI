@@ -134,3 +134,14 @@
 > Avoid duplicate push CI on EMLL PR branch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T02:00:42+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`66713b2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/66713b27a8321104d7d21663fd37c77f782aea1a)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> CI: restore push builds for EMLL experiment branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
