@@ -47,7 +47,9 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_CODEC_PROFILE]") != std::string::npos ||
         line.find("[BRAT_CONV_PROFILE]") != std::string::npos ||
         line.find("[BRAT_DAC_F32_OP]") != std::string::npos ||
+        line.find("[BRAT_DAC_OP]") != std::string::npos ||
         line.find("[BRAT_DAC_F32_SUMMARY]") != std::string::npos ||
+        line.find("[BRAT_DAC_F16_SUMMARY]") != std::string::npos ||
         line.find("[BRAT_DAC_WEIGHT]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE]") != std::string::npos ||
         line.find("[BRAT_CONV_GATE_SUMMARY]") != std::string::npos ||
@@ -128,6 +130,7 @@ struct BratQwenStreamCallback {
     std::atomic<int64_t> chunkCount{0};
     std::atomic<int64_t> firstChunkNs{0};
     int64_t startedNs = 0;
+    bool fullDiagnostics = true;
 };
 
 // Qwen invokes PCM callbacks on its persistent native worker thread. Keep that
@@ -167,7 +170,7 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         return false;
     }
 
-    const int64_t callback_entry_ns = monotonic_time_ns();
+    const int64_t callback_entry_ns = callback->fullDiagnostics ? monotonic_time_ns() : 0;
     JNIEnv * env = nullptr;
     bool attached_now = false;
     const jint state = callback->vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
@@ -187,6 +190,8 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         __android_log_write(ANDROID_LOG_INFO, "BRAT-QWEN", "[JNI] Qwen worker attached once; retained for worker lifetime");
     }
 
+    // Full PCM boundary snapshot is retained only in FULL diagnostics mode.
+    if (callback->fullDiagnostics) {
     // Full PCM boundary snapshot before the JNI copy.
     double pcm_sum = 0.0;
     double pcm_sum_squares = 0.0;
@@ -219,6 +224,8 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         samples[0], samples[n_samples - 1],
         std::hash<std::thread::id>{}(std::this_thread::get_id()));
     qwen_android_log(QT_LOG_INFO, pcm_line, nullptr);
+    }
+
 
     bool accepted = false;
     jfloatArray chunk = env->NewFloatArray(static_cast<jsize>(n_samples));
@@ -233,12 +240,15 @@ static bool qwen_stream_chunk(const float * samples, int n_samples, void * user_
         }
         env->DeleteLocalRef(chunk);
     }
+    if (callback->fullDiagnostics) {
     const int64_t callback_elapsed_us = (monotonic_time_ns() - callback_entry_ns) / 1000;
     char perf_line[160];
     std::snprintf(perf_line, sizeof(perf_line),
                   "[Perf] JNIChunkCallback %.1f us (%d samples, accepted=%s)",
                   static_cast<double>(callback_elapsed_us), n_samples, accepted ? "true" : "false");
     qwen_android_log(QT_LOG_INFO, perf_line, nullptr);
+    }
+
 
     if (accepted) {
         callback->sampleCount.fetch_add(n_samples, std::memory_order_relaxed);
@@ -519,6 +529,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     jint max_new_tokens,
     jlong max_duration_ms,
     jboolean experimental_arm_f16f32,
+    jboolean full_diagnostics,
     jobject callback_receiver
 ) {
     auto * handle = get_handle(env, handle_value);
@@ -563,6 +574,9 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
     stream_callback.receiver = global_receiver;
     stream_callback.method = receiver_method;
     stream_callback.startedNs = started_ns;
+    stream_callback.fullDiagnostics = full_diagnostics == JNI_TRUE;
+    if (stream_callback.fullDiagnostics) setenv("BRAT_QWEN_CODEC_VERBOSE", "1", 1);
+    else unsetenv("BRAT_QWEN_CODEC_VERBOSE");
 
     qt_tts_params params;
     qt_tts_default_params(&params);
