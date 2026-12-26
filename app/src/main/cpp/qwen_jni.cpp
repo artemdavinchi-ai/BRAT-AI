@@ -55,7 +55,9 @@ static bool is_profiler_message(const char * message) {
         line.find("[BRAT_TALKER_GATE_UP_GRAPH]") != std::string::npos ||
         line.find("[BRAT_KLEIDIAI_HIT]") != std::string::npos ||
         line.find("[BRAT_EMLL_GEMM]") != std::string::npos ||
-        line.find("[BRAT_EMLL_SELFTEST]") != std::string::npos;
+        line.find("[BRAT_EMLL_SELFTEST]") != std::string::npos ||
+        line.find("[BRAT_EMLL_LAYOUT_TEST]") != std::string::npos ||
+        line.find("[BRAT_EMLL_MATMUL_TRACE]") != std::string::npos;
 }
 
 struct BratQwenHandle {
