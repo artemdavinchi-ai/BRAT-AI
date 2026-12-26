@@ -1,6 +1,6 @@
 # BRAT Voice — current working state
 
-**Updated:** 2026-12-26 (thermal test recorded)  
+**Updated:** 2026-12-26 (math optimization order corrected)  
 **Purpose:** compact entry point. The full record lives in the linked Atlas and Engineering History; do not turn this file into a competing long checkpoint.
 
 ## Read first after a break
@@ -30,6 +30,19 @@
 - RTF 2.087 belongs to an older build with ARM runtime switch and no detailed journal.
 - H-6d session: native 2.481 / app 2.532; F16F32 and NEON SnakeBeta were active; 1.96–1.98 was chunk cadence, not whole-session RTF.
 - Clean F32 version 1148 / `0.3.5.10.6` built successfully in Voice CI #481 / run `51868999792`; user confirmed thermal regression at approximately 44 °C. Thermal effect is treated as continuous temperature-dependent degradation, not a threshold event: higher temperature progressively raises RTF; exact curve/slope not yet measured. Hot run is not the normal-temperature baseline. User reports no additional SB regression at high temperature; raw SB comparison remains confounded by FULL/SUMMARY block order.
+
+## Активная последовательность математических оптимизаций — уточнение 2026-12-26
+
+Gate-Up (packed Gate+Up / SwiGLU, Group B2) — предыдущий отдельный этап. Следующие работы выполнять строго по очереди:
+
+1. **GEMM** — восстановить исходный внешний интернет-источник/проект, изучить оригинальный код и определить конкретный путь интеграции в GGML/Qwen на Android ARM64; затем отдельный A/B.
+2. **MUL_MAT / GGML MatMul** — отдельный этап после GEMM: восстановить источник, изучить backend dispatch и точку интеграции; затем отдельный A/B.
+3. **KleidiAI** — только после двух предыдущих этапов.
+4. **ARM DotProd / SDOT**, включая K-Quant/Q8 kernels — после KleidiAI.
+
+Первоисточники GEMM и MUL_MAT пока не восстановлены: не подставлять случайные библиотеки/ядра и не начинать реализацию по догадке. Сначала upstream URL/commit, лицензия, ARM64/Android совместимость, типы и shapes, зависимости, GGML insertion/dispatch point, fallback и тест корректности. Объединение GEMM + MUL_MAT возможно только после отдельных реализаций и A/B.
+
+**Не включать в план выдуманный NEON F32 4×4 GEMM microkernel:** пользователь не выбирал и не утверждал такую технологию.
 
 ## Documentation rules
 
