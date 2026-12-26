@@ -142,3 +142,17 @@ Next implementation gate: identify and integrate a backend-supported tile/epilog
 > chore(voice): disable unvalidated Group B dot-loop candidate
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## Pinned GGML backend finding — Group B integration point
+
+The exact pinned GGML source was inspected at `ServeurpersoCom/ggml@9b044a1dabb929ba14444fab3fdff5ddebe067ee`:
+
+- `ggml_cpu_try_fuse_ops()` is called by every graph worker before the normal node executor. Existing built-in patterns include RMS_NORM+MUL and the Snake activation chain; there is no existing MUL_MAT+MUL_MAT+SWIGLU epilogue pattern to simply enable.
+- `ggml_compute_forward_mul_mat()` first delegates to `ggml_compute_forward_mul_mat_tiled()`; if that backend handles the node, it returns immediately. Otherwise it falls back to the generic vec_dot implementation.
+- The tiled implementation is in `src/ggml-cpu/tiled/tiled.cpp`; its public interface accepts one MUL_MAT destination and owns the tile compute/write path. The current interface has no paired Gate/Up output or SwiGLU epilogue callback.
+- The normal SwiGLU implementation in `ops.cpp` reads completed Gate and Up rows and writes the GLU output in a separate graph node.
+
+Therefore, the scheduler-only hook cannot remove Gate/Up materialization while preserving the existing tiled matmul executor: it runs before the MUL_MAT node and does not have access to the tiled executor's internal accumulator/tile results. A true tilewise epilogue requires an explicit extension to the tiled backend (or another upstream backend hook that exposes the same capability). That integration point must be evaluated against the agreed Group B / Group C boundary before implementation; do not relabel a handwritten dot loop as Group B.
+
+CI run `51885542779` is rebuilding the branch after the unvalidated candidate was disabled. This run is an infrastructure/build check only.
