@@ -15,6 +15,29 @@ if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
     endif()
     string(REPLACE "${GGML_INCLUDE_ANCHOR}" "${GGML_INCLUDE_PATCH}" GGML_CPU_C_CONTENT "${GGML_CPU_C_CONTENT}")
 
+    set(GGML_SELFTEST_ANCHOR [=[// Note: once we move threading into a separate C file]=])
+    set(GGML_SELFTEST_CODE [=[
+static atomic_int brat_emll_gemm_state = ATOMIC_VAR_INIT(0);
+
+static int brat_emll_gemm_selftest(void) {
+    const float a[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // row-major 2x3
+    const float b[6] = { 7.0f, 9.0f, 11.0f, 8.0f, 10.0f, 12.0f }; // column-major 3x2
+    float c[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // column-major 2x2
+    const int rc = sgemm(1, 0, a, b, c, 2, 2, 3, 0.0f, 1);
+    if (rc != 0) return 0;
+    return fabsf(c[0] - 58.0f) < 0.0001f &&
+           fabsf(c[1] - 139.0f) < 0.0001f &&
+           fabsf(c[2] - 64.0f) < 0.0001f &&
+           fabsf(c[3] - 154.0f) < 0.0001f;
+}
+
+]=])
+    string(FIND "${GGML_CPU_C_CONTENT}" "${GGML_SELFTEST_ANCHOR}" GGML_SELFTEST_OFFSET)
+    if(GGML_SELFTEST_OFFSET EQUAL -1)
+        message(FATAL_ERROR "EMLL integration: self-test insertion anchor changed; refusing patch.")
+    endif()
+    string(REPLACE "${GGML_SELFTEST_ANCHOR}" "${GGML_SELFTEST_CODE}\n${GGML_SELFTEST_ANCHOR}" GGML_CPU_C_CONTENT "${GGML_CPU_C_CONTENT}")
+
     set(GGML_MUL_MAT_ANCHOR "    // TODO: a more efficient F16 x F16 path can be used here if ggml_prec_get_src(dst, 1) allows converting src1 to F16")
     set(GGML_EMLL_DISPATCH [=[
     // BRAT_EMLL_GEMM_DISPATCH:
@@ -34,6 +57,18 @@ if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
         ne02 > 0 && ne03 > 0 &&
         ne12 % ne02 == 0 && ne13 % ne03 == 0 &&
         ne00 <= UINT32_MAX && ne01 <= UINT32_MAX && ne11 <= UINT32_MAX) {
+        int emll_state = atomic_load_explicit(&brat_emll_gemm_state, memory_order_acquire);
+        if (emll_state >= 0) {
+            if (emll_state == 0 && ith == 0) {
+                emll_state = brat_emll_gemm_selftest() ? 1 : -1;
+                atomic_store_explicit(&brat_emll_gemm_state, emll_state, memory_order_release);
+                GGML_LOG_INFO("[BRAT_EMLL_SELFTEST] status=%s layout=row-major-A,column-major-B,column-major-C\\n",
+                    emll_state == 1 ? "PASS" : "FAIL_FALLBACK_GGML");
+            }
+            ggml_barrier(params->threadpool);
+            emll_state = atomic_load_explicit(&brat_emll_gemm_state, memory_order_acquire);
+        }
+        if (emll_state == 1) {
         const int64_t emll_r2 = ne12 / ne02;
         const int64_t emll_r3 = ne13 / ne03;
     #if BRAT_EMLL_OPENMP_ENABLED
@@ -77,6 +112,7 @@ if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
         ggml_barrier(params->threadpool);
         ggml_compute_forward_mul_mat_scale(params, dst);
         return;
+        }
     }
 ]=])
 
