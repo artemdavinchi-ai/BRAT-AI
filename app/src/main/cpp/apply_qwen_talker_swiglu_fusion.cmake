@@ -155,7 +155,9 @@ static int ggml_cpu_try_fuse_mul_mat_swiglu(
         return 0;
     }
 
-    extern void ggml_vec_dot_q4_K_q8_K_pair(int n, float * sg, float * su, const void * gate, const void * up, const void * input);\n\n    const enum ggml_type weight_type = gw->type;
+    extern void ggml_vec_dot_q4_K_q8_K_pair(int n, float * sg, float * su, const void * gate, const void * up, const void * input);
+
+    const enum ggml_type weight_type = gw->type;
     const enum ggml_type vec_dot_type = type_traits_cpu[weight_type].vec_dot_type;
     ggml_vec_dot_t const vec_dot = type_traits_cpu[weight_type].vec_dot;
     ggml_from_float_t const from_float = type_traits_cpu[vec_dot_type].from_float;
