@@ -13,3 +13,14 @@
 > feat(voice): port Gate-Up patch onto golden F32 base
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:59:27+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`70b14c4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/70b14c42324adc6d23eaa4d99fa10953a7e76eb0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(voice): enable golden F32 Gate-Up branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
