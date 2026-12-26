@@ -230,3 +230,71 @@ The implementation deliberately reuses the known Group A packed projection and z
 > Fix CI metadata environment interpolation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+
+## 2026-12-26 — B2 device validation and Group C decision
+
+**Device log:** `scrin/Group B2.jsonl`  
+**App:** 1153 / 0.3.5.11.3  
+**Source SHA recorded by app:** `2edef41e740d2bdf541b465760ff56f2fa04736a`  
+**Device:** POCO X7 Pro Global, MT6899, Android 17  
+**Model:** Qwen3-TTS 0.6B CustomVoice Q4_K_M  
+**Runs:** 10 completed syntheses, all marked `fullDiagnostics=true`  
+**Test text:** «Привет! Это проверка локального голоса БРАТ.»  
+**Speaker/seed:** Ryan / fixed seed 42  
+**Visible generation metadata:** maxNewTokens=88; the log records the visible sampler subset, not every effective native voice/configuration field.
+
+### B2 measured results
+
+| Metric | B2, n=10 |
+|---|---:|
+| Native RTF mean | 2.0348 |
+| Native RTF median | 2.0245 |
+| RTF min–max | 1.989–2.169 |
+| Native duration mean | 7620.1 ms |
+| First chunk mean / median | 464.8 / 442.5 ms |
+| Prefill mean / median | 329.99 / 310.75 ms |
+| TTFA mean / median | 381.35 / 360.90 ms |
+| TalkerDecode mean / median | 1184.08 / 1176.35 ms |
+| CodePredictor mean / median | 2033.71 / 2025.55 ms |
+| CodecDecode mean / median | 4060.32 / 4047.90 ms |
+| Total mean / median | 7620.11 / 7580.85 ms |
+
+All ten completions report **90,240 PCM samples**, **24 kHz**, **3,760 ms audio**, **8 chunks**. The user confirmed that Ryan's original/correct voice identity has returned and sounds right. This is the key acoustic acceptance result for B2.
+
+### Comparison with clean F32 and Group A
+
+The clean F32 SUMMARY log has n=10, mean RTF 2.0214, median 2.005, min 1.923, max 2.191; TalkerDecode mean 1195.02 ms / median 1192.2 ms; CodePredictor mean 2033.5 ms; CodecDecode mean 3981.51 ms. It also reports 90,240 samples and 8 chunks.
+
+B2 appears to reduce TalkerDecode by about 10.94 ms on the recorded means (about 0.9%), with CodePredictor effectively unchanged and CodecDecode about 78.81 ms slower. Its mean RTF is about 0.0134 higher than the clean F32 log. These are **directional observations, not a clean benchmark verdict**: the F32 comparison log has `fullDiagnostics=false`, while all B2 runs have `fullDiagnostics=true`. The diagnostic-mode mismatch can affect timing. The runs were not a matched, thermally controlled A/B sequence. Do not claim a proven speedup or regression from this comparison.
+
+Group A's earlier comparable SUMMARY subset was effectively neutral in TalkerDecode: baseline mean 1195.02 ms (n=10), Group A mean 1197.68 ms (n=5), +2.66 ms / +0.22%, with 47 Talker frames and 3,760 ms audio. Group A was not a demonstrated performance win either.
+
+### Group results and interpretation
+
+| Candidate | Graph / math path | Acoustic/output result | Performance conclusion |
+|---|---|---|---|
+| Clean F32 | Original separate Gate/Up projections and stock GLU | Golden reference | Reference |
+| Group A | Packed Gate+Up, one combined MUL_MAT, zero-copy Gate/Up views, stock `ggml_swiglu_split` | Matched reference structure/voice | No demonstrated speedup; effectively neutral |
+| Group B | Paired custom ARM Q4_K receiver + direct custom SwiGLU epilogue | 80 ms / one Talker-frame output difference in the recorded comparison; Ryan sounded different | Reject as the continuation base; equivalence not established |
+| Group B2 | Group A-style packed projection/views + stock `ggml_swiglu_split`; excludes Group B custom receiver/epilogue | Correct Ryan voice restored; 90,240 samples / 8 chunks | No proven overall speedup; possible small Talker-only improvement, needs matched-mode confirmation |
+
+### Decision: how to enter Group C
+
+**Use the safe B2/A graph boundary as the architectural reference, but start the Group C implementation branch from the clean golden F32 commit `78fd4dbc32362285a06e9f43ac4b229369c0423e`.**
+
+This separates two ideas:
+
+- B2/A is the accepted semantic/voice reference for Gate-Up → stock SwiGLU. It preserves the original GLU boundary and returned the correct Ryan voice.
+- The clean F32 commit is the controlled source base for Group C, avoiding accumulated changes and ensuring that the custom-kernel experiment is measured as one isolated change.
+
+Group C should be a separate experimental path, not a replacement of the safe path:
+1. Keep the clean F32 + stock GLU path as the always-available fallback.
+2. Implement the specialized Gate-Up/SwiGLU kernel behind an explicit opt-in/runtime or build-time switch.
+3. Preserve the same tensor shapes, output contract, precision/quantization semantics and stock GLU reference behavior.
+4. Add explicit activation/fallback markers and ensure the JNI journal forwards them.
+5. First validate numerical/output equivalence and exact PCM structure; only then run matched FULL/SUMMARY performance comparisons.
+6. Do not carry Group B's paired receiver or direct epilogue into C as an assumed foundation. C must be independently designed and validated against the clean F32/B2 reference.
+
+**Go/no-go:** proceed to Group C as a separate experiment, but do not promote it to the default path until it passes acoustic/numerical equivalence and shows a repeatable improvement beyond measurement noise. B2 remains the safe reference candidate; clean F32 remains the immutable benchmark anchor.
+
