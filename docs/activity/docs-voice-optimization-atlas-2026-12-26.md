@@ -365,3 +365,14 @@
 > docs(gemm): update active EMLL integration state
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T23:14:50+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`55261c9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/55261c9baef0af374dc113c34bdcbc2b57d8bf3b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(gemm): document EMLL worker partition and numerical gate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
