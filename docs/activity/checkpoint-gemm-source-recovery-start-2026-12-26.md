@@ -35,3 +35,14 @@
 > docs: detail EMLL source review and integration risks
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T22:01:40+03:00
+
+- **Branch:** `checkpoint/gemm-source-recovery-start-2026-12-26`
+- **Commit:** [`9b1d479`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9b1d479052f8be3f9f383b67134071b402ef1422)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: clarify EMLL serial build path
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
