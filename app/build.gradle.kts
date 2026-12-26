@@ -18,11 +18,11 @@ android {
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
-        // Continue the app-wide installable version sequence after versionCode 1135.
+        // Continue the app-wide installable version sequence after versionCode 1148.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1142
-        // Per-run ARM F16xF32 path markers are included in this diagnostic build.
-        versionName = "0.3.5.10.0"
+        versionCode = 1149
+        // Gate-Up Branch A device-test build.
+        versionName = "0.3.5.10.7"
         buildConfigField("String", "BRAT_GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
         buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"${System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
         buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
