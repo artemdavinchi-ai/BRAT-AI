@@ -22,6 +22,8 @@ endif()
 
 # Instrument the pinned Qwen/GGML sources for opt-in codec diagnostics.
 include("${CMAKE_CURRENT_LIST_DIR}/apply_qwen_diagnostics.cmake")
+# Metadata-only inventory of actual Talker/Code Predictor GEMM weight dtypes.
+include("${CMAKE_CURRENT_LIST_DIR}/apply_gemm_dtype_inventory.cmake")
 
 # Expose a measured CPU-thread override without changing the pinned upstream ABI.
 # 0 keeps the upstream logical/2 heuristic; 1..64 selects an explicit worker count.
