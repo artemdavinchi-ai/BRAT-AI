@@ -29,7 +29,7 @@
 - 78fd reference: native RTF 2.217 / app RTF 2.235 / first chunk 509 ms. Separate from the user's remembered pre-DAC <2.0 build, whose exact identity remains unresolved.
 - RTF 2.087 belongs to an older build with ARM runtime switch and no detailed journal.
 - H-6d session: native 2.481 / app 2.532; F16F32 and NEON SnakeBeta were active; 1.96–1.98 was chunk cadence, not whole-session RTF.
-- Clean F32 version 1148 / `0.3.5.10.6` built successfully in Voice CI #481 / run `51868999792`; user confirmed thermal regression at approximately 44 °C. Hot run is not the normal-temperature baseline. User reports no additional SB regression at high temperature; raw SB comparison remains confounded by FULL/SUMMARY block order.
+- Clean F32 version 1148 / `0.3.5.10.6` built successfully in Voice CI #481 / run `51868999792`; user confirmed thermal regression at approximately 44 °C. Thermal effect is treated as continuous temperature-dependent degradation, not a threshold event: higher temperature progressively raises RTF; exact curve/slope not yet measured. Hot run is not the normal-temperature baseline. User reports no additional SB regression at high temperature; raw SB comparison remains confounded by FULL/SUMMARY block order.
 
 ## Documentation rules
 
@@ -48,3 +48,8 @@
 - User reports no additional SnakeBeta regression under the hot condition. Raw ON/OFF groups are mixed by journal mode/order; do not overstate causal proof.
 - 20 syntheses completed; all 20 playback sessions completed, with 100 queue-starvation events recorded separately.
 - Detailed report: [thermal test report](https://github.com/artemdavinchi-ai/BRAT-AI/blob/experiment/sb-cross-baseline-clean-1145-2026-12-26/docs/activity/thermal-test-clean-f32-44c-2026-12-26.md).
+
+
+## Thermal model clarification — 2026-12-26
+
+Do not describe thermal regression as beginning at a universal threshold. User's working model is continuous temperature-dependent degradation: each increase in device temperature can progressively worsen performance and raise RTF. The illustrative 26/27/30 °C figures are user-provided examples, not verified measurements from the hot-test JSONL; exact linearity/slope remains unmeasured. See the thermal report and latest Engineering History note.
