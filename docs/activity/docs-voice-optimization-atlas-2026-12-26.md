@@ -332,3 +332,14 @@
 > memo: update next-work sequence and remove phantom NEON kernel
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T22:56:01+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`d1f9619`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d1f9619ccab89b398e8a7b7886293115c29cbd66)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: update current GEMM starting point
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
