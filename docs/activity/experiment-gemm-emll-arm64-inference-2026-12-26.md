@@ -68,3 +68,14 @@
 > fix(diag): correct EMLL profiler marker condition
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T00:28:45+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`14c5e93`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/14c5e93d9093c49e2bf95b2b57da8f1099d945f7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(gemm): initialize EMLL self-test state through GGML barrier
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
