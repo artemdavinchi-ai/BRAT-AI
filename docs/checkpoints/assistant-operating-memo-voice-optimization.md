@@ -115,6 +115,8 @@ Gate-Up (packed Gate+Up / SwiGLU, Group B2) — предыдущий отдел�
 
 Не предлагать и не приписывать пользователю NEON F32 4×4 GEMM microkernel: такого пункта в утверждённом плане нет.
 
+**EMLL GEMM candidate (2026-12-26):** the first concrete candidate is https://github.com/netease-youdao/EMLL (Apache-2.0; AArch64/Android; FP32/FP16/int8 GEMM). It is only approved for source audit and isolated benchmark preparation, not app integration. Read `docs/optimization/GEMM-EMLL-Candidate-Passport.md`. First prove actual Q4_K_M runtime tensor dtypes/shapes; EMLL is not a direct Q4_K/Q5_K/Q6_K backend. Validate its column-major output mapping against GGML, and prove serial-only vs OpenMP build mode before any device comparison. Preserve clean F32 + FULL/SUMMARY, 4 threads, final dump, no ARM switch, AudioTrack 400 ms. MUL_MAT remains second.
+
 Сохраняются: golden F32 baseline, 4 CPU threads, фиксированный протокол сравнений, AudioTrack 400 ms и streaming architecture. В этих экспериментах не менять playback/PIPE/AUDIO параллельно.
 
 
