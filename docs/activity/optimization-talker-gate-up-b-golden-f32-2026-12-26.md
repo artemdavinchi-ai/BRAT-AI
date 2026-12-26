@@ -64,3 +64,14 @@ If the backend cannot expose a safe epilogue hook without replacing the optimize
 - No Group C custom specialized kernel.
 - No changes to model weights, sampling parameters, voice or playback behavior.
 
+
+## 2026-12-26T05:27:48+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`f493524`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f49352468857955dcd635c5c9cff8fc7db377506)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(voice): enable Group B branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
