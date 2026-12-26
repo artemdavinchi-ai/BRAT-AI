@@ -66,6 +66,11 @@ Here `a_rowmajor=1`, `b_rowmajor=0`; EMLL's fixed column-major C layout matches 
 
 The implementation is guarded to contiguous F32×F32 tensors with matching output dimensions and valid batch broadcasting. Other types/layouts fall through to stock GGML. The source-level mapping is mathematically consistent with the GGML dimension convention, but it is **not accepted as correct until numerical/layout tests and on-device synthesis confirm it**.
 
+The current implementation partitions output columns across the existing GGML worker pool. Each worker calls EMLL with `num_threads=1`; this avoids a nested thread pool while retaining the app's normal worker count. EMLL's SGEMM scratch buffers are thread-local (`__thread`), so worker calls have independent packing storage.
+
+Before enabling the route, a one-time 2×2×3 numerical self-test uses row-major A, column-major B and column-major C; expected output is `[58, 139, 64, 154]`. A failed self-test marks the EMLL route unavailable and leaves the original GGML implementation active. This self-test and worker split still require a successful Android build and device validation.
+
+
 ## 6. Required isolated benchmark sequence
 
 1. **Recover exact runtime inventory:** log actual tensor type, dimensions/strides, operation count and relevant batch/sequence dimensions for Talker and Code Predictor. Keep the existing clean F32 + FULL/SUMMARY journal foundation; do not add an ARM runtime switch or alter the playback threshold.
