@@ -220,3 +220,14 @@ Implementation was re-enabled for the target ARM route and versioned as app buil
 > fix(voice): target Group B fusion at ARM Q4_K vec_dot
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T06:01:56+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`139e234`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/139e2344e106654e83b4238300eb65d66a6600e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> chore(voice): bump Group B test build to 1151
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
