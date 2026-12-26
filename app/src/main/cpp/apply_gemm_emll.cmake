@@ -159,49 +159,35 @@ static int brat_emll_gemm_selftest(void) {
                             1);
                         GGML_ASSERT(emll_rc == 0);
 
-                        // Lightweight DIAG: inspect one real output from the first
-                        // batch/worker of each MUL_MAT node. No full-matrix shadow GEMM.
-                        if (ith == 0 && emll_i12 == 0 && emll_i13 == 0) {
-                            const int64_t brat_m = ne01 / 2;
-                            const int64_t brat_n = 0;
-                            float brat_ref = 0.0f;
-                            for (int64_t brat_k = 0; brat_k < ne00; ++brat_k) {
-                                brat_ref += emll_a[brat_m * ne00 + brat_k] *
-                                    emll_b[brat_n * ne00 + brat_k];
-                            }
-                            const float brat_out = emll_c[brat_n * ne01 + brat_m];
-                            const float brat_abs = fabsf(brat_out - brat_ref);
-                            const float brat_rel = brat_abs / fmaxf(fabsf(brat_ref), 1.0e-12f);
-                            GGML_LOG_INFO(
-                                "[BRAT_EMLL_MATMUL_TRACE] node=%s src0=%s src1=%s "
-                                "src0_shape=[%lld,%lld,%lld,%lld] src1_shape=[%lld,%lld,%lld,%lld] "
-                                "dst_shape=[%lld,%lld,%lld,%lld] m=%lld n=%lld k=%lld "
-                                "worker=%d/%d n_part=[%lld,%lld) batch=0,0 "
-                                "strides=nb01:%zu,nb11:%zu,nb1:%zu,nb02:%zu,nb03:%zu,nb12:%zu,nb13:%zu,nb2:%zu,nb3:%zu "
-                                "sample_m=%lld sample_n=0 ref=%g out=%g abs=%g rel=%g "
-                                "A0=%g A_sample=%g B0=%g B_sample=%g C_sample=%g\n",
-                                dst->name, src0->name, src1->name,
-                                (long long) src0->ne[0], (long long) src0->ne[1], (long long) src0->ne[2], (long long) src0->ne[3],
-                                (long long) src1->ne[0], (long long) src1->ne[1], (long long) src1->ne[2], (long long) src1->ne[3],
-                                (long long) dst->ne[0], (long long) dst->ne[1], (long long) dst->ne[2], (long long) dst->ne[3],
-                                (long long) ne01, (long long) ne11, (long long) ne00,
-                                ith, nth, (long long) emll_n_start, (long long) emll_n_end,
-                                (size_t) nb01, (size_t) nb11, (size_t) nb1,
-                                (size_t) nb02, (size_t) nb03, (size_t) nb12,
-                                (size_t) nb13, (size_t) nb2, (size_t) nb3,
-                                (long long) brat_m, brat_ref, brat_out, brat_abs, brat_rel,
-                                emll_a[0], emll_a[brat_m * ne00],
-                                emll_b[0], emll_b[ne00 - 1], brat_out);
-                        }
-                    }
-                }
             }
             if (ith == 0) {
                 GGML_LOG_INFO(
-                    "[BRAT_EMLL_GEMM] kernel=sgemm dtype=f32 m=%lld n=%lld k=%lld batches=%lld ggml_threads=%d emll_threads_per_call=1 openmp_build=%d\n",
+                    "[BRAT_EMLL_OP] op=MUL_MAT backend=EMLL kernel=sgemm dtype_a=%d dtype_b=%d dtype_dst=%d "
+                    "src0=%s src1=%s dst=%s "
+                    "src0_shape=[%lld,%lld,%lld,%lld] src1_shape=[%lld,%lld,%lld,%lld] "
+                    "dst_shape=[%lld,%lld,%lld,%lld] "
+                    "M=%lld N=%lld K=%lld batch_count=%lld batch_ratio=[%lld,%lld] "
+                    "strides_src0=[%zu,%zu,%zu,%zu] strides_src1=[%zu,%zu,%zu,%zu] "
+                    "strides_dst=[%zu,%zu,%zu,%zu] "
+                    "ptr_src0=%p ptr_src1=%p ptr_dst=%p "
+                    "worker_count=%d partition=output_columns formula=floor(N*ith/nth) "
+                    "this_worker_range=[%lld,%lld) trans_a=1 trans_b=0 beta=0 emll_threads=1 "
+                    "contiguous_src0=%d contiguous_src1=%d use_ref=%d\\n",
+                    (int) src0->type, (int) src1->type, (int) dst->type,
+                    src0->name, src1->name, dst->name,
+                    (long long) src0->ne[0], (long long) src0->ne[1], (long long) src0->ne[2], (long long) src0->ne[3],
+                    (long long) src1->ne[0], (long long) src1->ne[1], (long long) src1->ne[2], (long long) src1->ne[3],
+                    (long long) dst->ne[0], (long long) dst->ne[1], (long long) dst->ne[2], (long long) dst->ne[3],
                     (long long) ne01, (long long) ne11, (long long) ne00,
-                    (long long) (ne12 * ne13), nth,
-                    (int) BRAT_EMLL_OPENMP_ENABLED);
+                    (long long) (ne12 * ne13), (long long) emll_r2, (long long) emll_r3,
+                    (size_t) src0->nb[0], (size_t) src0->nb[1], (size_t) src0->nb[2], (size_t) src0->nb[3],
+                    (size_t) src1->nb[0], (size_t) src1->nb[1], (size_t) src1->nb[2], (size_t) src1->nb[3],
+                    (size_t) dst->nb[0], (size_t) dst->nb[1], (size_t) dst->nb[2], (size_t) dst->nb[3],
+                    src0->data, src1->data, dst->data,
+                    nth, (long long) emll_n_start, (long long) emll_n_end,
+                    ggml_is_contiguous(src0) ? 1 : 0,
+                    ggml_is_contiguous(src1) ? 1 : 0,
+                    params->use_ref ? 1 : 0);
             }
             ggml_barrier(params->threadpool);
             ggml_compute_forward_mul_mat_scale(params, dst);
