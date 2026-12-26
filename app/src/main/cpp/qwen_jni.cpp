@@ -615,6 +615,7 @@ Java_com_bratai_assistant_QwenNativeBridge_nativeSynthesizeStreaming(
         ? "[BRAT_ARM_F16F32] native GGML kernel switch enabled"
         : "[BRAT_ARM_F16F32] native GGML stock kernel selected", nullptr);
     const enum qt_status status = qt_synthesize(handle->context, &params, &audio);
+    unsetenv("BRAT_QWEN_CODEC_VERBOSE");
     ggml_brat_arm_f16f32_set_enabled(false);
     synthesis_guard.unlock();
     unsetenv("BRAT_QWEN_CODEC_PROFILE");
