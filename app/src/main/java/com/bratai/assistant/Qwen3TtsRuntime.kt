@@ -98,7 +98,7 @@ class Qwen3TtsRuntime internal constructor(
         cancellation: VoiceCancellationSignal,
         onChunk: (FloatArray) -> Boolean
     ): QwenStreamingStats = synthesizeStreamingInternal(
-        text, cancellation, QwenSamplingParameters(), null, 0L, false, true, onChunk
+        text, cancellation, QwenSamplingParameters(), null, 0L, true, onChunk
     )
 
     fun synthesizeDiagnosticStreaming(
@@ -107,7 +107,6 @@ class Qwen3TtsRuntime internal constructor(
         sampling: QwenSamplingParameters,
         speakerOverride: String? = null,
         maxDurationMsOverride: Long? = null,
-        experimentalArmF16F32: Boolean = false,
         fullDiagnostics: Boolean = true,
         onChunk: (FloatArray) -> Boolean
     ): QwenStreamingStats = synthesizeStreamingInternal(
@@ -116,7 +115,6 @@ class Qwen3TtsRuntime internal constructor(
         sampling.boundedForDiagnosticText(text),
         speakerOverride,
         maxDurationMsOverride ?: QwenSamplingParameters.diagnosticTimeoutMs(text),
-        experimentalArmF16F32,
         fullDiagnostics,
         onChunk
     )
@@ -127,7 +125,6 @@ class Qwen3TtsRuntime internal constructor(
         sampling: QwenSamplingParameters,
         speakerOverride: String?,
         maxDurationMs: Long,
-        experimentalArmF16F32: Boolean = false,
         fullDiagnostics: Boolean = true,
         onChunk: (FloatArray) -> Boolean
     ): QwenStreamingStats {
@@ -147,7 +144,6 @@ class Qwen3TtsRuntime internal constructor(
                 instruction = configuration.instruction,
                 sampling = sampling,
                 maxDurationMs = maxDurationMs,
-                experimentalArmF16F32 = experimentalArmF16F32,
                 fullDiagnostics = fullDiagnostics,
                 onChunk = QwenPcmChunkCallback { samples ->
                     !cancellation.isCancelled() && onChunk(samples)
