@@ -30,7 +30,7 @@ if(NOT GGML_CPU_C_CONTENT MATCHES "BRAT_EMLL_GEMM_DISPATCH")
         nb01 == (size_t) ne00 * sizeof(float) &&
         nb11 == (size_t) ne10 * sizeof(float) &&
         nb1  == (size_t) ne0  * sizeof(float) &&
-        ne00 > 0 && ne01 > 0 && ne11 > 0 &&
+        ne0 == ne01 && ne1 == ne11 &&\n        ne00 > 0 && ne01 > 0 && ne11 > 0 &&
         ne02 > 0 && ne03 > 0 &&
         ne12 % ne02 == 0 && ne13 % ne03 == 0 &&
         ne00 <= UINT32_MAX && ne01 <= UINT32_MAX && ne11 <= UINT32_MAX) {
