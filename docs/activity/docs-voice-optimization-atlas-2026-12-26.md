@@ -321,3 +321,14 @@
 > docs: correct math optimization order after Gate-Up
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T21:52:34+03:00
+
+- **Branch:** `docs/voice-optimization-atlas-2026-12-26`
+- **Commit:** [`64fe7da`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/64fe7dada57a482d6c4c635031c7a81562363ab0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> memo: update next-work sequence and remove phantom NEON kernel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
