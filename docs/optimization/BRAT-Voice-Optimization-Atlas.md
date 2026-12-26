@@ -1,225 +1,195 @@
-# BRAT Voice — Optimization Atlas & Execution Passport
+# BRAT Voice — единый инженерный реестр оптимизаций
 
-**Date:** 2026-12-26  
-**Status:** authoritative working map; supersedes the preliminary classification where it conflicts with this document.  
-**Control configuration:** A — original DAC F32 weights + F32 calculations.  
-**Documentation branch:** `docs/voice-optimization-atlas-2026-12-26`  
-**Code is not changed by this documentation branch.** It is based on the corrected checkpoint lineage for documentation only; do not build runtime binaries from this branch.
+**Срез:** 2026-12-26  
+**Назначение:** единый перечень технологий, которые уже проверялись, частично реализовывались, обсуждались или остаются кандидатами. Это реестр доказательств и решений, а не список обещанных ускорений.
 
-## 0. Ground rules
+## Как читать статусы
 
-1. Keep A-F32 (strict all-F32 DAC) distinct from H-6d (the historical best-performing stack). Do not use the labels interchangeably.
-2. The immediate SnakeBeta experiment uses H-6d, not A-F32: preserve the F16F32 native dot path, NEON SnakeBeta baseline, 4 shared threads, CPU backend and all other recorded settings; change only the SnakeBeta ON/OFF selector.
-3. One technology per experiment build. A combination is a later, separate experiment.
-4. Default CPU count: 4 threads. Change only when the tested hypothesis requires it.
-5. Every result needs exact source SHA, CI run/artifact, APK identity, device, model, text/seed, thread count, diagnostics mode, repeated runs, mean/median/spread, TTFA, native/app RTF, relevant stage/kernel timings, audio quality and stability.
-6. Distinguish not tested, test failed to execute, tested/no gain, tested/regression, noisy/inconclusive, parked, and removed. A failed setup is not a negative performance result.
-7. PCM starvation and AudioTrack underruns are continuity symptoms. They do not automatically move the primary objective away from mathematical PCM production.
-8. Do not build runtime binaries from the documentation branch.
+- **Подтверждено / принято** — есть воспроизводимое измерение и решение использовать.
+- **Проверено — без выигрыша** — путь реально запускался, устойчивого улучшения не показал.
+- **Регрессия** — валидный тест показал ухудшение в указанных условиях.
+- **Тест не состоялся** — реализация/сборка/загрузчик не дошли до измеряемого пути; это не отрицательный результат производительности.
+- **Не изолировано** — технология встречалась в составе сборки, но отдельный вклад не измерен.
+- **Не проверено** — есть гипотеза или код/инфраструктура, но нет надёжного device A/B.
+- **Отложено / исключено** — решение не включать в текущую рабочую последовательность.
 
-## 1. Historical best stack H-6d and separate A-F32 control
+Статусы относятся к конкретной реализации и конфигурации. Совпадающее название технологии не означает совпадающий код, маршрут исполнения или доказательства.
 
-### H-6d — selected base for the SnakeBeta ON/OFF experiment
+## 1. Неперемешиваемые базовые конфигурации и результаты
 
-- Session: 6d9ef5ac-feea-4459-8c8e-ba9bf23bd19d, started 2026-12-20T17:31:24Z.
-- Runtime markers prove the run used arm_dotprod=1 capability, BRAT_ARM_F16F32_HIT (ggml_vec_dot_f16_f32), BRAT_SNAKE_NEON_HIT (F32_polynomial_sin2), CPU backend and 4 requested GGML threads with no Talker/Codec split.
-- Best-supported source: d5822c2cdd9e1267f3c24feff758f1aa654f528c on feature/brat-resource-orchestrator.
-- CI: Voice System CI #283, run 50656592613, successful. APK artifact 17377958167, SHA-256 74a814866a7bba3331f84568dcd24e3f48cf7680d04eed674630573f6367ba33, created two minutes before the session began. Strong source/build association; not cryptographic proof because the JSONL does not embed the APK SHA.
-- Actual end-to-end result: 3.76 s audio, native duration 9,327 ms, native RTF 2.481 and app RTF 2.532. The 1.96–1.98 figure describes chunk cadence relative to 640 ms audio chunks, not total-session RTF.
-- d5822c2 retains F16F32 and custom F32 NEON SnakeBeta. It removes the custom runtime K-quant SDOT wrapper; arm_dotprod=1 is a capability marker, not proof of a separate Q8 SDOT experiment.
-- This is the chosen baseline for isolating SnakeBeta. Do not rebuild it as pure F32 or remove F16F32.
+Исторические документы использовали обозначения A/B/C непоследовательно. Поэтому ниже применяются описательные названия. Не переносить старые буквенные метки без проверки.
 
-### A-F32 — separate strict arithmetic control
+| Конфигурация / результат | Что известно | Что нельзя утверждать |
+|---|---|---|
+| **Чистая pre-DAC база** | Пользователь помнит лучший RTF ниже 2.0; это сборка после отказа от ARM runtime switch и возврата к stock GGML, до DAC weight/tunnel экспериментов. | Точный SHA, APK и соответствующий сырой лог пока не восстановлены. Не присваивать ей 2.087, H-6d или 78fd. |
+| **Принятый контроль 78fd** | `78fd4dbc32362285a06e9f43ac4b229369c0423e`; CI #200 / run `50558694738`; native RTF 2.217, app RTF 2.235, first chunk 509 ms. | Это не доказательство той самой неизвестной pre-DAC сборки с RTF ниже 2.0. |
+| **Старая сборка с RTF 2.087** | Запуск 26.12 вместе с пользователем; в ней ещё был ARM runtime switch и не было подробного журнала. | Не называть её stock-путём после удаления switch и не привязывать к более поздним коммитам. |
+| **H-6d / сессия 6d9ef5ac** | 20.12; фактически активны F16F32 vector-dot и NEON SnakeBeta, CPU backend, 4 потока, без разделения Talker/Codec. Whole-session native RTF 2.481 / app RTF 2.532 при 3.76 s аудио. | Значения 1.96–1.98 относились к cadence чанков, не к end-to-end RTF. H-6d не является чистым all-F32 baseline. |
+| **DAC F16 weights + F32 compute** | Коммит `83933af97dfc08cbf531f17e2226d507cbb2df2f`; 4T mean app RTF 2.699 (10 синтезов), 8T 3.111 (10). Ожидаемые 30 runtime-маркеров весов отсутствовали. F16 веса расширялись/конвертировались для F32 вычислений. | Этот коммит НЕ является legacy DAC F32. Не объявлять тест полностью подтверждённым по факту наличия сборки. |
+| **F16 convolution / F32 MatMul tunnel** | Коммит `a3556d5ef58c4d16784ab067fec7a86496a3f3d8`, CI #463 / run `51211801883`. SnakeBeta F32 mean RTF 3.072; F16 3.380. F16 SB внутри этой сборки хуже примерно на 10%. GGML MatMul оставался F32, то есть полный native-F16 tunnel не получен. | Нельзя переносить этот SB результат на отдельный тест SnakeBeta в другой конфигурации. |
+| **Конфигурация Config-A + SB ON/OFF** | 26.12, отдельная серия 5 OFF и 5 ON; путь проверялся маркерами. Разница порядка 1–3% менялась от серии/условий, устойчивого выигрыша не показано. CI #474 / run `51865490899`; source `1c4bd974be7d120730ad5d20bc9d8c72cfa5da74`; artifact ID `17879850861`, ZIP SHA-256 `82a3e6522963065da37b640c53e8628871bb19690375d5cbfcb8636c14bce95a`. | Не объявлять победителя SBON/SBOFF. Не смешивать с H-6d или F16 tunnel. |
+| **Тепловой контрольный APK 1148** | VersionCode 1148; commit `148f95cc126a1930123ffe180d4d2b1f74da8ac5`; CI #477 / run `51868456480`. Run attempt 2 завершился cancelled. | Успешный APK/artifact не подтверждён. Не говорить, что сборка готова или установлена. |
 
-- Definition: DAC weights, activations, intermediates, outputs and calculations all F32.
-- A-F32 was not used by session 6d9 and is not the immediate baseline for the SnakeBeta test.
-- Keep it available as a separate future control if a question specifically requires strict all-F32 DAC arithmetic.
+### Важные исправления истории
 
-### Earlier precision branches — keep separate
+1. `83933af...` ранее ошибочно называли legacy DAC F32. Это неверно: это DAC F16 weights + F32 compute.
+2. Буква «A» в старых документах использовалась для разных конфигураций. В новых записях писать полное описание precision path.
+3. Сырой RTF, cadence чанков, TTFA и first-chunk latency — разные метрики.
+4. Успешная компиляция, CI, установка, подтверждение runtime dispatch и доказанное ускорение — разные уровни верификации.
+5. Если источник или лог не позволяют связать APK с SHA, так и писать: provenance неполный.
 
-**B — F16 DAC weights / F32 activations:** source 83933af97dfc08cbf531f17e2226d507cbb2df2f, CI #429 / run 51177239524; 4T mean app RTF 2.699 (10 syntheses), 8T 3.111 (10). Runtime logs lacked all expected 30 weight markers. Do not promote.
+## 2. MATH — математические ядра и операции
 
-**C — F16 activation/intermediate tunnel:** source a3556d5ef58c4d16784ab067fec7a86496a3f3d8, CI #463 / run 51211801883. SnakeBeta F32 mean RTF 3.072; SnakeBeta F16 3.380. F16 SnakeBeta was ~10% worse within C. This does not answer the isolated SnakeBeta question on H-6d. Full F16 tunnel remains parked/rejected.
-
-## 2. MATH — compute kernels and numeric operations
-
-The following are separate experiment units. Similar names do not imply shared implementation or shared evidence.
-
-| ID | Technology / target | Process / scope | Current evidence and status | Decision / next action |
-|---|---|---|---|---|
-| MATH-01 | ARM NEON FP16×F32 vector dot | GGML vector-dot dispatch, not a DAC-only kernel | Tested on POCO with APK 1142. 4T means: FULL OFF 2.228 / ON 2.218; SUMMARY OFF 2.131 / ON 2.327. 8T means: FULL OFF 2.7586 / ON 2.8268; SUMMARY OFF 2.704 / ON 2.731. Actual custom and stock path markers both recorded. No consistent end-to-end gain; journal-mode direction varied. | **Rejected for active config.** Keep stock GGML. ARM 16/32 switch removed from app. Do not repeat without a materially different kernel hypothesis. |
-| MATH-02 | KleidiAI / ARM DotProd / SDOT general dispatch | Quantized GGML dot-product backend | Routing/feature checks existed historically; no isolated repeatable end-to-end benefit established. | Historical/infrastructure status only. Do not confuse this with the untested Q8 SDOT kernel experiment below. |
-| MATH-03 | Q8_0 SDOT dot kernel | Q8_0 block dot-product arithmetic using ARM SDOT | **Not tested as an isolated Q8_0 SDOT experiment.** | New isolated test candidate. Verify exact Q8_0 block/layout handling and actual dispatch markers before measuring. |
-| MATH-04 | SnakeBeta NEON polynomial ON/OFF | DAC F32 SnakeBeta math on historical best stack H-6d | Session 6d9 proves F16F32 and NEON SnakeBeta were both active; selected source base d5822c2; end-to-end app RTF 2.532. | **ACTIVE — 2026-12-26.** Runtime switch added on branch experiment/snakebeta-runtime-switch-2026-12-26. Preserve F16F32, 4 threads and CPU path; compare NEON polynomial ON against scalar sinf OFF only. |
-| MATH-05 | DAC Q8_0 ConvTranspose | Four transposed-convolution blocks | Earlier attempt recorded ~234.9 ms vs ~231–232 ms in CodecStreamPerf, but this was not accepted as a clean, fully controlled test on A. Treat as historical signal, not final verdict. | **Re-test required** on A with exact tensor conversion, padding, dispatch and timings verified. |
-| MATH-06 | DAC Q8_0 ordinary Conv2D | 26 regular DAC convolutions | Prior full conversion test did not execute: loader expected 26 weights but loaded 0. This is a setup/loader failure, not evidence Q8 is slow. | **Not tested.** Fix loader and prove 26/26 runtime Q8 weights before performance test. |
-| MATH-07 | Q8_0 pointwise matrices | DAC pointwise/matrix operations | Experimental implementation existed; independent runtime coverage and benefit were not established. | **Not tested.** Identify exact pointwise ops and verify dispatch separately. |
-| MATH-08 | DAC F32/F32 arithmetic | Baseline/control, not an optimization | This is configuration A. | Preserve unchanged as control. |
-| MATH-09 | Talker packed Gate-Up / SwiGLU or other Talker math | Talker projections / Talker graph | User decision: Talker has not been modified in the current optimization sequence. Old inventory's implementation notes are not a reason to include it in the active plan. | **Untouched / out of current scope.** No Talker changes until DAC track is understood. |
-| MATH-10 | GEMM F32 | General matrix-multiplication kernels / GEMM path | Not isolated and benchmarked in F32 on A. Prior GEMM/MatMul discussions were entangled with precision and dispatch issues. | **Not tested.** Define exact GEMM operation, shape, kernel, baseline and independent test. |
-| MATH-11 | MatMul F32 | GGML `mul_mat` operator and selected backend kernel | Not cleanly isolated in F32 on A. Must not be merged conceptually with GEMM before exact implementation is identified. | **Not tested.** Audit GGML dispatch and run independent F32 MatMul test. |
-| MATH-12 | MatMul F16 | Attempted F16 MatMul route | Prior attempt encountered GGML conversion/fallback behavior: F16 values were converted/widened to F32 for the relevant math path, adding conversion overhead and defeating the intended F16 route. Exact operator/path evidence must be preserved from source/logs before any future revisit. | **Attempted; invalid as a clean native-F16 speed test. Parked.** Do not rerun without a verified F16-native dispatch path and conversion accounting. |
-| MATH-13 | GEMM + MatMul combined | Combined matrix-operation schedule | No paired test. | Only after MATH-10 and MATH-11 have independent results. Measure interaction; never infer combined gain by adding separate gains. |
-| MATH-14 | NEON F32 4×4 multi-output GEMM microkernel | Proposed custom F32 kernel | Proposal only; no verified implementation/performance result. | Park as IDEA until profiling shows relevant GEMM time and source audit confirms feasibility. |
-
-### MATH execution order
-
-1. **ACTIVE:** establish a fresh clean-A RTF control with SnakeBeta explicitly F32, 4 threads and 10 repeat syntheses; archive source/build identity and raw logs.
-2. Only if a concrete unresolved question remains, separately reconsider a clean SBON/SBOFF test; do not conflate it with this control measurement.
-3. Audit exact DAC operation graph and timing: 26 Conv2D, 4 ConvTranspose, SnakeBeta, pointwise/matrix ops.
-4. Test Q8_0 SDOT independently.
-5. Test Q8 ConvTranspose independently.
-6. Fix Q8 Conv2D loader, prove 26/26 runtime coverage, then test.
-7. Test Q8 pointwise matrices separately.
-8. Test F32 GEMM independently; test F32 MatMul independently.
-9. Only then test GEMM+MatMul combination.
-10. Talker remains untouched during this track.
-
-Do not force this order if source-level profiling shows another operation is the dominant cost; record the reason for reprioritization.
-
-## 3. SnakeBeta — isolated H-6d ON/OFF experiment
-
-**Current status (2026-12-26): ACTIVE.** The selected control is H-6d from d5822c2, not strict A-F32. Preserve F16F32, CPU backend, 4 shared threads and the same streaming pipeline. Change only SnakeBeta. Detailed run sheet: docs/optimization/experiments/SB-ON-OFF-H6d-2026-12-26.md.
-
-**Question:** what is the isolated effect of the F32 NEON polynomial SnakeBeta path versus the scalar sinf reference on H-6d?
-
-**Historical proof:** session 6d9 logged BRAT_ARM_F16F32_HIT and BRAT_SNAKE_NEON_HIT, plus 4 threads and CPU backend. Its actual app RTF was 2.532; the 1.96–1.98 figure was chunk cadence, not end-to-end RTF. Source d5822c2 has the closest build association: CI #283 succeeded and its APK artifact was created two minutes before the session.
-
-**Arms:**
-- SBON: snakeNeonEnabled=true, F32 NEON polynomial.
-- SBOFF: snakeNeonEnabled=false, scalar sinf reference.
-- Both arms retain the same batched fused graph shape and all other H-6d settings.
-
-**Implementation:** branch experiment/snakebeta-runtime-switch-2026-12-26. Runtime selector and Kotlin/JNI forwarding are added. JVM tests and native build are running in Voice CI #464; device functional checks and performance series are pending.
-
-**Run requirements after CI:**
-- Verify APK identity and requested/actual path markers for each mode.
-- Check non-empty finite PCM, expected sample rate/chunks, no crashes/fallback and acceptable audio quality.
-- Fixed 4 threads, same model, speaker, text, seed, sampling, logging and pipeline.
-- Cooler and stable thermals; record temperature/clock state.
-- Alternate/randomize blocks; minimum 10 valid syntheses per arm, target 15–20 if variance remains high.
-- Capture native/app RTF, total time, output duration, first chunk, DAC/Codec timing, SnakeBeta time/call count, quality, stability and thermal state.
-- Reject missing/wrong markers, crashes, invalid PCM, mismatched conditions or thermal instability. Report every run, mean, median and spread; do not cherry-pick.
-
-No performance conclusion exists yet.
-
-## 4. CPU — scheduling and affinity
-
-| ID | Technology | Status | Decision |
+| ID | Технология | Что проверялось / доказательства | Статус и решение |
 |---|---|---|---|
-| CPU-01 | Thread-count tuning | 4T is current standard; 8T was slower in matched tests. | Keep 4T. Revisit only when the tested kernel makes thread count a meaningful variable. |
-| CPU-02 | Global CPU affinity | Historical experiments/implementation, not a clean retained result. | Re-test from A only if needed; avoid global pinning as default. |
-| CPU-03 | Per-pool / cluster affinity | User recalls a possible cluster-pinning effect, but prior work was not cleanly recorded. | **Re-run and document from A.** |
-| CPU-04 | TALKER/CODEC pool roles | Existing execution architecture, not itself proof of speedup. | Audit as runtime structure; don't claim optimization. |
-| CPU-05 | Separate Codec/Talker backend contexts | Historical architecture work; independent benefit unclear. | Revalidate only if it becomes a specific hypothesis. |
-| CPU-06 | Dedicated Codec worker | Historical implementations varied; no clean current result. | Re-audit source before testing. |
-| CPU-07 | Worker-count partitioning | Prior proposed partitions not proven optimal. | **Re-run if profiling supports it**, with 4 total threads held constant for partition tests. |
+| MATH-01 | ARM NEON FP16×F32 vector dot | На POCO проверялись custom и stock пути с реальными HIT/STOCK markers. APK 1142: 4T FULL OFF/ON 2.228/2.218; 4T SUMMARY 2.131/2.327; 8T FULL 2.7586/2.8268; 8T SUMMARY 2.704/2.731. | **Проверено — устойчивого выигрыша нет.** Эффект зависел от режима журнала/условий. Runtime switch удалён; stock GGML оставить. Не путать с F16 DAC weights. |
+| MATH-02 | KleidiAI / ARM DotProd / SDOT general dispatch | Были feature/routing проверки и инфраструктура; отдельный устойчивый end-to-end выигрыш не установлен. | **Не изолировано.** Не выдавать наличие CPU capability за доказательство ускоренного Q8 kernel. |
+| MATH-03 | Q8_0 SDOT dot kernel | Самостоятельный Q8_0 SDOT эксперимент с доказанным runtime dispatch не завершён. | **Не проверено.** Отдельный кандидат; сначала проверить Q8 block layout, хвосты/неполные блоки и фактический kernel marker. |
+| MATH-04 | SnakeBeta NEON polynomial | В H-6d реально работал F32 polynomial path. В Config-A+SB серии 5 OFF/5 ON эффект около 1–3%, нестабилен. В F16 tunnel SB F16 хуже SB F32: 3.380 против 3.072 mean RTF. | **Нет доказанного ускорения.** Оставить reference path; новый тест только при чёткой гипотезе и полностью сопоставимой базе. |
+| MATH-05 | DAC Q8_0 ConvTranspose | Четыре transposed-convolution блока. Исторический CodecStreamPerf: около 234.9 ms против прежних 231–232 ms; тест не принят как полностью контролируемый end-to-end A/B. | **Не изолировано / повторная проверка нужна**, если вернёмся к Q8 DAC. |
+| MATH-06 | DAC Q8_0 Conv2D | План — 26 обычных свёрток с Q8_0 weights через im2col + mul_mat. Loader ожидал 26 весов, но загрузил 0. | **Тест не состоялся.** Это ошибка загрузчика/покрытия, а не доказательство медлительности Q8. Перед тестом подтвердить 26/26 реально загруженных весов. |
+| MATH-07 | Q8_0 pointwise matrices | В экспериментальной линии была частичная реализация; самостоятельный runtime coverage и выигрыш не подтверждены. | **Не проверено.** Разделить по конкретным операциям. |
+| MATH-08 | DAC legacy F32 | Зафиксированный контрольный математический путь; не является оптимизацией. | **Сохранять как контроль.** Точную привязку старой pre-DAC базы ниже 2.0 ещё восстановить. |
+| MATH-09 | Talker packed Gate-Up / SwiGLU | Исторически был код/маршрутизация, затем отключено коммитом `5efd4a90`; устойчивый выигрыш не доказан. В текущей последовательности Talker не трогать. | **Отложено / вне текущего DAC-потока.** |
+| MATH-10 | F32 GEMM | Отдельный чистый benchmark конкретного F32 GEMM kernel/shape не найден. | **Не проверено.** Сначала определить конкретные операции, размеры и реальный dispatch. |
+| MATH-11 | F32 MatMul / GGML MUL_MAT | Независимый F32 test не отделён от precision/tunnel/dispatch изменений. | **Не проверено.** Не смешивать термин GEMM с оператором MUL_MAT без аудита конкретного пути. |
+| MATH-12 | F16 MatMul | Попытка F16 маршрута столкнулась с F32 fallback/конверсиями GGML; intended native-F16 matmul не доказан. | **Попытка не дала валидного native-F16 speed test; отложено.** Возвращаться только после доказанного F16 kernel и учёта всех casts. |
+| MATH-13 | GEMM + MatMul combined | Отдельной парной проверки взаимодействия нет. | **Не проверено.** Только после независимых MATH-10 и MATH-11. |
+| MATH-14 | NEON F32 4×4 multi-output GEMM microkernel | Идея/проектная гипотеза; подтверждённого внедрения и benchmark нет. | **IDEA / не реализовано как доказанная оптимизация.** |
 
-CPU is a separate workstream from MATH. Do not blend affinity/thread changes into SB, Q8, GEMM or MatMul tests.
+### Precision / DAC — отдельная матрица
 
-## 5. PIPE — pipeline, chunk ordering and first-output sensor
+- **DAC F16 weights + F32 compute:** конверсионная стоимость; RTF в записанной серии 2.699 (4T) и 3.111 (8T), плюс отсутствовали ожидаемые 30 runtime-маркеров. Не продвигать как ускорение.
+- **F16 convolution tunnel:** интерфейсы Conv1D/Conv2D переводились на F16; ConvTranspose MatMul оставался F32 с явными границами cast. Это не full-F16 arithmetic.
+- **SnakeBeta F16 внутри F16 tunnel:** 3.380 против 3.072 для F32 SB; регрессия в этой конкретной сборке.
+- **Q8_0 DAC:** ConvTranspose дал лишь исторический сигнал около 234.9 vs 231–232 ms; Conv2D test не дошёл до загрузки 26/26; pointwise отдельно не подтверждён.
+- Не делать вывод о precision path по названию ветки, UI label или compile-time marker. Проверять runtime tensor types, casts, accumulator type и kernel route.
 
-| ID | Technology | Status | Decision |
+## 3. CPU — потоки, affinity и распределение
+
+| ID | Технология | Наблюдение | Статус / решение |
 |---|---|---|---|
-| PIPE-01 | Bounded async Codec worker | Historical implementation; current exact effect needs source audit. | Audit; later controlled test if still active. |
-| PIPE-02 | Codec/Talker overlap | Previously explored; no clean retained result. | Revisit after MATH baseline and CPU policy. |
-| PIPE-03 | Separate GGML backend contexts | Architectural mechanism; effect not isolated. | Keep separate from performance claims. |
-| PIPE-04 | Bounded worker queues | Implemented in some lines; queue capacities/behavior need current-source audit. | Verify current source before test. |
-| PIPE-05 | Stateful Codec ownership | Architecture/safety property, not proven speedup. | Preserve correctness; don't call it optimization without measurements. |
-| PIPE-06 | First T=1 synchronous flush | Historical first-output mechanism. | Revalidate only in PIPE workstream. |
-| PIPE-07 | Incremental PCM handoff | Existing streaming mechanism. | Not current focus. |
-| PIPE-08 | Dedicated PCM producer | Previously implemented; separate from math. | Audit later. |
-| PIPE-09 | PCM accumulator | Existing transport structure; not a compute speedup. | Audit later. |
-| PIPE-10 | Streaming AudioTrack | Existing streaming output. | Leave untouched for now. |
-| PIPE-11 | Audio-chunk queue reordering | User recalls a prior experiment changing chunk order; exact result/provenance unclear. | **Historical / result lost or unverified.** Recover logs/source before repeating. |
-| PIPE-12 | First-output / PCM safety sensor | User recalls a sensor for permitting initial playback; earlier work may have been mixed with queue changes. | **Historical / bundled.** Reconstruct and test separately if still relevant. |
+| CPU-01 | Thread count 4 vs 8 | В сопоставимых сериях 4 потока выигрывали у 8; для F16 weights/F32 compute mean app RTF 2.699 (4T) против 3.111 (8T). | **4 потока — стандарт.** 8T не запускать без конкретной гипотезы. |
+| CPU-02 | Global big-core affinity | Исторически пробовалась фиксация на производительных ядрах; возникали проблемы с streaming/нагрузкой. | **Не использовать по умолчанию.** Отдельный повторный тест только при необходимости. |
+| CPU-03 | Per-pool / cluster affinity | Разделение Talker/Codec по кластерам обсуждалось и реализовывалось в разных вариантах; независимый стабильный выигрыш не доказан. | **Не подтверждено.** Проверять отдельно на чистом baseline. |
+| CPU-04 | TALKER / CODEC pool roles | Роли и отдельные worker pools присутствовали как архитектура. | Само наличие разделения не равно ускорению. |
+| CPU-05 | Separate backend contexts | Использовались/проектировались для изоляции graph/threadpool state. | Архитектурный механизм; производительность отдельно не доказана. |
+| CPU-06 | Dedicated Codec worker | Несколько реализаций; ранние варианты отключались из-за нестабильности, позже применялись bounded схемы. | Проверять текущий код перед новым экспериментом. |
+| CPU-07 | Worker partitioning | Конфигурации Talker/Codec и разбиение worker count менялись. Перекрытие на ядрах 4–7 давало риск contention/throttling. | **Не считать найденным оптимумом.** Текущая опора — 4 потока; partition test только отдельно. |
 
-## 6. MODEL — model and precision
+Практическое замечание по POCO X7 Pro / MT6899: CPU math конкурирует с будущей GPU-визуализацией. Не занимать все ядра без измерений. Известная схема Talker 0–3 / Codec 4–7 не должна автоматически превращаться в overlap на одних и тех же больших ядрах.
 
-| ID | Technology | Status | Decision |
+## 4. PIPE — параллелизм синтеза и PCM handoff
+
+| ID | Технология | Что известно | Статус |
 |---|---|---|---|
-| MODEL-01 | Qwen3-TTS 0.6B CustomVoice Q4_K_M | Active target model. | Keep fixed for optimization comparisons. |
-| MODEL-02 | Qwen3-TTS Q8 variants | Not a proven performance candidate. | Park; only test with an explicit quality/performance hypothesis. |
-| MODEL-03 | DAC F16/BF16 weights/operations | B and C were slower/invalid for promotion; BF16 is separate and untested. | Keep A F32/F32. No further F16 tunnel work now. |
-| MODEL-04 | Q8_0 repack/quantization | Partial infrastructure; tied to Q8 MATH tests. | Track under each specific Q8 operation, not as a blanket win. |
-| MODEL-05 | Pure C Engine | User decision: remove from project optimization catalogue. | **Removed / not planned.** |
-| MODEL-06 | Piper | User decision: remove from project optimization catalogue. | **Removed / not planned.** |
-| MODEL-07 | Sherpa-ONNX | Not part of the target Qwen path. | Exclude from active optimization plan unless a future explicit integration requirement appears. |
-| MODEL-08 | Supertonic | User decision: remove from project optimization catalogue. | **Removed / not planned.** |
+| PIPE-01 | Bounded async Codec worker | Реализовывался отдельный worker/очередь; ранняя версия была нестабильной. | Историческая реализация; актуальный эффект не изолирован. |
+| PIPE-02 | Codec/Talker overlap | Реализовывался/обсуждался overlap соседних стадий; чистый end-to-end выигрыш не доказан. | Не подтверждено. |
+| PIPE-03 | Separate GGML backend contexts | Изоляция контекстов для параллельной работы. | Архитектура, не доказанный speedup. |
+| PIPE-04 | Bounded queues | Ограниченные очереди PCM и незавершённых задач. | Проверять текущие размеры/поведение. |
+| PIPE-05 | Stateful Codec ownership | FIFO и единоличное владение состоянием Codec. | Требование корректности, не оптимизация само по себе. |
+| PIPE-06 | First T=1 synchronous flush | Исторический механизм первого вывода. | Влияние на TTFA отдельно не доказано. |
+| PIPE-07 | Incremental PCM handoff | Потоковая передача порциями. | Сохранять; не смешивать с математическим ускорением. |
+| PIPE-08 | Dedicated PCM producer | Исторически реализовывался. | Эффект не изолирован. |
+| PIPE-09 | PCM accumulator | Транспортная структура. | Не считать вычислительной оптимизацией. |
+| PIPE-10 | Streaming AudioTrack | Потоковое воспроизведение. | Текущую реализацию не менять в MATH-тестах. |
+| PIPE-11 | Chunk queue reordering | Пользователь помнит отдельный тест порядка чанков, точный результат/коммит не восстановлен. | История не подтверждена; не повторять до восстановления источника. |
+| PIPE-12 | First-output / PCM safety sensor | Исторически обсуждался/смешивался с очередью. | Результат и независимый эффект не подтверждены. |
 
-## 7. GPU / hardware backend adaptation
+Буферный режим Qwen ранее не выдерживал длинные тексты и вызывал нестабильность UI. Пользователь не хочет заменять потоковую генерацию буферной. Любой возврат к этой теме — только с отдельной гипотезой и тестом длинных текстов.
 
-| ID | Technology | Status | Decision |
+## 5. MODEL — модели, precision и runtime
+
+| ID | Технология | Статус |
+|---|---|---|
+| MODEL-01 | Qwen3-TTS 0.6B CustomVoice Q4_K_M | **Текущая целевая модель.** Не менять в сравнительных тестах. |
+| MODEL-02 | Qwen Q8 variants | Не доказано, что дадут лучшее end-to-end качество/скорость; отложено. |
+| MODEL-03 | DAC F16/BF16 weights/ops | F16 варианты выше; BF16 отдельно не проверен. |
+| MODEL-04 | Q8_0 repack/quantization | Частичная инфраструктура; результаты учитывать только на уровне конкретной операции. |
+| MODEL-05 | Pure C engine | Пользователь исключил из текущего каталога оптимизаций. |
+| MODEL-06 | Piper | Исключено из текущего плана. |
+| MODEL-07 | Sherpa-ONNX | Не относится к текущему Qwen target path. |
+| MODEL-08 | Supertonic | Пользователь исключил из текущего плана. |
+
+## 6. GPU / backend
+
+| ID | Технология | Наблюдение | Статус |
 |---|---|---|---|
-| GPU-01 | Android Vulkan backend on Mali-G720 | Earlier implementation showed severe regression: chunk interval roughly 4,085–4,604 ms on Talker batch=1; later recalled full RTF degradation to ~23. | This is evidence against the old implementation, not a fair verdict on Vulkan as a whole. Re-test from clean A with a correct backend integration. |
-| GPU-02 | CPU vs Vulkan | Previous comparison was contaminated by implementation/integration problems and possible fallback/dispatch issues. | **Separate future workstream.** Start from clean A, verify actual GPU node placement and CPU fallback; record per-op timings and full RTF. |
-| GPU-03 | GGML Android CPU variants / runtime dispatch | Infrastructure, not a GPU result. | Audit separately; don't conflate CPU variant loading with Vulkan. |
+| GPU-01 | Android Vulkan на Mali-G720 | Старая интеграция показывала chunk interval около 4,085–4,604 ms при Talker batch=1; пользователь также сообщал о RTF около 23. Были подозрения на fallback/неправильное распределение операций. | **Старая реализация — сильная регрессия.** Не считать это окончательным вердиктом Vulkan как технологии. |
+| GPU-02 | CPU vs Vulkan | Сравнение было загрязнено проблемами интеграции и возможным fallback. | Не подтверждено. Новый тест — отдельная ветка, clean baseline, node-placement proof. |
+| GPU-03 | GGML Android CPU variants / runtime dispatch | Инфраструктурная тема, не результат GPU. | Аудировать отдельно. |
 
-**Vulkan test gate:** establish clean A source and APK; verify Mali-G720 device/backend initialization; log each relevant graph node's assigned backend; prove DAC/Talker nodes really execute on Vulkan rather than silently falling back; measure warmup and steady-state separately; capture full RTF, first chunk, per-node times, thermal state, stability and output quality. Do not change AudioTrack or math during this test.
+GPU test gate: подтвердить backend init на Mali-G720, фактическое размещение каждого graph node, отсутствие тихого CPU fallback, warmup отдельно от steady-state, per-op timing, полный RTF, first chunk, термальное состояние и качество аудио.
 
-## 8. AUDIO — transport and playback
+## 7. AUDIO — воспроизведение и непрерывность
 
-The audio path is explicitly deferred. Keep AudioTrack start threshold at **400 ms** and do not tune it during the current MATH or Vulkan experiments.
-
-| ID | Technology | Status | Decision |
+| ID | Технология | Наблюдение | Статус |
 |---|---|---|---|
-| AUDIO-01 | Native→Java PCM overhead reduction | Not cleanly measured. | Revisit later. |
-| AUDIO-02 | PCM queue / producer overhead | Some mechanisms implemented; isolated benefit unclear. | Revisit later. |
-| AUDIO-03 | PCM accumulator overhead | Not isolated. | Revisit later. |
-| AUDIO-04 | First-chunk startup | Related to PIPE and playback start; not current objective. | Defer. |
-| AUDIO-05 | Chunk size tuning | Not cleanly isolated. | Defer. |
-| AUDIO-06 | AudioTrack buffer tuning | Do not change now. | Keep current 400 ms threshold. |
-| AUDIO-07 | Playback polling | Not cleanly isolated. | Defer. |
-| AUDIO-08 | Playback start sensor | Historical mechanism; separate from PCM compute. | Defer. |
-| AUDIO-09 | Starvation/underrun handling | Symptoms recorded; not proof of math/playback root cause. | Log separately; do not redirect MATH plan. |
-| AUDIO-10 | AudioTrack start threshold | Current value 400 ms. | Freeze at 400 ms during current work. |
+| AUDIO-01 | Native→Java PCM overhead | Чистого измерения нет. | Отложено. |
+| AUDIO-02 | PCM queue / producer overhead | Есть механизмы, изолированный эффект не установлен. | Отложено. |
+| AUDIO-03 | PCM accumulator overhead | Не изолирован. | Отложено. |
+| AUDIO-04 | First chunk startup | Не является текущим MATH bottleneck без профиля. | Отложено. |
+| AUDIO-05 | Chunk size tuning | Не изолировано. | Отложено. |
+| AUDIO-06 | AudioTrack buffer tuning | Менялся порог старта с 600 на 400 ms. | **400 ms заморожено** на время MATH/CPU тестов. |
+| AUDIO-07 | Playback polling | Не изолировано. | Отложено. |
+| AUDIO-08 | Playback start sensor | Исторический механизм. | Отложено. |
+| AUDIO-09 | Starvation / underrun handling | Симптомы непрерывности; не доказывают, что AudioTrack — первичный bottleneck. | Логировать отдельно. |
+| AUDIO-10 | AudioTrack start threshold | Текущая опора 400 ms. | Не менять во время compute экспериментов. |
 
-## 9. DIAG — measurement and observability
+Главная цель текущей оптимизационной линии — скорость математического производства PCM. Starvation и underrun важны, но не заменяют измерения DAC/Codec/Talker и RTF.
 
-| ID | Technology | Status | Decision |
-|---|---|---|---|
-| DIAG-01 | FULL vs SUMMARY journaling | Existing matched comparisons show no stable meaningful RTF effect. | No more optimization priority; keep one consistent mode per experiment. |
-| DIAG-02 | Per-chunk allocation reduction | Not cleanly measured. | Re-test later as one isolated change. |
-| DIAG-03 | RMS/Peak/PCM scan overhead reduction | Not cleanly measured. | Re-test later, preferably outside audio hot path. |
-| DIAG-04 | Native profiling | Required for kernel-level attribution; overhead must be controlled. | Keep narrow final-dump strategy; do not profile every run heavily. |
-| DIAG-05 | GEMM worker tracing | Instrumentation only. | Use only to prove dispatch/worker behavior. |
-| DIAG-06 | Codec phase profiling | Required for DAC attribution. | Keep minimal and consistent. |
-| DIAG-07 | PCM handoff profiling | Transport diagnostic. | Defer to PIPE/AUDIO stage. |
-| DIAG-08 | Post-synthesis dump / reduced instrumentation | User decision: logging modes did not produce meaningful difference; overhead reduction still needs testing. | Test instrumentation overhead separately; do not confuse it with FULL/SUMMARY journal result. |
+## 8. DIAG — измерения и журнал
 
-## 10. IDEA — parked hypotheses
+| ID | Технология | Результат / решение |
+|---|---|---|
+| DIAG-01 | FULL vs SUMMARY | Сопоставимые серии не показали устойчивого значимого RTF эффекта; порядок и термальные условия влияли на направление разницы. Не использовать режим журнала как оптимизацию. |
+| DIAG-02 | Per-chunk allocation reduction | Отдельно не измерено. |
+| DIAG-03 | RMS/Peak/PCM scan reduction | Был аудит горячего пути; общий выигрыш требует отдельного измерения. |
+| DIAG-04 | Native profiling | Нужен для атрибуции kernel cost; тяжёлую инструментализацию не включать во все замеры. |
+| DIAG-05 | GEMM worker tracing | Только доказательство dispatch/worker behavior. |
+| DIAG-06 | Codec phase profiling | Использовать узко и одинаково между сравниваемыми прогонами. |
+| DIAG-07 | PCM handoff profiling | Отдельный PIPE/AUDIO диагностический поток. |
+| DIAG-08 | Reduced instrumentation / final dump | Отдельно не путать с FULL/SUMMARY сравнением. |
 
-Ideas are not active tasks. Keep them parked until source profiling makes them directly relevant and a safe isolated experiment can be designed:
-- Stateful/incremental decoding.
+### Неизменяемый инвариант журнала
+
+Каждая BRAT Voice сборка обязана содержать подробный журнал и переключатель **DETAILED / SUMMARY**. SUMMARY — это режим детализации, а не сборка без подробного журнала. Полный дамп выдаётся **один раз в конце сессии**, а не после каждого чанка/события. Перед признанием APK готовым проверить наличие переключателя, работу обоих режимов и end-only final dump в исходниках и артефакте. Любое изменение требует явного согласования и отдельной записи. Это постоянная инфраструктура сборки, не экспериментальная опция.
+
+## 9. IDEA — отложенные гипотезы
+
+- Incremental/stateful decoding.
 - Speculative CodePredictor.
 - Custom NEON F32 multi-output GEMM.
 - Q8 Talker sweep.
 - BF16 DAC/MatMul.
-- Full thread-count sweep 1–8.
-- New Vulkan/CPU hybrid scheduling or per-node offload strategies.
+- Большой sweep числа потоков 1–8.
+- Vulkan CPU/GPU hybrid scheduling и per-node offload.
+- Любая новая схема overlap, если профиль показывает конкретный участок.
 
-The attempted F16 MatMul route belongs in MATH-12 as an unsuccessful/invalid attempt, not as a proven optimization. Revisit only after a source-level GGML dispatch audit shows a genuine native-F16 path without hidden F32 conversion overhead.
+Это идеи, а не реализованные или измеренные ускорения.
 
-## 11. Project-wide next-action sequence
+## 10. Очередность следующих проверок
 
-1. **Freeze A:** verify exact clean A source/build, model, device and benchmark protocol. Preserve its F32 DAC path.
-2. **ACTIVE:** measure clean A with SnakeBeta explicitly F32, 4 threads and 10 repeated syntheses; save raw logs in the user's existing archive.
-3. **DAC map:** profile 26 Conv2D, 4 ConvTranspose, SnakeBeta and matrix/pointwise operations on A.
-4. **Q8 arithmetic:** Q8_0 SDOT, Q8 ConvTranspose, Q8 26×Conv2D, Q8 pointwise — each separate.
-5. **Matrix arithmetic:** F32 GEMM, F32 MatMul — separate; then combined GEMM+MatMul.
-6. **CPU:** redo affinity/cluster/worker partition experiments from A, separate from math.
-7. **PIPE:** recover chunk queue ordering and first-output sensor history; then isolated tests if still relevant.
-8. **GPU:** clean A-based Vulkan integration and node-placement proof; separate build and test.
-9. **AUDIO:** deferred; AudioTrack remains 400 ms.
-10. **DIAG:** redo selected overhead reductions and diagnostics only after primary math protocol is stable.
+1. Сначала подтвердить фактическую рабочую сборку и её полный precision/runtime path. Не пользоваться неоднозначной буквой A.
+2. Получить чистую повторяемую контрольную серию на legacy DAC F32: 4 потока, SnakeBeta F32, одна и та же модель/текст/seed/speaker/settings, стабильная температура, 10+ синтезов.
+3. Снять узкий профиль DAC: 26 Conv2D, 4 ConvTranspose, SnakeBeta, pointwise и матричные операции.
+4. Проверять Q8_0 SDOT отдельно.
+5. Проверять Q8 ConvTranspose отдельно.
+6. Исправить loader и доказать 26/26 Q8 Conv2D weights до performance test.
+7. Проверить Q8 pointwise отдельно.
+8. Проверить F32 GEMM и F32 MatMul раздельно; только потом их сочетание.
+9. CPU affinity/partition — отдельный поток, если профиль оправдывает.
+10. PIPE/GPU/AUDIO не смешивать с MATH; AudioTrack 400 ms оставить замороженным.
 
-## 12. Required documentation synchronization
+Очередность можно изменить только при наличии конкретного профиля/новой гипотезы; причину изменения записать в журнал.
 
-This Atlas is the authoritative classification/status map. Every meaningful experiment must update:
-- `state.md`: current decision, active task, control SHA, latest result and next step.
-- The relevant experiment report: full conditions, raw log/artifact references, calculations and validity assessment.
-- A dated checkpoint: what changed, what did not, decisions, risks and next actions.
-- The inventory/Atlas: status field for the corresponding ID, with a link to the report.
-- Baseline passport: only when baseline identity/provenance changes; never overwrite A with an experimental branch.
+## 11. Синхронизация реестра
 
-Never silently mark an item "tested" when only code was written, CI passed, dispatch was observed, or a setup failed. State exactly which of those occurred.
+После каждого завершённого теста:
+- обновить здесь ID, статус и вывод;
+- добавить полный протокол и цифры в отчёт конкретного эксперимента;
+- добавить хронологическую запись в [инженерную историю](../history/BRAT-Voice-Engineering-History.md);
+- обновить [операционную инструкцию ассистента](../ASSISTANT_WORK_PROTOCOL.md), если изменились правила/текущая точка входа;
+- обновить текущую сводку проекта и активный паспорт, не стирая предыдущие результаты.
+
+Ветка с экспериментом хранит исходный код и локальные артефакты этой проверки. Реестр и хронология собирают сведения из всех веток; ни одна экспериментальная ветка не является отдельной «истиной» для всего проекта.
