@@ -3,8 +3,8 @@
 # kernels are reused; the shared activation is quantized only once.
 
 # BRAT paired ARM Q4_K kernel: one shared Q8_K K-loop updates Gate and Up accumulators.
-set(BRAT_ARM_QUANTS_C "\${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/arch/arm/quants.c")
-file(READ "\${BRAT_ARM_QUANTS_C}" BRAT_ARM_QUANTS_SOURCE)
+set(BRAT_ARM_QUANTS_C "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/arch/arm/quants.c")
+file(READ "${BRAT_ARM_QUANTS_C}" BRAT_ARM_QUANTS_SOURCE)
 if(NOT BRAT_ARM_QUANTS_SOURCE MATCHES "ggml_vec_dot_q4_K_q8_K_pair")
     set(BRAT_Q4K_PAIR_IMPL [=[
 void ggml_vec_dot_q4_K_q8_K_pair(
@@ -78,12 +78,12 @@ void ggml_vec_dot_q4_K_q8_K_pair(
 ]=])
     set(BRAT_Q4K_PAIR_ANCHOR [=[
 void ggml_vec_dot_q5_K_q8_K(]=])
-    string(FIND "\${BRAT_ARM_QUANTS_SOURCE}" "\${BRAT_Q4K_PAIR_ANCHOR}" BRAT_Q4K_PAIR_OFFSET)
+    string(FIND "${BRAT_ARM_QUANTS_SOURCE}" "${BRAT_Q4K_PAIR_ANCHOR}" BRAT_Q4K_PAIR_OFFSET)
     if(BRAT_Q4K_PAIR_OFFSET EQUAL -1)
         message(FATAL_ERROR "BRAT paired Q4_K: pinned ARM quants insertion point changed.")
     endif()
-    string(REPLACE "\${BRAT_Q4K_PAIR_ANCHOR}" "\${BRAT_Q4K_PAIR_IMPL}\\n\\n\${BRAT_Q4K_PAIR_ANCHOR}" BRAT_ARM_QUANTS_SOURCE "\${BRAT_ARM_QUANTS_SOURCE}")
-    file(WRITE "\${BRAT_ARM_QUANTS_C}" "\${BRAT_ARM_QUANTS_SOURCE}")
+    string(REPLACE "${BRAT_Q4K_PAIR_ANCHOR}" "${BRAT_Q4K_PAIR_IMPL}\n\n${BRAT_Q4K_PAIR_ANCHOR}" BRAT_ARM_QUANTS_SOURCE "${BRAT_ARM_QUANTS_SOURCE}")
+    file(WRITE "${BRAT_ARM_QUANTS_C}" "${BRAT_ARM_QUANTS_SOURCE}")
 endif()
 
 set(BRAT_GGML_CPU_CPP "${qwentts_source_SOURCE_DIR}/ggml/src/ggml-cpu/ggml-cpu.c")
