@@ -71,7 +71,7 @@
 - `83933af...` — DAC F16 weights + F32 compute, НЕ legacy DAC F32. В 4T/8T серии mean app RTF 2.699/3.111; ожидаемые 30 markers отсутствовали.
 - F16 tunnel `a3556d5...`: SnakeBeta F32 3.072, F16 3.380; MatMul оставался F32.
 - Config-A + SB ON/OFF: 5 OFF + 5 ON; разница 1–3% нестабильна, без победителя.
-- 1148 thermal rebuild CI #477 завершился cancelled; успешный APK не подтверждён.
+- 1148 clean F32 thermal rebuild: Voice CI #481 / run `51868999792` успешен; APK versionCode 1148 / `0.3.5.10.6` собран и установлен пользователем. Пользователь подтвердил thermal regression при ~44 °C; подробности и ограничения — в Atlas/Engineering History и thermal report.
 - 42 °C при отключившемся cooler/зарядке — тепловой confounder; не использовать как честный сравнительный результат.
 - ARM F16F32 runtime switch не возвращать без новой гипотезы.
 - FULL/SUMMARY не показали устойчивого RTF преимущества, но обе возможности журнала должны оставаться в каждой сборке.
