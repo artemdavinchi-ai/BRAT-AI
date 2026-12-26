@@ -1,97 +1,107 @@
-# BRAT Voice — assistant operating memo
+# BRAT Voice — инструкция ассистенту для продолжения работы
 
-**Purpose:** durable working contract for any assistant or contributor continuing BRAT Voice optimization. This file exists to prevent loss of the project's objective, category boundaries, experimental discipline and known decisions.
+Этот документ — обязательная точка восстановления контекста после перерыва, в том числе после ночного перерыва пользователя. Он дополняет инженерную историю и реестр; не заменяет их.
 
-**Current checkpoint:** `checkpoint/voice-f32-baseline-2026-12-23`  
-**Canonical live state:** [`state.md`](../../state.md)  
-**Optimization catalogue:** [Voice optimization inventory](../audits/2026-12-22-voice-optimization-inventory.md)  
-**Golden DAC F32 baseline:** [baseline passport](../baselines/2026-12-23-legacy-dac-f32-golden-baseline.md)
+## 1. Порядок восстановления контекста
 
-## 1. The actual objective
+В начале каждого нового рабочего сеанса:
 
-The current performance objective is to **accelerate PCM production by reducing the cost of the mathematical computations that generate PCM**.
+1. Прочитать `docs/PROJECT.md` как краткую текущую сводку, если она актуальна.
+2. Прочитать этот документ.
+3. Прочитать полностью или по нужным разделам `docs/optimization/BRAT-Voice-Optimization-Atlas.md`.
+4. Прочитать конец `docs/history/BRAT-Voice-Engineering-History.md` — последние записи, текущие решения и незакрытые вопросы.
+5. Проверить актуальные ветки/HEAD/статус CI в GitHub. Не полагаться на сохранённые в памяти SHA и статусы, если с тех пор могло что-то измениться.
+6. Найти паспорт и activity log именно активного эксперимента. Проверить, не устарел ли он относительно последней записи в истории.
+7. Только после этого формулировать следующий шаг или менять код.
 
-PCM queue starvation and AudioTrack underruns are symptoms that can occur when PCM is not produced quickly enough. They are not, by themselves, proof that AudioTrack, buffers, handoff or playback is the primary bottleneck.
+Не считать `main` обязательным местом для всей документации. Рабочая ветка документации и структура проекта определяются задачей. Не создавать отдельные копии глобального чекпоинта в каждой экспериментальной ветке.
 
-**Do not redirect the main optimization effort to AUDIO or PIPE merely because underruns are present.** Playback continuity is a separately measurable concern. It must not replace the compute objective without evidence or an explicit change of task by the user.
+## 2. Что является целью
 
-## 2. Category boundaries — keep them distinct
+Главная цель текущей BRAT Voice оптимизации — уменьшить время математического производства PCM в Qwen3-TTS streaming pipeline.
 
-The inventory is a catalogue of 55 mechanisms/variants, not a mandatory linear execution order.
+- Основные категории: MATH, затем CPU при наличии конкретной гипотезы.
+- Starvation/AudioTrack underrun — метрики непрерывности, а не автоматическое доказательство, что bottleneck находится в playback.
+- Не переключать задачу на AUDIO/PIPE из-за одного симптома.
+- Не жертвовать streaming ради буферной генерации: буферный режим ранее ломался на длинных текстах и вызывал нестабильность UI.
+- Talker не менять в текущей DAC-последовательности без явного решения пользователя.
 
-| Category | Scope | Current rule |
-|---|---|---|
-| MATH-01–11 | Mathematical kernels and compute: NEON, SDOT/KleidiAI, SnakeBeta, DAC, GEMM, matrix operations | **Primary next-work category** |
-| CPU-01–07 | Thread count, affinity, worker pools and partitioning | Separate category; consider only when relevant to the selected candidate |
-| PIPE-01–10 | Synthesis parallelism, Talker/Codec overlap, queues and PCM handoff | Do not select based on underruns alone |
-| MODEL-01–08 | Model, precision, quantization and alternative runtimes | Separate model/runtime experiments |
-| GPU-01–03 | GPU/backend paths | No assumed advantage |
-| AUDIO-01–10 | PCM transfer, AudioTrack, buffers, polling, startup and playback continuity | Separate playback workstream |
-| DIAG | Profiling and diagnostics | Measurement support, not the optimization objective |
-| IDEA | Discussed/planned candidates | Not evidence of implementation or performance |
+## 3. Неподвижные технические условия и build gates
 
-Never collapse these categories into a generic “audio optimization” task. A symptom, diagnostic mechanism, mathematical kernel and playback mechanism are not interchangeable.
+- Целевое устройство: POCO X7 Pro Global / rodin, MT6899 Dimensity 8400-Ultra, Android 17 / API 37, arm64, без root.
+- Целевая модель: Qwen3-TTS 0.6B CustomVoice Q4_K_M.
+- Стандарт: 4 потока. 8 потоков не запускать автоматически.
+- AudioTrack threshold: 400 ms; не менять в MATH/CPU benchmark.
+- Любая сборка обязана содержать подробный диагностический journal и пользовательский переключатель DETAILED/SUMMARY. SUMMARY не удаляет detailed capability. Полный dump — один раз в самом конце сессии. Это постоянный build invariant.
+- Перед объявлением APK готовым проверить source, CI, artifact, APK identity, journal selector, оба режима, end-only final dump и фактический runtime path.
+- Отдельно обозначать: implemented, compiled, CI-passed, artifact-created, installed, device-functional, runtime-path-verified, benchmarked, performance-proven.
 
-## 3. Mandatory preflight before proposing work
+## 4. Правила эксперимента
 
-Before proposing a next step or touching code:
+1. Одна технология / одно изменение на экспериментальную сборку.
+2. Сначала определить точную исходную конфигурацию по source SHA и runtime markers. Не использовать неоднозначные буквенные названия A/B/C без полного precision description.
+3. Зафиксировать модель, speaker, text, seed, sampling, thread count, diagnostics mode, pipeline, AudioTrack threshold, cooler/charging и термальное состояние.
+4. Минимум 10 валидных повторов на каждую сторону A/B; если разброс значим — 15–20.
+5. Менять порядок/чередовать блоки, чтобы не спутать эффект с нагревом и временем.
+6. Сохранять все raw logs; не выбирать лучший единичный run вместо статистики.
+7. Отдельно считать native RTF, app RTF, TTFA, first chunk, synthesis duration, audio duration, stage/kernel timings, mean, median, spread.
+8. Отдельно фиксировать PCM integrity, starvation, underrun, crashes, fallback, качество звука.
+9. Dispatch marker доказывает, что путь исполнялся; не доказывает ускорение.
+10. Сравнение разных commit SHA — только configuration-level observation, если не доказана сопоставимость остального кода.
 
-1. Read the current `state.md` on the active checkpoint/work branch.
-2. Read this memo.
-3. Read the relevant part of the optimization inventory, including the candidate's ID and status.
-4. Check the current source implementation and branch/commit provenance. Do not infer implementation state from an inventory label alone.
-5. Check the latest checkpoint and test evidence.
-6. State the exact candidate ID and category, what it changes, why it addresses the current objective, and which measurements should move.
-7. If evidence is insufficient to choose a candidate, say what exact code or measurement must be checked first. Do not invent a confident next step.
+## 5. Словарь статусов
 
-## 4. Rules for selecting and testing a candidate
+- Not tested — не запускалось.
+- Setup failed — тест не дошёл до измеряемого пути.
+- Built/CI passed — сборка прошла, но это ещё не device test.
+- Runtime path verified — подтверждён реальный dispatch.
+- Device functional — звук/PCM/стрим работают.
+- Benchmarked — есть серия измерений.
+- Performance proven — повторяемый выигрыш против сопоставимого baseline.
+- Regression / no meaningful gain / inconclusive — отдельные итоговые статусы.
 
-- The next practical candidate must be selected from **MATH**, after checking current source and implementation status. MATH-10 (GEMM/Mul-Mat), MATH-02/03 (SDOT/KleidiAI), MATH-04 (NEON SnakeBeta) and MATH-11 (new NEON F32 4×4 microkernel proposal) are possible candidates, not pre-approved choices.
-- Do not select a candidate solely because its name sounds promising. Establish that the relevant workload reaches it and that its code path is active.
-- One technology/change per experiment. Do not mix MATH, CPU, PIPE, MODEL or AUDIO changes in one run unless a controlled combined experiment is explicitly planned.
-- Use repeated, matched tests against the known-good baseline. Keep device, model, app version, source context, input text, seed, diagnostics mode and other relevant settings controlled.
-- Preserve the DAC F32 baseline unchanged. Do not alter DAC math to rescue the rejected F16/tunnel experiment.
-- Four CPU threads remain the default. Eight threads are not a universal sweep; compare thread counts only when the chosen implementation is meaningfully CPU/math-bound and thread count is a relevant variable.
-- Separate a kernel-level improvement from end-to-end improvement. A dispatch marker proves execution, not acceleration.
-- Never claim causality from comparisons across materially different commits. If commits differ, label the result as a configuration-level observation and list the confounders.
-- Distinguish implemented, compiled, CI-passed, installed, device-tested and performance-proven. These are different evidence levels.
+Никогда не называть setup failure «Q8 медленнее», compile success — «ускорение есть», или marker — «победил».
 
-## 5. Required measurements
+## 6. Текущие известные решения, которые нельзя перепутать
 
-For compute-focused MATH work, prioritize:
-- Per-kernel and per-stage profiler time.
-- Native and app-level RTF (lower is better).
-- Synthesis duration and first-chunk/TTFA latency.
-- Repeated-run mean, median, spread and outliers.
-- PCM output correctness/quality and runtime stability.
+- Историческая pre-DAC база с RTF ниже 2.0 известна со слов пользователя, но её SHA/APK/raw log ещё не найдены.
+- 78fd: native 2.217 / app 2.235 / first chunk 509 ms; отдельный принятый контроль, не доказательство неизвестной pre-DAC <2.0 сборки.
+- 2.087: старая сборка с ARM runtime switch и без detailed journal.
+- H-6d: 2.481 native / 2.532 app; F16F32 и NEON SnakeBeta были включены; 1.96–1.98 — cadence чанков, не RTF.
+- `83933af...` — DAC F16 weights + F32 compute, НЕ legacy DAC F32. В 4T/8T серии mean app RTF 2.699/3.111; ожидаемые 30 markers отсутствовали.
+- F16 tunnel `a3556d5...`: SnakeBeta F32 3.072, F16 3.380; MatMul оставался F32.
+- Config-A + SB ON/OFF: 5 OFF + 5 ON; разница 1–3% нестабильна, без победителя.
+- 1148 thermal rebuild CI #477 завершился cancelled; успешный APK не подтверждён.
+- 42 °C при отключившемся cooler/зарядке — тепловой confounder; не использовать как честный сравнительный результат.
+- ARM F16F32 runtime switch не возвращать без новой гипотезы.
+- FULL/SUMMARY не показали устойчивого RTF преимущества, но обе возможности журнала должны оставаться в каждой сборке.
 
-Record PCM starvation, queue wait and AudioTrack underruns separately as playback/continuity metrics. They matter, but do not use them as a substitute for compute timing or as automatic evidence that AUDIO is the root bottleneck.
+## 7. Как документировать каждую работу
 
-## 6. Protected reference configuration
+После каждого изменения или теста:
 
-The active known-good mathematical reference is **legacy DAC F32**:
-- Source commit: `83933af97dfc08cbf531f17e2226d507cbb2df2f`.
-- CI #429 / run ID `51177239524`.
-- Mean app RTF: **2.699** over 10 syntheses.
-- Mean total DAC Conv2D profiler time: **about 5,283 ms** per synthesis.
-- Device: POCO X7 Pro / rodin, MT6899, Android 17/API 37.
-- Qwen3-TTS 0.6B, 4 CPU threads, fixed text, seed 42.
-- APK SHA-256: `4df7434a81638ca62f362d67708269632eba52dade65338c87d2e72fa35988ac`.
-- Golden baseline branch: `baseline/dac-f32-known-good-2026-12-23`.
+1. Добавить новую запись в конец `docs/history/BRAT-Voice-Engineering-History.md`.
+2. Обновить соответствующий ID и статус в Atlas.
+3. Обновить отчёт конкретного эксперимента: методика, все повторы, средние/медианы/разброс, ссылки на логи, SHA/CI/artifact/APK, валидность и confounders.
+4. Обновить текущую сводку `docs/PROJECT.md`, если реально изменилось текущее состояние.
+5. Обновить этот memo, только если изменились постоянные правила, build gates, текущая точка входа или критические решения.
+6. Не удалять старые отчёты, не переписывать хронологию так, будто старой ошибки не было. Исправление фиксировать отдельным dated note.
+7. В экспериментальной ветке держать её experiment passport/activity log; общую историю и Atlas обновлять в документационной рабочей ветке, не плодить копии.
 
-The DAC F16/tunnel experiment at `a3556d5ef58c4d16784ab067fec7a86496a3f3d8` was slower in the recorded comparison and was not promoted. SnakeBeta F16 was also slower than SnakeBeta F32 within that experimental build. Keep SnakeBeta F32 as the reference setting. The comparison spans commits 69 commits apart, so it is not a clean causal estimate of the tunnel alone. Do not reopen DAC F16/C as the next task without an explicit new reason and isolated test plan.
+## 8. Режим возвращения после ночного перерыва
 
-## 7. Documentation and continuity contract
+При новом сеансе после примерно девяти часов:
 
-- `state.md` is the canonical current state and next-action source. Keep it accurate; remove superseded next-step instructions rather than leaving contradictory directions.
-- This memo is the durable operating contract for the assistant/contributors.
-- The optimization inventory is the catalogue and status ledger; do not turn it into an assumed execution order.
-- Checkpoint docs preserve dated evidence and decisions. Never overwrite historical results to make them appear current.
-- Every meaningful experiment must record candidate ID/category, hypothesis, exact change, source commit, APK/CI identity, device, model, text/seed, thread count, diagnostics mode, repeated-run metrics, quality/stability, limitations and decision.
-- After meaningful work and at sensible intervals, update the checkpoint and `state.md`; link relevant evidence instead of relying on chat memory.
-- When a new result supersedes an old direction, explicitly mark the old direction as superseded in the state document and relevant inventory entry.
-- If repository documents disagree, stop and resolve the contradiction against the latest verified evidence. Do not silently choose whichever instruction is more convenient.
+- Не предполагать, что CI продолжил работу или APK появился. Проверить live status.
+- Не предполагать, что пользователь установил последний APK. Спросить только если факт установки влияет на следующий шаг и не подтверждён в переписке/логе.
+- Сначала показать себе последние 1–3 записи истории и active task.
+- Сверить branch HEAD, exact SHA, CI run/attempt, artifacts и последние docs.
+- Если тест был начат, но его результат не подтверждён, продолжать с проверки его фактического состояния; не создавать параллельный build.
+- Не начинать новый эксперимент до закрытия/архивации текущего результата.
+- Если история содержит конфликтующие labels или цифры, приостановиться и разрешить конфликт по raw logs, source and user's explicit corrections.
 
-## 8. Short version — do not lose the plot
+Важно: ассистент не выполняет автономное пробуждение или обновление памяти в отсутствие запущенного сеанса. Этот протокол предназначен для надёжного восстановления контекста при следующем обращении; никакой фоновой работы не подразумевается.
 
-**We are trying to make PCM generation faster by making the math cheaper.** Underruns are a symptom to track separately, not permission to switch the main objective to playback. Read state + inventory + source, choose one justified MATH candidate, preserve DAC F32, run a controlled A/B, measure compute and playback separately, and document the evidence.
+## 9. Стартовая позиция на 2026-12-26
+
+Основной следующий шаг — восстановить точную рабочую сборку и контрольный benchmark на legacy DAC F32 / SnakeBeta F32 / 4 threads при стабильной температуре. Затем снять узкий DAC profile. Не использовать конфигурационные aliases, не возвращать ARM switch и не менять AudioTrack 400 ms.
