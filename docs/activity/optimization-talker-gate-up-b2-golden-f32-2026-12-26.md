@@ -219,3 +219,49 @@ The graph marker is explicitly `[BRAT_TALKER_GATE_UP_GRAPH]` and reports `glu=gg
 The implementation deliberately reuses the known Group A packed projection and zero-copy-view design, while keeping the stock SwiGLU operation. The Group B paired ARM Q4_K implementation file remains present for historical comparison but is not included in the B2 CMake path.
 
 **Validation remains pending:** no compile result, no signed APK confirmation, no device run, no numerical equivalence result and no performance claim. The first next step is to confirm the branch's voice-CI run and fix any compile/configure issue before installing build 1153.
+
+
+## 2026-12-26 — B2 device validation and Group C decision
+
+**Device log:** `scrin/Group B2.jsonl`; app 1153 / 0.3.5.11.3; source SHA `2edef41e740d2bdf541b465760ff56f2fa04736a`; POCO X7 Pro Global / MT6899 / Android 17; Qwen3-TTS 0.6B CustomVoice Q4_K_M. Ten completed runs, all `fullDiagnostics=true`; same Russian test sentence; Ryan, fixed seed 42.
+
+### B2 results (n=10)
+
+| Metric | Mean | Median |
+|---|---:|---:|
+| Native RTF | 2.0348 | 2.0245 |
+| Native duration | 7620.1 ms | 7580.85 ms |
+| First chunk | 464.8 ms | 442.5 ms |
+| Prefill | 329.99 ms | 310.75 ms |
+| TTFA | 381.35 ms | 360.90 ms |
+| TalkerDecode | 1184.08 ms | 1176.35 ms |
+| CodePredictor | 2033.71 ms | 2025.55 ms |
+| CodecDecode | 4060.32 ms | 4047.90 ms |
+| Total | 7620.11 ms | 7580.85 ms |
+
+RTF range: 1.989–2.169. Every synthesis produced 90,240 PCM samples at 24 kHz (3,760 ms), 8 chunks. User confirmed the original/correct Ryan voice identity has returned.
+
+### Comparison and caveat
+
+Clean F32 SUMMARY baseline (n=10): RTF mean 2.0214, median 2.005, range 1.923–2.191; TalkerDecode mean 1195.02 ms / median 1192.2 ms; CodePredictor mean 2033.5 ms; CodecDecode mean 3981.51 ms; 90,240 samples / 8 chunks.
+
+B2's TalkerDecode mean is about 10.94 ms lower; CodePredictor is effectively unchanged; CodecDecode is about 78.81 ms slower; mean RTF is about 0.0134 higher. **This is directional only, not a fair A/B verdict:** baseline runs have `fullDiagnostics=false`, B2 runs have `fullDiagnostics=true`, and the tests were not a matched thermally controlled sequence.
+
+Group A used the same packed Gate+Up → one MUL_MAT → zero-copy views → stock `ggml_swiglu_split` structure. Its recorded SUMMARY subset was effectively neutral: baseline TalkerDecode mean 1195.02 ms (n=10), Group A mean 1197.68 ms (n=5), +2.66 ms / +0.22%. No speedup was demonstrated.
+
+Group B used a paired custom ARM Q4_K receiver and direct custom SwiGLU epilogue. Its log showed a systematic 80 ms / one Talker-frame output difference and the user heard Ryan's voice as different. Numerical/acoustic equivalence was not established. Do not use Group B as the continuation base.
+
+### Group C decision
+
+**Use the safe B2/A graph boundary as the architectural reference, but create the Group C implementation branch from the clean golden F32 commit `78fd4dbc32362285a06e9f43ac4b229369c0423e`.**
+
+- B2/A is the accepted semantic/voice reference: packed Gate+Up, combined projection, zero-copy views, then stock `ggml_swiglu_split`; the correct Ryan voice returned.
+- Clean F32 is the isolated source base for C, avoiding accumulated experimental changes.
+- C must be a separate opt-in experimental path with clean F32/stock GLU fallback.
+- Do not inherit Group B's paired receiver or direct epilogue.
+- Preserve tensor/output contracts and explicit activation/fallback diagnostics.
+- Validate numerical/audio equivalence and exact PCM structure before performance tests.
+- Run matched FULL/FULL or SUMMARY/SUMMARY comparisons, with thermal conditions controlled and repeated runs.
+- Promote C only if it preserves the correct voice and produces a repeatable gain beyond noise.
+
+**Go:** proceed to Group C as a separate experiment. **No-go:** do not make C default or claim a win until equivalence and repeatable performance are demonstrated. B2 remains the safe graph reference; clean F32 remains the benchmark anchor.
