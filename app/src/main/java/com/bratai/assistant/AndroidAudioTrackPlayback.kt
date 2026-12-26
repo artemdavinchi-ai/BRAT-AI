@@ -72,7 +72,7 @@ class AndroidAudioTrackPlayback(
                 val depth = accumulator.queuedBlocks()
                 maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
                 producedChunks.incrementAndGet()
-                journal?.record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_BLOCK_ACCUMULATED",
+                if (journal?.fullDetailEnabled == true) journal.record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_BLOCK_ACCUMULATED",
                     "PCM-блок принят независимым накопителем", mapOf(
                         "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
                         "samples" to samples.size.toString(),
@@ -342,7 +342,7 @@ class AndroidAudioTrackPlayback(
                 if (underrunsAfter >= 0) session.lastObservedUnderruns.set(underrunsAfter)
                 session.audioWriteNs.addAndGet(writeNs)
                 session.consumedChunks.incrementAndGet()
-                session.traceId?.let { trace ->
+                if (session.journal?.fullDetailEnabled == true) session.traceId?.let { trace ->
                     val edgeWindow = minOf(sampleRate / 100, chunk.size).coerceAtLeast(1)
                     var firstSquares = 0.0
                     var lastSquares = 0.0
