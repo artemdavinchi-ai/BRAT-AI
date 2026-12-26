@@ -1,6 +1,6 @@
 # BRAT Voice — current working state
 
-**Updated:** 2026-12-26  
+**Updated:** 2026-12-26 (thermal test recorded)  
 **Purpose:** compact entry point. The full record lives in the linked Atlas and Engineering History; do not turn this file into a competing long checkpoint.
 
 ## Read first after a break
@@ -29,7 +29,7 @@
 - 78fd reference: native RTF 2.217 / app RTF 2.235 / first chunk 509 ms. Separate from the user's remembered pre-DAC <2.0 build, whose exact identity remains unresolved.
 - RTF 2.087 belongs to an older build with ARM runtime switch and no detailed journal.
 - H-6d session: native 2.481 / app 2.532; F16F32 and NEON SnakeBeta were active; 1.96–1.98 was chunk cadence, not whole-session RTF.
-- CI #477 / run 51868456480 for version 1148 was cancelled; successful APK is not confirmed.
+- Clean F32 version 1148 / `0.3.5.10.6` built successfully in Voice CI #481 / run `51868999792`; user confirmed thermal regression at approximately 44 °C. Hot run is not the normal-temperature baseline. User reports no additional SB regression at high temperature; raw SB comparison remains confounded by FULL/SUMMARY block order.
 
 ## Documentation rules
 
@@ -39,3 +39,12 @@
 - Keep experiment-specific passports and raw logs in their source branches; link them from the consolidated records.
 - No main-only rule. Do not copy a global checkpoint into every branch.
 - Correct old errors explicitly; never silently erase history.
+
+
+## Latest thermal finding — 2026-12-26
+
+- Clean F32 APK 1148 tested at user-reported ~44 °C on POCO X7 Pro.
+- User confirms device-level performance regression; user observes the whole phone is impaired at this temperature.
+- User reports no additional SnakeBeta regression under the hot condition. Raw ON/OFF groups are mixed by journal mode/order; do not overstate causal proof.
+- 20 syntheses completed; all 20 playback sessions completed, with 100 queue-starvation events recorded separately.
+- Detailed report: [thermal test report](https://github.com/artemdavinchi-ai/BRAT-AI/blob/experiment/sb-cross-baseline-clean-1145-2026-12-26/docs/activity/thermal-test-clean-f32-44c-2026-12-26.md).
