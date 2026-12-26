@@ -109,3 +109,14 @@ If the backend cannot expose a safe epilogue hook without replacing the optimize
 > Harden Group B fusion scheduler patch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:36:32+03:00
+
+- **Branch:** `optimization/talker-gate-up-b-golden-f32-2026-12-26`
+- **Commit:** [`03422f4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/03422f496fd38ea61b8d3971c1b6259498885e46)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Guard in-place aliasing in Group B fusion
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
