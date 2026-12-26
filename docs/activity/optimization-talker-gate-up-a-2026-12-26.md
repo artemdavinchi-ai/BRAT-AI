@@ -35,3 +35,14 @@
 > feat: add packed Talker Gate-Up graph transformation
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T04:33:39+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-2026-12-26`
+- **Commit:** [`c13c16a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c13c16a556306e2aa28b1fb2b6d341f000353bbd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: mark packed Gate-Up graph execution
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
