@@ -18,13 +18,13 @@ android {
         val buildNumber =
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
-        // Continue the app-wide installable version sequence after versionCode 1149.
+        // Continue the app-wide installable version sequence after versionCode 1152.
         // Do not derive versionCode from this feature branch's isolated Actions run number.
-        versionCode = 1152
-        versionName = "0.3.5.11.2"
-        buildConfigField("String", "BRAT_GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
-        buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"${System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
-        buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
+        versionCode = 1153
+        versionName = "0.3.5.11.3"
+        buildConfigField("String", "BRAT_GIT_SHA", "\"\u0024{System.getenv("GITHUB_SHA") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_ID", "\"\u0024{System.getenv("GITHUB_RUN_ID") ?: "local"}\"")
+        buildConfigField("String", "BRAT_GITHUB_RUN_NUMBER", "\"\u0024{System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
     }
 
     signingConfigs {
