@@ -6,7 +6,7 @@ This directory is the project knowledge base. BRAT Voice engineering records are
 
 - [Optimization Atlas](optimization/BRAT-Voice-Optimization-Atlas.md) — one catalogue of optimization technologies, experiments, results, evidence levels, decisions and next candidates.
 - [Engineering History](history/BRAT-Voice-Engineering-History.md) — continuous chronological record. Append after every meaningful code change, build or test; never replace old entries.
-- [Assistant Work Protocol](ASSISTANT_WORK_PROTOCOL.md) — session recovery, experiment discipline, build invariants and documentation update procedure.
+- [Assistant Work Protocol](checkpoints/assistant-operating-memo-voice-optimization.md) — session recovery, experiment discipline, build invariants and documentation update procedure.
 - [Project status](PROJECT.md) — concise overall project status and links to the engineering records.
 - [Activity journals](activity/) — automatically generated per-branch source history; supporting evidence, not a substitute for the consolidated engineering history.
 - [Checkpoints](checkpoints/) — preserved historical snapshots and handoffs. They remain source material; do not create competing copies of the global history.
