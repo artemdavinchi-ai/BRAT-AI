@@ -46,3 +46,14 @@
 > fix(gemm): validate full GGML output shape before EMLL dispatch
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T23:04:48+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`47ecd0e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/47ecd0e6745893126bceed1d01ec5cc2d52bd432)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> legal(gemm): include EMLL Apache-2.0 license notice
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
