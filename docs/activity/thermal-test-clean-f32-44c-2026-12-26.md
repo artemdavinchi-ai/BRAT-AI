@@ -12,6 +12,8 @@ The user further confirms that **there was no additional SnakeBeta-related regre
 - App: BRAT Voice versionCode **1148**, versionName **0.3.5.10.6**, package `com.bratai.assistant`.
 - Build branch: `experiment/sb-cross-baseline-clean-1145-2026-12-26`.
 - Successful Voice CI: **#481**, run ID `51868999792`.
+- CI run: https://github.com/artemdavinchi-ai/BRAT-AI/actions/runs/51868999792
+- Artifact ID: `17881475077` (`brat-voice-release-apk`); ZIP SHA-256: `2db76b39d450fa42c2439e702c3549f91cb1fe66e7efe4c127217aa4ee7cb48c`.
 - Successful build head: `14e9336043fadc1efbae29e6ba75e3e934060348`.
 - Intended source change for the clean-base rebuild: version metadata only; no math/kernel/scheduling/model changes.
 - Runtime model: `qwen3-tts-0.6b-customvoice-q4-k-m` (Q4_K_M).
