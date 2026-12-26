@@ -179,7 +179,7 @@ static int brat_emll_gemm_selftest(void) {
                                 "worker=%d/%d n_part=[%lld,%lld) batch=0,0 "
                                 "strides=nb01:%zu,nb11:%zu,nb1:%zu,nb02:%zu,nb03:%zu,nb12:%zu,nb13:%zu,nb2:%zu,nb3:%zu "
                                 "sample_m=%lld sample_n=0 ref=%g out=%g abs=%g rel=%g "
-                                "A0=%g A_sample=%g B0=%g B_sample=%g C_sample=%g\\n",
+                                "A0=%g A_sample=%g B0=%g B_sample=%g C_sample=%g\n",
                                 dst->name, src0->name, src1->name,
                                 (long long) src0->ne[0], (long long) src0->ne[1], (long long) src0->ne[2], (long long) src0->ne[3],
                                 (long long) src1->ne[0], (long long) src1->ne[1], (long long) src1->ne[2], (long long) src1->ne[3],
