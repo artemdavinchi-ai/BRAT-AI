@@ -46,3 +46,14 @@
 > diag(voice): thread FULL/SUMMARY mode through Qwen runtime
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-26T05:00:22+03:00
+
+- **Branch:** `optimization/talker-gate-up-a-golden-f32-2026-12-26`
+- **Commit:** [`51d2e64`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/51d2e6425c46c569cc31257985cd44bcf49158f6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag(voice): gate expensive JNI diagnostics by FULL/SUMMARY mode
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
