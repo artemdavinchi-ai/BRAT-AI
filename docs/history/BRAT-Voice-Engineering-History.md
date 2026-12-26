@@ -141,3 +141,25 @@
 3. Полную первичную математику/статистику для ранних Q8 ConvTranspose и affinity тестов, если эти темы снова станут приоритетными.
 4. Точный результат старого chunk queue reordering / first-output sensor теста; пока это пользовательское воспоминание без восстановленного источника.
 
+
+
+## 2026-12-26 — clean F32 thermal test at approximately 44 °C
+
+- **Tested build:** BRAT Voice versionCode 1148 / `0.3.5.10.6`, branch `experiment/sb-cross-baseline-clean-1145-2026-12-26`, successful Voice CI #481 / run `51868999792`, head `14e9336043fadc1efbae29e6ba75e3e934060348`. This is the clean F32 rebuild, not Config A / F16 DAC weights + F32 compute.
+- **Device and runtime:** POCO X7 Pro Global / 2412DPC0AG / rodin / MT6899 / Android 17 API 37; Qwen3-TTS 0.6B CustomVoice Q4_K_M; 4 CPU threads; Ryan; fixed seed 42; same Russian 44-character test phrase; streaming; experimental ARM F16F32 switch OFF.
+- **Thermal condition:** user reports approximately **44 °C** during the test and confirms a performance regression. User's qualitative observation: the entire phone behaves poorly at this temperature, not just BRAT Voice. This supports treating the result as a device-level thermal issue; the JSONL does not include thermal sensor readings, CPU frequencies, or throttle-state telemetry, so the precise mechanism is not proven. Do not treat 44 °C as a universal threshold.
+- **20 syntheses / app RTF:**
+
+| Journal | SB | n | Mean | Median | Range | Mean first chunk |
+|---|---:|---:|---:|---:|---:|---:|
+| FULL | OFF | 5 | 2.3050 | 2.289 | 2.227–2.392 | 510 ms |
+| FULL | ON | 5 | 2.5522 | 2.609 | 2.383–2.674 | 634 ms |
+| SUMMARY | ON | 5 | 2.7868 | 2.748 | 2.586–3.030 | 690 ms |
+| SUMMARY | OFF | 5 | 2.9506 | 2.965 | 2.693–3.098 | 746 ms |
+
+- Block order was FULL/SB OFF → FULL/SB ON → SUMMARY/SB ON → SUMMARY/SB OFF. The FULL block makes SB ON look slower; the SUMMARY block makes SB ON look faster. Pooled means are 2.6695 (ON) vs 2.6278 (OFF), around 1.6% apart, but are confounded by journal mode and block order. The raw series does not isolate a causal SB effect.
+- **User's SB observation:** user confirms there was no additional SnakeBeta regression at elevated temperature. Preserve this operational observation; do not rewrite it as a statistically proven no-effect result given the mixed raw blocks.
+- Playback diagnostics: all 20 playbacks completed; 100 total `PCM_QUEUE_STARVATION` events, with 5 starvation events and 5 AudioTrack underruns in each playback. Keep these separate from synthesis RTF and do not infer that playback caused the compute regression.
+- **Decision:** thermal regression is user-confirmed; hot measurements are not the normal-temperature clean F32 baseline. If a numerical thermal delta is needed, repeat the same APK/configuration at cool and hot conditions while recording device temperature, charging/cooler state, and preferably CPU frequency/thermal status. Keep SnakeBeta and journal mode fixed during that A/B.
+- Full report: [thermal test report](https://github.com/artemdavinchi-ai/BRAT-AI/blob/experiment/sb-cross-baseline-clean-1145-2026-12-26/docs/activity/thermal-test-clean-f32-44c-2026-12-26.md); raw JSONL: [Claer build thermic.jsonl](https://github.com/artemdavinchi-ai/BRAT-AI/blob/main/scrin/Claer%20build%20thermic.jsonl).
+
