@@ -31,8 +31,8 @@ static struct ggml_tensor * gf_load_gate_up_fused(WeightCtx * wctx, const GGUFMo
         return reject("offset_out_of_file");
     const size_t ga = gf.data_offset+go, ua = gf.data_offset+uo;
     if (gb > gf.file_size-ga || ub > gf.file_size-ua) return reject("bytes_out_of_file");
+    if (u->ne[1] > INT64_MAX - g->ne[1]) return reject("dimension_overflow");
     const int64_t ne[2] = {g->ne[0], g->ne[1]+u->ne[1]};
-    if (ne[1] < g->ne[1]) return reject("dimension_overflow");
     struct ggml_tensor * p = ggml_new_tensor(wctx->ctx, g->type, 2, ne);
     ggml_set_name(p, "brat_talker_gate_up_weight");
     wctx->pending.push_back({p, gf.mapping+ga, gb, 0});
