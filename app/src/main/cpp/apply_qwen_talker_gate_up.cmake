@@ -70,7 +70,9 @@ struct TalkerMLP {
 };
 ]=])
   string(FIND "${WS}" "${A}" P)
-  if(P EQUAL -1) message(FATAL_ERROR "TalkerMLP insertion anchor changed.") endif()
+  if(P EQUAL -1)
+    message(FATAL_ERROR "TalkerMLP insertion anchor changed.")
+  endif()
   string(REPLACE "${A}" "${B}" WS "${WS}")
   set(A [=[
         snprintf(name, sizeof(name), "talker.blk.%d.ffn_gate.weight", l);
@@ -91,7 +93,9 @@ struct TalkerMLP {
         }
 ]=])
   string(FIND "${WS}" "${A}" P)
-  if(P EQUAL -1) message(FATAL_ERROR "Talker Gate-Up loader anchor changed.") endif()
+  if(P EQUAL -1)
+    message(FATAL_ERROR "Talker Gate-Up loader anchor changed.")
+  endif()
   string(REPLACE "${A}" "${B}" WS "${WS}")
   file(WRITE "${W}" "${WS}")
 endif()
@@ -124,7 +128,9 @@ if(NOT FS MATCHES "BRAT_TALKER_GATE_UP_GRAPH")
     }
 ]=])
   string(FIND "${FS}" "${A}" P)
-  if(P EQUAL -1) message(FATAL_ERROR "Expected both Talker graph call sites; MLP anchor changed.") endif()
+  if(P EQUAL -1)
+    message(FATAL_ERROR "Expected both Talker graph call sites; MLP anchor changed.")
+  endif()
   string(REPLACE "${A}" "${B}" FS "${FS}")
   file(WRITE "${F}" "${FS}")
 endif()
