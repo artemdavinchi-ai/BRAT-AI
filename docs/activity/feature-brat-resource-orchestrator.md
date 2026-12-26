@@ -1,0 +1,1203 @@
+# Development activity: feature/brat-resource-orchestrator
+
+> Automatically generated from GitHub push events.
+
+
+## 2026-12-19T01:22:12+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`cea60ef`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cea60ef84fbbbfa5c84454da65073dccb7d3e928)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(architecture): define BRAT resource orchestration baseline
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:22:39+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f59a20b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f59a20b42b542de2392f5caf366ad4db47061395)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(runtime): add platform-neutral BRAT resource policy
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:22:41+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`74ed295`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/74ed295fe7bc77e59d18df974b9a6217fc214e84)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(runtime): cover BRAT resource admission policy
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:25:41+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5c6e00f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5c6e00f04a6ed47176b17e92da43fced872c0316)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add CI for resource orchestrator feature branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:26:30+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`383e8ff`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/383e8ff20d94199efa3032ef71b6114019550e8b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add bounded BRAT resource reservation coordinator
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:26:55+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c95e751`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c95e751ddd0fd94369c26579963d747b919043d9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Serialize resource CI runs per feature branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:31:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d5bb4d9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d5bb4d9fb9bc3ca92ac7e0f991af0f4adefee84d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Track resource snapshot collection cost
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:31:39+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`2a75a03`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/2a75a03bf784794e8014a82fe38c33afaa5b9fcd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Test snapshot sampling cost metadata
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:32:11+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3f47d1e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3f47d1e07ff6a40824f71cbb5122c2e5f290d9f0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add finite resource sampling benchmark
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:32:13+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7f23d9e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7f23d9e52377b71489ded7c77a39b599f46aa8d5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Test resource sampling benchmark statistics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:32:47+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`836e9d1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/836e9d1f605672558db2099a32278f67d470df66)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add on-device resource diagnostics panel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:32:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9c2aa25`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9c2aa25f5270100be79c8438e2d75926f09c0fd4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Expose resource diagnostics without changing voice routing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:35:56+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`628cb83`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/628cb83912b2f3c5793511ffe4cab0869f6de4a9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci: upload resource orchestrator debug APK
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:41:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`58a5be8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/58a5be81be7861066d3b596c9591f91092ca680b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(android): advance versionCode to 1135
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T01:47:50+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`68de8ff`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/68de8ffcb697a9711a5536aa329a63b51ecd93bf)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(ci): build signed release APK for resource orchestrator
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:01:15+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`1b93180`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1b93180fcec75ff9cbf75f54d88d97786c86f041)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: cover resource orchestrator concurrency
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:08:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`dc9d3f0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dc9d3f0540e1289c39d3c72c05fe44b2f4c484d2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: harden resource reservation lifecycle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:16:32+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9a2cf22`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a2cf228ecf69c80cfd55e9c63a039f37439d909)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: profile Qwen playback and release memory
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:16:56+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`41fd0cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/41fd0cbb57ea2f6ed6e94c9a8ba7525cc33396c0)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: sample Qwen memory after playback teardown
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:17:54+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6a05740`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6a057401efd5ae9a9671610987b856018bee7f84)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: avoid retaining Qwen PCM during post-playback sample
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:18:00+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f0888c2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f0888c2e8a379cf4716bb8edf5f9dd07c0bde9f3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: capture Qwen sample rate before playback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:20:04+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9559e58`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9559e5869afbdb524924fb1e22f5c94bd07205bd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: map Leon and Amelia profiles to Qwen speakers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:20:32+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`dc2ea13`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/dc2ea13b16f80d6fb4bc228e53f89d0727c52576)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: route BRAT voice controller through Qwen
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:21:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a1a8cbb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a1a8cbbcb7a6f3426af6751bc1200b8bfa8af82c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: remove Piper and Sherpa runtime dependencies
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:22:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`cfe55a9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cfe55a9bef5ed594363013e96fdfbf5d9b9cf9b7)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: serialize Qwen runtime lifecycle and synthesis
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:22:58+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ea7a2d1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ea7a2d14c82022cd01cccf07e2eba17c2961862b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: reject unsupported Qwen profile speakers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:28:13+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9a6a729`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a6a729349fcafb0db45d21883d42d5d51a8948b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: bump installable version to 1136
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T02:52:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`66e54c1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/66e54c15d89a4015fed820fe2cfe0427364868c4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: log effective Qwen synthesis settings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:16:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d781002`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d781002f4121d27949e18613dabe3e019140ccaa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): map Qwen TTS performance losses and optimization plan
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:17:45+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`923ad25`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/923ad25638d3c819ec9d6b92272d4c71067f5520)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(voice): clarify Qwen quantization and device CPU profile
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:20:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`44dd00a`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/44dd00aa60c97091e9f03f31037c85fdea12c31f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): add Qwen native PCM streaming contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:20:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a7d1cca`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a7d1ccae56f93010030f11132d03a24b2d67d475)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): stream Qwen PCM through runtime adapter
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:20:43+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ec603f6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ec603f6456b57f3f3be30ea096a4d85481d8f2cb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): route VoiceController through continuous PCM streaming
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:21:24+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`587c999`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/587c999ba83f24f6ecb0a9ec1092de086b1af8e5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(native): export JNI_OnLoad with C linkage
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:22:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`07cc5d2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/07cc5d25a03bfc74b0b231da45b7cea00c75db97)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): cover Qwen streaming runtime contract
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:12+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`922acf0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/922acf05f75f9d96392eaf179feb26527399cc35)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): include CPU thread policy in Qwen resident model key
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`67bb597`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/67bb597a3a1635e4abc34a91f47dac52e27c4d6d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): verify CPU thread changes reload native backend
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:42+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`6ceb97b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/6ceb97bf8aaf3959bbbd8866f6a8c7c58068d88f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): expose JNI PCM callback interface to bridge declaration
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:23:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`32ac811`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/32ac811e2762b0dc66fc63f6af2f6f30d8b72b5c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(diagnostics): add Qwen CPU thread sweep control
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:24:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0415409`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0415409d915c9c06ff1ae19d567dee46a1140710)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(native): correct Qwen streaming error-string terminator
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:25:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e46c448`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e46c448f73e3441e4c35beae2bd5d419f24b0edc)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(audio): record streaming queue pressure and AudioTrack underruns
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:25:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3d765f9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3d765f906e1dd3dddfc5cbdcc53561977ed5cf3f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(diagnostics): lock synthesis mode during benchmark run
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:26:31+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`ddf9434`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/ddf94349c2e2ea780792d5b3b1d460b0a84d162e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): keep streaming playback session non-null through synthesis
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T03:26:35+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9d27105`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9d27105398bfd353b9e2570f7703a34e69146780)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(diagnostics): keep streaming test session non-null
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:01:47+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e3fcf1e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e3fcf1e87cf772577349c392d6724e5aa9e9dc58)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diagnostics: trace PCM chunk production and AudioTrack queue starvation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:02:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5d4d9dd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5d4d9ddf33ad712e13ed7ab936dc5de8d963293c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diagnostics: collect native Qwen profiler lines for each streaming run
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:17:00+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9def9a4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9def9a4240c1b0f27b960d3a921bc0419d87006d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): enable runtime ARM kernels and reduce streaming JNI overhead
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:26:25+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`72dc37c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/72dc37c2135c3f35f1849c5418a0791b40928080)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add full diagnostic journal JSONL export
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:40:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`4e653f1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4e653f1565b0e680cb9fa53db41f057f54692c20)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): add codec graph and KleidiAI diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:41:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d55c776`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d55c7762f0a146d49a75aca0c0196ac699b8edb5)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(qwen): correct profiler patch escaping
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:41:15+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9af12b4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9af12b4f67702e0ecb0f3efaf25812ba2358fea4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(qwen): apply codec profiler patch to pinned runtime
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:42:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9a0ce79`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9a0ce79ea0be05a57ff4da636270efc9779e8923)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build(qwen): add pinned codec profiler source patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:42:26+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c915d2b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c915d2b58c1b569eb3e7191eca4567723862f098)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): profile codec host and graph phases
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:42:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f6f3027`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f6f302732466b5cf4bfe29312f1b627ad3083479)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> chore(qwen): remove superseded diagnostic patch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:43:28+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`843d602`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/843d602ff5ef5f3ce518ce8fdb2fb883f6ac3268)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> ci(qwen): run voice gate on resource orchestrator branch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:43:55+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`04a9189`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/04a91895e2823ef5ba1b60bf56f0b9c1869254ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): instrument the actual streaming codec graph
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:44:01+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`49dd5f7`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/49dd5f7e11698435d0f9848b32baba3a17d72495)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): capture streaming codec phase metrics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:44:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8aaa310`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8aaa31038add5666b3374fc7f7fb514700206b22)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf(qwen): scope KleidiAI hit counts to codec graph only
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:58:37+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7594e54`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7594e54d867818a73ec366ff8e2f030f55b5fa3b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add phase-level profiling for Qwen codec Conv2D
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T04:58:43+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`12475b8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/12475b81d75fbae81f0c6dbd946b6c1b3b4d6772)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix CMake variable expansion in Conv2D profiler patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:01:32+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a0e80c4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a0e80c410a4c4364ea41ec8ff86d5db5b14e6a24)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Profile Conv2D phases and retain diagnostic output
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:28:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d938903`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d938903d80249ab93eeb823248ef3df8f50768a4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: measure PCM chunk continuity and underruns
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:28:54+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a265181`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a265181db182d87f6a143a842530a712471d1c8b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: attribute underruns across PCM chunk boundaries
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:29:44+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0483223`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/04832231de180eb9910c94ec52de0022b2ef14c4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: track PCM readiness gaps and AudioTrack queue depth
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:50:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`51f10f2`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/51f10f217347bba98c693a15a5b05ebd45bb51d6)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: add opt-in ARM FP16 vector dot kernel
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:50:35+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`051d93c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/051d93cb90ac8f66f91c1cb00520ca4fccd5b724)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: expand pinned GGML source paths in ARM patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:52:57+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`fedd03f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/fedd03f6acc658dbeb55484495b90cc27ee06b5c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: specify safe Qwen3-TTS CPU pipeline overlap
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:56:16+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d783d32`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d783d32a9217248a997275300404118652064235)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: stage bounded Qwen codec worker scaffold
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:56:46+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`4669543`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/4669543e520dc850006c40ea4d41435fdb03631b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: overlap Qwen Talker with bounded serial codec worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:57:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7a15dd3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7a15dd3ef4efedd75cf7fb6e9afcfe0022a82045)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: include shared ownership support in codec worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:57:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a397a31`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a397a31bb79993ee7d2b9b00826316d8b875142f)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs: record initial bounded codec worker implementation
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T05:57:45+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`b0964fd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/b0964fdd1f4f0565ef9159b125d86479c6ccdf38)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: restore CMake variable expansion in codec worker patcher
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:21:16+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`982dc91`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/982dc91a9d021ad4170159e8ed4e7b90222571f2)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: keep diagnostic Qwen on stock GGML arithmetic
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:21:50+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c4910e1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c4910e166491f7f437d7883a7bae5b8772684127)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat: add no-output PCM capture sink for Qwen diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:22:37+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`26f43ee`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/26f43ee49ace8ed6dc43e659f18206e6d4fe6855)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: capture full PCM statistics at JNI boundary
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:23:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`69e86cd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/69e86cddf3ca87380072ada032beac52468bb49d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: include device and runtime environment metadata
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:23:31+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0d6c897`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0d6c8973b1a04496b3104606dc199def7cd4459b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> build: include functional for JNI thread identity hashing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-19T06:33:52+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`891ccc6`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/891ccc6c6cd6c2f55d4e44a0e3f2891c5d51a333)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): disable unstable async codec worker
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T00:54:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8ffc23c`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/8ffc23cf8418629e28aca8da15288fc438dd11ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> diag: enrich voice event journal and PCM pipeline timing
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T00:55:14+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c421b59`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c421b59fb0c078943e609b99d5b78b57d1e87e6b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix: keep streaming chunk count visible to abort diagnostics
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T00:55:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`95876cb`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/95876cbdf532e122544ed8e51f67908e1e48f602)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test: assert journal v2 JSON fields
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:14:44+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d0c7559`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d0c7559b465f3a7849e58fdfa5ce87fc101053ba)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): add bounded PCM accumulator and start sensor
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:15:10+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`e8cfe42`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/e8cfe42dbb7cc6ae61f8902464da9736c923fc08)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): route streaming PCM through accumulator and safety gate
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:15:20+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`78d6c8d`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/78d6c8dc41b2fac8d6c1186bb8369b3119d48732)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> refactor(voice): make accumulator capacity sample-rate aware
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:16:01+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`56674cd`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/56674cdb26820e7c378aa80592ade99785b60836)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): publish PLAYING only after playback head advances
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:16:11+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`761bfef`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/761bfefb6cbefefb90cc34ded4cfc92224f23c8c)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): assert playback state follows actual start callback
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:19:59+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`8283224`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/82832246cbdf3f53301ead4afef2ccdb868b48a4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): update diagnostic stream playback signature
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:22:36+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`5648e7b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/5648e7b91a51a9bdfa3e407687c7bb23af6cc18b)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): use named args for diagnostic stream callbacks
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:31:53+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`328a639`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/328a639b82d1e092b0f243346d06aad2b9badc1d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): route Qwen streaming diagnostics through AudioTrack
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:32:20+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a35e4cc`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a35e4ccad0ad1c01a0a768ad4d80b95a246287d4)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): make streaming AudioTrack path explicit
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:33:02+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`030b946`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/030b9466631f71c265a156f42808ff0b43c3dfce)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): allow full AudioTrack diagnostic stream
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T01:33:05+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`13616e1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/13616e17c8f693715792bc299105099826cf73f9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): allow full AudioTrack diagnostic stream
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:08:25+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`95b8d0e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/95b8d0e07392354073164cdb1327acf03500cd2e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): gate ARM F16 kernel behind diagnostic toggle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:08:30+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`d858760`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/d8587600d02fd6285856d5575ea57ba0a85761ba)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> test(voice): gate ARM F16 kernel behind diagnostic toggle
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:08:49+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`a7ea902`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/a7ea9028dbadc67b0aeab815cacb71e6178d7534)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): keep production streaming on stock arithmetic
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:22:09+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c4e2ae8`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c4e2ae8f8f32b2b5d3f44780a7e363705d65c9ee)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): verify ARM F16xF32 kernel dispatch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:25:38+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`c2afef3`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/c2afef3dfa0c9a17a595b417421d29945edd329e)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Fix ARM kernel include injection against pinned GGML vec.cpp
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:41:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`9afd277`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/9afd277212611c3a8e3738eb954d3e8c75a287ff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(voice): move ARM kernel switch into GGML native dispatch
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:41:12+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`f73b482`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f73b482b3c40ef357f51ed861241d33d1cdeb6fe)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> tune(voice): lower PCM startup sensor threshold to 400ms
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:41:27+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`cfdb6f9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/cfdb6f9f72e624f93516546932f30e33a9f32145)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(voice): match pinned GGML vec.cpp include anchor
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:52:45+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`db19e20`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/db19e20d905bfebf57b86d13a15a7a589411a3a9)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: remove contended ARM GEMM hit counters
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T02:52:50+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`35c8756`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/35c8756fceb9335347fd557b67da9c611734a2d3)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> perf: remove ARM GEMM counter API from JNI
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:08:33+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`1f63f3f`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/1f63f3f66d88a8cd0bd773c64269f6d769cbddfa)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> feat(audio): add unified DAC convolution gate telemetry
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:08:40+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`47ab796`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/47ab7961389411ae6015e84f7afa88a6af81179d)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(audio): retain convolution gate and ARM kernel markers
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:08:52+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`991b265`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/991b265a6d1a9924c03e0235fe9eef62567b9ecd)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> fix(audio): correct convolution gate log line endings
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:18:22+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`0b8e0f4`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0b8e0f4a23fa029a87809ca2362d07b2ebd81b69)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: promote DAC convolution weights to F32 and log compute paths
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:18:24+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`7672aa9`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/7672aa96d032f8c78d806d2f88152e0490799dfb)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: retain DAC F32 verification in profiler export
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:19:08+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`572685b`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/572685b5f52b9c2c58964267ca60785fc17528da)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: correct DAC F32 patch anchors for residual weights
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-20T03:19:34+03:00
+
+- **Branch:** `feature/brat-resource-orchestrator`
+- **Commit:** [`3d668c0`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/3d668c052dc6ee61087323ba9713a517a1811985)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> BRAT: keep DAC biases in F32 alongside convolution weights
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI

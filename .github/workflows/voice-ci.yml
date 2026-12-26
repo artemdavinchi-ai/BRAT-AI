@@ -1,0 +1,68 @@
+name: BRAT Voice System CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/brat-voice-system
+      - feature/brat-qwen3-tts-prototype
+      - feature/brat-resource-orchestrator
+      - diagnostics/qwen-current-max-journal-1140
+      - experiment/sb-config-a-f16weights-2026-12-26
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brat-voice-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  voice-tests:
+    name: Voice System unit-test gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BRAT_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > brat-release.jks
+          test -s brat-release.jks
+
+      - name: Run JVM unit tests and assemble signed Release APK
+        env:
+          BRAT_KEYSTORE_PASSWORD: ${{ secrets.BRAT_KEYSTORE_PASSWORD }}
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --stacktrace
+
+      - name: Upload signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: brat-voice-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14

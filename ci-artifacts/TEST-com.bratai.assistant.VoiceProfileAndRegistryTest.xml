@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bratai.assistant.VoiceProfileAndRegistryTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-18T00:09:52.525Z" hostname="prdfree-linux-use1b-58fa603c-4ac5-4765-8378-a0a1fcabf5c5" time="0.002">
+  <properties/>
+  <testcase name="unknownProfileCannotBeAssigned" classname="com.bratai.assistant.VoiceProfileAndRegistryTest" time="0.001"/>
+  <testcase name="mechanismAssignmentOverridesGlobalDefault" classname="com.bratai.assistant.VoiceProfileAndRegistryTest" time="0.0"/>
+  <testcase name="registryDoesNotChooseArbitrarilyBetweenReadyModels" classname="com.bratai.assistant.VoiceProfileAndRegistryTest" time="0.0"/>
+  <testcase name="clearingMechanismAssignmentRestoresGlobalDefault" classname="com.bratai.assistant.VoiceProfileAndRegistryTest" time="0.0"/>
+  <testcase name="removingModelDoesNotRemoveProfileIdentity" classname="com.bratai.assistant.VoiceProfileAndRegistryTest" time="0.0"/>
+  <testcase name="globalDefaultCanBeChangedWithoutChangingExplicitAssignments" classname="com.bratai.assistant.VoiceProfileAndRegistryTest" time="0.0"/>
+  <testcase name="registryResolvesOnlyTheRequestedProfilesReadyModel" classname="com.bratai.assistant.VoiceProfileAndRegistryTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

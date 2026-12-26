@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bratai.assistant.VoiceRuntimeConfigurationTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-18T00:09:52.531Z" hostname="prdfree-linux-use1b-58fa603c-4ac5-4765-8378-a0a1fcabf5c5" time="0.003">
+  <properties/>
+  <testcase name="supertonicConfigurationHasSafeRussianDefaults" classname="com.bratai.assistant.VoiceRuntimeConfigurationTest" time="0.0"/>
+  <testcase name="rejectsSpeakerIdsOutsideModelRange" classname="com.bratai.assistant.VoiceRuntimeConfigurationTest" time="0.0"/>
+  <testcase name="rejectsInvalidRuntimeTuningValues" classname="com.bratai.assistant.VoiceRuntimeConfigurationTest" time="0.001"/>
+  <testcase name="rejectsModelPathsThatEscapeTheModelDirectory" classname="com.bratai.assistant.VoiceRuntimeConfigurationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

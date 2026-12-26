@@ -1,0 +1,489 @@
+package com.bratai.assistant
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * AudioTrack sink for buffered and incremental mono Float32 PCM.
+ * Streaming sessions use a bounded PCM accumulator so inference applies backpressure
+ * without ever performing AudioTrack writes on Qwen's compute worker.
+ */
+class AndroidAudioTrackPlayback(
+    private val journal: VoiceDiagnosticJournal? = null
+) : VoiceAudioPlayback, StreamingVoiceAudioPlayback {
+
+    private class Session(
+        val id: Long,
+        val track: AudioTrack
+    ) {
+        val cancelled = AtomicBoolean(false)
+        val released = AtomicBoolean(false)
+        val writeLock = Any()
+        @Volatile var thread: Thread? = null
+    }
+
+    private class StreamSession(
+        val id: Long,
+        val track: AudioTrack,
+        val sampleRate: Int,
+        val traceId: String?,
+        val journal: VoiceDiagnosticJournal?,
+        val onPlaybackStarted: () -> Unit,
+        val onCompleted: () -> Unit,
+        val onError: (Throwable) -> Unit
+    ) : VoiceAudioStream {
+        val cancelled = AtomicBoolean(false)
+        val released = AtomicBoolean(false)
+        val accumulator = PcmAccumulator(sampleRate, sampleRate * ACCUMULATOR_CAPACITY_MS / 1000)
+        val safetySensor = PcmSafetySensor(sampleRate * START_BUFFER_MS / 1000)
+        val writeLock = Any()
+        val writtenSamples = AtomicLong(0L)
+        val maxQueueDepth = AtomicInteger(0)
+        val producerBackpressureMs = AtomicLong(0L)
+        val queueWaitCount = AtomicLong(0L)
+        val lastObservedUnderruns = AtomicInteger(-1)
+        val lastProducedAtNs = AtomicLong(0L)
+        val totalQueueWaitNs = AtomicLong(0L)
+        val maxQueueWaitNs = AtomicLong(0L)
+        val producedChunks = AtomicLong(0L)
+        val consumedChunks = AtomicLong(0L)
+        val audioWriteNs = AtomicLong(0L)
+        val playbackStartedNs = AtomicLong(0L)
+        @Volatile var thread: Thread? = null
+
+        override fun write(samples: FloatArray): Boolean {
+            if (samples.isEmpty()) return true
+            val producedAtNs = System.nanoTime()
+            val previousProducedAtNs = lastProducedAtNs.getAndSet(producedAtNs)
+            val pcmReadyGapMs = if (previousProducedAtNs > 0L) {
+                ((producedAtNs - previousProducedAtNs).coerceAtLeast(0L) / 1_000_000L)
+            } else 0L
+            val index = producedChunks.get() + 1L
+            return try {
+                val accepted = accumulator.write(PcmAccumulator.Block(samples, producedAtNs, index)) { cancelled.get() }
+                if (!accepted) return false
+                val enqueuedAtNs = System.nanoTime()
+                val waitedMs = (enqueuedAtNs - producedAtNs) / 1_000_000L
+                if (waitedMs > 0L) producerBackpressureMs.addAndGet(waitedMs)
+                val depth = accumulator.queuedBlocks()
+                maxQueueDepth.updateAndGet { previous -> maxOf(previous, depth) }
+                producedChunks.incrementAndGet()
+                if (journal?.fullDetailEnabled == true) journal.record(VoiceDiagnosticLevel.DEBUG, "PCM_ACCUMULATOR", "PCM_BLOCK_ACCUMULATED",
+                    "PCM-блок принят независимым накопителем", mapOf(
+                        "traceId" to (traceId ?: ""), "chunkIndex" to index.toString(),
+                        "samples" to samples.size.toString(),
+                        "audioDurationMs" to (samples.size * 1000L / sampleRate).toString(),
+                        "bufferedSamples" to accumulator.bufferedSamples().toString(),
+                        "bufferedMs" to accumulator.bufferedMs().toString(),
+                        "bufferedBlocks" to depth.toString(), "producerWaitMs" to waitedMs.toString(),
+                        "pcmReadyGapMs" to pcmReadyGapMs.toString()
+                    ))
+                true
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                false
+            }
+        }
+
+        override fun finish() {
+            if (cancelled.get()) return
+            accumulator.finish()
+            journal?.record(VoiceDiagnosticLevel.INFO, "PCM_ACCUMULATOR", "PCM_ACCUMULATOR_FINISHED",
+                "Producer закрыл поток; накопленные PCM-блоки остаются доступны Consumer.",
+                mapOf("traceId" to (traceId ?: ""),
+                    "bufferedSamples" to accumulator.bufferedSamples().toString(),
+                    "bufferedMs" to accumulator.bufferedMs().toString()))
+        }
+
+        override fun cancel() {
+            if (!cancelled.compareAndSet(false, true)) return
+            accumulator.cancel()
+            thread?.interrupt()
+            synchronized(writeLock) {
+                runCatching { track.pause() }
+                runCatching { track.flush() }
+                runCatching { track.stop() }
+            }
+        }
+    }
+
+    private val lock = Any()
+    private val sessionIds = AtomicLong(1L)
+    private var activeSession: Session? = null
+    private var activeStreamSession: StreamSession? = null
+    private var closed = false
+
+    override fun play(
+        audio: VoiceAudio,
+        onCompleted: () -> Unit,
+        onError: (Throwable) -> Unit
+    ) {
+        require(audio.samples.isNotEmpty()) { "Audio samples are empty" }
+        require(audio.sampleRate > 0) { "Audio sample rate must be positive" }
+        stop()
+        synchronized(lock) { check(!closed) { "Audio playback is closed" } }
+
+        val track = createTrack(audio.sampleRate)
+        val session = Session(sessionIds.getAndIncrement(), track)
+        synchronized(lock) {
+            if (closed) {
+                track.release()
+                throw IllegalStateException("Audio playback is closed")
+            }
+            activeSession = session
+        }
+        val worker = Thread({ streamBuffered(session, audio, onCompleted, onError) }, "BRAT-VoicePlayback-${session.id}")
+        session.thread = worker
+        worker.start()
+    }
+
+    override fun beginStream(
+        sampleRate: Int,
+        traceId: String?,
+        onPlaybackStarted: () -> Unit,
+        onCompleted: () -> Unit,
+        onError: (Throwable) -> Unit
+    ): VoiceAudioStream {
+        require(sampleRate > 0) { "Audio sample rate must be positive" }
+        stop()
+        synchronized(lock) { check(!closed) { "Audio playback is closed" } }
+
+        val track = createTrack(sampleRate)
+        val session = StreamSession(
+            sessionIds.getAndIncrement(), track, sampleRate, traceId, journal,
+            onPlaybackStarted, onCompleted, onError
+        )
+        synchronized(lock) {
+            if (closed) {
+                track.release()
+                throw IllegalStateException("Audio playback is closed")
+            }
+            activeStreamSession = session
+        }
+        val worker = Thread({ streamIncremental(session, sampleRate) }, "BRAT-VoiceStream-${session.id}")
+        session.thread = worker
+        worker.start()
+        traceId?.let { trace ->
+            val startThreshold = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                runCatching { track.startThresholdInFrames }.getOrDefault(-1)
+            } else -1
+            journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "AUDIO_OUTPUT_SESSION_OPENED",
+                "Создан реальный AudioTrack streaming session; звук ещё не подтверждён.",
+                mapOf("traceId" to trace, "audioOutputEnabled" to "true",
+                    "audioTrackCreated" to "true", "sampleRate" to sampleRate.toString(),
+                    "bufferSizeInFrames" to track.bufferSizeInFrames.toString(),
+                    "bufferCapacityInFrames" to track.bufferCapacityInFrames.toString(),
+                    "startThresholdInFrames" to startThreshold.toString(),
+                    "accumulatorCapacityMs" to ACCUMULATOR_CAPACITY_MS.toString(),
+                    "startBufferMs" to START_BUFFER_MS.toString()))
+        }
+        return session
+    }
+
+    private fun createTrack(sampleRate: Int): AudioTrack {
+        val minimumBuffer = AudioTrack.getMinBufferSize(
+            sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT
+        )
+        check(minimumBuffer > 0) { "AudioTrack cannot create a Float32 mono stream: $minimumBuffer" }
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .setBufferSizeInBytes(maxOf(minimumBuffer, 8192))
+            .build()
+        check(track.state == AudioTrack.STATE_INITIALIZED) {
+            track.release()
+            "AudioTrack failed to initialize"
+        }
+        return track
+    }
+
+    private fun streamBuffered(
+        session: Session,
+        audio: VoiceAudio,
+        onCompleted: () -> Unit,
+        onError: (Throwable) -> Unit
+    ) {
+        try {
+            session.track.play()
+            val started = System.nanoTime()
+            audio.traceId?.let { trace ->
+                journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "PLAYBACK_STARTED",
+                    "AudioTrack начал воспроизведение", mapOf("traceId" to trace, "sampleCount" to audio.samples.size.toString(), "sampleRate" to audio.sampleRate.toString()))
+            }
+            var offset = 0
+            while (offset < audio.samples.size && !session.cancelled.get()) {
+                val written = synchronized(session.writeLock) {
+                    if (session.cancelled.get()) 0 else session.track.write(
+                        audio.samples, offset, minOf(4096, audio.samples.size - offset), AudioTrack.WRITE_BLOCKING
+                    )
+                }
+                if (session.cancelled.get()) return
+                check(written > 0) { "AudioTrack write failed: $written" }
+                offset += written
+            }
+            if (session.cancelled.get()) return
+            waitForPlaybackHead(session.track, audio.samples.size.toLong()) { session.cancelled.get() }
+            if (!session.cancelled.get()) {
+                audio.traceId?.let { trace ->
+                    journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "PLAYBACK_FINISHED",
+                        "AudioTrack воспроизвёл весь буфер", mapOf("traceId" to trace, "durationMs" to ((System.nanoTime() - started) / 1_000_000L).toString(), "samplesWritten" to offset.toString()))
+                }
+                onCompleted()
+            }
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            if (!session.cancelled.get()) onError(error)
+        } catch (error: Throwable) {
+            if (!session.cancelled.get()) onError(error)
+        } finally {
+            releaseSession(session)
+        }
+    }
+
+    private fun streamIncremental(session: StreamSession, sampleRate: Int) {
+        var started = false
+        var playbackHeadAdvanceRecorded = false
+        try {
+            val startWaitStartedNs = System.nanoTime()
+            val mayStart = session.accumulator.awaitStart(session.safetySensor) { session.cancelled.get() }
+            val startWaitMs = (System.nanoTime() - startWaitStartedNs) / 1_000_000L
+            if (!mayStart || session.cancelled.get()) return
+            session.traceId?.let { trace ->
+                session.journal?.record(VoiceDiagnosticLevel.INFO, "PCM_SAFETY_SENSOR", "PCM_START_PERMITTED",
+                    "Safety Sensor разрешил первоначальный запуск по накопленному PCM-запасу.",
+                    mapOf("traceId" to trace, "startWaitMs" to startWaitMs.toString(),
+                        "bufferedMs" to session.accumulator.bufferedMs().toString(),
+                        "thresholdMs" to START_BUFFER_MS.toString()))
+            }
+            while (!session.cancelled.get()) {
+                val waitStartedNs = System.nanoTime()
+                val queuedChunk = session.accumulator.readNext { session.cancelled.get() } ?: break
+                val queueWaitNs = System.nanoTime() - waitStartedNs
+                if (session.cancelled.get()) return
+                val chunk = queuedChunk.samples
+                val dequeuedAtNs = System.nanoTime()
+                val callbackToDequeueNs = (dequeuedAtNs - queuedChunk.producedAtNs).coerceAtLeast(0L)
+                if (queueWaitNs > 1_000_000L) {
+                    session.queueWaitCount.incrementAndGet()
+                    session.totalQueueWaitNs.addAndGet(queueWaitNs)
+                    session.maxQueueWaitNs.updateAndGet { previous -> maxOf(previous, queueWaitNs) }
+                    session.traceId?.let { trace ->
+                        session.journal?.record(VoiceDiagnosticLevel.WARNING, "AUDIO_QUEUE", "PCM_QUEUE_STARVATION",
+                            "AudioTrack consumer ждал следующий PCM-чанк", mapOf(
+                                "traceId" to trace, "waitMs" to (queueWaitNs / 1_000_000L).toString(),
+                                "bufferedBlocks" to session.accumulator.queuedBlocks().toString(),
+                                "bufferedMs" to session.accumulator.bufferedMs().toString(),
+                                "chunkIndex" to queuedChunk.index.toString(),
+                                "callbackToDequeueMs" to (callbackToDequeueNs / 1_000_000L).toString()
+                            ))
+                    }
+                }
+                if (!started) {
+                    session.track.play()
+                    session.playbackStartedNs.set(System.nanoTime())
+                    started = true
+                    session.traceId?.let { trace ->
+                        journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "AUDIO_TRACK_PLAY_REQUESTED",
+                            "Вызван AudioTrack.play(); фактическое продвижение playback head ещё не подтверждено.",
+                            mapOf("traceId" to trace, "sampleRate" to sampleRate.toString(),
+                                "firstChunkSamples" to chunk.size.toString(),
+                                "startThresholdInFrames" to if (android.os.Build.VERSION.SDK_INT >= 31) runCatching { session.track.startThresholdInFrames }.getOrDefault(-1).toString() else "-1"))
+                    }
+                }
+                val playbackHeadBeforeWrite = Integer.toUnsignedLong(session.track.playbackHeadPosition)
+                val bufferedFramesBeforeWrite = (session.writtenSamples.get() - playbackHeadBeforeWrite).coerceAtLeast(0L)
+                val underrunsBefore = runCatching { session.track.underrunCount }.getOrDefault(-1)
+                if (underrunsBefore >= 0) session.lastObservedUnderruns.compareAndSet(-1, underrunsBefore)
+                val underrunsBaseline = session.lastObservedUnderruns.get().let {
+                    if (it >= 0) it else underrunsBefore
+                }
+                val chunkWriteStartedNs = System.nanoTime()
+                var offset = 0
+                while (offset < chunk.size && !session.cancelled.get()) {
+                    val written = synchronized(session.writeLock) {
+                        if (session.cancelled.get()) 0 else session.track.write(
+                            chunk, offset, chunk.size - offset, AudioTrack.WRITE_BLOCKING
+                        )
+                    }
+                    if (session.cancelled.get()) return
+                    check(written > 0) { "AudioTrack streaming write failed: $written" }
+                    offset += written
+                    session.writtenSamples.addAndGet(written.toLong())
+                }
+                val writeNs = System.nanoTime() - chunkWriteStartedNs
+                val playbackHeadAfterWrite = Integer.toUnsignedLong(session.track.playbackHeadPosition)
+                if (!playbackHeadAdvanceRecorded && playbackHeadAfterWrite > 0L) {
+                    playbackHeadAdvanceRecorded = true
+                    session.onPlaybackStarted()
+                    session.traceId?.let { trace ->
+                        journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "AUDIO_TRACK_PLAYBACK_HEAD_ADVANCED",
+                            "Playback head начал продвигаться; это подтверждает обработку аудиокадров AudioTrack, но не измеряет акустическую громкость у динамика.",
+                            mapOf("traceId" to trace, "playbackHeadFrames" to playbackHeadAfterWrite.toString(),
+                                "elapsedSincePlayRequestMs" to ((System.nanoTime() - session.playbackStartedNs.get()) / 1_000_000L).toString()))
+                    }
+                }
+                val underrunsAfter = runCatching { session.track.underrunCount }.getOrDefault(-1)
+                if (underrunsAfter >= 0) session.lastObservedUnderruns.set(underrunsAfter)
+                session.audioWriteNs.addAndGet(writeNs)
+                session.consumedChunks.incrementAndGet()
+                if (session.journal?.fullDetailEnabled == true) session.traceId?.let { trace ->
+                    val edgeWindow = minOf(sampleRate / 100, chunk.size).coerceAtLeast(1)
+                    var firstSquares = 0.0
+                    var lastSquares = 0.0
+                    var firstPeak = 0.0f
+                    var lastPeak = 0.0f
+                    for (i in 0 until edgeWindow) {
+                        val first = kotlin.math.abs(chunk[i])
+                        val last = kotlin.math.abs(chunk[chunk.size - edgeWindow + i])
+                        firstSquares += first.toDouble() * first.toDouble()
+                        lastSquares += last.toDouble() * last.toDouble()
+                        if (first > firstPeak) firstPeak = first
+                        if (last > lastPeak) lastPeak = last
+                    }
+                    val firstRms = kotlin.math.sqrt(firstSquares / edgeWindow)
+                    val lastRms = kotlin.math.sqrt(lastSquares / edgeWindow)
+                    session.journal?.record(VoiceDiagnosticLevel.DEBUG, "AUDIO_TRACK", "PCM_CHUNK_CONSUMED",
+                        "AudioTrack записал PCM-чанк", mapOf(
+                            "traceId" to trace, "chunkIndex" to queuedChunk.index.toString(),
+                            "samples" to chunk.size.toString(),
+                            "audioDurationMs" to (chunk.size * 1000L / sampleRate).toString(),
+                            "callbackToDequeueMs" to (callbackToDequeueNs / 1_000_000L).toString(),
+                            "queueWaitMs" to (queueWaitNs / 1_000_000L).toString(),
+                            "writeDurationMs" to (writeNs / 1_000_000L).toString(),
+                            "bufferedBlocksAfterRead" to session.accumulator.queuedBlocks().toString(),
+                            "bufferedMsAfterRead" to session.accumulator.bufferedMs().toString(),
+                            "underrunsBefore" to underrunsBefore.toString(),
+                            "underrunsAfter" to underrunsAfter.toString(),
+                            "underrunsDelta" to if (underrunsBaseline >= 0 && underrunsAfter >= underrunsBaseline) (underrunsAfter - underrunsBaseline).toString() else "-1",
+                            "playbackHeadBeforeWriteSamples" to playbackHeadBeforeWrite.toString(),
+                            "bufferedFramesBeforeWrite" to bufferedFramesBeforeWrite.toString(),
+                            "bufferedMsBeforeWrite" to (bufferedFramesBeforeWrite * 1000L / sampleRate).toString(),
+                            "playbackHeadSamples" to playbackHeadAfterWrite.toString(),
+                            "first10msRms" to firstRms.toString(),
+                            "last10msRms" to lastRms.toString(),
+                            "first10msPeak" to firstPeak.toString(),
+                            "last10msPeak" to lastPeak.toString()
+                        ))
+                }
+            }
+            if (session.cancelled.get()) return
+            val totalSamples = session.writtenSamples.get()
+            check(totalSamples > 0L && started) { "Audio stream ended without PCM samples" }
+            waitForPlaybackHead(session.track, totalSamples) { session.cancelled.get() }
+            if (!session.cancelled.get()) {
+                session.traceId?.let { trace ->
+                    journal?.record(VoiceDiagnosticLevel.INFO, "AUDIO_TRACK", "STREAM_PLAYBACK_FINISHED",
+                        "AudioTrack воспроизвёл поток целиком", mapOf(
+                            "traceId" to trace, "sampleCount" to totalSamples.toString(),
+                            "consumedChunks" to session.consumedChunks.get().toString(),
+                            "maxQueueDepth" to session.maxQueueDepth.get().toString(),
+                            "maxAccumulatorBufferedMs" to session.accumulator.maxBufferedMs().toString(),
+                            "queueStarvationCount" to session.queueWaitCount.get().toString(),
+                            "queueWaitTotalMs" to (session.totalQueueWaitNs.get() / 1_000_000L).toString(),
+                            "queueWaitMaxMs" to (session.maxQueueWaitNs.get() / 1_000_000L).toString(),
+                            "producerBackpressureMs" to session.producerBackpressureMs.get().toString(),
+                            "audioWriteTotalMs" to (session.audioWriteNs.get() / 1_000_000L).toString(),
+                            "audioTrackUnderrunCount" to runCatching { session.track.underrunCount }.getOrDefault(-1).toString(),
+                            "playbackElapsedMs" to ((System.nanoTime() - session.playbackStartedNs.get()) / 1_000_000L).toString(),
+                            "playbackHeadSamples" to Integer.toUnsignedLong(session.track.playbackHeadPosition).toString()
+                        ))
+                }
+                session.onCompleted()
+            }
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            if (!session.cancelled.get()) {
+                session.cancel()
+                session.onError(error)
+            }
+        } catch (error: Throwable) {
+            if (!session.cancelled.get()) {
+                session.cancel()
+                session.onError(error)
+            }
+        } finally {
+            releaseStreamSession(session)
+        }
+    }
+
+    private fun waitForPlaybackHead(track: AudioTrack, expectedSamples: Long, cancelled: () -> Boolean) {
+        val startedAtNs = System.nanoTime()
+        val expectedDurationMs = expectedSamples * 1000L / track.sampleRate
+        val timeoutMs = (expectedDurationMs + PLAYBACK_HEAD_TIMEOUT_MARGIN_MS).coerceAtLeast(PLAYBACK_HEAD_TIMEOUT_MIN_MS)
+        while (!cancelled()) {
+            val played = Integer.toUnsignedLong(track.playbackHeadPosition)
+            if (played >= expectedSamples) return
+            val elapsedMs = (System.nanoTime() - startedAtNs) / 1_000_000L
+            check(elapsedMs < timeoutMs) {
+                "AudioTrack playback head timeout: played=$played expected=$expectedSamples elapsedMs=$elapsedMs timeoutMs=$timeoutMs"
+            }
+            Thread.sleep(5L)
+        }
+    }
+
+    override fun stop() {
+        val buffered: Session?
+        val streaming: StreamSession?
+        synchronized(lock) {
+            buffered = activeSession
+            streaming = activeStreamSession
+            activeSession = null
+            activeStreamSession = null
+            buffered?.cancelled?.set(true)
+        }
+        buffered?.let { session ->
+            session.thread?.interrupt()
+            synchronized(session.writeLock) {
+                runCatching { session.track.pause() }
+                runCatching { session.track.flush() }
+                runCatching { session.track.stop() }
+            }
+            releaseSession(session)
+        }
+        streaming?.let { session ->
+            session.cancel()
+            releaseStreamSession(session)
+        }
+    }
+
+    override fun release() {
+        synchronized(lock) {
+            if (closed) return
+            closed = true
+        }
+        stop()
+    }
+
+    private fun releaseSession(session: Session) {
+        if (session.released.compareAndSet(false, true)) runCatching { session.track.release() }
+        synchronized(lock) { if (activeSession === session) activeSession = null }
+    }
+
+    private fun releaseStreamSession(session: StreamSession) {
+        if (session.released.compareAndSet(false, true)) runCatching { session.track.release() }
+        synchronized(lock) { if (activeStreamSession === session) activeStreamSession = null }
+    }
+
+    private companion object {
+        const val ACCUMULATOR_CAPACITY_MS = 2500
+        const val START_BUFFER_MS = 400
+        const val PLAYBACK_HEAD_TIMEOUT_MARGIN_MS = 5000L
+        const val PLAYBACK_HEAD_TIMEOUT_MIN_MS = 10000L
+    }
+}
