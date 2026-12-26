@@ -206,3 +206,25 @@ GPU test gate: подтвердить backend init на Mali-G720, фактич�
 - Предварительный аудит технологий: [docs/comprehensive-audit-2026-12-22](https://github.com/artemdavinchi-ai/BRAT-AI/tree/docs/comprehensive-audit-2026-12-22/docs/audits). При конфликте использовать более поздние исправления в этом Atlas и Engineering History.
 - Сохранённый baseline archive содержит большой JSONL, но его старый паспорт ошибочно называет 83933af legacy DAC F32. Не повторять эту маркировку.
 
+
+
+## 13. THERMAL — clean F32 thermal test, 2026-12-26
+
+| ID | Проверка | Результат / статус |
+|---|---|---|
+| THERMAL-01 | Clean F32 на горячем POCO X7 Pro | **Пользователь подтвердил регрессию производительности** при температуре устройства около 44 °C. Пользователь отмечает, что при таком нагреве хуже работает весь телефон, не только BRAT; вероятна системная термальная деградация/ограничение частот, но конкретный механизм не доказан журналом. 44 °C — наблюдавшееся условие, не универсальный порог. |
+| THERMAL-02 | SnakeBeta при высокой температуре | Пользователь подтверждает, что дополнительной SB-регрессии на горячем устройстве не наблюдалось. Сырые данные неоднозначны: FULL-блок показывает SB ON медленнее OFF, SUMMARY-блок — наоборот; порядок блоков не counterbalanced. Не объявлять причинную нейтральность SB статистически доказанной. |
+
+### Зафиксированные данные горячего теста
+
+- Сборка: versionCode 1148 / `0.3.5.10.6`; успешный Voice CI #481, run `51868999792`; build head `14e9336043fadc1efbae29e6ba75e3e934060348`.
+- POCO X7 Pro Global / rodin / MT6899 / Android 17 API 37; Qwen3-TTS 0.6B CustomVoice Q4_K_M; 4 потока; speaker Ryan; seed 42; один и тот же русский тестовый текст; streaming.
+- Пользователь сообщил температуру около 44 °C. В JSONL нет термальных sensor/frequency/throttle событий: температура является пользовательским наблюдением, не телеметрией файла.
+- 20 syntheses: FULL/SB OFF 5, FULL/SB ON 5, SUMMARY/SB ON 5, SUMMARY/SB OFF 5.
+- App RTF mean/median: FULL OFF 2.3050/2.289; FULL ON 2.5522/2.609; SUMMARY ON 2.7868/2.748; SUMMARY OFF 2.9506/2.965.
+- Объединённое среднее SB ON 2.6695 против OFF 2.6278 (разница около 1.6%), но сравнение смешивает FULL/SUMMARY и последовательность блоков; оно не изолирует SB.
+- Все 20 playback завершились; зарегистрировано 100 PCM queue-starvation событий и по 5 starvation/AudioTrack underruns на каждый playback. Это отдельные метрики непрерывности, не доказательство причины RTF-регрессии.
+- Этот горячий прогон не использовать как normal-temperature clean F32 baseline.
+
+Полный паспорт, расчёты и ограничения: [thermal test report](https://github.com/artemdavinchi-ai/BRAT-AI/blob/experiment/sb-cross-baseline-clean-1145-2026-12-26/docs/activity/thermal-test-clean-f32-44c-2026-12-26.md). Первичный журнал: [Claer build thermic.jsonl](https://github.com/artemdavinchi-ai/BRAT-AI/blob/main/scrin/Claer%20build%20thermic.jsonl).
+
