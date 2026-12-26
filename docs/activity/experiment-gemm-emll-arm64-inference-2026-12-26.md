@@ -90,3 +90,14 @@
 > fix(gemm): force EMLL serial mode on Android
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T00:49:03+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`0eec103`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/0eec1038f5f89f202ad8ba7175d6175e03a32eff)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> chore(release): bump EMLL runtime fix to 1156
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
