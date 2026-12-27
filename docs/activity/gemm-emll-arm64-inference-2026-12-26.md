@@ -76,3 +76,39 @@ If no useful runtime hits occur, do not claim GEMM integration has accelerated Q
 - Exact EMLL v1.0 source pin: `3eb5882d95e79358253bb2acad055eae20e16ec9`.
 - Shape guards: `5c749417cc2470d03ed8858debdfc6ee58da036f`.
 
+
+
+## 7. Checkpoint — 2026-12-27 03:49 +03:00
+
+### Runtime correctness finding
+
+- EMLL run #581 (commit `49a09411`, app 1156) confirmed that EMLL was active: 3,940 SGEMM dispatches across five syntheses, 788 per synthesis.
+- All five syntheses produced 124,800 PCM samples (5.20 s / 65 frames), while the known-good F32/B2 reference produces 90,240 samples (3.76 s). Voice/utterance trajectory differed. This is a correctness failure; the RTF figures from this run are not accepted as a performance result.
+- Playback underruns/queue starvation are separate playback observations and do not explain the extra PCM samples. Do not truncate PCM to conceal the divergence.
+- Working hypothesis remains an incorrect GGML↔EMLL layout/packing/batch/stride mapping or related adapter semantic mismatch. It is not yet proven which operation first diverges.
+
+### Diagnostic journal correction
+
+- The first diagnostic implementation added a full scalar F32 recomputation of every output element after each EMLL SGEMM. This was not passive logging and caused severe diagnostic overhead. It must not be used for performance or normal voice tests.
+- A later intermediate version reduced this to a sampled calculation, but that is still extra computation and is not part of the agreed passive journal.
+- Current intended journal is observation-only: record the executed MUL_MAT node, tensor names/types/shapes, all source/destination strides, pointers, batch mapping, M/N/K, worker partition, layout flags and EMLL thread mode. It must not calculate or modify tensor values.
+- The latest passive-journal source attempt is commit `63e49dbd5559fc8ec18ca6d6267858bbd8548b3e`. Its formatting correction was committed, but CI #597 failed during native compilation. No APK artifact was produced; this commit is not installable.
+
+### CI #597 result
+
+- Workflow: [BRAT Voice System CI #597](https://github.com/artemdavinchi-ai/BRAT-AI/actions/runs/52022030632)
+- Commit: `63e49dbd5559fc8ec18ca6d6267858bbd8548b3e`
+- Result: **failure** at “Run JVM unit tests and assemble signed Release APK”; artifact upload skipped.
+- Compiler reports nested function definitions at lines 1772, 1821, 1833 and 1878, plus unmatched closing braces. The first unmatched opening brace is in the injected EMLL dispatch block around generated `ggml-cpu.c:1470`. This indicates the passive-journal replacement left the generated C control-flow block unbalanced.
+- The failure is a source/patch-structure error, not an Android SDK setup or signing failure. Fix the injected block boundaries before another build.
+
+### Next session — first priorities
+
+1. Repair the brace/control-flow structure in `apply_gemm_emll.cmake`; inspect the complete generated dispatch block, not just the log format.
+2. Keep the logger strictly passive. No scalar reference, sampled dot product, tensor hashing or full-buffer scan.
+3. Build once via the branch's push-triggered Voice CI; verify the signed APK artifact before asking for device testing.
+4. Run one controlled synthesis and export the compact journal.
+5. Add the same passive operation journal to the clean F32 baseline and compare operation sequence, shapes, strides, batch mapping and dispatch coverage to locate the first suspicious mapping.
+6. Only after mathematical correctness and 90,240-sample output are restored should performance be evaluated.
+
+No new checkpoint/document was created; this section updates the existing activity passport.
