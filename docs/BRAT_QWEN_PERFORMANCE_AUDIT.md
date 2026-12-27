@@ -97,3 +97,16 @@ Interpretation: core routing is not the measured bottleneck in this trace. The m
 ## Current conclusion
 
 The strongest confirmed architectural loss is the buffered JNI/runtime contract, which prevents early playback and forces a complete waveform copy. The strongest compute candidates are CPU thread selection and ARM kernel/build configuration. The largest unknowns are per-stage compute cost, cold-vs-warm initialization, thermal behavior, memory bandwidth, and whether Vulkan helps on this device. These unknowns are explicitly instrumented in the optimization package rather than guessed.
+
+
+## EMLL correctness investigation checkpoint — 2026-12-27
+
+This is a correctness/diagnostics investigation, not a performance optimization result.
+
+- The EMLL path was active in five controlled synthesis runs (3,940 SGEMM calls total; 788 per synthesis), but each output contained 124,800 PCM samples (5.20 s / 65 frames) instead of the known-good 90,240 samples (3.76 s). The voice/utterance trajectory also changed.
+- Do not interpret the faster reported RTF as an accepted win: output equivalence failed. Do not trim the waveform; the extra frames originate upstream in the autoregressive generation trajectory.
+- The leading hypothesis is a semantic mismatch in the GGML-to-EMLL matrix mapping (layout/packing, strides, batch addressing, offsets or partitioning). The exact first divergent operation remains unknown.
+- A diagnostic implementation that recomputed every output dot product after EMLL was an implementation mistake: it duplicated substantial matrix work and made synthesis extremely slow. A sampled scalar calculation is also outside the passive-journal requirement.
+- The required journal is observation-only. It records operations and already-available metadata (tensor names/types/shapes, strides, pointers, batch mapping, M/N/K, worker partition and EMLL flags) and must not read/scan tensor contents, hash buffers, recompute outputs or alter production results.
+- CI #597 for commit `63e49dbd5559fc8ec18ca6d6267858bbd8548b3e` failed in native compilation because the injected C block has unbalanced braces. No signed APK artifact exists for that commit. See the existing EMLL activity passport for the compiler failure and next-session plan.
+- Next: repair block structure, build through the push workflow, collect one compact EMLL journal, then add the same passive journal to the clean F32 baseline. Compare traces to find the first suspicious operation. Performance testing stays frozen until the output returns to 90,240 samples with the expected voice.
