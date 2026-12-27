@@ -156,3 +156,14 @@
 > Fix passive EMLL journal record formatting
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-27T03:49:33+03:00
+
+- **Branch:** `experiment/gemm-emll-arm64-inference-2026-12-26`
+- **Commit:** [`af628a1`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/af628a18d40b0b65e357ae9c4f9eeacb1d8659df)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> docs(audit): record EMLL correctness checkpoint
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
