@@ -24,3 +24,14 @@
 > Add Lumi & Neya chapter 0.1 prequel webtoon script
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-30T00:58:31+03:00
+
+- **Branch:** `archive/lumi-neyа-chat-2026-12-29`
+- **Commit:** [`f2fbc74`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/f2fbc74c985169f1b9d4ff30740c0937579e2f53)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add standalone Afghanistan prologue for Lumi & Neya webtoon
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
