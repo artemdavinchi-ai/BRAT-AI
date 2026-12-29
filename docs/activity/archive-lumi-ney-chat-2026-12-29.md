@@ -13,3 +13,14 @@
 > Add readable chronological Lumi conversation archive
 
 - **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
+
+## 2026-12-30T00:57:22+03:00
+
+- **Branch:** `archive/lumi-neyа-chat-2026-12-29`
+- **Commit:** [`995a82e`](https://github.com/artemdavinchi-ai/BRAT-AI/commit/995a82edfc39c60c1b8e48ccb6c69acc3fb412ea)
+- **Author:** artemdavinchi-ai
+- **Change:**
+
+> Add Lumi & Neya chapter 0.1 prequel webtoon script
+
+- **Repository:** https://github.com/artemdavinchi-ai/BRAT-AI
