@@ -1,0 +1,320 @@
+BRAT AI — GENERAL TECHNICAL REPORT 2026
+========================================
+Repository: artemdavinci-ai/BRAT-AI
+Report date: 2026-12-31
+Report branch: General-Report-2026
+Report file: GENERAL_REPORT_2026.txt
+Package: com.bratai.assistant
+
+PURPOSE AND SCOPE
+-----------------
+This report consolidates the BRAT AI development history from the earliest documented project foundation through 2026-12-31. It covers implemented application features, architecture, voice-runtime work, experiments, automation, measured results, failures, and the current technical state.
+
+Important evidence rule: this is a consolidated engineering history, not a claim that every individual Git commit has been reproduced line by line. The repository has many experimental and checkpoint branches; some early work is recorded in project documentation and development history rather than a single linear main-branch history. A result is called verified only where a build, device check, CI record, or user-confirmed test is known. Planned work and hypotheses are explicitly marked as such.
+
+1. PROJECT ORIGIN AND PRODUCT DIRECTION
+---------------------------------------
+BRAT AI began as a personal Android assistant project. The long-term goal is a phone-resident assistant that can understand spoken requests, operate phone applications, retain useful user context, speak naturally, and gradually move more of its intelligence and voice processing onto the device.
+
+The project evolved through several layers:
+- an Android application and command-execution foundation;
+- voice input and spoken output;
+- local persistent memory;
+- app and media controls;
+- GitHub Actions and Telegram-based development operations;
+- a native Qwen3-TTS voice runtime;
+- sustained CPU/GGML optimization and correctness research;
+- future visual/orb and character-facing presentation work.
+
+The product is intended to become local-first. This is an architectural direction, not a claim that every current feature already runs locally. The initial Android SpeechRecognizer and Android TextToSpeech path was a practical prototype; the later Qwen native runtime is a separate, more advanced voice-generation track.
+
+2. ANDROID APPLICATION FOUNDATION
+---------------------------------
+The Android application uses package com.bratai.assistant. The established build configuration is compile/target SDK 36 with minSdk 26; later device work has also been carried out on Android 17 / API 37.
+
+The first application layer established:
+- a user-triggered "Говорить" control using Android SpeechRecognizer;
+- spoken responses through Android TextToSpeech;
+- rule-based command parsing and dispatch;
+- app launching through a shared OpenApp mechanism;
+- media transport through Android media key events;
+- basic time queries, repeat-previous-phrase handling, and clarification for ambiguous music intent.
+
+Verified app-launch targets included Telegram and Spotify. TikTok launch support was added and manually checked on-device in build 120. Media actions included play/resume, pause, next, previous, and stop. Compatibility depends on the active media application; Spotify was used for verification.
+
+The application was not yet a general-purpose conversational LLM at this stage. Command understanding was rule-based. Always-on wake-word activation, general notification reading, message sending, phone-call actions, YouTube search/playback, weather, and full wearable integration remained future directions rather than verified capabilities.
+
+3. LOCAL MEMORY AND EARLY BUILD MILESTONES
+-----------------------------------------
+A simple persistent memory layer was added using Android SharedPreferences, with components for extracting, storing, and querying user facts.
+
+Build 103 is the key verified memory milestone: stored facts survived an application restart. The implementation was intentionally simple and local. Rich relational memory, robust pronoun resolution, and deeper contextual follow-up remained development priorities.
+
+Other documented milestones:
+- Build 111: GitHub Actions build reports were successfully delivered to the Telegram progress topic.
+- Build 120: TikTok voice-launch support was added and manually verified on the device.
+- The project also developed handling for simple time questions, repeat-last-phrase behavior, and clarification when a music request was ambiguous.
+
+4. GITHUB, CI, TELEGRAM AND DEVELOPMENT OPERATIONS
+--------------------------------------------------
+GitHub Actions became the main Android build and validation mechanism. The workflow supports Android unit tests and signed Release APK assembly. The project also developed operational automation around repository activity and developer communications.
+
+Documented automation includes:
+- build notifications sent to a Telegram development/progress forum topic;
+- per-branch activity journaling;
+- GitHub PR/issue event journaling (the real-event behavior was still marked as needing an end-to-end event test in the 2026-12-01 project status);
+- a Telegram editorial publication workflow using repository-stored text and image assets while preserving paragraph breaks;
+- a release-publication workflow intended to validate a successful build, obtain its APK artifact, create a GitHub Release, and send the APK and release notes to Telegram.
+
+The release-publication workflow was documented as implemented but not yet verified end-to-end in the 2026-12-01 project status. Do not treat implementation as proof of successful production execution.
+
+The project has used many branches for baselines, diagnostics, recovery, optimization, and feature work. The report branch is a documentation-only consolidation branch. It does not merge experimental code into main and does not change application behavior.
+
+5. TRANSITION TO NATIVE QWEN3-TTS
+---------------------------------
+The project later moved beyond Android TextToSpeech toward a native Qwen3-TTS runtime.
+
+Current model context:
+- Qwen3-TTS 0.6B CustomVoice;
+- quantization: Q4_K_M;
+- application/runtime label: qwen3-tts-0.6b-customvoice-q4-k-m;
+- voices available in the runtime include serena, vivian, uncle_fu, ryan, aiden, ono_anna, sohee, eric, and dylan.
+
+The target device used for optimization is POCO X7 Pro Global (rodin / 2412DPC0AG), MediaTek Dimensity 8400-Ultra (MT6899), Android 17 API 37, eight CPU cores, Mali-G720 MC7, without root access.
+
+The desired behavior is streaming speech generation with stable chunk delivery and no stutter. A buffered/non-streaming route was rejected for long texts because it caused poor responsiveness and device instability. The project uses a streaming architecture and evaluates first-audio latency, chunk timing, native/app RTF, stage timings, PCM shape, and playback stability separately.
+
+The early wake demonstration used a power-button hold of roughly half a second, routed through GPTWake/MacroDroid, then a short greeting and Android speech recognition/TTS. Telegram and Spotify commands were also part of the early interaction foundation. Local STT/TTS is a longer-term goal; the initial SpeechRecognizer path should not be misrepresented as fully offline.
+
+6. NATIVE PERFORMANCE BASELINES AND MEASUREMENT PRACTICE
+--------------------------------------------------------
+Voice optimization became a measured engineering program rather than ad hoc tuning.
+
+The device is resource-constrained: the Java heap was reported as 256 MB, while native model/runtime memory is much larger. Model loading was measured at roughly 3.5–4.1 seconds in different runs, with native/PSS growth around 2 GB. These figures are observations from specific runs, not universal constants.
+
+The project tracks:
+- model load and release time;
+- native and app-level RTF;
+- time to first audio / first chunk;
+- chunk intervals and durations;
+- Talker, CodePredictor, Codec/DAC stage timings;
+- PCM sample count and generated frame count;
+- AudioTrack queue behavior and underruns;
+- thermal state and repeat-run variance.
+
+The AudioTrack start threshold was reduced from 600 ms to 400 ms and then frozen. Playback behavior is tracked separately from PCM production. A playback underrun is not automatically a model-generation defect, and a wrong generated PCM length is not to be hidden by trimming the audio.
+
+The default optimization configuration settled on four threads. Eight-thread tests are reserved for a specific hypothesis because previous work showed that more threads could lose to contention and thermal throttling. One observed scheduler arrangement kept Talker work on cores 0–3 and Codec work on cores 4–7; overlapping both workloads on the same cores caused throttling in the tested setup.
+
+The project adopted strict experiment discipline:
+- one technology or one code change per experiment;
+- fixed baseline and equivalent conditions;
+- repeated runs rather than a single best-case sample;
+- raw logs retained;
+- exact source SHA, build number, device, model, text, settings and thermal conditions recorded;
+- mean, median and spread reported;
+- checkpoints and audit history updated in existing documents.
+
+Optimization categories used in the project include MATH, CPU, PIPE, MODEL, GPU, AUDIO, DIAG and IDEA. The current EMLL phase is a mathematical-correctness investigation, not a performance contest.
+
+7. F32 BASELINE AND VOICE OPTIMIZATION EXPERIMENTS
+--------------------------------------------------
+The clean F32 arithmetic ancestry identified for the Talker optimization work is:
+78fd4dbc32362285a06e9f43ac4b229369c0423.
+
+A documented best candidate associated with CI #200 reported:
+- Native RTF: 2.217;
+- App RTF: 2.235;
+- first chunk: 509 ms.
+
+This is the project's historically cited performance reference. It must not be conflated with later per-stage TalkerDecode values or with results from different utterance lengths and test conditions.
+
+A practical clean F32 foundation was subsequently combined with permanent FULL/SUMMARY diagnostic journal infrastructure and a final dump path. The diagnostics were intended to make experiments auditable without changing the model's arithmetic.
+
+The project explored CPU scheduling, affinity, ARM instructions, quantization and native execution paths. Some experiments were useful for diagnosis but did not produce a stable improvement over the accepted baseline. A prior ARM F16xF32 vector-dot experiment was tested independently and did not show a stable gain; one comparison was about 5.6% slower. It was parked rather than repeatedly retested as a standalone optimization.
+
+8. DAC / CODEC EXPERIMENTS
+--------------------------
+The DAC/Codec path was investigated because it accounts for a large portion of the voice-generation computation.
+
+The project explored:
+- Q8_0 DAC weights and convolution handling;
+- F16 DAC weights with F32 computation;
+- broader F16 data/weight paths;
+- SnakeBeta-related toggles;
+- convolution lowering and alternative matrix-multiplication paths.
+
+The Q8_0 work exposed important correctness requirements: 32-element quantization blocks, non-multiple kernel/input-channel combinations, bias, LayerNorm and SnakeBeta all need correct treatment. Replacing a direct convolution path with im2col plus matrix multiplication caused a crash in an early attempt. The goal of eventually covering all 26 DAC convolutions with Q8 was not considered achieved.
+
+F16 experiments also showed that storage format and arithmetic path must be distinguished. A weight-only F16 representation inside an F32 computation tunnel is not the same experiment as a full F16×F16 path. A later full F16 route crashed during synthesis in ggml_compute_forward_mul_mat. Another F16xF16 test showed 26 CONV_2D operations taking roughly 1052–1173 ms, around 85% of the measured graph in that run.
+
+The official conservative decision was to preserve the known-good F32 DAC arithmetic as the reference. F16 storage-only variants could be considered only if they did not regress correctness or performance. Conversion-heavy or full-F16 routes were not accepted merely because they reduced storage.
+
+9. TALKER GATE-UP OPTIMIZATION
+------------------------------
+The Talker Gate-Up work was split into independent experimental groups, with the shared F32 arithmetic ancestor kept as the comparison reference.
+
+Group A:
+- packed Gate and Up weights;
+- one combined MUL_MAT;
+- zero-copy views;
+- stock ggml_swiglu_split.
+The measured result did not establish a performance win; one recorded comparison showed about +2.66 ms / +0.22% in TalkerDecode.
+
+Group B:
+- deeper Gate-Up plus SwiGLU fused epilogue.
+A custom paired ARM Q4_K/Q8_K receiver changed voice/PCM frame shape, and numerical equivalence was not established. That receiver was rejected for reuse.
+
+Group B2 conservative hybrid:
+- packed Gate-Up weights;
+- one combined ggml_mul_mat;
+- zero-copy views;
+- stock SwiGLU;
+- no custom paired ARM receiver.
+
+B2 was validated with ten syntheses. The expected 90,240 PCM samples (24 kHz, 3.76 seconds) and eight chunks were preserved, and the original Ryan voice returned. Mean/median RTF was recorded as 2.0348 / 2.0245, with TalkerDecode around 1184.08 ms. The corresponding base comparison was mean/median 2.0214 / 2.005, TalkerDecode around 1195.02 ms. These measurements did not prove a whole-session performance win. B2 is a safe graph/voice reference, not a claimed acceleration.
+
+10. TECHNOLOGY ROADMAP: GEMM, MUL_MAT, KLEIDIAI, ARM
+---------------------------------------------------
+The agreed technology investigation order is:
+1) Gate-Up;
+2) GEMM;
+3) GGML MUL_MAT;
+4) KleidiAI;
+5) ARM DotProd / SDOT.
+
+GEMM and MUL_MAT are two independent external technology directions. Each must be inspected for source, license, Android ARM support, data types, matrix shapes, integration point and numerical behavior, then integrated and tested independently. Pair combinations are considered only after standalone evaluations. KleidiAI and ARM DotProd/SDOT follow. No NEON 4×4 microkernel was part of the agreed roadmap.
+
+The pinned runtime context includes Qwen runtime commit f7e9ad57e01b2fb6a3f55785d683e09a19cc0153 and GGML submodule commit 9b044a1dabb929ba14444fab3fdff5ddebe067ee9. The relevant GGML CPU operation is ggml_compute_forward_mul_mat in ggml-cpu.c, with backend dispatch also involving ggml_cpu_extra_compute_forward in ggml-cpu.cpp.
+
+11. EMLL GEMM INTEGRATION
+-------------------------
+EMLL (Edge Machine Learning Library) was selected as an experimental ARM GEMM candidate:
+- upstream: netease-youdao/EMLL;
+- v1.0 source commit: 4ceb69587acfad44ca29ebd1d5a00482f1ffd85;
+- license: Apache-2.0;
+- static AArch64 library with Android/NDK support;
+- F32 SGEMM and other F16/int8 paths;
+- no direct GGML Q4_K/Q5_K/Q6_K dot-product implementation.
+
+The integration was deliberately limited to eligible F32 MUL_MAT operations. The model's Q4_K_M tensors are not globally converted to F32, so EMLL does not replace the quantized Talker or Code Predictor kernels. It can only route compatible F32×F32 operations.
+
+The EMLL API uses:
+sgemm(a_rowmajor, b_rowmajor, A, B, C, M, N, K, beta, num_threads)
+
+The documented GGML storage mapping for the contiguous compatible case is:
+- src0 storage [K,M] maps to logical A[M,K] in row-major form;
+- src1 storage [K,N] maps to logical B[K,N] in column-major form;
+- dst[M,N] is stored with its first dimension contiguous, matching column-major C.
+
+The adapter therefore used a_rowmajor=1 and b_rowmajor=0. This source-level mapping is not by itself proof of full runtime equivalence. Strides, batches, broadcast, offsets, scaling, worker synchronization and every eligible shape still require validation. The mathematical identity C^T = B^T A^T was discussed as a possible way to reason about layout stitching; it must not be claimed as the implemented adapter mechanism unless confirmed by source inspection.
+
+The initial EMLL integration used a narrow fail-closed dispatch inside ggml_compute_forward_mul_mat, with shape/layout checks and a fallback to stock GGML for unsupported cases. EMLL was pinned and built as a static library. An Android packaging failure occurred because an upstream OpenMP probe selected an OpenMP dependency while libomp.so was not packaged. The build was corrected by disabling EMLL's own OpenMP threadpool path so GGML retained ownership of the worker threads; this avoided adding an unresolved libomp runtime.
+
+12. EMLL RUNTIME RESULTS AND CORRECTNESS FAILURE
+------------------------------------------------
+Build 1156 / version 0.3.5.11.6 was used for EMLL runtime validation. A recorded workflow run #574 used metadata SHA f150d20c918b521eb99bfc6f4fcdc3f0c4675fed.
+
+In the recorded run:
+- EMLL self-test reported PASS;
+- 788 EMLL calls occurred per synthesis;
+- 3,152 calls occurred across four syntheses;
+- RTF values were 1.743, 1.527, 1.588 and 1.603 (mean 1.61525; median approximately 1.5955);
+- each synthesis produced 124,800 PCM samples, 5.20 seconds, 65 frames.
+
+The known-good F32/B2 reference produces 90,240 samples, 3.76 seconds, 8 chunks. The EMLL output therefore had a different and longer generation trajectory (+38.3% samples). The user also heard a substantial voice change. This is a correctness failure, not a harmless playback tail. Do not truncate PCM to conceal it.
+
+A later run #581 confirmed EMLL activity with 3,940 calls across five syntheses, again 788 per synthesis. All five outputs remained 124,800 samples. The logged RTF mean was about 1.5848 and median about 1.560, but these figures are not accepted as a performance result because the generated trajectory was not equivalent to the baseline. Playback underruns and queue starvation were separately observed and do not explain the extra generated samples.
+
+The leading hypothesis is a mathematical or semantic mismatch in the GGML↔EMLL adapter: layout, packing, batch/stride mapping, offsets or related MUL_MAT semantics. The first divergent operation has not yet been identified. No single cause has been proven.
+
+13. DIAGNOSTIC JOURNAL: FAILED AND CORRECTED APPROACHES
+------------------------------------------------------
+The EMLL correctness investigation required an operation-by-operation journal.
+
+An early diagnostic attempt recomputed every output element using scalar F32 dot products after each EMLL SGEMM call. It duplicated essentially all MUL_MAT work and caused severe diagnostic slowdown (a synthesis reportedly took around 40 seconds). This was not passive logging and must not be used for performance testing.
+
+A later sampled scalar calculation still performed extra math and was also rejected. The user clarified that the journal must only record what happened, without recalculating, scanning or modifying tensor values.
+
+The intended passive [BRAT_EMLL_OP] record includes:
+- operation/backend/kernel and data types;
+- tensor names and complete shapes;
+- M/N/K and batch count/mapping;
+- src0/src1/dst strides;
+- pointer addresses;
+- worker count and worker partition;
+- layout flags, beta, EMLL thread count;
+- contiguity and reference-mode flags.
+
+The logger must not read tensor contents, compute reference outputs, hash buffers or scan data. A matching passive journal is also required in the clean F32 baseline so the first operation-level divergence can be located by comparing event order, shapes, strides, batches and dispatch.
+
+The latest recorded passive-journal source attempt was commit 63e49dbd5559fc8ec18ca6d6267858bbd8548b3e. CI #597 (run ID 52022030632) failed during native compilation. The injected EMLL dispatch block had unbalanced braces, leading to nested-function compiler errors and unmatched closing braces in generated ggml-cpu.c. No APK artifact was produced. This is a source/patch-structure failure, not a signing or Android SDK failure.
+
+The EMLL activity passport in docs/activity/gemm-emll-arm64-inference-2026-12-26.md records the integration, runtime findings, journal corrections and CI #597 failure. The branch's final current head should be checked independently before any further code work; the report does not assume that the failed commit is necessarily the branch's latest documentation-only head.
+
+14. VISUAL, CHARACTER AND PRESENTATION DIRECTION
+------------------------------------------------
+BRAT's wider product direction includes a visual orb and a character-facing presentation layer. The project has explored graphics foundations, GPU geometry, a glass-style interface, organic visual prototypes and rendering benchmarks in separate feature/spike branches. These are exploratory foundations, not proof of a completed production visual assistant.
+
+"Queen" has been used as a future BRAT character/voice and as a Telegram-facing development narrator for progress, problems and future plans. A HeyGen avatar video was successfully produced and uploaded to GitHub issue #17 after compression to approximately 4.5 MB. This is a communications/presentation experiment, separate from the Qwen TTS runtime work. The Qwen voice option named serena/SIRENA is a distinct concept and should not be conflated with the avatar project.
+
+15. CURRENT ENGINEERING RULES AND ACCEPTANCE CRITERIA
+-----------------------------------------------------
+The following rules govern future work:
+- one technology or one change per experiment;
+- compare against a fixed, known-good baseline;
+- use repeated runs under equivalent conditions;
+- preserve raw logs and record exact commit/build/device/model/settings;
+- keep the default thread count at four unless a specific hypothesis justifies otherwise;
+- keep the AudioTrack threshold at 400 ms unless a separately approved audio experiment changes it;
+- distinguish PCM generation correctness from playback behavior;
+- do not claim a speedup from a non-equivalent utterance or PCM trajectory;
+- do not claim a CI build or APK artifact exists without verifying the actual run and artifact;
+- update existing state/audit/activity documents rather than creating duplicate checkpoint documents;
+- maintain one coherent repository history and avoid unnecessary branches or PR workflow;
+- do not reintroduce the removed ARM F16xF32 runtime switch;
+- preserve the clean F32 DAC arithmetic as the correctness reference;
+- do not reuse the rejected custom Group B paired ARM receiver;
+- do not invent a NEON 4×4 microkernel as part of the agreed roadmap.
+
+16. STATE AS OF 2026-12-31
+--------------------------
+Verified or documented foundation:
+- Android assistant app with user-triggered speech input, spoken output, rule-based commands, app launch and media controls;
+- local SharedPreferences memory tested across restart in build 103;
+- Telegram build notifications verified in build 111;
+- TikTok launch verified in build 120;
+- GitHub Actions Android unit-test and signed Release APK pipeline;
+- native Qwen3-TTS 0.6B CustomVoice Q4_K_M integration and a substantial performance/diagnostic history;
+- clean F32 arithmetic reference and multiple recorded voice optimization experiments;
+- conservative Gate-Up B2 graph path with correct 90,240-sample output in its ten-synthesis validation;
+- EMLL F32 GEMM experiment with real runtime dispatch, but not accepted due to changed generation trajectory.
+
+Open work:
+1. Repair the passive EMLL journal injection's C brace/control-flow structure.
+2. Build the corrected passive logger and verify the signed artifact before device installation.
+3. Run a controlled EMLL synthesis and capture the passive operation journal.
+4. Add the same passive journal to the clean F32 baseline.
+5. Compare the first differing MUL_MAT operation and inspect exact dimensions, strides, batch mapping, layout, scaling and synchronization semantics.
+6. Restore mathematical/voice/PCM equivalence (90,240 samples for the established reference utterance) before any EMLL performance benchmarking.
+7. Only after correctness is restored, evaluate GEMM performance with repeated equivalent tests.
+8. Continue the agreed independent technology sequence: GEMM, GGML MUL_MAT, KleidiAI, ARM DotProd/SDOT, followed by pair combinations only after standalone tests.
+
+17. SOURCE AND REFERENCE ANCHORS
+-------------------------------
+Repository: https://github.com/artemdavinchi-ai/BRAT-AI
+Main branch reference recorded in the project audit: fd9d746e1549c5081d03a5936a812ccd512219c9 (2026-12-29).
+Common F32 arithmetic ancestor: 78fd4dbc32362285a06e9f43ac4b229369c0423.
+Qwen runtime pin: f7e9ad57e01b2fb6a3f55785d683e09a19cc0153.
+GGML submodule pin: 9b044a1dabb929ba14444fab3fdff5ddebe067ee9.
+EMLL source pin: 4ceb69587acfad44ca29ebd1d5a00482f1ffd85.
+B2 branch: optimization/talker-gate-up-b2-golden-f32-2026-12-26.
+EMLL branch: experiment/gemm-emll-arm64-inference-2026-12-26.
+EMLL passive journal source attempt: 63e49dbd5559fc8ec18ca6d6267858bbd8548b3e.
+CI #597: https://github.com/artemdavinchi-ai/BRAT-AI/actions/runs/52022030632.
+Project status document: docs/PROJECT.md.
+EMLL activity passport: docs/activity/gemm-emll-arm64-inference-2026-12-26.md.
+
+END OF REPORT
+==============
+This report is intended as a compact, durable technical overview. It preserves the major development stages, verified milestones, important failed experiments, measured reference points and unresolved engineering work without presenting unverified plans as completed features.
