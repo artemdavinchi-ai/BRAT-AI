@@ -1,0 +1,187 @@
+BRAT AI — CONCEPT PASSPORT
+==========================
+Version: 1.0
+Date: 2026-12-31
+Repository: artemdavinci-ai/BRAT-AI
+Documentation branch: General-Report-2026
+Application ID: com.bratai.assistant
+
+1. PROJECT IDENTITY
+-------------------
+BRAT AI is a personal, voice-first AI assistant designed primarily for an Android smartphone. Its purpose is to become a practical digital companion that understands the owner's requests, can act through the phone's applications and system capabilities, remembers useful context, and communicates in a recognizable, natural voice.
+
+BRAT is not intended to be merely a chat window, a voice skin over a cloud chatbot, or a collection of unrelated automation scripts. The long-term product is an integrated assistant: conversation, memory, device actions, speech, visual presence and automation should work as parts of one coherent system.
+
+2. PRODUCT VISION
+-----------------
+The target experience:
+- The user can address BRAT naturally, preferably by voice.
+- BRAT understands intent and context instead of requiring rigid command phrases.
+- BRAT can perform permitted actions on the phone and report what it actually did.
+- Useful context can persist between sessions and improve continuity.
+- BRAT speaks with low latency, stable streaming and a consistent character.
+- The assistant has a clear visual presence, including a responsive orb/interface, without making visual effects compete unnecessarily with voice computation.
+- Core capabilities progressively move on-device where practical, reducing dependence on remote services and improving privacy, availability and responsiveness.
+
+These are product goals. They must not be confused with capabilities already implemented and verified.
+
+3. PRODUCT PRINCIPLES
+---------------------
+LOCAL-FIRST, NOT LOCAL-ONLY BY CLAIM
+Prefer on-device processing and storage where feasible. Clearly identify any feature that still relies on Android services, remote APIs or external applications. Never describe a cloud-backed path as offline.
+
+ACTION OVER EMPTY CONVERSATION
+The assistant should be useful in the real phone environment: launch applications, control supported media sessions, work with memory and gradually gain carefully permissioned device actions.
+
+HONEST EXECUTION
+BRAT must distinguish an understood request, an attempted action and a confirmed successful action. It must not claim an action succeeded when the system has not confirmed it.
+
+CONTINUITY
+Memory should preserve useful facts and context across restarts and conversations. Memory must be structured and progressively improved; a simple fact store is a foundation, not the final design.
+
+VOICE IS A CORE INTERFACE
+Speech is not a decorative feature. Latency, naturalness, streaming stability, correct output duration and reliable playback are product requirements.
+
+MODULAR ENGINEERING
+Keep the conversation/core logic, action execution, memory, speech recognition, speech synthesis, audio transport and visual interface as separable components with explicit boundaries. Changes to one subsystem should not silently break another.
+
+MEASURED DEVELOPMENT
+Every performance or architecture claim must be backed by reproducible tests, exact source/build identification and retained logs. Correctness comes before speed.
+
+5. CORE PRODUCT CAPABILITIES
+----------------------------
+A. Conversation and intent
+The current foundation includes a rule-based command parser and dispatch layer. The long-term direction is broader contextual understanding and natural conversation. A general-purpose conversational LLM must not be claimed as an already completed capability unless separately integrated and verified.
+
+B. Phone actions
+The established app foundation supports launching Telegram, Spotify and TikTok through a shared app-launch mechanism. Basic media transport actions include play/resume, pause, next, previous and stop through Android media key events. Actual compatibility depends on the foreground/active media application.
+
+The future action system may expand to messaging, notifications, calls, search and other phone workflows, but each action requires explicit implementation, permission handling and real-device validation.
+
+C. Memory
+A local persistent memory foundation stores and retrieves simple user facts. Persistence across an application restart was verified in build 103 using Android SharedPreferences. The intended evolution includes richer relationships, contextual retrieval, pronoun resolution, relevance and controlled memory updates.
+
+D. Speech input
+The early application uses Android SpeechRecognizer, initiated by the user from the app interface. This is a working prototype path, not proof of fully local speech recognition or always-on listening. Local STT is a longer-term objective.
+
+E. Speech output
+The project has moved from the initial Android TextToSpeech prototype toward a native Qwen3-TTS runtime. The current model context is Qwen3-TTS 0.6B CustomVoice, Q4_K_M. The runtime exposes multiple voices, including Ryan, Serena, Vivian and others.
+
+The engineering target is stable streaming generation: begin speaking promptly, deliver chunks without stutter, preserve natural prosody and produce the correct complete audio. Buffered/non-streaming approaches that make long utterances unresponsive or destabilize the phone are not the target architecture.
+
+F. Visual identity and interface
+The product direction includes a visual orb and a more expressive assistant interface. The orb should communicate state and presence while remaining responsive. Its future rendering work must be coordinated with CPU-heavy voice inference so that graphics do not unnecessarily steal resources from speech generation.
+
+The visual layer is a planned product subsystem; this passport does not claim that a finished production-grade orb or complete GPU rendering pipeline is already delivered.
+
+6. VOICE AND CHARACTER DIRECTION
+---------------------------------
+BRAT should sound like a coherent assistant rather than a generic system prompt read aloud. Voice identity, speaking style, response timing and conversational behavior should be designed together.
+
+The Qwen voice layer is intended to provide natural, streaming speech at the final speaker boundary. Future local phrase caching may use pre-generated phrase variants in the voice model's memory, with direct PCM playback where appropriate. Dynamic phrases must still be generated normally. Do not splice a cached prefix with a freshly generated tail, because that can create discontinuities in voice, prosody or timing.
+
+Character and voice options such as Queen/SIRENA are part of the broader character direction. Queen is a distinct planned character/presentation and communication layer associated with BRAT development updates; it must not be confused with the Qwen TTS engine itself. Serious, businesslike delivery is preferred where appropriate; avoid turning the assistant into an exaggerated anime caricature.
+
+7. TECHNICAL PLATFORM AND ARCHITECTURE
+--------------------------------------
+Primary application: Android.
+Package: com.bratai.assistant.
+Established Android configuration: minSdk 26; compile/target SDK 36 in the documented application foundation.
+Native voice target device used for optimization: POCO X7 Pro Global, MediaTek Dimensity 8400-Ultra, Android 17 / API 37, Mali-G720 MC7, without root access.
+
+The native voice stack includes Qwen3-TTS, JNI integration, GGML-based computation and Android audio output through AudioTrack. The application therefore has both Android/Kotlin-side behavior and native C/C++ inference/runtime concerns.
+
+Subsystem boundaries:
+- Android application shell and user interaction;
+- intent recognition and command routing;
+- action execution and Android integrations;
+- persistent memory;
+- speech recognition;
+- native TTS model/runtime;
+- audio chunk transport and AudioTrack playback;
+- visual/orb rendering;
+- development automation, diagnostics and release delivery.
+
+The exact implementation may evolve. This list describes architectural responsibilities, not a claim that every subsystem is already complete.
+
+8. PRIVACY, PERMISSIONS AND TRUST
+---------------------------------
+The local-first direction is intended to reduce unnecessary data transfer and keep useful personal context under the user's control. The system should request only the permissions needed for a specific capability, make external-service dependencies visible and avoid silently performing consequential actions.
+
+Secrets such as API tokens, signing keys, passwords and private credentials must never be written into concept documents, logs or source-controlled documentation.
+
+9. CURRENTLY VERIFIED FOUNDATION
+--------------------------------
+The following are documented as implemented or tested:
+- Android application with user-triggered speech input and spoken responses.
+- Rule-based command parsing and dispatch.
+- App launch for Telegram and Spotify; TikTok launch manually verified in build 120.
+- Basic media transport controls through Android media key events.
+- Local fact memory surviving application restart in build 103.
+- GitHub Actions Android tests and signed Release APK assembly.
+- Telegram build notifications verified in build 111.
+- Native Qwen3-TTS 0.6B CustomVoice Q4_K_M integration and ongoing streaming/performance work.
+- Native GGML/GGML-CPU optimization and diagnostic infrastructure, with multiple experiments tracked against a fixed F32 reference.
+
+The exact maturity of each item differs. A documented implementation is not automatically equivalent to a fully validated production feature.
+
+10. NOT YET CLAIMED AS COMPLETE
+-------------------------------
+The following remain goals, experiments or incomplete integrations unless a later test explicitly proves otherwise:
+- fully local speech recognition;
+- always-on wake-word operation as a complete production feature;
+- general-purpose conversational reasoning integrated into the whole app;
+- broad autonomous control of messages, notifications, calls and arbitrary apps;
+- complete relational/contextual memory;
+- a finished production visual orb and full GPU rendering system;
+- a fully optimized, universally stable TTS path;
+- a complete offline experience with no external dependencies.
+
+11. DEVELOPMENT ROADMAP
+-----------------------
+NEAR TERM — correctness and reliability
+- Preserve the known-good F32 arithmetic path as a reference.
+- Resolve the EMLL/GGML MUL_MAT mathematical integration issue before accepting its performance results.
+- Restore correct autoregressive generation and expected PCM output before further RTF optimization.
+- Keep passive diagnostics passive: log operation metadata without recalculating tensor math.
+- Continue repeatable device tests for voice quality, PCM shape, streaming and playback.
+
+MID TERM — subsystem optimization and integration
+- Evaluate independent GEMM and GGML MUL_MAT optimization paths, then the agreed subsequent CPU optimization technologies, one at a time.
+- Improve memory/context handling and intent understanding.
+- Strengthen the separation between inference, audio transport and visual rendering.
+- Improve local speech processing where model and device constraints permit.
+
+LONG TERM — complete assistant experience
+- Natural voice-first conversation with persistent context.
+- Reliable, permissioned phone actions.
+- Consistent character and voice behavior.
+- Responsive orb and visual interface.
+- A practical local-first assistant that remains useful even when network access is limited.
+
+12. ENGINEERING GOVERNANCE
+--------------------------
+The project follows these working rules:
+1. One experiment or material code change at a time.
+2. Compare against a fixed, identified baseline under equivalent conditions.
+3. Repeat tests; do not promote a single lucky run.
+4. Record source SHA, build number, model, device, utterance, settings and relevant thermal state.
+5. Preserve raw logs and report mean, median and spread where applicable.
+6. Separate generation correctness, audio playback behavior and performance measurements.
+7. Do not trim or otherwise conceal incorrect generated output to make a test appear successful.
+8. Update existing state, audit and experiment documents; avoid creating duplicate documentation without a reason.
+9. Do not merge experimental work into the production line without explicit authorization and validation.
+10. Clearly label verified behavior, hypotheses, failed experiments and future plans.
+
+13. POSITIONING SUMMARY
+-----------------------
+BRAT AI is a developing personal Android assistant whose defining direction is the integration of voice, memory, phone actions and a visual character into one coherent, increasingly local-first system.
+
+Its differentiator is not any single model or animation. It is the combination of:
+- a persistent personal assistant experience;
+- practical interaction with the smartphone;
+- a dedicated native streaming voice system;
+- a recognizable character and visual presence;
+- an engineering approach that prioritizes correctness, measurable progress and control over the device.
+
+This passport defines the intended product and its boundaries as of 2026-12-31. It should be revised when the product direction or verified implementation materially changes.
